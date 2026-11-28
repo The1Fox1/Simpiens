@@ -56,6 +56,7 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
   - the hearth and the stall in the open, and the lane from the Road Gate.
 
   The Garden stays north of the square, offset, reached from the square itself. Under P3, no two buildings share a size, a setback or a line, doors sit off-centre, and the square's edge jogs. M.1 draws it first, with the walks it changes.
+  - *Amended at M.1:* the west block doesn't move. The square takes its room from its neighbours (four units of the quarry, two each of the Deep Seam, the Sump and the Overgrowth), as the epic's P3 verdict said it would; moving the block lengthened every west walk by about 10.
 - **D12. The guildhall deepened, the barracks a building** (S2). The guildhall alone deepens to 12 units (the floor grows south by 6), with its door widened to the map's six. The barracks is a building in its east part, with the eight guild bunks; the drill yard stands open-air inside the door.
 - **D13. The tavern player** builds the bar first, as it built the tavern, and hires its keeper. Then it builds the kitchen and the barrel, hires a cook and orders both to keep stocked, each when the treasury holds its price and its reserve.
 - **D14. The look.** Props for the bar, the kitchen and the barrel, built and as plots, in both view modes; the station window's title and description from the rows; the floor's renders re-recorded after the map pass.
@@ -98,9 +99,15 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
 
 ### M. The map pass: PL4 (3–4 days)
 **Complexity:** Possibly Complex: a whole-floor map change and its re-picks; each step below is at most Possibly Complex.
-- [ ] **M.1 The outpost square, drawn under P3** (D11, D12) [Possibly Complex: a design; the producer's stop, published for their return]
+- [x] **M.1 The outpost square, drawn under P3** (D11, D12) [Possibly Complex: a design; the producer's stop, published for their return]
   - A drawing of the new Floor 1 to its units, compared with today's: the square and its buildings, each footprint, door and sign; the moved west block; the Garden; the guildhall and its barracks. It comes with the walks from the square to every zone, against `docs/places-model.md` §3.
   - Checked against P3's rules in `docs/places-model.md` §7 before it's published. Published as a page; the build (M.3) follows at once, and the producer's look on return may move it.
+  - **Done:** drawn from the layout's own data once every map check passed on it: https://claude.ai/artifact/1bbs7GjJmssHWidMs64gnL (the whole floor, the square close, P3's checks, the walks before and after).
+    - **The first try moved the west block 8 units west,** as D11 drafted. The walks there grew by about 10 (the quarry 16.8 to 27.2, the Old Stair 30.7 to 41.1): the uniform push P3 should avoid.
+    - **Redrawn,** the square takes its room from its neighbours instead: four units of the Ore Quarry, two each of the Deep Seam, the Sump and the Overgrowth. No room moved. The walks are within about 3 units of plan 1's, and the quarry's is the same, 16.8.
+    - **The square** is a middle part 20 × 12 (the old hub, wider), a north part 20 × 12 (the tavern's quarter) and a south part 18 × 6 (the yard inside the gate).
+    - **The buildings:** the tavern hall (13 × 10) in its north-west, with the bar, kitchen and barrel; the bunkhouse (11 × 6) where the old one stood, its door facing north; the empty lot (6 × 6) against it in the square's west corner. The stall and the hearth are in the open between them.
+    - **Elsewhere:** the Garden is 14 × 11, off-centre, reached from the square. The guildhall is 12 deep, with the barracks (10 × 7) in its south-east corner and its door the workshop row's whole east end. All twelve doors between zones are 4 cells wide (the guildhall's was 3).
 - [x] **M.2 A zone of several rectangles** (D10, F5) [Possibly Complex: about a dozen readers in core, presentation and tests; golden unchanged]
   - `SectorDefinition.Parts`; `Contains`; the builder (a sector's parts meet on wall lines and don't overlap another's; a building or furniture inside one part); the fog and hazard effects by part; the label and facility zones; targeting's point; the validators, `MapMeasure` and `SaveFingerprint`.
   - **The checks:** `MapDefinitionValidator` (a two-part zone: containment, the refusals); `SectorChartingValidator`; the fog's presentation tests with a two-part zone; golden.
