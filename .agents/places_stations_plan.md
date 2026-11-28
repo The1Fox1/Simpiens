@@ -147,8 +147,9 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
 - [x] **D.3 `AnEveningAtTheTavern` by the hall's door** [Possibly Complex: a live scenario re-read]
   - Residents walk in through the hall's door (inside the hall by `BuildingAt` only after passing its doorway), sit on its stools, are served and leave; every seated crawler on its own stool.
   - **Done:** the scenario counts every step from outside the tavern hall into it (`BuildingAt`) and where the crawler stood the tick before: crawlers walked in at least three times, every one through the doorway. Its seated checks hold in the hall (every seated crawler on its own stool, nobody in a table), with the tavern player now building the kitchen and barrel too. Seed 5 unchanged.
-- [ ] **D.4 The gate seeds' day on the new floor** [Basic: an existing scenario re-read]
+- [x] **D.4 The gate seeds' day on the new floor** [Basic: an existing scenario re-read]
   - `TheOutpostsDayHoldsOnEverySeed` with the square, the hall and the barracks building; a sleeper's bunk in a building.
+  - **Done:** it held on 12 of 23 seeds when the floor was first re-laid. The bunkhouse no longer stood on the way from the gate, so nobody saw its bunks (D15), and on seed 7 a cut-short path ended in the Drowned Gallery (D16). With both fixed it holds on all 23, in every full run since.
 
 ### V. The look (1 day)
 **Complexity:** Possibly Complex: art in two view modes and renders.
@@ -156,8 +157,9 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
   - Props for the bar, the kitchen and the barrel, built and as plots; rows in both art tables; the station window's words.
   - **The checks:** `ArtCompletenessTests`, `AtlasLayoutTests`; the art review sheet looked at; the art pins re-recorded in their own commit.
   - **Done:** `HallSprites` (a new generator after the furniture's, so no earlier sprite's index moves): the kitchen, a stone hearth with an iron stewpot over its fire, and the brew barrel, a barrel in its cradle with a brass tap. Each is seen from the front and a little above, one sprite for both view modes, as the furniture is. The bar keeps the tavern's counter, renamed `Prop_Bar` and `Iso_Bar`; the top-down counter lost the small barrel behind it, now a station of its own. Plots draw as every station's do. The station window's words come from the rows (T.2, T.5). Looked at; the art pins re-recorded in their own commit.
-- [ ] **V.2 The new floor's renders, and the look** [Possibly Complex: renders; the producer's stop, published for their return]
+- [x] **V.2 The new floor's renders, and the look** [Possibly Complex: renders; the producer's stop, published for their return]
   - Every render that shows Floor 1 re-recorded in the pinned image, and the picture pins with them, in their own commit; a page with captures of the running client (the square, the hall in the evening with its keeper and cook, the barracks) for the producer's look.
+  - **Done:** 37 references re-recorded in the pinned image after a look, with the picture pins (items and labels). The hurt crawler's render moved to t2400, where a crawler is in the Sump on a whole second. The captures are on M.1's page, now the plan's look (same link): https://claude.ai/artifact/1bbs7GjJmssHWidMs64gnL. They show the hall on day 2 at 21:00 with its keeper at the bar, its cook at the kitchen and a crawler on a stool, top-down and isometric; the square; and the guildhall with its barracks. The client in the pinned image: 570/570.
 
 ### C. The gate and close-out (1–2 days)
 **Complexity:** Possibly Complex: measuring.
