@@ -151,6 +151,33 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
+        public void TheCountStepsPastItsMostToKeepItStocked()
+        {
+            // Epic PLACES plan 2, T.5, D6: the stepper's step past the most is a keep-stocked order, which never runs out
+            using var sim = Outpost();
+            var dashboard = new DashboardModel(DashboardContext.From(sim.Services));
+            var workshops = sim.Simulation.Workshops;
+            int forge = workshops.IndexOf(StationKind.Forge);
+            dashboard.OpenStation(forge);
+            var station = dashboard.Stations;
+            station.Build();
+            Step(sim, dashboard);
+            var pickaxe = station.Recipes[0];
+            for (int i = 0; i < StationModel.MaxOrder; i++) station.MoreCount(0);
+            Assert.Equal("keep", pickaxe.CountText);
+            station.MoreCount(0);
+            Assert.Equal(StationModel.KeepStockedStep, pickaxe.PendingCount); // no further
+            station.LessCount(0);
+            Assert.Equal("20", pickaxe.CountText);
+            station.MoreCount(0);
+            station.Order(0);
+            Step(sim, dashboard);
+            Assert.True(workshops[forge].HasOrder && workshops[forge].Remaining == WorkshopRules.KeepStocked);
+            Assert.Equal("Keeping pickaxe stocked · 0%", station.OrderText);
+            Assert.Equal("Nobody works the forge: hire an artisan.", station.OrderNote);
+        }
+
+        [Fact]
         public void AnOrderIsPlacedAndShowsWhyItWaitsThenIsCancelled()
         {
             using var sim = Outpost();

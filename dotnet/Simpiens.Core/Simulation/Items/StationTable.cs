@@ -13,6 +13,8 @@ namespace Simpiens.Simulation.Items
         Bar = 2,
         /// <summary>The brew barrel's (<c>WorkshopTuning.BarrelCost</c>, Epic PLACES plan 2, T.4).</summary>
         Barrel = 3,
+        /// <summary>The kitchen's (<c>WorkshopTuning.KitchenCost</c>, Epic PLACES plan 2, T.5).</summary>
+        Kitchen = 4,
     }
 
     /// <summary>
@@ -106,6 +108,8 @@ namespace Simpiens.Simulation.Items
                     StationWork.Practise, StationWorker.None, StationCost.Yard, "drill-yard"),
                 new StationKindDefinition(StationKind.Bar, "bar", "Bar", "Ale, stew and dice for the evening, served by a keeper you hire on the hours you set.",
                     StationWork.Serve, StationWorker.Artisan, StationCost.Bar, "bar"),
+                new StationKindDefinition(StationKind.Kitchen, "kitchen", "Kitchen", "Rations and herbs into stew, cooked by a cook you hire.",
+                    StationWork.Craft, StationWorker.Artisan, StationCost.Kitchen, "kitchen"),
                 new StationKindDefinition(StationKind.BrewBarrel, "brew barrel", "Brew Barrel", "Herbs into ale over a long ferment: nobody works it, you only order it.",
                     StationWork.Craft, StationWorker.None, StationCost.Barrel, "brew-barrel"),
             };

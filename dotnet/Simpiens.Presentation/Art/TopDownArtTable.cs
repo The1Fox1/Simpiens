@@ -68,6 +68,7 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.PropDrillYard, Sheet, new[] { "Prop_DrillYard" }, 1f, 1f, Art) // Epic 11, S3.4
                .Add(ArtKeys.PropBar, Sheet, new[] { "Prop_Tavern" }, 1f, 1f, Art) // Epic LIFE-1 plan 2, T.3
                .Add(ArtKeys.PropBrewBarrel, Sheet, new[] { "Prop_Still" }, 1f, 1f, Art) // Epic PLACES plan 2, T.4: the still's sprite until V.1
+               .Add(ArtKeys.PropKitchen, Sheet, new[] { "Prop_Forge" }, 1f, 1f, Art) // Epic PLACES plan 2, T.5: the forge's sprite until V.1
                .Add(ArtKeys.SelectionRing, Sheet, new[] { "Selection_Ring" }, SelectionRingSize, SelectionRingSize, Art)
                // The trade caravan (Epic 10 Part 2, the stretch, D70): a porter and its cart, walking
                .Add(ArtKeys.PropCaravan, Sheet, HazardSprites.Names(CaravanSprites.Name, CaravanSprites.Frames), 1f, 1f, Art, framesPerSecond: CaravanFramesPerSecond)

@@ -60,6 +60,8 @@ namespace Simpiens.Presentation.Art
         public const string PropBar = "prop/bar";
         /// <summary>The brew barrel (Epic PLACES plan 2, T.4): the still's sprite stands in until V.1 draws it.</summary>
         public const string PropBrewBarrel = "prop/brew-barrel";
+        /// <summary>The kitchen (Epic PLACES plan 2, T.5): the forge's sprite stands in until V.1 draws it.</summary>
+        public const string PropKitchen = "prop/kitchen";
 
         /// <summary>A station's art: its own once built, the plot before.</summary>
         public static string Station(StationKind kind, bool built) => !built ? PropStationPlot : (int)kind < StationKeys.Length && StationKeys[(int)kind] != null ? StationKeys[(int)kind] : PropStationPlot;

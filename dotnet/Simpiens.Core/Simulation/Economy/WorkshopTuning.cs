@@ -71,6 +71,9 @@ namespace Simpiens.Simulation.Economy
         /// <summary>What the brew barrel costs to build (Epic PLACES plan 2, T.4, D5), into the same <c>Construction</c> sink.</summary>
         public readonly ushort BarrelCost;
 
+        /// <summary>What the kitchen costs to build (Epic PLACES plan 2, T.5, D4), into the same <c>Construction</c> sink.</summary>
+        public readonly ushort KitchenCost;
+
         /// <summary>
         /// How much of a good a keep-stocked order keeps on the stall's shelf when the caravan doesn't supply it (Epic PLACES plan 2,
         /// D6); where it does, the caravan's limit for it (<c>WorkshopRules.KeepLevel</c>).
@@ -83,6 +86,7 @@ namespace Simpiens.Simulation.Economy
             Simpiens.Simulation.Items.StationCost.Yard => DrillYardCost,
             Simpiens.Simulation.Items.StationCost.Bar => BarCost,
             Simpiens.Simulation.Items.StationCost.Barrel => BarrelCost,
+            Simpiens.Simulation.Items.StationCost.Kitchen => KitchenCost,
             _ => ConstructionCost,
         };
 
@@ -90,8 +94,9 @@ namespace Simpiens.Simulation.Economy
             ushort defaultWage, ushort maxWage, uint rehireCooldownTicks, byte initialAllegiance, sbyte quitTrust, byte maxUnpaidVisits,
             TrustDelta paid, sbyte paidAllegiance, TrustDelta unpaid, sbyte unpaidAllegiance, sbyte dismissTrust,
             float breakEnergy = 15f, TrustDelta breakCost = default, float restedEnergy = 60f, uint breakAfterTicks = 10 * DayClock.TicksPerHour,
-            ushort drillYardCost = 200, ushort barCost = 200, ushort barrelCost = 100, ushort keepStockedLevel = 8)
+            ushort drillYardCost = 200, ushort barCost = 200, ushort barrelCost = 100, ushort keepStockedLevel = 8, ushort kitchenCost = 150)
         {
+            KitchenCost = kitchenCost;
             BarrelCost = barrelCost;
             KeepStockedLevel = keepStockedLevel;
             DrillYardCost = drillYardCost;

@@ -121,7 +121,7 @@ namespace Simpiens.Simulation.Places
                     LotSize.Small, WallMaterial.Timber, FloorMaterial.Planks, "barracks"),
                 new BuildingKindDefinition(BuildingKind.TavernHall, "tavern hall", "Tavern Hall", "Where the outpost drinks, eats and plays dice of an evening.",
                     LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", Simpiens.Simulation.Items.StationKind.Bar,
-                    Simpiens.Simulation.Items.StationKind.BrewBarrel),
+                    Simpiens.Simulation.Items.StationKind.Kitchen, Simpiens.Simulation.Items.StationKind.BrewBarrel),
             };
             int capacity = 0;
             foreach (var row in rows) capacity = Math.Max(capacity, (int)row.Kind + 1);

@@ -32,8 +32,11 @@ namespace Simpiens.Presentation.Dashboard
         public string Icon { get; internal set; }
         /// <summary>"3 iron ore · 2 h of work".</summary>
         public string Recipe { get; internal set; } = string.Empty;
-        /// <summary>How many the next order asks for.</summary>
+        /// <summary>How many the next order asks for; <see cref="StationModel.KeepStockedStep"/> keeps it stocked (Epic PLACES plan 2, D6).</summary>
         public int PendingCount { get; set; } = 1;
+
+        /// <summary>The count as the stepper shows it: a number, or "keep" for a keep-stocked order.</summary>
+        public string CountText => PendingCount >= StationModel.KeepStockedStep ? "keep" : PendingCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Worn pieces of it waiting on the stall's shelf for the forge to mend (Epic 10 Part 2, W4, D58).</summary>
         public int Worn { get; internal set; }
@@ -49,6 +52,9 @@ namespace Simpiens.Presentation.Dashboard
     {
         public const int MaxCandidates = 3;
         public const int MaxOrder = 20;
+
+        /// <summary>The stepper's step past <see cref="MaxOrder"/>: keep it stocked (Epic PLACES plan 2, T.5, D6).</summary>
+        public const int KeepStockedStep = MaxOrder + 1;
         private const string Source = "Player";
 
         private readonly DashboardContext _context;
@@ -252,12 +258,12 @@ namespace Simpiens.Presentation.Dashboard
 
         public void LessCount(int recipe)
         {
-            if ((uint)recipe < (uint)_recipes.Count) _recipes[recipe].PendingCount = SimMath.Clamp(_recipes[recipe].PendingCount - 1, 1, MaxOrder);
+            if ((uint)recipe < (uint)_recipes.Count) _recipes[recipe].PendingCount = SimMath.Clamp(_recipes[recipe].PendingCount - 1, 1, KeepStockedStep);
         }
 
         public void MoreCount(int recipe)
         {
-            if ((uint)recipe < (uint)_recipes.Count) _recipes[recipe].PendingCount = SimMath.Clamp(_recipes[recipe].PendingCount + 1, 1, MaxOrder);
+            if ((uint)recipe < (uint)_recipes.Count) _recipes[recipe].PendingCount = SimMath.Clamp(_recipes[recipe].PendingCount + 1, 1, KeepStockedStep);
         }
 
         /// <summary>An order for the recipe's pending count, replacing the station's order (D32).</summary>
@@ -265,8 +271,9 @@ namespace Simpiens.Presentation.Dashboard
         {
             if (!CanOrder || (uint)recipe >= (uint)_recipes.Count) return;
             var row = _recipes[recipe];
-            _context.Intervention.QueueInfluence(InfluenceEvent.CreateOrderStation(Source, (byte)Index, row.Item, (ushort)row.PendingCount));
-            Feedback = new Feedback(Invariant($"Ordered {row.PendingCount} × {row.Name.ToLowerInvariant()}."), FeedbackTone.Ok);
+            bool keep = row.PendingCount >= KeepStockedStep;
+            _context.Intervention.QueueInfluence(InfluenceEvent.CreateOrderStation(Source, (byte)Index, row.Item, keep ? WorkshopRules.KeepStocked : (ushort)row.PendingCount));
+            Feedback = new Feedback(keep ? Invariant($"The {row.Name.ToLowerInvariant()} will be kept stocked.") : Invariant($"Ordered {row.PendingCount} × {row.Name.ToLowerInvariant()}."), FeedbackTone.Ok);
         }
 
         /// <summary>Mend: an order to repair every worn piece of the recipe's item waiting on the shelf (W4, D59).</summary>
@@ -441,8 +448,14 @@ namespace Simpiens.Presentation.Dashboard
             int work = recipe != null ? Crafting.WorkTicks(recipe, state.Repair) : 0;
             int percent = work > 0 && state.InputsTaken ? state.Progress * 100 / work : 0;
             string doing = state.Repair ? "Mending" : "Making"; // a repair (W4, D59)
-            OrderText = state.Remaining > 0 ? Invariant($"{doing} {made}: {state.Remaining} to go · {percent}%") : Invariant($"{doing} {made}: done");
+            bool keep = state.Remaining == WorkshopRules.KeepStocked;
+            OrderText = keep ? Invariant($"Keeping {made} stocked · {percent}%")
+                : state.Remaining > 0 ? Invariant($"{doing} {made}: {state.Remaining} to go · {percent}%") : Invariant($"{doing} {made}: done");
+            int level = WorkshopRules.KeepLevel(_context.Simulation?.Economy, state.Order);
+            bool worked = StationTable.Get(state.Kind).Worker == StationWorker.Artisan;
             if (state.HeldOutput > 0) OrderNote = Invariant($"A finished {made} waits for room in the stall.");
+            else if (keep && !state.InputsTaken && _context.TryGetStall(out var shelf) && shelf.StockOf(state.Order) >= level) OrderNote = Invariant($"The stall holds {level}: more when some sell.");
+            else if (!worked) { if (!state.InputsTaken && recipe != null && LacksInputs(recipe, state.Repair, out string waiting)) OrderNote = waiting; }
             else if (!HasArtisan) OrderNote = Invariant($"Nobody works the {station}: hire an artisan.");
             else if (ArtisanOnBreak) OrderNote = Invariant($"{ArtisanName} is on a break.");
             else if (Shifts == 0) OrderNote = Invariant($"{ArtisanName} has no shifts: give it a block.");
