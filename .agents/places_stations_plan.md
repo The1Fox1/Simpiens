@@ -131,10 +131,12 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
 
 ### D. The Definition of Done (1–2 days)
 **Complexity:** Possibly Complex: live scenarios with nothing injected.
-- [ ] **D.1 The tavern player builds the hall's stations** (D13) [Possibly Complex: a scripted player through commands]
+- [x] **D.1 The tavern player builds the hall's stations** (D13) [Possibly Complex: a scripted player through commands]
   - `TavernPlayer` builds the bar and hires its keeper, then the kitchen and the barrel, hires a cook and orders both to keep stocked.
-- [ ] **D.2 `ATavernMakesItsSupper`** [Possibly Complex: a live scenario]
+  - **Done:** as planned, one command a tick. The cook works `TavernPlayer.CookShifts`, 14:00 to 22:00, so stew is on the shelf when the bar opens; hiring is the keeper's rule (the resident who likes the patron best among those who'd take the work). `ownKitchen: false` keeps a bar alone. On seed 5: the bar on day 1, the keeper, kitchen and cook on day 2, the barrel early on day 3.
+- [x] **D.2 `ATavernMakesItsSupper`** [Possibly Complex: a live scenario]
   - On the real outpost with the tavern player, nothing injected: the cook cooks stew from the stall's rations and herbs, the barrel brews ale, both are served at the hall's tables in the evening, the caravan's wholesale stops for what is made in-house, and the ledger balances.
+  - **Done:** on seed 5 over four game days: the hall's stations built and staffed; the kitchen made 3 batches (6 stew) and the barrel 4 (16 ale); suppers and ales served in the evening; the tavern's wholesale stopped once both worked (56g then and at the end); the days hold, the ledger balancing.
 - [ ] **D.3 `AnEveningAtTheTavern` by the hall's door** [Possibly Complex: a live scenario re-read]
   - Residents walk in through the hall's door (inside the hall by `BuildingAt` only after passing its doorway), sit on its stools, are served and leave; every seated crawler on its own stool.
 - [ ] **D.4 The gate seeds' day on the new floor** [Basic: an existing scenario re-read]
