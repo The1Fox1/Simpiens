@@ -413,7 +413,7 @@ namespace Simpiens.Hosting
             // The profile's scripted players, acting only through commands
             GuildPlayer guildPlayer = AttachPlayers(sim, result.Player.Name);
             if (result.Player.Name == "tavern") manager.Served += (crawler, item, price) => { result.TavernServed++; result.TavernTakings += price; };
-            int tavernIndex = manager.Workshops != null ? manager.Workshops.IndexOf(StationKind.Tavern) : -1;
+            int tavernIndex = manager.Workshops != null ? manager.Workshops.IndexOf(StationKind.Bar) : -1;
             int guildSize = result.Player.Name == "crafting" ? CraftingGuildSize : GuildProfileSize;
             var told = new List<Simpiens.Narrative.ChronicleEvent>(16);
             int huntsOpen = 0;
@@ -553,7 +553,7 @@ namespace Simpiens.Hosting
             result.Artisans = workshops?.Artisans.Count ?? 0;
             if (result.Player.Name == "tavern" && workshops != null)
             {
-                int tavern = workshops.IndexOf(StationKind.Tavern);
+                int tavern = workshops.IndexOf(StationKind.Bar);
                 result.TavernBuiltTick = tavern >= 0 && workshops[tavern].Built ? 1 : -1;
                 result.TavernWholesale = (uint)(manager.EconomyLedger?.GetSinkTotal(SupplyService.TavernSinkName) ?? 0);
             }

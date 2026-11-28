@@ -455,7 +455,7 @@ namespace Simpiens.Testing.Economy
         private static void ValidateTheTavernsKeeper()
         {
             var o = NewOutpost(treasury: 1000);
-            int tavern = o.Sim.Workshops.IndexOf(StationKind.Tavern);
+            int tavern = o.Sim.Workshops.IndexOf(StationKind.Bar);
             Assert(tavern >= 0, "Floor 1 has a tavern's site.");
             uint before = o.Treasury;
             Assert(o.Sim.Workshops.Build(o.Sim, tavern, 0) == WorkshopRules.Check.Ok && o.Treasury == before - 200, "The tavern is built for 200g.");

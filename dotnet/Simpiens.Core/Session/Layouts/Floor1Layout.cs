@@ -97,8 +97,8 @@ namespace Simpiens.Core.Session.Layouts
         /// <summary>The guildhall's drill yard (Epic 11, S3.4, D10): in the hall's west half, inside the door.</summary>
         public const string DrillYard = "guildhall.yard";
 
-        /// <summary>The tavern's counter (Epic LIFE-1 plan 2, T.4, D16): its station site, at the room's east wall, clear of the way to the Garden.</summary>
-        public const string Tavern = "tavern.counter";
+        /// <summary>The tavern's bar (Epic PLACES plan 2, T.2; its counter, Epic LIFE-1 plan 2, T.4, D16): its station site, at the room's east wall, clear of the way to the Garden.</summary>
+        public const string Bar = "tavern.bar";
 
         /// <summary>The venues' keys (Epic LIFE-1 plan 2, L2.3, D13): where free time goes.</summary>
         public const string HearthVenue = "venue.hearth", StallVenue = "venue.stall", GardenVenue = "venue.garden", YardVenue = "venue.yard", TavernVenue = "venue.tavern";
@@ -296,7 +296,7 @@ namespace Simpiens.Core.Session.Layouts
             // --- The guildhall's yard (Epic 11, S3.4, D10): a drill yard may be built there, west of the barracks ---
             b.Station(DrillYard, StationKind.DrillYard, new Vec2(12f, -21.5f), StationRadius);
             // The tavern's counter (Epic LIFE-1 plan 2, T.4), against the room's east wall; its tables stand in the west half
-            b.Station(Tavern, StationKind.Tavern, new Vec2(6f, 12f), StationRadius);
+            b.Station(Bar, StationKind.Bar, new Vec2(6f, 12f), StationRadius);
 
             // --- Venues (Epic LIFE-1 plan 2, L2.3, D13): where free time goes, what each offers, its seats. The hearth's
             // fireside is GatherAtAnchor's; Recreate takes the rest. Open at all hours (D26), the yard while the drill yard
@@ -320,7 +320,7 @@ namespace Simpiens.Core.Session.Layouts
             }
             b.Venue(TavernVenue, new Vec2(-4.5f, 12f), 4.75f, null, // round its stools (F.4): company counts within it
                 new[] { Simpiens.Simulation.Life.Activity.Ale, Simpiens.Simulation.Life.Activity.Supper, Simpiens.Simulation.Life.Activity.Dice },
-                station: Tavern, seatedOn: stools);
+                station: Bar, seatedOn: stools);
 
             // --- Road Gate spawn points: two rows of six ---
             for (int i = 0; i < SpawnPointCount; i++)

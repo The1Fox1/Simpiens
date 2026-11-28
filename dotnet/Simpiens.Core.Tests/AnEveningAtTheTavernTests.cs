@@ -76,7 +76,7 @@ namespace Simpiens.Core.Tests
             {
                 run.Watch.Run(1);
                 long now = sim.Clock.CurrentTick;
-                int tavern = sim.Simulation.Workshops.IndexOf(StationKind.Tavern);
+                int tavern = sim.Simulation.Workshops.IndexOf(StationKind.Bar);
                 if (run.BuiltTick < 0 && sim.Simulation.Workshops[tavern].Built) run.BuiltTick = now;
                 if (run.KeptTick < 0 && (sim.Simulation.Workshops.KeptMask((Simpiens.Simulation.Workshops.IWorkshopHost)sim.Simulation, (uint)now) & (1UL << tavern)) != 0) run.KeptTick = now;
                 seated.Clear();
@@ -147,7 +147,7 @@ namespace Simpiens.Core.Tests
                 Assert.True(failures.Count == 0, "The days failed:\n  " + string.Join("\n  ", failures));
 
                 // A save now loads with the tavern standing and its keeper's contract
-                int tavern = sim.Simulation.Workshops.IndexOf(StationKind.Tavern);
+                int tavern = sim.Simulation.Workshops.IndexOf(StationKind.Bar);
                 var keeper = sim.Simulation.Workshops.ArtisanAt(tavern);
                 byte[] saved = SaveSerializer.Serialize(sim.Host.Capture());
                 using var loaded = LocalSimulation.Create(Seed);

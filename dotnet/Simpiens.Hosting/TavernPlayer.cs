@@ -62,13 +62,13 @@ namespace Simpiens.Hosting
             if (_commands == null) return;
             var workshops = _sim.Simulation.Workshops;
             var host = (IWorkshopHost)_sim.Simulation;
-            int index = workshops.IndexOf(StationKind.Tavern);
+            int index = workshops.IndexOf(StationKind.Bar);
             if (index < 0) return;
 
             if (!workshops[index].Built)
             {
                 if (workshops.CanBuild(host, index) != WorkshopRules.Check.Ok) return;
-                if (_sim.Simulation.ActiveStalls[0].TreasuryGold < _sim.Simulation.Economy.Workshops.CostOf(StationKind.Tavern) + _reserve) return;
+                if (_sim.Simulation.ActiveStalls[0].TreasuryGold < _sim.Simulation.Economy.Workshops.CostOf(StationKind.Bar) + _reserve) return;
                 _commands.QueueInfluence(InfluenceEvent.CreateBuildStation(SourceId, (byte)index));
                 return;
             }

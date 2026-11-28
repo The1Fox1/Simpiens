@@ -73,9 +73,10 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
   - `StationWork` and `StationWorker` on each row; `TakesArtisan` and `HasRecipes` give way to them in every reader listed in `docs/places-model.md` §2 (`WorkshopRules`, `WorkshopService`, `WorkStationIntentHandler`, `VenueRules`, `Drill`, the station window).
   - **The checks:** `StationsValidator` (every row's work and worker; recipes exactly where the work is Craft); golden; the full core suite.
   - **Done:** `StationWork` (Craft, Serve, Practise) and `StationWorker` (Artisan, None) replace `TakesArtisan` and `HasRecipes`; `WorkStationIntentHandler`, `WorkshopService` (on shift without an order), `WorkshopRules` (hiring), `VenueRules` (kept), `Drill` (by the work, not the kind) and the station window read them. `StationsValidator` checks that a kind crafts exactly when the book has its recipes, what serves has a worker, and where members practise nobody is hired. Golden 3/3; core 423/423.
-- [ ] **T.2 The bar** (D3) [Basic: a rename with its art key; golden unchanged]
+- [x] **T.2 The bar** (D3) [Basic: a rename with its art key; golden unchanged]
   - `StationKind.Tavern` becomes `Bar`, id 4 kept; its row's words and art key; the site key `tavern.bar`; the cost line; the art rows under `prop/bar`; every reader by name.
   - **The checks:** the full core and client suites; golden (the site key is in the map's fingerprint, not the world's hash).
+  - **Done:** `StationKind.Bar` (4), its row "bar", "Bar", art key `bar`; `StationCost.Bar` and `WorkshopTuning.BarCost` (200g, the tavern's); the site key `tavern.bar` (`Floor1Layout.Bar`); `prop/bar` in both art tables (the sprites keep their names until V.1 redraws them). Golden 3/3; core 423/423; client 569/569.
 - [ ] **T.3 Building kinds host stations** (D8, D9) [Possibly Complex: data and the builder's refusals; golden unchanged]
   - `BuildingKindDefinition.Hosts`; the tavern hall's row; the builder refuses a station in a building that doesn't host it; `MapDefinition.BuildingOf(station)`.
   - **The checks:** `BuildingValidator` (hosts; the refusal; a station's building); `BuildingNamesTests`.

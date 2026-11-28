@@ -38,16 +38,16 @@ namespace Simpiens.Testing.Economy
             Assert(economy.Terms(ItemType.Ale).StallRole == StallRole.Sells && economy.Terms(ItemType.Ale).StallPrice == 4 && economy.Terms(ItemType.Ale).StallStock == 0, "The stall sells ale at 4g, none to start.");
             Assert(economy.Terms(ItemType.Stew).StallRole == StallRole.Sells && economy.Terms(ItemType.Stew).StallPrice == 10 && economy.Terms(ItemType.Stew).StallStock == 0, "And stew at 10g.");
             var ale = economy.Supply.Terms(ItemType.Ale);
-            Assert(ale.Role == CaravanRole.Supplies && ale.Limit == 12 && ale.Price == 2 && ale.FlowName == SupplyService.TavernSinkName && ale.ForStation == StationKind.Tavern, "The caravan brings 12 ale at 2g, for a tavern.");
-            var row = StationTable.Get(StationKind.Tavern);
-            Assert(row.Worker == StationWorker.Artisan && row.Work == StationWork.Serve && row.Cost == StationCost.Tavern && economy.Workshops.CostOf(StationKind.Tavern) == 200, "The tavern: a keeper, no recipes, 200g.");
+            Assert(ale.Role == CaravanRole.Supplies && ale.Limit == 12 && ale.Price == 2 && ale.FlowName == SupplyService.TavernSinkName && ale.ForStation == StationKind.Bar, "The caravan brings 12 ale at 2g, for a tavern.");
+            var row = StationTable.Get(StationKind.Bar);
+            Assert(row.Worker == StationWorker.Artisan && row.Work == StationWork.Serve && row.Cost == StationCost.Bar && economy.Workshops.CostOf(StationKind.Bar) == 200, "The tavern: a keeper, no recipes, 200g.");
         }
 
         private void ValidateTheCaravanWaitsForATavern()
         {
             var map = new MapDefinitionBuilder("TavernMenu", new RectF(-10f, -10f, 20f, 20f))
                 .Sector(1, "Room", "A room.", new RectF(-10f, -10f, 20f, 20f))
-                .Station("tavern", StationKind.Tavern, new Vec2(2f, 2f), 1.5f)
+                .Station("tavern", StationKind.Bar, new Vec2(2f, 2f), 1.5f)
                 .Build();
             var world = new WorldRegistry();
             var ledger = new EconomyLedger();

@@ -9,8 +9,8 @@ namespace Simpiens.Simulation.Items
         Workshop = 0,
         /// <summary>The drill yard's (<c>WorkshopTuning.DrillYardCost</c>).</summary>
         Yard = 1,
-        /// <summary>The tavern's (<c>WorkshopTuning.TavernCost</c>, Epic LIFE-1 plan 2, T.3).</summary>
-        Tavern = 2,
+        /// <summary>The bar's (<c>WorkshopTuning.BarCost</c>; the tavern's, Epic LIFE-1 plan 2, T.3).</summary>
+        Bar = 2,
     }
 
     /// <summary>
@@ -102,8 +102,8 @@ namespace Simpiens.Simulation.Items
                     StationWork.Craft, StationWorker.Artisan, StationCost.Workshop, "still"),
                 new StationKindDefinition(StationKind.DrillYard, "drill yard", "Drill Yard", "Where guild members drill in their free hours: no artisan, no orders.",
                     StationWork.Practise, StationWorker.None, StationCost.Yard, "drill-yard"),
-                new StationKindDefinition(StationKind.Tavern, "tavern", "Tavern", "Ale, stew and dice for the evening, kept by a keeper you hire on the hours you set.",
-                    StationWork.Serve, StationWorker.Artisan, StationCost.Tavern, "tavern"),
+                new StationKindDefinition(StationKind.Bar, "bar", "Bar", "Ale, stew and dice for the evening, served by a keeper you hire on the hours you set.",
+                    StationWork.Serve, StationWorker.Artisan, StationCost.Bar, "bar"),
             };
             int capacity = 0;
             foreach (var row in rows) capacity = Math.Max(capacity, (int)row.Kind + 1);
