@@ -145,9 +145,10 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
 
 ### V. The look (1 day)
 **Complexity:** Possibly Complex: art in two view modes and renders.
-- [ ] **V.1 The hall's stations drawn** (D14) [Possibly Complex: art in two view modes; art pins after a look]
+- [x] **V.1 The hall's stations drawn** (D14) [Possibly Complex: art in two view modes; art pins after a look]
   - Props for the bar, the kitchen and the barrel, built and as plots; rows in both art tables; the station window's words.
   - **The checks:** `ArtCompletenessTests`, `AtlasLayoutTests`; the art review sheet looked at; the art pins re-recorded in their own commit.
+  - **Done:** `HallSprites` (a new generator after the furniture's, so no earlier sprite's index moves): the kitchen, a stone hearth with an iron stewpot over its fire, and the brew barrel, a barrel in its cradle with a brass tap. Each is seen from the front and a little above, one sprite for both view modes, as the furniture is. The bar keeps the tavern's counter, renamed `Prop_Bar` and `Iso_Bar`; the top-down counter lost the small barrel behind it, now a station of its own. Plots draw as every station's do. The station window's words come from the rows (T.2, T.5). Looked at; the art pins re-recorded in their own commit.
 - [ ] **V.2 The new floor's renders, and the look** [Possibly Complex: renders; the producer's stop, published for their return]
   - Every render that shows Floor 1 re-recorded in the pinned image, and the picture pins with them, in their own commit; a page with captures of the running client (the square, the hall in the evening with its keeper and cook, the barracks) for the producer's look.
 

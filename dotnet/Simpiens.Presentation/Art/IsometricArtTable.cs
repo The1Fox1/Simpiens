@@ -59,15 +59,13 @@ namespace Simpiens.Presentation.Art
                    pivotY: IsometricSprites.BlockPivotY(IsometricSprites.ForgeHeight, IsometricSprites.ForgeRise))
                .Add(ArtKeys.PropStill, Sheet, new[] { "Iso_Still" }, IsometricSprites.StillWidth, IsometricSprites.StillHeight + IsometricSprites.StillRise,
                    pivotY: IsometricSprites.BlockPivotY(IsometricSprites.StillHeight, IsometricSprites.StillRise))
-               .Add(ArtKeys.PropBrewBarrel, Sheet, new[] { "Iso_Still" }, IsometricSprites.StillWidth, IsometricSprites.StillHeight + IsometricSprites.StillRise,
-                   pivotY: IsometricSprites.BlockPivotY(IsometricSprites.StillHeight, IsometricSprites.StillRise)) // Epic PLACES plan 2, T.4: the still's sprite until V.1
-               .Add(ArtKeys.PropKitchen, Sheet, new[] { "Iso_Forge" }, IsometricSprites.ForgeWidth, IsometricSprites.ForgeHeight + IsometricSprites.ForgeRise,
-                   pivotY: IsometricSprites.BlockPivotY(IsometricSprites.ForgeHeight, IsometricSprites.ForgeRise)) // Epic PLACES plan 2, T.5: the forge's sprite until V.1
+               .Add(ArtKeys.PropBrewBarrel, Sheet, new[] { HallSprites.BrewBarrel }, Standing, Standing, pivotY: FeetPivot) // Epic PLACES plan 2, V.1
+               .Add(ArtKeys.PropKitchen, Sheet, new[] { HallSprites.Kitchen }, Standing, Standing, pivotY: FeetPivot) // Epic PLACES plan 2, V.1
                .Add(ArtKeys.PropStationPlot, Sheet, new[] { "Iso_StationPlot" }, IsometricSprites.PlotWidth, IsometricSprites.PlotHeight)
                .Add(ArtKeys.PropDrillYard, Sheet, new[] { "Iso_DrillYard" }, IsometricSprites.DrillYardWidth, IsometricSprites.DrillYardHeight + IsometricSprites.DrillYardRise,
                    pivotY: IsometricSprites.BlockPivotY(IsometricSprites.DrillYardHeight, IsometricSprites.DrillYardRise)) // Epic 11, S3.4
-               .Add(ArtKeys.PropBar, Sheet, new[] { "Iso_Tavern" }, IsometricSprites.TavernWidth, IsometricSprites.TavernHeight + IsometricSprites.TavernRise,
-                   pivotY: IsometricSprites.BlockPivotY(IsometricSprites.TavernHeight, IsometricSprites.TavernRise)) // Epic LIFE-1 plan 2, T.3
+               .Add(ArtKeys.PropBar, Sheet, new[] { "Iso_Bar" }, IsometricSprites.BarWidth, IsometricSprites.BarHeight + IsometricSprites.BarRise,
+                   pivotY: IsometricSprites.BlockPivotY(IsometricSprites.BarHeight, IsometricSprites.BarRise)) // Epic LIFE-1 plan 2, T.3
                .Add(ArtKeys.PropCairn, Sheet, new[] { "Prop_Cairn" }, Standing, Standing, pivotY: FeetPivot) // a body (Epic 10 Part 3, K5.8b), standing as the hearth does
                .Add(ArtKeys.CrawlerShadow, Sheet, new[] { "Iso_Shadow" }, IsometricSprites.Shadow.Width, IsometricSprites.Shadow.Height)
                .Add(ArtKeys.SelectionRing, Sheet, new[] { "Iso_Selection_Ring" }, IsometricSprites.SelectionRing.Width, IsometricSprites.SelectionRing.Height)

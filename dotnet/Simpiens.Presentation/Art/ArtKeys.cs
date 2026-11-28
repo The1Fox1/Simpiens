@@ -58,9 +58,9 @@ namespace Simpiens.Presentation.Art
 
         /// <summary>The tavern (Epic LIFE-1 plan 2, T.3): its counter, tankards and a barrel.</summary>
         public const string PropBar = "prop/bar";
-        /// <summary>The brew barrel (Epic PLACES plan 2, T.4): the still's sprite stands in until V.1 draws it.</summary>
+        /// <summary>The brew barrel (Epic PLACES plan 2, T.4; drawn at V.1).</summary>
         public const string PropBrewBarrel = "prop/brew-barrel";
-        /// <summary>The kitchen (Epic PLACES plan 2, T.5): the forge's sprite stands in until V.1 draws it.</summary>
+        /// <summary>The kitchen (Epic PLACES plan 2, T.5; drawn at V.1).</summary>
         public const string PropKitchen = "prop/kitchen";
 
         /// <summary>A station's art: its own once built, the plot before.</summary>
