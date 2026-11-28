@@ -1997,3 +1997,14 @@ As development expanded across multiple concurrent sessions (UI redesign, test h
 - **A lesson:** after G.3, the step commits' "golden unchanged" came from `golden check --no-build` against an unbuilt Host. The full core suite's `GoldenWorldHashTests` caught the first F.6, which moved golden by claiming the stall's browsing spots, and it was narrowed to seats on furniture. Build the solution before a golden check.
 - **Found at the close-out (F5):** a zone is one rectangle (`SectorDefinition.Bounds`), and Floor 1 is a grid of identical rooms, so P3's jogged edges need zones made of several rectangles. Plan 2's draft proposes how far its map pass goes.
 - **The plan** (`.agents/places_buildings_plan.md`) is deleted. Its decisions are in the epic's §0, its numbers in `docs/places-model.md` §3–§6, its findings in the epic's §7 (F4, F5). Merged into `main` as PR #30 the same day, at the producer's "PR, merge then draft plan 2".
+
+## 2026-11-27: Epic PLACES' plan 2 drafted, and under way with the producer away
+- **The word:** the producer: "PR, merge then draft plan 2"; plan 1 merged as PR #30. Then, going away: "Once Plan 2 is drafted you will proceed with development and attempt to finish it."
+- **The plan** (`.agents/places_stations_plan.md`, on `feat/places-stations` from `main` at `13795a6`):
+  - PL3: the station table says its work (craft, serve, practise) and its worker (an artisan, or nobody); the tavern station becomes the bar, keeping its id; a kitchen with a cook; a brew barrel that works by itself on the main thread; keep-stocked orders; the caravan's ale and stew as the fallback; building kinds hosting stations, and the tavern hall's row.
+  - PL4: zones of several rectangles (F5); Floor 1 re-laid as B under P3 (the square with the hall, the bunkhouse and an empty lot; the west block moved west by 8 and the space shared out unevenly; the guildhall deepened, with the barracks a building); every scenario's seed re-picked once.
+  - Very Complex as a whole, split so that no step is.
+- **Its departures from the epic** (defaults by exception):
+  - The build command for a lot, a building's saved state and the save's raise wait for the first kind built on a lot (D1). Building on a lot places the kind's furniture, and a blocking table appearing at runtime would change the nav grid that cognition's pathfinding reads off the main thread. The tavern hall stands from the start, as the bunkhouse does, and the player builds and staffs its stations. The epic's gate reads "staffed", not "built on a lot".
+  - Training dummies go to plan 3. Cooking and brewing as skills go to LIFE-3.
+- **The producer's stops** become pages for their return: the map drawing (M.1) and the hall's look (V.2). The merge waits for their word.
