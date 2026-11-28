@@ -137,8 +137,9 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
 - [x] **D.2 `ATavernMakesItsSupper`** [Possibly Complex: a live scenario]
   - On the real outpost with the tavern player, nothing injected: the cook cooks stew from the stall's rations and herbs, the barrel brews ale, both are served at the hall's tables in the evening, the caravan's wholesale stops for what is made in-house, and the ledger balances.
   - **Done:** on seed 5 over four game days: the hall's stations built and staffed; the kitchen made 3 batches (6 stew) and the barrel 4 (16 ale); suppers and ales served in the evening; the tavern's wholesale stopped once both worked (56g then and at the end); the days hold, the ledger balancing.
-- [ ] **D.3 `AnEveningAtTheTavern` by the hall's door** [Possibly Complex: a live scenario re-read]
+- [x] **D.3 `AnEveningAtTheTavern` by the hall's door** [Possibly Complex: a live scenario re-read]
   - Residents walk in through the hall's door (inside the hall by `BuildingAt` only after passing its doorway), sit on its stools, are served and leave; every seated crawler on its own stool.
+  - **Done:** the scenario counts every step from outside the tavern hall into it (`BuildingAt`) and where the crawler stood the tick before: crawlers walked in at least three times, every one through the doorway. Its seated checks hold in the hall (every seated crawler on its own stool, nobody in a table), with the tavern player now building the kitchen and barrel too. Seed 5 unchanged.
 - [ ] **D.4 The gate seeds' day on the new floor** [Basic: an existing scenario re-read]
   - `TheOutpostsDayHoldsOnEverySeed` with the square, the hall and the barracks building; a sleeper's bunk in a building.
 

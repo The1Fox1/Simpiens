@@ -45,11 +45,15 @@ namespace Simpiens.Core.Tests
             // At its tables (Epic PLACES plan 1, D.1): crawler-ticks seated at the tavern, and of those off a stool or sharing one;
             // ticks a crawler stood in a table
             public int SeatedTicks, OffStool, SharedSeat, InTable;
+            // By the hall's door (Epic PLACES plan 2, D.3): a crawler stepping from outside the tavern hall into it, and of those any
+            // that came in anywhere but its doorway
+            public int HallEntries, EntriesAwayFromTheDoor;
 
             public override string ToString() =>
                 $"built t{BuiltTick}, kept t{KeptTick}, served {Player.Served} ({Player.Ales} ales, {Player.Suppers} suppers) for {Takings}g ({EveningTakings}g in the evening) on days [{string.Join(",", ServedDays.OrderBy(d => d))}]; "
                 + $"{AtVenuesAnHour} of {Residents} an hour at a venue, {VenueHoursPerResidentDay:F2} h a resident-day; wants arisen {WantsArisen}, come true {WantsFulfilled}, missed {WantsMissed}; "
-                + $"wholesale {Wholesale}g, artisans' wages {ArtisanWages}g; seated at the tables {SeatedTicks} crawler-ticks (off a stool {OffStool}, sharing one {SharedSeat}), in a table {InTable}";
+                + $"wholesale {Wholesale}g, artisans' wages {ArtisanWages}g; seated at the tables {SeatedTicks} crawler-ticks (off a stool {OffStool}, sharing one {SharedSeat}), in a table {InTable}; "
+                + $"into the hall {HallEntries} times, {EntriesAwayFromTheDoor} not by its door";
         }
 
         internal static Run Play(ulong seed, long horizon, out LocalSimulation keep)
@@ -68,6 +72,9 @@ namespace Simpiens.Core.Tests
             int hearth = map.Venues.ToList().FindIndex(v => v.Key == Floor1Layout.HearthVenue);
             int tavernVenue = map.Venues.ToList().FindIndex(v => v.Key == Floor1Layout.TavernVenue);
             var seated = new List<Vec2>();
+            map.TryGetBuilding(Floor1Layout.TavernHall, out var hall);
+            int hallIndex = map.Buildings.ToList().FindIndex(b => b.Key == Floor1Layout.TavernHall);
+            var lastPlace = new Dictionary<EntityId, (int Building, Vec2 At)>();
             var atVenues = new Dictionary<EntityId, long>();
             var wantsHeld = new Dictionary<EntityId, ushort[]>();
             var fulfilledThoughts = WantTable.All.Select(w => w.Fulfilled).ToHashSet();
@@ -92,6 +99,14 @@ namespace Simpiens.Core.Tests
                         seated.Add(crawler.Position);
                     }
                     if (WallRasterizer.CircleOverlapsFurniture(map, crawler.Position, 0.1f) >= 0) run.InTable++;
+                    // Into the hall by its door (D.3): where it stood the tick before it was first inside
+                    int building = map.BuildingAt(crawler.Position);
+                    if (lastPlace.TryGetValue(crawler.AgentId, out var before) && before.Building != hallIndex && building == hallIndex)
+                    {
+                        run.HallEntries++;
+                        if (Vec2.Distance(before.At, hall.Doors[0]) > Simpiens.Simulation.World.BuildingDefinition.DoorSpan) run.EntriesAwayFromTheDoor++;
+                    }
+                    lastPlace[crawler.AgentId] = (building, crawler.Position);
                     if (crawler.IsDrifter) continue;
                     if (crawler.CurrentIntent is RecreateIntent recreate && recreate.Begun && recreate.VenueIndex != hearth)
                         atVenues[crawler.AgentId] = (atVenues.TryGetValue(crawler.AgentId, out long n) ? n : 0) + 1;
@@ -141,6 +156,8 @@ namespace Simpiens.Core.Tests
                 Assert.True(run.SeatedTicks >= DayClock.TicksPerHour, $"Crawlers sat at the tavern's tables an hour at least ({run.SeatedTicks} crawler-ticks).");
                 Assert.True(run.OffStool == 0 && run.SharedSeat == 0, $"Every crawler seated at the tables sat on its own stool (off a stool {run.OffStool}, sharing one {run.SharedSeat}).");
                 Assert.Equal(0, run.InTable);
+                // By the hall's door (Epic PLACES plan 2, D.3): residents walk into the tavern hall, every one through its doorway
+                Assert.True(run.HallEntries >= 3 && run.EntriesAwayFromTheDoor == 0, $"Crawlers walked into the hall by its door ({run.HallEntries} times, {run.EntriesAwayFromTheDoor} elsewhere).");
                 Assert.Equal(0, run.Watch.ConservationViolations);
                 Assert.Equal(0, run.Watch.IntentFaults);
                 var failures = run.Watch.DayFailures();
