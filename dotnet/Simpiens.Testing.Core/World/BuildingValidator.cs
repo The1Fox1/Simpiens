@@ -41,12 +41,22 @@ namespace Simpiens.Testing.World
                 Assert(keys.Add(row.ArtKey) && Kebab(row.ArtKey), $"{kind}'s art key '{row.ArtKey}' is kebab case and its own.");
                 Assert((kind == BuildingKind.None) == (row.Walls == WallMaterial.Foundations) && (kind == BuildingKind.None) == (row.Floor == FloorMaterial.Bare),
                     $"Only the empty lot is foundations and bare ground ({kind}).");
+                var hosted = new System.Collections.Generic.HashSet<Simpiens.Simulation.Items.StationKind>();
+                foreach (var station in row.Hosts)
+                {
+                    Assert(station != Simpiens.Simulation.Items.StationKind.None && Simpiens.Simulation.Items.StationTable.Get(station).Kind == station && hosted.Add(station),
+                        $"{kind} hosts station kinds with rows, each once ({station}).");
+                    Assert(row.CanHost(station), $"{kind} can host what it lists ({station}).");
+                }
             }
+            Assert(BuildingTable.Get(BuildingKind.None).Hosts.Count == 0 && BuildingTable.Get(BuildingKind.Bunkhouse).Hosts.Count == 0, "An empty lot and the bunkhouse host no station.");
+            Assert(BuildingTable.Get(BuildingKind.TavernHall).CanHost(Simpiens.Simulation.Items.StationKind.Bar) && !BuildingTable.Get(BuildingKind.TavernHall).CanHost(Simpiens.Simulation.Items.StationKind.Forge)
+                && BuildingTable.Get(BuildingKind.TavernHall).Size == LotSize.Large, "The tavern hall, on a large lot, hosts the bar and not the forge.");
             Assert(BuildingTable.Get((BuildingKind)200).Kind == BuildingKind.None, "A kind with no row reads as the empty lot.");
             Assert(BuildingTable.SizeOf(new RectF(0f, 0f, 8f, 6f)) == LotSize.Small && BuildingTable.SizeOf(new RectF(0f, 0f, 8f, 8f)) == LotSize.Medium
                 && BuildingTable.SizeOf(new RectF(0f, 0f, 16f, 6f)) == LotSize.Medium && BuildingTable.SizeOf(new RectF(0f, 0f, 16f, 8f)) == LotSize.Large,
                 "Lots by area: 8 x 6 small, 8 x 8 and 16 x 6 medium, 16 x 8 large.");
-            TestLog.Log("[PASS] Test 1: The building table: a row a kind, words, art keys, the lot, sizes by area.");
+            TestLog.Log("[PASS] Test 1: The building table: a row a kind, words, art keys, the lot, sizes by area, the stations each hosts.");
         }
 
         private void ValidateTheBuilder()
@@ -69,7 +79,14 @@ namespace Simpiens.Testing.World
             Refused(b => b.Building("hall", (BuildingKind)200, footprint, door), "of a kind with no row");
             Refused(b => b.Building("hall", BuildingKind.Bunkhouse, footprint, door).Building("hall", BuildingKind.Barracks, new RectF(-20f, -20f, 8f, 8f), new Vec2(-16f, -12f)), "with a key taken");
             Assert(Yard().Lot("lot", new RectF(-4f, -4f, 8f, 6f), new Vec2(0f, -4f)).Build().Buildings[0].IsLot, "An empty lot is a building of kind None.");
-            TestLog.Log("[PASS] Test 2: The builder refuses a building in no zone or two, overlapping, with no door, a door off its edges, crowding a corner or another door, a kind too big for its lot, off whole units, of no row, or with a key taken.");
+            // A station inside a building is one its kind hosts; outside every building it stands open-air (plan 2, T.3, D8)
+            var hall = new RectF(-8f, -4f, 16f, 8f);
+            Assert(Yard().Building("hall", BuildingKind.TavernHall, hall, door).Station("bar", Simpiens.Simulation.Items.StationKind.Bar, new Vec2(4f, 1f), 1.5f)
+                .Station("forge", Simpiens.Simulation.Items.StationKind.Forge, new Vec2(0f, 10f), 1.5f).Build().Stations.Count == 2,
+                "A bar in the tavern hall and a forge open-air stand.");
+            Refused(b => b.Building("hall", BuildingKind.TavernHall, hall, door).Station("forge", Simpiens.Simulation.Items.StationKind.Forge, new Vec2(4f, 1f), 1.5f), "a forge in a tavern hall");
+            Refused(b => b.Building("hall", BuildingKind.Bunkhouse, footprint, door).Station("bar", Simpiens.Simulation.Items.StationKind.Bar, new Vec2(2f, 1f), 1.5f), "a bar in a bunkhouse");
+            TestLog.Log("[PASS] Test 2: The builder refuses a building in no zone or two, overlapping, with no door, a door off its edges, crowding a corner or another door, a kind too big for its lot, off whole units, of no row, or with a key taken; and a station in a building that doesn't host it.");
         }
 
         private void ValidateTheWalls()

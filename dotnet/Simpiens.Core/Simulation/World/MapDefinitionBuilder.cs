@@ -242,6 +242,16 @@ namespace Simpiens.Simulation.World
             var walls = new List<WallRect>(_walls);
             var buildings = BuildBuildings(keys, walls);
             var furniture = BuildFurniture(keys, walls, buildings);
+            // A station inside a building is one its kind hosts (Epic PLACES plan 2, T.3, D8); outside every building it stands open-air
+            for (int i = 0; i < _stations.Count; i++)
+            {
+                for (int b = 0; b < buildings.Length; b++)
+                {
+                    if (!buildings[b].Contains(_stations[i].Position)) continue;
+                    if (!Simpiens.Simulation.Places.BuildingTable.Get(buildings[b].Kind).CanHost(_stations[i].Kind))
+                        throw new InvalidOperationException($"Map '{_name}': station '{_stations[i].Key}' stands in building '{buildings[b].Key}', which doesn't host a {_stations[i].Kind}.");
+                }
+            }
 
             return new MapDefinition(
                 _name,

@@ -77,9 +77,10 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
   - `StationKind.Tavern` becomes `Bar`, id 4 kept; its row's words and art key; the site key `tavern.bar`; the cost line; the art rows under `prop/bar`; every reader by name.
   - **The checks:** the full core and client suites; golden (the site key is in the map's fingerprint, not the world's hash).
   - **Done:** `StationKind.Bar` (4), its row "bar", "Bar", art key `bar`; `StationCost.Bar` and `WorkshopTuning.BarCost` (200g, the tavern's); the site key `tavern.bar` (`Floor1Layout.Bar`); `prop/bar` in both art tables (the sprites keep their names until V.1 redraws them). Golden 3/3; core 423/423; client 569/569.
-- [ ] **T.3 Building kinds host stations** (D8, D9) [Possibly Complex: data and the builder's refusals; golden unchanged]
+- [x] **T.3 Building kinds host stations** (D8, D9) [Possibly Complex: data and the builder's refusals; golden unchanged]
   - `BuildingKindDefinition.Hosts`; the tavern hall's row; the builder refuses a station in a building that doesn't host it; `MapDefinition.BuildingOf(station)`.
   - **The checks:** `BuildingValidator` (hosts; the refusal; a station's building); `BuildingNamesTests`.
+  - **Done:** `BuildingKindDefinition.Hosts` and `CanHost`; `BuildingKind.TavernHall` (3), a large lot, timber and planks, hosting the bar (the kitchen and the barrel join it with their rows); the builder refuses a station inside a building that doesn't host its kind. No `BuildingOf`: a station's building is `BuildingAt(station.Position)`. The validators and names tests 116/116; golden 3/3.
 - [ ] **T.4 A station that works by itself** (D5) [Possibly Complex: a main-thread tick in the workshops; golden unchanged until a map has one]
   - `WorkshopService.TickUnworked`, called each tick on the main thread, in map order, beside the artisans' work; `Crafting.Work` at Standard grade and the base pace. Proved on the Dev Map or a test map before Floor 1 has a barrel.
   - **The checks:** `CraftingValidator` (or a new `UnworkedStationValidator`): a batch takes its inputs, ferments its hours with nobody, stocks its output, holds it while the stall is full; nothing works an unbuilt or unordered station.
