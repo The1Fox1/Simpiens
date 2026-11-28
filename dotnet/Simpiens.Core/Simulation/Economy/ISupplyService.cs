@@ -27,6 +27,12 @@ namespace Simpiens.Simulation.Economy
 
         /// <summary>Whether a station of <paramref name="kind"/> stands built (Epic LIFE-1 plan 2, T.3: the caravan brings the tavern's menu for a tavern).</summary>
         bool StationStands(Simpiens.Simulation.Items.StationKind kind) => false;
+
+        /// <summary>
+        /// Whether a station of <paramref name="kind"/> works (Epic PLACES plan 2, T.6, D7): it stands, and if an artisan works its
+        /// kind, one is hired. The caravan brings no ale while a barrel works, and no stew while a kitchen has its cook.
+        /// </summary>
+        bool StationWorks(Simpiens.Simulation.Items.StationKind kind) => false;
     }
 
     /// <summary>

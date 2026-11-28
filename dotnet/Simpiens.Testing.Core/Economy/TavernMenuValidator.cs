@@ -48,6 +48,8 @@ namespace Simpiens.Testing.Economy
             var map = new MapDefinitionBuilder("TavernMenu", new RectF(-10f, -10f, 20f, 20f))
                 .Sector(1, "Room", "A room.", new RectF(-10f, -10f, 20f, 20f))
                 .Station("tavern", StationKind.Bar, new Vec2(2f, 2f), 1.5f)
+                .Station("kitchen", StationKind.Kitchen, new Vec2(-4f, 2f), 1.5f)
+                .Station("barrel", StationKind.BrewBarrel, new Vec2(-4f, -4f), 1.5f)
                 .Build();
             var world = new WorldRegistry();
             var ledger = new EconomyLedger();
@@ -72,6 +74,27 @@ namespace Simpiens.Testing.Economy
             Assert(after.SellStockOf(ItemType.Ale) == 12 && after.SellStockOf(ItemType.Stew) == 8, $"With a tavern, a visit's 12 ale and 8 stew ({after.SellStockOf(ItemType.Ale)}, {after.SellStockOf(ItemType.Stew)}).");
             Assert(ledger.GetSinkTotal(SupplyService.TavernSinkName) == 12u * 2 + 8u * 4, $"Paid into {SupplyService.TavernSinkName} ({ledger.GetSinkTotal(SupplyService.TavernSinkName)}g).");
             Assert(ledger.ValidateConservation(after.TreasuryGold, 0, out int discrepancy), $"The ledger balances ({discrepancy}g).");
+
+            // What the hall makes replaces the caravan's (Epic PLACES plan 2, T.6, D7): ale once the barrel stands; stew once the kitchen has its cook
+            var economy = EconomyTuning.Default;
+            Assert(economy.Supply.Terms(ItemType.Ale).ReplacedBy == StationKind.BrewBarrel && economy.Supply.Terms(ItemType.Stew).ReplacedBy == StationKind.Kitchen,
+                "Ale is replaced by the barrel's, stew by the kitchen's.");
+            sim.UpdateStall(sim.ActiveStalls[0].WithStock(ItemType.Ale, 0).WithStock(ItemType.Stew, 0));
+            Assert(sim.Workshops.Build(sim, 1, (uint)sim.CurrentTick) == Simpiens.Simulation.Workshops.WorkshopRules.Check.Ok
+                && sim.Workshops.Build(sim, 2, (uint)sim.CurrentTick) == Simpiens.Simulation.Workshops.WorkshopRules.Check.Ok, "The kitchen and the barrel are built.");
+            sim.Tick(interval);
+            var built = sim.ActiveStalls[0];
+            Assert(built.SellStockOf(ItemType.Ale) == 0 && built.SellStockOf(ItemType.Stew) == 8,
+                $"With the barrel standing no ale comes; with the kitchen standing but nobody cooking, stew still does ({built.SellStockOf(ItemType.Ale)}, {built.SellStockOf(ItemType.Stew)}).");
+            var cook = Simpiens.Testing.Environment.HeadlessEntities.Crawler(world, sim, null, Vec2.Zero, id: EntityId.Generate()).Agent;
+            cook.Inventory.Gold = 0; // outside the ledger's seed
+            cook.Personality = new Simpiens.Cognition.Contracts.AgentPersonality(0f, 0.1f, 0f, 0f, 0f);
+            cook.Memory.SetAffinity(WorldRegistry.PlayerEntityId, new Simpiens.Cognition.Social.AffinityRecord(40, 60, 0, 0, 1, 0));
+            Assert(sim.Workshops.Hire(sim, cook.AgentId, 1, 6, (uint)sim.CurrentTick) == Simpiens.Simulation.Workshops.WorkshopRules.Check.Ok, "A cook is hired at the kitchen.");
+            sim.UpdateStall(sim.ActiveStalls[0].WithStock(ItemType.Stew, 0));
+            sim.Tick(interval);
+            Assert(sim.ActiveStalls[0].SellStockOf(ItemType.Stew) == 0, $"With its cook, the caravan brings no stew ({sim.ActiveStalls[0].SellStockOf(ItemType.Stew)}).");
+            Assert(ledger.ValidateConservation(sim.ActiveStalls[0].TreasuryGold, (uint)cook.Inventory.Gold, out discrepancy), $"The ledger balances, the cook's wage in its purse ({discrepancy}g).");
         }
 
         private static void Assert(bool condition, string message)

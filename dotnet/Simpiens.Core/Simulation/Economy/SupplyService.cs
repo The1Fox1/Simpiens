@@ -234,6 +234,7 @@ namespace Simpiens.Simulation.Economy
                 var terms = _tuning.Terms(item);
                 if (terms.Role != CaravanRole.Supplies || ItemCatalog.Is(item, ItemCategory.Food) != food || !stall.Trades(item)) continue;
                 if (terms.ForStation != StationKind.None && !host.StationStands(terms.ForStation)) continue; // the tavern's menu, for a tavern (T.3)
+                if (terms.ReplacedBy != StationKind.None && host.StationWorks(terms.ReplacedBy)) continue; // made in-house (Epic PLACES plan 2, T.6, D7)
                 stall = food ? RestockFood(stall, item, terms, currentTick, host) : RestockGoods(stall, item, terms, host);
             }
             return stall;

@@ -29,10 +29,18 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Supplies: the station that must stand for the caravan to bring it (the tavern's menu, Epic LIFE-1 plan 2, T.3); none for always.</summary>
         public readonly Simpiens.Simulation.Items.StationKind ForStation;
 
+        /// <summary>
+        /// Supplies: the station whose work replaces the caravan's (Epic PLACES plan 2, T.6, D7: ale while no barrel works, stew while no
+        /// kitchen has its cook); none for never. The caravan's wholesale is the fallback.
+        /// </summary>
+        public readonly Simpiens.Simulation.Items.StationKind ReplacedBy;
+
         public CaravanTerms(ItemType item, CaravanRole role, ushort limit, ushort price, string flowName = null, ushort keep = 0,
-            Simpiens.Simulation.Items.StationKind forStation = Simpiens.Simulation.Items.StationKind.None)
+            Simpiens.Simulation.Items.StationKind forStation = Simpiens.Simulation.Items.StationKind.None,
+            Simpiens.Simulation.Items.StationKind replacedBy = Simpiens.Simulation.Items.StationKind.None)
         {
             ForStation = forStation;
+            ReplacedBy = replacedBy;
             Item = item;
             Role = role;
             Limit = limit;
@@ -43,8 +51,9 @@ namespace Simpiens.Simulation.Economy
 
         public static CaravanTerms Exports(ItemType item, ushort quota, ushort marketPrice, ushort keep = 0) => new CaravanTerms(item, CaravanRole.Exports, quota, marketPrice, keep: keep);
         public static CaravanTerms Supplies(ItemType item, ushort stockCap, ushort wholesaleCost, string flowName,
-            Simpiens.Simulation.Items.StationKind forStation = Simpiens.Simulation.Items.StationKind.None)
-            => new CaravanTerms(item, CaravanRole.Supplies, stockCap, wholesaleCost, flowName, forStation: forStation);
+            Simpiens.Simulation.Items.StationKind forStation = Simpiens.Simulation.Items.StationKind.None,
+            Simpiens.Simulation.Items.StationKind replacedBy = Simpiens.Simulation.Items.StationKind.None)
+            => new CaravanTerms(item, CaravanRole.Supplies, stockCap, wholesaleCost, flowName, forStation: forStation, replacedBy: replacedBy);
     }
 
     /// <summary>
@@ -119,8 +128,10 @@ namespace Simpiens.Simulation.Economy
             CaravanTerms.Supplies(ItemType.AlchemyPrimer, stockCap: 1, wholesaleCost: 2, SupplyService.ManualSinkName),
             CaravanTerms.Supplies(ItemType.MedicinePrimer, stockCap: 1, wholesaleCost: 2, SupplyService.ManualSinkName),
             // The tavern's menu (Epic LIFE-1 plan 2, T.3, D19): a visit's ale and stew, only while a tavern stands
-            CaravanTerms.Supplies(ItemType.Ale, stockCap: 12, wholesaleCost: 2, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar),
-            CaravanTerms.Supplies(ItemType.Stew, stockCap: 8, wholesaleCost: 4, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar));
+            CaravanTerms.Supplies(ItemType.Ale, stockCap: 12, wholesaleCost: 2, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar,
+                replacedBy: Simpiens.Simulation.Items.StationKind.BrewBarrel), // the barrel's ale replaces it (Epic PLACES plan 2, T.6)
+            CaravanTerms.Supplies(ItemType.Stew, stockCap: 8, wholesaleCost: 4, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar,
+                replacedBy: Simpiens.Simulation.Items.StationKind.Kitchen)); // and the kitchen's stew
 
         /// <summary>The most gold the caravan can pay a stall for its exports in one visit.</summary>
         public uint MaxSalvagePaymentPerVisit

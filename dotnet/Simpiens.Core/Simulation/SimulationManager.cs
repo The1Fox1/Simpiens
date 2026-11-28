@@ -625,6 +625,18 @@ namespace Simpiens.Simulation
             for (int i = 0; i < workshops.Count; i++) if (workshops[i].Kind == kind && workshops[i].Built) return true;
             return false;
         }
+
+        bool ISupplyHost.StationWorks(Simpiens.Simulation.Items.StationKind kind)
+        {
+            var workshops = Workshops;
+            bool artisan = Simpiens.Simulation.Items.StationTable.Get(kind).Worker == Simpiens.Simulation.Items.StationWorker.Artisan;
+            for (int i = 0; i < workshops.Count; i++)
+            {
+                if (workshops[i].Kind != kind || !workshops[i].Built) continue;
+                if (!artisan || workshops.ArtisanAt(i) != default) return true;
+            }
+            return false;
+        }
         /// <summary>The outpost's masterpieces (Epic 11, S8.3), the workshops': the door the sale, the guild's gift and the piles share.</summary>
         public Simpiens.Simulation.Workshops.MasterpieceService Masterpieces => Workshops.Masterpieces;
 
