@@ -88,9 +88,11 @@ namespace Simpiens.Hosting
         /// which seeds quit moves with any change of the creatures' timing. 0.35 since Epic LIFE-1 plan 3's R.10, by exception:
         /// with nights, routines and days off residents work and sell less (work 8.3 to about 7.4 hours a resident-day over six
         /// days), the generous players' treasury runs dry at a visit more often, and a quit for pay came on 13 of seeds 1-40
-        /// (the epic's F20).
+        /// (the epic's F20). 0.4 since Epic PLACES plan 2's C.1, by exception: on the re-laid floor (the square, its walks moved by up to
+        /// 3 units, the stall beside the quarry's door) a quit for pay came on 16 of seeds 1-40, with goods on 35 (Epic PLACES' F6, the
+        /// producer's call).
         /// </summary>
-        public const float CraftingUnpaidQuitShare = 0.35f;
+        public const float CraftingUnpaidQuitShare = 0.4f;
 
         /// <summary>
         /// The hunting profile (Epic 10 Part 3, K11.2): fair prices, the forge making blades and ring coats and the still

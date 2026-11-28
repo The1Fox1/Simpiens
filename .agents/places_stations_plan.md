@@ -163,11 +163,18 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
 
 ### C. The gate and close-out (1–2 days)
 **Complexity:** Possibly Complex: measuring.
-- [ ] **C.1 The gate** [Possibly Complex: measuring]
+- [x] **C.1 The gate** [Possibly Complex: measuring]
   - **The tests:** every test, the golden check, the gate seeds' day, the client's tests in the pinned image.
   - **The soak:** every profile's band on the final build; the tavern profile re-measured with the hall making its own (its bands the producer's, by exception).
   - **Measurements:** the map baseline re-run (the walks that changed and why); the day (`MeasureACrawlersDay`) against plan 1's gate.
   - **Cost:** `PopulationScalingProbe` at 16, 24 and 48 crawlers beside `main` at the branch's start, in a quiet sitting.
+  - **Done:**
+    - **The tests:** core 386/386 with golden 3/3 and the gate seeds' day on all 23; client 570/570 in the pinned image, renders byte for byte.
+    - **The soak:** 21/21 within their pace bands on the default seeds. The tavern profile builds and keeps its bar on every seed, and its wholesale falls where the kitchen and barrel are built (24g on seed 2, against 56-60g).
+    - **The crafting band:** a quit for pay came on 16 of seeds 1-40 (13 at LIFE-1's R.10), goods on 35. `CraftingUnpaidQuitShare` is proposed at 0.4 by exception, the epic's F6.
+    - **The map:** 1,772 walkable cells, the walks within about 3 units of plan 1's (`docs/places-model.md` §3).
+    - **The day** (`MeasureACrawlersDay`, no player, 23 gate seeds): work 8.0 h (8.2 at plan 1's gate), hands-on 3.0 (3.0), leisure 0.9 (0.9), rest 7.5 (7.6), a sleep 7.9 h (7.8).
+    - **Cost:** `PopulationScalingProbe` beside `main` at `13795a6`, alternating twice: 16 crawlers 18.8-20.4k ticks a second against 17.3-17.6k; 24 crawlers 15.6-17.5k against 14.8-15.0k; 48 crawlers 6.2k against 5.8-5.9k. The 12-crawler case runs first and carries the JIT's warm-up (7.4-7.6k against 15.4-16.0k). Measured after a warm-up in one process, 12 crawlers run 25.0-37.5k against 24.0-37.0k. No measurable cost.
 - [ ] **C.2 Close-out** [Basic: written from lists this plan holds]
   - **The docs, in order:** the roadmap first; the epic's status, §0 (D1–D14), §4 and §7; `docs/places-model.md` (§2 rewritten for the new table, §3 the new floor); `AGENTS.md` (the station table's columns in "Adding a station kind", stations hosted by buildings, a zone's parts, the tavern hall); the focus file and `.agents/architecture_history.md`.
   - **Delete this plan.**
