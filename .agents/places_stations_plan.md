@@ -125,9 +125,16 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
       - `MapMeasure` sums doors over parts.
     - **Checks moved to the new floor:** the map validators, door widths and overlaps by zone parts, building doors told from zone doors, the hall's stations; the charting fixture and the ranged-combat, leisure and exploration checks now read the layout.
     - **Two cognition fixes the gate seeds' day called for land next** (D15, D16). Golden and the seeded scenarios are re-recorded and re-picked in M.4.
-- [ ] **M.4 Golden and the scenarios on the new floor** [Possibly Complex: a behaviour change; re-picks]
+- [x] **M.4 Golden and the scenarios on the new floor** [Possibly Complex: a behaviour change; re-picks]
   - Golden re-recorded in its own commit; the gate seeds' day; every scenario whose moment moved re-picked once, each summary naming its seed and the reason, in their own commit.
   - **The checks:** the full core suite; `docs/places-model.md` §3's table re-measured.
+  - **Done:** golden re-recorded in its own commit, after the layout, D15 and D16. The tavern player's kitchen (D.1) landed first, so the scenarios were re-picked once, over seeds 1 to 64, eight at a time:
+    - the boots proof 1 (the default seed until then); the death scenario and the friend's-death mood test, sharing, 1 (9);
+    - the masterpiece 11 (5); the remembering outpost 2 (1); the beetle 2 (1); the carry 2 (1);
+    - LifeOneTogether 2 (1); Part Three together 14 (8), its bleeding save 2 (1); Epic Eleven together 50 (59);
+    - the workshop loop 62 (18; the first of 64 to play the whole loop and its save); the gate 1 (2); the geared and bare 1 (20261009).
+    - **Not a seed:** `TheRightGearForTheRightHazard` failed on all 64, because a party's haul counts a glowstone picked up in the Sump on the way. It now judges trips in respirators against the seam's yield.
+    - **Result:** core 385/386; the one left is the crafting soak's unpaid-quit band, C.1's measurement.
 
 ### D. The Definition of Done (1–2 days)
 **Complexity:** Possibly Complex: live scenarios with nothing injected.

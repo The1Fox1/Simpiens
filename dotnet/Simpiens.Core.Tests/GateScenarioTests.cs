@@ -40,7 +40,7 @@ namespace Simpiens.Core.Tests
         /// (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and the default seed's
         /// (20261009) breach no longer came within the sixteen days.
         /// </summary>
-        private static readonly ulong GateSeed = ScenarioSeed.Or(2);
+        private static readonly ulong GateSeed = ScenarioSeed.Or(1); // 2 until re-picked at Epic PLACES plan 2's M.4: the re-laid floor moved its moment
 
         /// <summary>The treasury each scripted player leaves untouched.</summary>
         private const uint Reserve = 150;

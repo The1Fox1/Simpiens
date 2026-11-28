@@ -33,7 +33,7 @@ namespace Simpiens.Core.Tests
     /// </summary>
     public class WorkshopLoopScenarioTests
     {
-        private const ulong Seed = 18;
+        private static readonly ulong Seed = ScenarioSeed.Or(62); // 18 until re-picked at Epic PLACES plan 2's M.4: the re-laid floor moved its moment (the first of 64 that plays the whole loop through and its save)
         private const long Horizon = 7 * DayClock.TicksPerDay;
 
         /// <summary>
