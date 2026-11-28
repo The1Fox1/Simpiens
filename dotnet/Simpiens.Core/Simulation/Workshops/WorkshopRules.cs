@@ -13,6 +13,23 @@ namespace Simpiens.Simulation.Workshops
     /// </summary>
     public static class WorkshopRules
     {
+        /// <summary>
+        /// An order that never runs out (Epic PLACES plan 2, T.5, D6): the station makes while it has the inputs, and a finished make
+        /// waits for room in the stall's stock, so it stops while the stall is full and starts again when it sells.
+        /// </summary>
+        public const ushort KeepStocked = ushort.MaxValue;
+
+        /// <summary>
+        /// The stock of <paramref name="item"/> a keep-stocked order keeps on the stall's shelf (D6): the caravan's limit for it when
+        /// the caravan brings it (ale 12, stew 8), else the session's <see cref="WorkshopTuning.KeepStockedLevel"/>. A make starts
+        /// only while the stall holds less.
+        /// </summary>
+        public static int KeepLevel(EconomyTuning economy, ItemType item)
+        {
+            int limit = economy != null ? economy.Supply.Terms(item).Limit : 0;
+            return limit > 0 ? limit : (economy?.Workshops ?? WorkshopTuning.Default).KeepStockedLevel;
+        }
+
         public enum Check : byte
         {
             Ok = 0,

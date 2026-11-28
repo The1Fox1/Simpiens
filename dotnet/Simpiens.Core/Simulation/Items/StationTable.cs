@@ -11,6 +11,8 @@ namespace Simpiens.Simulation.Items
         Yard = 1,
         /// <summary>The bar's (<c>WorkshopTuning.BarCost</c>; the tavern's, Epic LIFE-1 plan 2, T.3).</summary>
         Bar = 2,
+        /// <summary>The brew barrel's (<c>WorkshopTuning.BarrelCost</c>, Epic PLACES plan 2, T.4).</summary>
+        Barrel = 3,
     }
 
     /// <summary>
@@ -104,6 +106,8 @@ namespace Simpiens.Simulation.Items
                     StationWork.Practise, StationWorker.None, StationCost.Yard, "drill-yard"),
                 new StationKindDefinition(StationKind.Bar, "bar", "Bar", "Ale, stew and dice for the evening, served by a keeper you hire on the hours you set.",
                     StationWork.Serve, StationWorker.Artisan, StationCost.Bar, "bar"),
+                new StationKindDefinition(StationKind.BrewBarrel, "brew barrel", "Brew Barrel", "Herbs into ale over a long ferment: nobody works it, you only order it.",
+                    StationWork.Craft, StationWorker.None, StationCost.Barrel, "brew-barrel"),
             };
             int capacity = 0;
             foreach (var row in rows) capacity = Math.Max(capacity, (int)row.Kind + 1);

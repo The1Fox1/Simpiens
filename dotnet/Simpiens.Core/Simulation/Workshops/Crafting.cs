@@ -53,7 +53,7 @@ namespace Simpiens.Simulation.Workshops
 
             station.InputsTaken = false;
             station.Progress = 0;
-            station.Remaining--;
+            if (station.Remaining != WorkshopRules.KeepStocked) station.Remaining--; // a keep-stocked order never runs out (Epic PLACES plan 2, D6)
             if (station.Repair) grade = Grades.Standard; // mended to full, at Standard; a repair isn't a make, so no practice (D59)
             else station.Made++;
             if (!TryStock(ref stall, station.Order, recipe.OutputCount, grade))

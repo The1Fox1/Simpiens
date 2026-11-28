@@ -47,7 +47,9 @@ namespace Simpiens.Presentation.Art
             foreach (var kind in Simpiens.Simulation.Creatures.CreatureCatalog.All)
                 _creatures[(byte)kind.Id] = catalog.TryId(ArtKeys.Creature(kind.ArtKey), out var creature) ? creature : catalog.Missing;
             var kinds = (StationKind[])Enum.GetValues(typeof(StationKind));
-            _stations = new ArtId[kinds.Length * 2];
+            int capacity = 0;
+            foreach (var kind in kinds) if ((int)kind + 1 > capacity) capacity = (int)kind + 1; // by the largest id: kinds may leave gaps
+            _stations = new ArtId[capacity * 2];
             foreach (var kind in kinds)
             {
                 _stations[(int)kind * 2] = catalog.TryId(ArtKeys.Station(kind, built: false), out var plot) ? plot : ArtId.None;

@@ -14,7 +14,10 @@ namespace Simpiens.Simulation.Items
         DrillYard = 3,
         /// <summary>The bar (Epic PLACES plan 2, T.2, D3; the tavern until then, Epic LIFE-1 plan 2, T.3, D18): kept by a keeper on its
         /// shifts; no recipes; it opens the tavern's venue for the evening.</summary>
-        Bar = 4
+        Bar = 4,
+        // 5 is the kitchen's (Epic PLACES plan 2, T.5)
+        /// <summary>The brew barrel (Epic PLACES plan 2, T.4, D5): herbs into ale; its batch ferments by itself, worked by nobody.</summary>
+        BrewBarrel = 6
     }
 
     /// <summary>One of a recipe's inputs: an item and how many of it one make takes.</summary>

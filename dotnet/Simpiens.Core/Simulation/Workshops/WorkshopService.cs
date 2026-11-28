@@ -570,6 +570,37 @@ namespace Simpiens.Simulation.Workshops
             Simpiens.Simulation.Skills.CrawlerSkills.Level(artisan, Simpiens.Simulation.Skills.SkillWork.Make(kind));
 
         /// <summary>
+        /// A keep-stocked order between makes, with the stall holding its keep level already (Epic PLACES plan 2, D6): no make starts.
+        /// A make under way finishes, and a held one is stocked when there is room.
+        /// </summary>
+        private static bool ShelfFull(IWorkshopHost host, in StationState station, in TradeStallData stall) =>
+            station.Remaining == WorkshopRules.KeepStocked && !station.InputsTaken && station.HeldOutput == 0
+            && stall.StockOf(station.Order) >= WorkshopRules.KeepLevel(host?.Economy, station.Order);
+
+        /// <summary>
+        /// One tick of work at every built station that crafts with no worker (Epic PLACES plan 2, T.4, D5: the brew barrel, whose
+        /// batch ferments by itself), on the main thread, in map order, once a tick: <see cref="Crafting.Work"/> at Standard grade
+        /// and the pace before skills, on the session's stall. Nothing is practised: nobody works it.
+        /// </summary>
+        public void TickUnworked(IWorkshopHost host, uint tick)
+        {
+            if (host?.ActiveStalls == null || host.ActiveStalls.Count == 0) return;
+            for (int i = 0; i < _stations.Length; i++)
+            {
+                ref var station = ref _stations[i];
+                if (!station.Built || !station.HasOrder) continue;
+                var row = StationTable.Get(station.Kind);
+                if (row.Work != StationWork.Craft || row.Worker != StationWorker.None) continue;
+                var stall = host.ActiveStalls[0]; // the session's one stall (Q7), read afresh: an earlier station may have moved it
+                if (ShelfFull(host, station, stall)) continue;
+                var item = station.Order;
+                var step = Crafting.Work(ref station, ref stall, out bool stallChanged);
+                if (stallChanged) host.UpdateStall(stall);
+                if (step == CraftStep.Made) SimLog.Economy.ZLogInformation($"The {station.Kind} made {ItemCatalog.NameOf(item)} by itself at t{tick}");
+            }
+        }
+
+        /// <summary>
         /// One tick of an artisan's work at the station, on the session's stall (<see cref="Crafting.Work"/>). At
         /// <paramref name="tick"/>, on the session's <paramref name="seed"/>, a finished make at Masterwork may be inspired
         /// (Epic 11, S8.2).
@@ -587,6 +618,7 @@ namespace Simpiens.Simulation.Workshops
             {
                 if (_artisans[i].StationIndex == index) host.TryGetCrawler(_artisans[i].CrawlerId, out hand);
             }
+            if (ShelfFull(host, station, stall)) return CraftStep.Idle; // a keep-stocked order with the shelf full (D6)
             uint made = station.Made;
             bool holding = station.HeldOutput > 0;
             byte grade = GradeOf(hand, station.Kind);

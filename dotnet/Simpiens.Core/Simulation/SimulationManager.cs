@@ -1062,6 +1062,9 @@ namespace Simpiens.Simulation
             // The stations' crews: each one's order follows its artisan's shift (Epic 10 Part 2, W1.3)
             Workshops.TickShifts(this, currentTick);
 
+            // The stations nobody works: a brew barrel's batch ferments by itself (Epic PLACES plan 2, T.4, D5)
+            Workshops.TickUnworked(this, currentTick);
+
             // Evaluate Hearth Dynamics, Proximity Bonding & Succession every 50 ticks
             if (currentTick % 50 == 0)
             {
