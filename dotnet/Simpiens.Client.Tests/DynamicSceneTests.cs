@@ -38,7 +38,7 @@ namespace Simpiens.Client.Tests
 
         /// <summary>A crawler's interaction with another, as the simulation records it (recorded by hand: a fixture).</summary>
         private static void Gossip(LocalSimulation sim, EntityId a, EntityId b, long tick)
-            => Chronicle(sim).RecordEvent(new ChronicleEvent(ChronicleEventType.CampfireGossip, a, b, Floor1Layout.HubSectorId, (uint)tick));
+            => Chronicle(sim).RecordEvent(new ChronicleEvent(ChronicleEventType.CampfireGossip, a, b, Floor1Layout.SquareSectorId, (uint)tick));
 
         [Fact]
         public void EnteringAZoneStartsItsSceneOnThatTick()
@@ -109,7 +109,7 @@ namespace Simpiens.Client.Tests
             var director = new SceneDirector(frames);
             Simpiens.Client.DemoScenes.AddTo(director);
             var crawlers = sim.Registry.ActiveEntities.Where(e => e.Type == EntityType.Pawn).Take(2).ToList();
-            Chronicle(sim).RecordEvent(new ChronicleEvent(ChronicleEventType.CrawlerRescued, crawlers[0].Id, crawlers[1].Id, Floor1Layout.HubSectorId, 1, ChronicleIntensity.Dramatic, 1f));
+            Chronicle(sim).RecordEvent(new ChronicleEvent(ChronicleEventType.CrawlerRescued, crawlers[0].Id, crawlers[1].Id, Floor1Layout.SquareSectorId, 1, ChronicleIntensity.Dramatic, 1f));
             frames.Capture(sim.Registry.ActiveEntities, sim.Sectors, 1);
             Assert.NotNull(director.Current);
             Assert.Same(Simpiens.Client.DemoScenes.Rescue, director.Current.Trigger.Script);
@@ -162,7 +162,7 @@ namespace Simpiens.Client.Tests
         private static (EntityId Talker, EntityId Listener) StartChat(UiDriver ui)
         {
             var game = ui.Game;
-            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
             var pair = game.Session.Simulation.Registry.ActiveEntities.Where(e => e.Type == EntityType.Pawn).OrderBy(e => (e.Position - hub).SqrMagnitude).Take(2).ToList();
             game.World.Rig.ZoomAt(pair[0].Position, 0.4f);
             Gossip(game.Session.Simulation, pair[0].Id, pair[1].Id, game.Session.Simulation.Clock.CurrentTick);

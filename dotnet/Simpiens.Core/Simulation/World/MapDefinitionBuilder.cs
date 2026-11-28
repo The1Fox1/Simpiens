@@ -368,7 +368,7 @@ namespace Simpiens.Simulation.World
                 }
 
                 int added = WriteBuildingWalls(footprint, doors, walls);
-                buildings[i] = new BuildingDefinition(key, kind, sector, footprint, (Vec2[])doors.Clone(), SignBeside(footprint, doors[0]), added);
+                buildings[i] = new BuildingDefinition(key, kind, sector, footprint, (Vec2[])doors.Clone(), SignBeside(footprint, doors[0], i), added);
             }
             return buildings;
         }
@@ -465,16 +465,37 @@ namespace Simpiens.Simulation.World
         /// Where a building's sign stands (D10): outside its main door's wall, a cell out, a cell past the door's post toward the
         /// edge's middle. A post outside, not a plaque on the wall: the isometric cutaway lowers front walls.
         /// </summary>
-        private static Vec2 SignBeside(RectF footprint, Vec2 door)
+        private Vec2 SignBeside(RectF footprint, Vec2 door, int building)
+        {
+            // Past the post toward the edge's middle; past the other post when that spot is in another building (Epic PLACES plan 2, M.3:
+            // the bunkhouse and the square's lot stand side by side)
+            var sign = SignBeside(footprint, door, towardMiddle: true);
+            return InAnotherBuilding(sign, building) ? SignBeside(footprint, door, towardMiddle: false) : sign;
+        }
+
+        private bool InAnotherBuilding(Vec2 point, int building)
+        {
+            for (int j = 0; j < _buildings.Count; j++)
+            {
+                if (j == building) continue;
+                var other = _buildings[j].Footprint;
+                if (point.X >= other.XMin && point.X <= other.XMax && point.Y >= other.YMin && point.Y <= other.YMax) return true;
+            }
+            return false;
+        }
+
+        private static Vec2 SignBeside(RectF footprint, Vec2 door, bool towardMiddle)
         {
             float offset = BuildingDefinition.DoorSpan * 0.5f + 1f;
             int edge = EdgeOf(footprint, door);
             if (edge <= 1)
             {
-                float x = door.X <= footprint.Center.X ? door.X + offset : door.X - offset;
+                bool east = (door.X <= footprint.Center.X) == towardMiddle;
+                float x = east ? door.X + offset : door.X - offset;
                 return new Vec2(SimMath.Clamp(x, footprint.XMin + 1f, footprint.XMax - 1f), door.Y + (edge == 0 ? -1f : 1f));
             }
-            float y = door.Y <= footprint.Center.Y ? door.Y + offset : door.Y - offset;
+            bool north = (door.Y <= footprint.Center.Y) == towardMiddle;
+            float y = north ? door.Y + offset : door.Y - offset;
             return new Vec2(door.X + (edge == 2 ? -1f : 1f), SimMath.Clamp(y, footprint.YMin + 1f, footprint.YMax - 1f));
         }
 

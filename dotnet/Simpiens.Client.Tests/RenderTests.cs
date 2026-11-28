@@ -64,7 +64,7 @@ namespace Simpiens.Client.Tests
         public void AZoomedAndPannedViewLooksAsRecorded()
         {
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.TopDown, TicksPerUpdate = 100 }, frames: 3);
-            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
             game.World.Rig.ZoomAt(hub, 0.4f);
             game.World.Rig.Pan(new Vec2(2f, -3f));
 

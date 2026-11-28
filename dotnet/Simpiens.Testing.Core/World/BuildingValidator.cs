@@ -166,11 +166,21 @@ namespace Simpiens.Testing.World
                 }
             }
             Assert(buildings >= 3, $"The shipped maps hold buildings to check ({buildings}).");
-            // Floor 1's bunkhouse (B.5, D6): it fills its room on its walls and doors, so it adds no wall and moves nothing
-            Assert(Floor1Layout.Definition.TryGetBuilding(Floor1Layout.BunkhouseBuilding, out var bunkhouse) && bunkhouse.WallCellsAdded == 0
-                && bunkhouse.SectorId == Floor1Layout.BunkhouseSectorId && bunkhouse.Row.Title == "Bunkhouse", "Floor 1's bunkhouse fills its room and adds no wall.");
-            foreach (var bed in Floor1Layout.Definition.Beds)
-                if (!bed.Guild) Assert(bunkhouse.Contains(bed.Position), $"Bunk '{bed.Key}' is inside the bunkhouse.");
+            // Floor 1's buildings (plan 1's B.5; plan 2's M.3, D9, D11, D12): the tavern hall, the bunkhouse and the empty lot in the
+            // square, the barracks in the guildhall; every resident's bunk in the bunkhouse, every guild bunk in the barracks, the
+            // hall's stations in the hall
+            var floor = Floor1Layout.Definition;
+            bool found = floor.TryGetBuilding(Floor1Layout.TavernHall, out var hall) & floor.TryGetBuilding(Floor1Layout.BunkhouseBuilding, out var bunkhouse)
+                & floor.TryGetBuilding(Floor1Layout.SquareLot, out var lot) & floor.TryGetBuilding(Floor1Layout.Barracks, out var barracks);
+            Assert(found && hall.Kind == BuildingKind.TavernHall && hall.SectorId == Floor1Layout.SquareSectorId
+                && bunkhouse.Row.Title == "Bunkhouse" && bunkhouse.SectorId == Floor1Layout.SquareSectorId
+                && lot.IsLot && lot.SectorId == Floor1Layout.SquareSectorId
+                && barracks.Kind == BuildingKind.Barracks && barracks.SectorId == Floor1Layout.GuildhallSectorId,
+                "Floor 1: the tavern hall, the bunkhouse and a lot in the square; the barracks in the guildhall.");
+            foreach (var bed in floor.Beds)
+                Assert((bed.Guild ? barracks : bunkhouse).Contains(bed.Position), $"Bunk '{bed.Key}' is inside the {(bed.Guild ? "barracks" : "bunkhouse")}.");
+            foreach (var key in new[] { Floor1Layout.Bar, Floor1Layout.Kitchen, Floor1Layout.BrewBarrel })
+                Assert(floor.TryGetStation(key, out var station) && hall.Contains(station.Position), $"The hall's '{key}' stands in it.");
             TestLog.Log($"[PASS] Test 5: On the shipped maps, every building is walked into from its zone through its doors, and has no other way in ({buildings} buildings, {doors} doors).");
         }
 

@@ -91,7 +91,7 @@ namespace Simpiens.Client.Tests
             Assert.Equal(identity.GetFriendlyName(crawler.Id), selection.CrawlerName());
             Assert.False(string.IsNullOrEmpty(selection.CrawlerName()));
 
-            var hub = sim.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position; // floor, no crawler at t0
+            var hub = sim.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position; // floor, no crawler at t0
             Click(hub);
             Assert.Equal(default, selection.SelectedCrawler);
             Assert.False(selection.Following);

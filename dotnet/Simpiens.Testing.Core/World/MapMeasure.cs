@@ -97,7 +97,9 @@ namespace Simpiens.Testing.World
             for (int i = 0; i < map.Sectors.Count; i++)
                 for (int j = i + 1; j < map.Sectors.Count; j++)
                 {
-                    int width = DoorWidth(grid, map.Sectors[i].Bounds, map.Sectors[j].Bounds);
+                    int width = 0; // over every pair of their rectangles (Epic PLACES plan 2, M.2: a zone may have several)
+                    for (int a = 0; a < map.Sectors[i].PartCount; a++)
+                        for (int b = 0; b < map.Sectors[j].PartCount; b++) width += DoorWidth(grid, map.Sectors[i].Part(a), map.Sectors[j].Part(b));
                     if (width > 0) report.Doors.Add(new Door(map.Sectors[i].Name, map.Sectors[j].Name, width));
                 }
             return report;

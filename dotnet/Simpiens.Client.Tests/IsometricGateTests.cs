@@ -96,7 +96,7 @@ namespace Simpiens.Client.Tests
             sim.Step(300);
             var scene = new WorldScene { Mode = ViewMode.Isometric, WallStyle = style };
             scene.Build(sim.Host.Current.Map, TestFrames.Of(sim), 0f);
-            var hub = sim.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+            var hub = sim.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
             // Framed on a crawler where the test needs one in view (since the venues, Epic LIFE-1 plan 2, the hub at t300 may be empty)
             var centre = onACrawler ? sim.Host.CrawlerStates[0].Position : hub;
             var view = new View(ViewMode.Isometric.Projection, new ViewCamera(centre, 48f, 1280, 720)).SnappedToPixels();
@@ -137,7 +137,7 @@ namespace Simpiens.Client.Tests
             {
                 var frames = TestFrames.Of(sim);
                 var selection = new WorldSelection(frames, sim.Sectors);
-                var hub = sim.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+                var hub = sim.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
                 // A floor point in the hub away from every crawler and prop
                 var spot = Enumerable.Range(-6, 13).SelectMany(dx => Enumerable.Range(-6, 13).Select(dy => hub + new Vec2(dx * 0.5f, dy * 0.5f)))
                     .First(p => sim.Sectors.GetSectorAt(p).Id == sim.Sectors.GetSectorAt(hub).Id && !WorldPicker.TryPick(scene.Items, view, view.WorldToScreen(p), out _));

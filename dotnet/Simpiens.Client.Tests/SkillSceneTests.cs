@@ -23,7 +23,7 @@ namespace Simpiens.Client.Tests
         private static INarrativeChronicleService Chronicle(LocalSimulation sim) => (INarrativeChronicleService)sim.Services.GetService(typeof(INarrativeChronicleService));
 
         private static void Picked(LocalSimulation sim, EntityId who, Technique technique, long tick) =>
-            Chronicle(sim).RecordEvent(new ChronicleEvent(ChronicleEventType.TechniqueChosen, who, default, Floor1Layout.HubSectorId, (uint)tick, ChronicleIntensity.Notable, (byte)technique));
+            Chronicle(sim).RecordEvent(new ChronicleEvent(ChronicleEventType.TechniqueChosen, who, default, Floor1Layout.SquareSectorId, (uint)tick, ChronicleIntensity.Notable, (byte)technique));
 
         private static Simpiens.Cognition.AgentState Recruit(LocalSimulation sim, Simpiens.Cognition.AgentState crawler)
         {
@@ -83,7 +83,7 @@ namespace Simpiens.Client.Tests
             SkillScenes.AddTo(director);
             var residents = sim.Host.CrawlerStates.Where(c => !c.IsDrifter).Take(2).ToList();
             var member = Recruit(sim, residents[0]);
-            void Blooded(EntityId who, Skill best, long tick) => Chronicle(sim).RecordEvent(new ChronicleEvent(ChronicleEventType.FirstBlood, who, default, Floor1Layout.HubSectorId, (uint)tick,
+            void Blooded(EntityId who, Skill best, long tick) => Chronicle(sim).RecordEvent(new ChronicleEvent(ChronicleEventType.FirstBlood, who, default, Floor1Layout.SquareSectorId, (uint)tick,
                 ChronicleIntensity.Dramatic, (byte)Simpiens.Simulation.Creatures.CreatureKind.StoneBeetle + 256 * (byte)best));
 
             Blooded(residents[1].AgentId, Skill.Melee, 2);

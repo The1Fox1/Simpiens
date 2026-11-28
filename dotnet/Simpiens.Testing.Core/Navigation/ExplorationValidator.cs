@@ -53,7 +53,7 @@ namespace Simpiens.Testing.Navigation
         {
             var def = Floor1Layout.Definition;
             var snapshot = Floor1Snapshot(def, out var grid);
-            def.TryGetSector(Floor1Layout.HubSectorId, out var hub);
+            def.TryGetSector(Floor1Layout.SquareSectorId, out var hub);
 
             var picked = new bool[256];
             for (int a = 0; a < Agents; a++)
@@ -64,7 +64,7 @@ namespace Simpiens.Testing.Navigation
                     var p = ResourceTargeting.PickExplorationPoint(ctx);
                     byte sector = def.FindSector(p).Id;
                     Assert(sector != 0, $"Waypoint {p} lies in a real sector.");
-                    Assert(sector != Floor1Layout.HubSectorId, $"Waypoint {p} leaves the agent's own sector.");
+                    Assert(sector != Floor1Layout.SquareSectorId, $"Waypoint {p} leaves the agent's own sector.");
                     Assert(grid.WorldToCell(p, out int x, out int y) && grid.IsCellWalkable(x, y), $"Waypoint {p} (sector {sector}) is walkable.");
                     picked[sector] = true;
 
@@ -87,7 +87,7 @@ namespace Simpiens.Testing.Navigation
             for (int i = 0; i < def.Sectors.Count; i++)
             {
                 var s = def.Sectors[i];
-                if (s.Id == Floor1Layout.HubSectorId) continue;
+                if (s.Id == Floor1Layout.SquareSectorId) continue;
                 if (s.Facility)
                 {
                     Assert(!picked[s.Id] && !boldPicked[s.Id], $"Nobody explores {s.Name}, the player's facility (Epic 10 Part 2, D7).");
@@ -187,11 +187,13 @@ namespace Simpiens.Testing.Navigation
             }
 
             memory.NoteSectorVisit(Floor1Layout.GardenSectorId, tick++);
-            def.TryGetSector(Floor1Layout.HubSectorId, out var hub);
+            def.TryGetSector(Floor1Layout.SquareSectorId, out var hub);
             var after = new AgentContext(id1, hub.Bounds.Center, new AgentNeeds(90f, 80f, 60f), 0f, snapshot, memory, 900);
             byte next = def.FindSector(ResourceTargeting.PickExplorationPoint(after)).Id;
-            Assert(next == def.Sectors[0].Id || next == def.Sectors[1].Id,
-                $"Then the room seen longest ago (first visited) comes next, the Hub excluded (got sector {next}).");
+            byte oldest = 0; // the first visited, in the sectors' order: the square (its own) and the Garden (visited last) aside
+            for (int i = 0; i < def.Sectors.Count && oldest == 0; i++)
+                if (def.Sectors[i].Id != Floor1Layout.SquareSectorId && def.Sectors[i].Id != Floor1Layout.GardenSectorId) oldest = def.Sectors[i].Id;
+            Assert(next == oldest, $"Then the room seen longest ago (first visited) comes next, the square excluded (got sector {next}, not {oldest}).");
             TestLog.Log("[PASS] Test 6: Searches try the sector visited least recently.");
         }
 

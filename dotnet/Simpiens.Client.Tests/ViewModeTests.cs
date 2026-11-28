@@ -24,7 +24,7 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start();
             var game = ui.Game;
-            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
             game.World.Rig.ZoomAt(hub, 0.3f);
             game.World.Rig.Pan(hub - game.World.Rig.Position);
             var centre = game.World.Rig.Position;

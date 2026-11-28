@@ -66,7 +66,9 @@ namespace Simpiens.Testing.World
             Assert(Find(map, Floor1Layout.YardVenue).Access == VenueAccess.GuildMembers, "The yard is the guild's members'.");
             var tavern = Find(map, Floor1Layout.TavernVenue);
             Assert(tavern.Offers(Activity.Ale) && tavern.Offers(Activity.Supper) && tavern.Offers(Activity.Dice) && tavern.Station == Floor1Layout.Bar
-                && tavern.SectorId == Floor1Layout.TavernSectorId && tavern.Seats.Count == 8, "The tavern: ale, supper and dice at eight seats, at its counter, in its room (T.4).");
+                && tavern.SectorId == Floor1Layout.SquareSectorId && tavern.Seats.Count == 8, "The tavern: ale, supper and dice at eight seats, at its bar, in the square (T.4).");
+            Assert(map.TryGetBuilding(Floor1Layout.TavernHall, out var hall) && hall.Contains(tavern.Position), "In the tavern hall (Epic PLACES plan 2, M.3).");
+            for (int s = 0; s < tavern.Seats.Count; s++) Assert(hall.Contains(tavern.Seats[s]), $"Its seat {s} inside the hall.");
         }
 
         private void ValidateSeatsOnFurniture()

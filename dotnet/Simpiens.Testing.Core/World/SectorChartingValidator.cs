@@ -20,8 +20,16 @@ namespace Simpiens.Testing.World
     /// </summary>
     public class SectorChartingValidator
     {
-        private static readonly Vec2 QuarryBelowSeamDoor = new Vec2(-16f, 4f);
-        private static readonly Vec2 SeamNode = new Vec2(-16f, 10f);
+        // Read from the layout (Epic PLACES plan 2, M.3 moved the west block): just inside the quarry under the Deep Seam's door, and the seam's node above it
+        private static readonly Vec2 QuarryBelowSeamDoor = Floor1Layout.Doors[0] + new Vec2(0f, -2f);
+        private static readonly Vec2 SeamNode = Node("seam.2");
+        private static Vec2 Node(string key)
+        {
+            var nodes = Floor1Layout.Definition.ResourceNodes;
+            for (int i = 0; i < nodes.Count; i++) if (nodes[i].Key == key) return nodes[i].Position;
+            throw new System.InvalidOperationException($"Floor 1 has no node '{key}'.");
+        }
+
         private static readonly Vec2 OvergrowthNode = new Vec2(16f, 10f);
 
         private const byte Seam = Floor1Layout.DeepSeamSectorId;
@@ -89,7 +97,7 @@ namespace Simpiens.Testing.World
             var overgrowth = AddResource(snapshot, OvergrowthNode);
 
             var scout = new AgentMemory();
-            scout.UpdateMemory(snapshot, new GridPoint(-16, 12), 6, 20, surveySectorId: Seam);
+            scout.UpdateMemory(snapshot, GridPoint.RoundToInt(SeamNode + new Vec2(0f, 2f)), 6, 20, surveySectorId: Seam);
             Assert(!scout.SpatialMemoryMap.ContainsKey(seam), "The scout does not plan on what it surveys before reporting.");
             Assert(scout.SurveyNoteCount == 1, $"The scout notes the seam node (notes {scout.SurveyNoteCount}).");
 
@@ -111,7 +119,7 @@ namespace Simpiens.Testing.World
             var peerId = NextGuid();
             var scout = new AgentMemory();
             var peer = new AgentMemory();
-            scout.UpdateMemory(snapshot, new GridPoint(-16, 12), 6, 30, surveySectorId: Seam);
+            scout.UpdateMemory(snapshot, GridPoint.RoundToInt(SeamNode + new Vec2(0f, 2f)), 6, 30, surveySectorId: Seam);
 
             Assert(scout.TryGossip(peer, peerId, scoutId, 400), "Precondition: the two gossip.");
             Assert(peer.SpatialMemoryMap.Count == 0, $"Gossip passes on nothing from the survey (peer learned {peer.SpatialMemoryMap.Count}).");
@@ -134,7 +142,7 @@ namespace Simpiens.Testing.World
             var sim = new SimulationManager(new WorldRegistry(), null, agentRegistry: agents);
 
             var scout = states[1];
-            scout.Memory.UpdateMemory(snapshot, new GridPoint(-16, 12), 6, 40, surveySectorId: Seam);
+            scout.Memory.UpdateMemory(snapshot, GridPoint.RoundToInt(SeamNode + new Vec2(0f, 2f)), 6, 40, surveySectorId: Seam);
             Assert(scout.Memory.SurveyNoteCount == 1, "Precondition: the scout surveyed the seam node.");
 
             Assert(sim.PublishSurvey(states[0].AgentId, Seam) == 0, "Only the scout's own notes are published.");
@@ -150,8 +158,8 @@ namespace Simpiens.Testing.World
 
             // An abandoned survey stays private and unused
             var quitter = new AgentMemory();
-            quitter.UpdateMemory(snapshot, new GridPoint(-16, 12), 6, 50, surveySectorId: Seam);
-            quitter.UpdateMemory(snapshot, new GridPoint(-16, 12), 6, 51);
+            quitter.UpdateMemory(snapshot, GridPoint.RoundToInt(SeamNode + new Vec2(0f, 2f)), 6, 50, surveySectorId: Seam);
+            quitter.UpdateMemory(snapshot, GridPoint.RoundToInt(SeamNode + new Vec2(0f, 2f)), 6, 51);
             Assert(quitter.SurveyNoteCount == 1 && !quitter.SpatialMemoryMap.ContainsKey(seam), "Without a report the survey stays private notes.");
             TestLog.Log("[PASS] Test 5: A successful report publishes the chart to every agent; an abandoned survey charts nothing.");
         }

@@ -168,7 +168,14 @@ namespace Simpiens.Testing.Persistence
                     // The guildhall's drill yard, built (Epic 11, S3.4): no order, no artisan
                     new Simpiens.Simulation.Workshops.StationState { Kind = Simpiens.Simulation.Items.StationKind.DrillYard, Built = true },
                     // The tavern, built (Epic LIFE-1 plan 2, T.4): no recipes, kept by a keeper on its shifts
-                    new Simpiens.Simulation.Workshops.StationState { Kind = Simpiens.Simulation.Items.StationKind.Bar, Built = true }
+                    new Simpiens.Simulation.Workshops.StationState { Kind = Simpiens.Simulation.Items.StationKind.Bar, Built = true },
+                    // The tavern hall's kitchen, unbuilt, and its brew barrel mid-batch on a keep-stocked order (Epic PLACES plan 2, T.4, T.5)
+                    Simpiens.Simulation.Workshops.StationState.Unbuilt(Simpiens.Simulation.Items.StationKind.Kitchen),
+                    new Simpiens.Simulation.Workshops.StationState
+                    {
+                        Kind = Simpiens.Simulation.Items.StationKind.BrewBarrel, Built = true, Order = ItemType.Ale, Remaining = Simpiens.Simulation.Workshops.WorkshopRules.KeepStocked,
+                        Progress = 1500, InputsTaken = true, Made = 3
+                    }
                 },
                 // The forge's artisan, unpaid once, on the day shift and off on a break (W1.2, W1.3), and a crawler who can't
                 // be hired again yet

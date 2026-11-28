@@ -112,9 +112,17 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
   - `SectorDefinition.Parts`; `Contains`; the builder (a sector's parts meet on wall lines and don't overlap another's; a building or furniture inside one part); the fog and hazard effects by part; the label and facility zones; targeting's point; the validators, `MapMeasure` and `SaveFingerprint`.
   - **The checks:** `MapDefinitionValidator` (a two-part zone: containment, the refusals); `SectorChartingValidator`; the fog's presentation tests with a two-part zone; golden.
   - **Done:** `SectorDefinition`'s parts (`PartCount`, `Part`, `InParts`; `Bounds` their box; `TargetPoint` the main part's centre); `MapDefinitionBuilder.Sector(..., RectF[] parts, ...)`. The builder refuses parts that overlap or touch none of the others, and a zone of several that starts uncharted or is a hazard. So the fog and the hazards' effects, drawn a rectangle a zone, never meet one, and they needed no change. A building lies inside one part; venues and furniture find their zone by its parts. Targeting's exploration point is the main part's; the fingerprint mixes the parts; `VenueValidator` and `MapMeasure` read them. `MapDefinitionValidator` Test 10. Golden 3/3; core 424/424; client 570/570.
-- [ ] **M.3 Floor 1 re-laid** (D9, D11, D12) [Possibly Complex: map data and its validators; golden re-recorded in M.4]
+- [x] **M.3 Floor 1 re-laid** (D9, D11, D12) [Possibly Complex: map data and its validators; golden re-recorded in M.4]
   - `Floor1Layout` as M.1 drew it: the square and its walls, the tavern hall (its bar, kitchen and barrel sites, its tables and stools), the bunkhouse building and its bunks, the empty lot, the hearth, the stall and the venues, the caravan's route, the moved west block with its nodes, lairs, doors, labels and survey points, the Garden, the deeper guildhall with the barracks building and the drill yard.
   - **The checks:** every map validator (`MapDefinitionValidator`, `BuildingValidator`, `FurnitureValidator`, `VenueValidator`, `WorldMapValidator`, `SectorChartingValidator`); `MapMeasureTests` (every zone walked to from the square); the tests that name the retired zones moved to the square or the buildings.
+  - **Done:** as M.1 drew it.
+    - **Names:** `Floor1Layout.SquareSectorId` (the hub's id 1; 2 and 15 retired); the buildings `TavernHall`, `BunkhouseBuilding`, `SquareLot`, `Barracks`; the hall's stations `Bar`, `Kitchen`, `BrewBarrel`.
+    - **Small rules the layout called for:**
+      - A building's sign goes past the door's other post when the usual spot lies in another building (`MapDefinitionBuilder.SignBeside`): the bunkhouse stands against the lot.
+      - The Deep Seam's and the Overgrowth's travel targets are anchored where they were, since both rooms narrowed and their centres moved toward their lairs.
+      - `MapMeasure` sums doors over parts.
+    - **Checks moved to the new floor:** the map validators, door widths and overlaps by zone parts, building doors told from zone doors, the hall's stations; the charting fixture and the ranged-combat, leisure and exploration checks now read the layout.
+    - **Two cognition fixes the gate seeds' day called for land next** (D15, D16). Golden and the seeded scenarios are re-recorded and re-picked in M.4.
 - [ ] **M.4 Golden and the scenarios on the new floor** [Possibly Complex: a behaviour change; re-picks]
   - Golden re-recorded in its own commit; the gate seeds' day; every scenario whose moment moved re-picked once, each summary naming its seed and the reason, in their own commit.
   - **The checks:** the full core suite; `docs/places-model.md` §3's table re-measured.
