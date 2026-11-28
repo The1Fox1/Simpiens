@@ -102,7 +102,7 @@ namespace Simpiens.Simulation.Workshops
         {
             if ((uint)index >= (uint)workshops.Count) return Check.NoStation;
             if (!workshops[index].Built) return Check.NotBuilt;
-            if (!Simpiens.Simulation.Items.StationTable.Get(workshops[index].Kind).TakesArtisan) return Check.NoArtisanHere;
+            if (Simpiens.Simulation.Items.StationTable.Get(workshops[index].Kind).Worker != Simpiens.Simulation.Items.StationWorker.Artisan) return Check.NoArtisanHere;
             if (workshops.ArtisanAt(index) != default) return Check.Staffed;
             if (crawler == null || crawler.HasLeft) return Check.NoCrawler;
             if (crawler.IsDrifter) return Check.Drifter;

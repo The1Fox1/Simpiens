@@ -63,14 +63,16 @@ This is a working document (AGENTS.md, Documentation Protocol 6), the second of 
 
 ### P. The hand-over (half a day)
 **Complexity:** Basic.
-- [ ] **P.1 The hand-over checked** [Basic: docs]
+- [x] **P.1 The hand-over checked** [Basic: docs]
   - Check §0 against `main` after PR #30; record any difference as a finding (the epic's §7, F6 onward).
+  - **Done:** §0 held, checked against the code while drafting (the readers of the station columns: the work-station handler, the workshops, hiring, venues, the station window, plus `Drill` by kind); no finding.
 
 ### T. Stations clarified: PL3 (3–4 days)
 **Complexity:** Possibly Complex: a refactor under every reader of a station kind, a station that works by itself, and the economy's tavern; each step below is at most Possibly Complex.
-- [ ] **T.1 The station table's work and worker** (D2) [Possibly Complex: a refactor across core and hosting; golden unchanged]
+- [x] **T.1 The station table's work and worker** (D2) [Possibly Complex: a refactor across core and hosting; golden unchanged]
   - `StationWork` and `StationWorker` on each row; `TakesArtisan` and `HasRecipes` give way to them in every reader listed in `docs/places-model.md` §2 (`WorkshopRules`, `WorkshopService`, `WorkStationIntentHandler`, `VenueRules`, `Drill`, the station window).
   - **The checks:** `StationsValidator` (every row's work and worker; recipes exactly where the work is Craft); golden; the full core suite.
+  - **Done:** `StationWork` (Craft, Serve, Practise) and `StationWorker` (Artisan, None) replace `TakesArtisan` and `HasRecipes`; `WorkStationIntentHandler`, `WorkshopService` (on shift without an order), `WorkshopRules` (hiring), `VenueRules` (kept), `Drill` (by the work, not the kind) and the station window read them. `StationsValidator` checks that a kind crafts exactly when the book has its recipes, what serves has a worker, and where members practise nobody is hired. Golden 3/3; core 423/423.
 - [ ] **T.2 The bar** (D3) [Basic: a rename with its art key; golden unchanged]
   - `StationKind.Tavern` becomes `Bar`, id 4 kept; its row's words and art key; the site key `tavern.bar`; the cost line; the art rows under `prop/bar`; every reader by name.
   - **The checks:** the full core and client suites; golden (the site key is in the map's fingerprint, not the world's hash).

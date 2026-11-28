@@ -180,8 +180,8 @@ namespace Simpiens.Presentation.Dashboard
             Title = "The " + row.Title;
             Description = row.Description;
             Built = state.Built;
-            TakesWork = row.TakesArtisan;
-            TakesOrders = row.HasRecipes;
+            TakesWork = row.Worker == StationWorker.Artisan;
+            TakesOrders = row.Work == StationWork.Craft;
             ushort cost = tuning.CostOf(state.Kind);
             DrilledToday = TakesWork ? string.Empty : DrilledTodayText();
             Status = !Built ? Invariant($"An empty plot · {cost}g to build")

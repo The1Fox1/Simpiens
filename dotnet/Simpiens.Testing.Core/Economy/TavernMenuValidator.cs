@@ -40,7 +40,7 @@ namespace Simpiens.Testing.Economy
             var ale = economy.Supply.Terms(ItemType.Ale);
             Assert(ale.Role == CaravanRole.Supplies && ale.Limit == 12 && ale.Price == 2 && ale.FlowName == SupplyService.TavernSinkName && ale.ForStation == StationKind.Tavern, "The caravan brings 12 ale at 2g, for a tavern.");
             var row = StationTable.Get(StationKind.Tavern);
-            Assert(row.TakesArtisan && !row.HasRecipes && row.Cost == StationCost.Tavern && economy.Workshops.CostOf(StationKind.Tavern) == 200, "The tavern: a keeper, no recipes, 200g.");
+            Assert(row.Worker == StationWorker.Artisan && row.Work == StationWork.Serve && row.Cost == StationCost.Tavern && economy.Workshops.CostOf(StationKind.Tavern) == 200, "The tavern: a keeper, no recipes, 200g.");
         }
 
         private void ValidateTheCaravanWaitsForATavern()

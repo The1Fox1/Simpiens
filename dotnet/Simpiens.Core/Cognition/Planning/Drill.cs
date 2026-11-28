@@ -26,7 +26,7 @@ namespace Simpiens.Cognition.Planning
             if (stations == null) return false;
             for (int i = 0; i < stations.Count; i++)
             {
-                if (stations[i].Kind != StationKind.DrillYard || !snapshot.IsStationBuilt(i)) continue;
+                if (StationTable.Get(stations[i].Kind).Work != StationWork.Practise || !snapshot.IsStationBuilt(i)) continue;
                 index = i;
                 position = stations[i].Position;
                 radius = stations[i].Radius;

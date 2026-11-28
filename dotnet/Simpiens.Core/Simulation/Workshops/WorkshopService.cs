@@ -393,8 +393,8 @@ namespace Simpiens.Simulation.Workshops
         {
             if (contract.OnBreak || contract.StationIndex >= _stations.Length) return false;
             var station = _stations[contract.StationIndex];
-            // A station with no recipes (the tavern, Epic LIFE-1 plan 2, T.4) is kept on shift without an order: its keeper keeps the counter
-            bool work = station.HasOrder || !Simpiens.Simulation.Items.StationTable.Get(station.Kind).HasRecipes;
+            // A station that doesn't craft (the bar, Epic LIFE-1 plan 2, T.4) is kept on shift without an order: its keeper keeps the counter
+            bool work = station.HasOrder || Simpiens.Simulation.Items.StationTable.Get(station.Kind).Work != Simpiens.Simulation.Items.StationWork.Craft;
             return station.Built && work && ShiftBlocks.Covers(contract.Shifts, tick);
         }
 
