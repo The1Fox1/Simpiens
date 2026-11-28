@@ -2008,3 +2008,24 @@ As development expanded across multiple concurrent sessions (UI redesign, test h
   - The build command for a lot, a building's saved state and the save's raise wait for the first kind built on a lot (D1). Building on a lot places the kind's furniture, and a blocking table appearing at runtime would change the nav grid that cognition's pathfinding reads off the main thread. The tavern hall stands from the start, as the bunkhouse does, and the player builds and staffs its stations. The epic's gate reads "staffed", not "built on a lot".
   - Training dummies go to plan 3. Cooking and brewing as skills go to LIFE-3.
 - **The producer's stops** become pages for their return: the map drawing (M.1) and the hall's look (V.2). The merge waits for their word.
+
+## 2026-11-27: Epic PLACES' plan 2 closed out, the producer away
+- **The word:** the producer, going away: "Once Plan 2 is drafted you will proceed with development and attempt to finish it." It was drafted and finished the same day on `feat/places-stations`. Its PR waits for their word.
+- **What it delivered:**
+  - **Stations:** a station kind says its work (craft, serve, practise) and its worker (an artisan, or nobody); the tavern station is the bar (its id kept).
+  - **The hall's stations:** a kitchen with a cook; a brew barrel that works by itself on the main thread; keep-stocked orders capped at a keep level; the caravan's ale and stew as the fallback.
+  - **Buildings host stations:** the tavern hall hosts the bar, the kitchen and the barrel.
+  - **The map:** zones of several rectangles (F5 resolved); Floor 1 re-laid round the outpost square (B under P3); the guildhall 12 deep, with the barracks a building; the hall's stations drawn.
+  - **The tests:** DoDs `ATavernMakesItsSupper` and `AnEveningAtTheTavern` by the hall's door; golden re-recorded once; thirteen scenarios re-picked once.
+- **Decided by measurement and by what the map showed** (all in the epic's §0, plan 2's D1–D16):
+  - The build command for a lot, a building's saved state and the save's raise wait for the first kind built on a lot (D1). A blocking table placed at runtime would change the nav grid cognition reads off the main thread, so the hall stands from the start, and the save format stays 15.
+  - D6: a keep-stocked order needed a keep level, since the stall's stock has no cap.
+  - D7: a hired cook replaces the wholesale, not one at the stove.
+  - D11: the square takes its room from its neighbours. The draft moved the west block west by 8, and every west walk grew by about 10; as built, no room moved and the walks stay within about 3 units.
+  - D15: crawlers know the outpost's beds on arrival. In its own building beside the yard nobody passed the bunkhouse's bunks, and on 11 of 23 gate seeds nobody slept.
+  - D16: a cut-short path is refused where its walker wouldn't go. A path search that gave up ended a bold crawler in the Drowned Gallery.
+- **Tests that changed their claim, each said in its commit:**
+  - The right-gear scenario judges trips in respirators against the seam's yield; a party's haul counts a glowstone picked up in the Sump.
+  - The pulse is checked at 08:00, and the hurt crawler's render at t2400: the moments moved.
+- **Open:** the crafting soak's unpaid-quit band, proposed at 0.4 from 0.35 by exception (F6), is the producer's call. So is their look at the square and the hall ([the page](https://claude.ai/artifact/1bbs7GjJmssHWidMs64gnL)).
+- **The plan** (`.agents/places_stations_plan.md`) is deleted: its decisions are in the epic's §0, its numbers in `docs/places-model.md` §2, §3 and §8, its findings in the epic's §7.
