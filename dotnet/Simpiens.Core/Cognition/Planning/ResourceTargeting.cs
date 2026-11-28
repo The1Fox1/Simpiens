@@ -338,14 +338,23 @@ namespace Simpiens.Cognition.Planning
             };
 
             var pathResponse = await pathfinder.CalculatePathAsync(request, context.Snapshot);
-            // Judged along the way, not only where it ends: not through a charted lair's reach it wouldn't enter (K10.6, D70)
-            if (pathResponse != null && pathResponse.IsValid && Vitality.WouldWalk(context, pathResponse))
+            // Judged along the way, not only where it ends: not through a charted lair's reach it wouldn't enter (K10.6, D70); and a path
+            // cut short, which ends where its search gave up, not somewhere this crawler wouldn't go alone (Epic PLACES plan 2, M.3: on the
+            // re-laid floor a long way round from the quarry gave up in the Drowned Gallery)
+            if (pathResponse != null && pathResponse.IsValid && Vitality.WouldWalk(context, pathResponse) && !EndsWhereItWouldNotGo(context, pathResponse, destination))
             {
                 return new WanderIntent(context.AgentId, pathResponse);
             }
 
             pathResponse?.ReturnToPool();
             return new IdleIntent(context.AgentId, duration: 1.0f);
+        }
+
+        private static bool EndsWhereItWouldNotGo(in AgentContext context, PathResponse path, Vec2 destination)
+        {
+            if (path.Length <= 0) return false;
+            var end = path.Waypoints[path.Length - 1];
+            return Vec2.Distance(end, destination) > HarvestReach && !Vitality.WouldEnterAt(context, end);
         }
 
         /// <summary>
