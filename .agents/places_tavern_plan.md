@@ -1,0 +1,158 @@
+# Epic PLACES plan 3: The innkeeper's tavern
+
+This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-11-28 after the producer ran plan 2's build: "I ran the sim and noticed that no one entered the tavern but also realized we have no tavern owner and no tavern server." In a plain run the tavern never opens. Its hall stands from the start, but its bar waits for the player to build it and hire a keeper; every test where the tavern works used a scripted tavern player.
+- **The producer's answers (2026-11-28):**
+  - **"A resident innkeeper owns it":** the tavern is an innkeeper's business from day 1. The innkeeper runs it, keeps the takings, and pays the staff and the caravan's wholesale. The epic's P4.
+  - **"A server brings orders":** patrons sit and order; a server carries the ale from the bar, or the stew from the kitchen, to their stool. The epic's P5.
+- **The design** is the epic, [`docs/epics/epic-places.md`](../docs/epics/epic-places.md): its vocabulary's "business" (a building whose venue and stations a staff keeps), P1–P5, and plans 1 and 2's decisions. It supersedes plan 2's D9 and D13 for the tavern: the player no longer builds, staffs or profits from it. The epic's plans become four, and the look and the gate are plan 4.
+- **This plan's decisions** (D1–D15) are defaults: the producer answers by exception.
+- **Complexity:** Very Complex as a whole: a new kind of economic actor (a business with its own money and shelf, employing crawlers), a new piece of behaviour between two crawlers (ordering and serving), the save's raise, and a behaviour change in the base session, which now runs a tavern every night. It is split below so that every step is Basic or Possibly Complex; none needs supervision.
+- **Branch:** `feat/places-stations`, after plan 2, unpushed. One PR for plans 2 and 3 (plan 2's tavern never ships alone: it never opens), as Epic LIFE-1's plans 2 and 3 were PR #29.
+- **Estimate:** 8–12 agent days: the business 3, staff 2, service 3, the look 1, the DoD, the re-picks and the gate 2–3.
+- **The producer's stops:** the go on this plan; the look at the tavern serving (after V.4); the merge.
+- **The checks:**
+  - golden unchanged through every step that only adds mechanism the base session doesn't use; the base session runs its tavern from B.2 on, so golden is re-recorded once, at M.1, with every scenario re-picked once;
+  - the save's round trip for the business record (format 16); the ledger's conservation with the till in it;
+  - `AnInnkeepersEvening` live on the real outpost with no player at all; the soak's bands re-measured, the producer's by exception.
+
+## 0. What plan 2 hands over
+- **The tavern hall** (`BuildingKind.TavernHall`) stands from the start on Floor 1. It holds the bar (4, Serve, an artisan), the kitchen (5, Craft, a cook) and the brew barrel (6, Craft, nobody), two tables and eight stools. Its venue (`venue.tavern`, ale, supper, dice) opens while its bar stands and is kept, within its hours.
+- **The player runs it today:** builds the bar (200g), the kitchen (150g) and the barrel (100g); hires the keeper and the cook as artisans (wages from the stall's treasury); orders keep-stocked. Patrons buy ale and stew from the stall's stock as their spell begins (`RecreateIntentHandler`), paying the stall; `SimulationManager.Served` counts it.
+- **The caravan** brings the tavern's ale and stew to the stall while a bar stands and nothing replaces them (`CaravanTerms.ForStation`, `ReplacedBy`), paid from the stall's treasury.
+- **The ledger** checks conservation over the stall's treasury, the crawlers' purses, escrow and the ground (`EconomyLedger.ValidateConservation`).
+- **The save:** format 15; the workshops' block holds each station's state and the artisans' contracts.
+
+## 1. Decisions proposed (defaults; the producer answers by exception)
+- **D1. What plan 3 delivers, and what it retires.**
+  - **Delivers:** a business record; the innkeeper; the till and the tavern's own shelf; staff the innkeeper hires (a server, a cook); orders and service at the tables; the innkeeper building the kitchen and barrel from its till.
+  - **Retires:** the player's tavern (building, hiring and ordering at the hall's stations, the tavern's takings in the treasury) and the scripted `TavernPlayer`. The scenarios that used it run with no player.
+  - **The save's raise:** 15 to 16, for the business record. It is plan 1's deferred raise, though not yet for a building built on a lot.
+- **D2. A business is a record** (`BusinessState`, `Simulation/Places/`, one per business building, saved in its own block): its building, its owner, its till (gold), its shelf (the served goods and the kitchen's and barrel's inputs), its staff contracts and its hours. A `BusinessService` (`SimulationManager.Businesses`) owns the records, on the main thread. Orders in flight are work in progress and aren't saved.
+- **D3. The innkeeper.** At a session's start one resident is drawn to own the tavern, on its own salt, leaning to the sociable and the agreeable. It is the tavern's owner, not anyone's artisan: the player and the guild can't hire it while it owns.
+  - Its work block is the tavern's hours, through the routine's shifts as an artisan's are. It keeps the bar as the keeper does today; a day off is its own.
+  - When it dies or leaves, the business passes to its best-liked staff member, or else closes until the next morning's draw among residents.
+- **D4. The till.**
+  - **In:** patrons pay the till when they are served. **Out:** wages and the caravan's wholesale for the tavern.
+  - Once a day at closing the innkeeper takes what the till holds past a reserve into its own purse. The reserve is a week's wages and a restock.
+  - The till starts with a seed. The ledger names it a faucet (`TavernSeed`) and holds the till among the holders it balances (`ValidateConservation` gains the tills).
+- **D5. The tavern's own shelf.** Ale and stew leave the stall's goods.
+  - The caravan supplies them to the tavern's shelf, paid from the till, while its barrel and kitchen don't work (plan 2's D7, moved from the stall to the tavern).
+  - The kitchen and barrel draw their inputs, rations and herbs, from the tavern's shelf. The innkeeper buys them from the stall at opening, paying the stall's price for rations, and for herbs the stall's buy price and a margin. Those are two new flows between a till and a treasury.
+- **D6. The hall's stations are the innkeeper's.** The bar stands from the start. The innkeeper builds the kitchen, then the barrel, from the till when it holds the price and the reserve, paid into the `Construction` sink as the player's builds are. They are ordered to keep the tavern's shelf stocked (plan 2's D6), and the keep levels read the tavern's shelf. The station window shows them as the innkeeper's: whose they are, the staff, the shelf. The player can't build there, hire or order.
+- **D7. Staff the innkeeper hires** (`BusinessContract`: the employer is the business, not the patron).
+  - **Who:** a server at the start, and a cook once the kitchen stands, among residents who like the innkeeper and would take the wage (the hiring checks, read through the innkeeper's affinity instead of the player's). One role at a time, as today: no member and no artisan.
+  - **Pay:** wages from the till at closing; a contract quits after its unpaid closings, as an artisan's does after its unpaid visits.
+  - **Hours:** the server works the tavern's hours, the cook the hours before and into the evening (plan 2's D13).
+- **D8. Ordering.** A patron at a sitting spell that needs an item (ale, supper) orders as it sits: an order in the business's queue, holding the patron, the seat, the item and the tick. Its spell waits, seated, until the order is served.
+  - Dice need no item and start at once.
+  - A patron unserved after 20 game minutes leaves its seat with a thought (`WaitedUnserved`, mood -2 for 6 hours) and chooses again.
+  - The order is refused if the tavern's shelf has none of the item; the patron chooses again (plan 2's behaviour when the stall had none).
+- **D9. Serving.** The server, on shift, takes the oldest order. It walks to the bar for ale or to the kitchen for stew, takes the item from the shelf, carries it to the patron's stool and hands it over.
+  - **On delivery:** the patron pays the till, the spell starts, and `Served` is raised as today.
+  - **Its intent** (`ServeIntent`, its handler beside the work-station handler) is issued per order by the business on the main thread, as the guild issues a member's part. It isn't a goal; a server judges its shift by compliance as an artisan does.
+  - **With no server on shift,** the innkeeper serves from the bar.
+- **D10. Open hours and kept.** The tavern opens within its hours while its bar is kept: the innkeeper, or the server on the innkeeper's day off, standing at the bar on shift (plan 2's rule, read from the business's staff instead of the workshops' artisans).
+- **D11. Prices** are the innkeeper's, from the session's terms (ale 4g, stew 10g). Its own rule may change them later; nothing in this plan does.
+- **D12. The player's words.**
+  - Standings on every card: "Innkeeper of the Tavern Hall", "Server at the Tavern Hall", "Cook at the Tavern Hall".
+  - The dossier's job line.
+  - A tankard or a bowl shown carried on the server (the carried marker, by the item's art key).
+- **D13. Who's who in the code.** The business reads the rows, never the kind, as the stations do: a building kind gains its business (`BuildingKindDefinition.Business`: the venue it opens, the stations it owns, the roles it hires). The tavern hall's row says "a tavern". The next business (a smithy, a shop) is a row.
+- **D14. Behaviour changes everywhere.**
+  - The base session runs a tavern from night one: residents spend their evenings and some gold there, and one or two of them work it.
+  - Golden is re-recorded once, after the mechanism is in (M.1), and every scenario re-picked once.
+  - The soak's bands are re-measured. The tavern profile becomes the default profile's tavern, and the stall's treasury loses the tavern's wholesale and takings.
+- **D15. What waits.** A business's own pricing; a second business; the player trading with a business (selling it goods, investing in it) wait for later plans, the producer's call.
+
+## 2. The milestones, phased
+
+### P. The hand-over (half a day)
+**Complexity:** Basic.
+- [ ] **P.1 The hand-over checked** [Basic: docs]
+  - §0 against the branch's tip; any difference a finding (the epic's §7, F7 onward).
+
+### B. The business: its record, its owner, its money and its shelf (3 days)
+**Complexity:** Possibly Complex: a new saved record and a new holder in the ledger; each step at most Possibly Complex.
+- [ ] **B.1 The business record and its save** (D2, D13) [Possibly Complex: saved state, the format's raise]
+  - `BusinessState`, `BusinessService` and the building table's business column; the record in its own save block (format 16).
+  - **The checks:** `BusinessValidator` (the record, the row); the round trip in `SessionCaptureValidator` and `SessionRestoreValidator`; the economy record sizes pinned. Golden unchanged: no map has a business until B.2.
+- [ ] **B.2 The innkeeper** (D3) [Possibly Complex: a draw at spawn, a standing; the base session changes here]
+  - The draw among residents on its own salt; the owner's standing and its hours; the hand-over on death or departure. Floor 1's tavern hall becomes a business.
+  - **The checks:** `BusinessValidator` (the draw's lean, the hand-over); an owner is hired by nobody (`WorkshopRules`, `GuildRules`). Golden moves from here: re-recorded once at M.1.
+- [ ] **B.3 The till and the ledger** (D4) [Possibly Complex: the ledger's conservation]
+  - The till; the seed faucet; the daily profit into the innkeeper's purse; tills among the ledger's holders; every flow named.
+  - **The checks:** `LedgerValidator`'s conservation with a till; `OutpostWatch` counts the tills.
+- [ ] **B.4 The tavern's shelf and its supply** (D5) [Possibly Complex: the economy's flows]
+  - Ale and stew leave the stall's goods; the caravan supplies the tavern's shelf from the till; the innkeeper buys rations and herbs from the stall at opening.
+  - **The checks:** `TavernMenuValidator` rewritten (the caravan to the tavern, the fallback, the purchases from the stall); the ledger balances.
+
+### S. Staff (2 days)
+**Complexity:** Possibly Complex: contracts with a crawler's business as employer.
+- [ ] **S.1 Business contracts** (D7) [Possibly Complex: a contract beside the artisan's, its wages from the till]
+  - `BusinessContract` (wage, unpaid closings, shifts); pay at closing; quitting unpaid; one role at a time across guild, workshops and businesses.
+  - **The checks:** `BusinessStaffValidator` (pay, quitting, one role).
+- [ ] **S.2 The innkeeper hires** (D7) [Possibly Complex: hiring read through the innkeeper's affinity]
+  - A server at the start, a cook once the kitchen stands; the hiring rule; the stations' kept state read from the business's staff (D10).
+  - **The checks:** `BusinessStaffValidator`; `VenueValidator`'s open-and-kept rule with business staff.
+- [ ] **S.3 The innkeeper builds the kitchen and barrel** (D6) [Possibly Complex: a business's investment rule]
+  - Built from the till when it holds the price and the reserve; ordered to keep the tavern's shelf stocked; the player's build, hire and order refused at a business's stations.
+  - **The checks:** `UnworkedStationValidator` and `StationsValidator` against the tavern's shelf; `WorkshopValidator` (the refusals).
+
+### V. Service at the tables (3 days)
+**Complexity:** Possibly Complex: two crawlers' work meeting at a seat; each step at most Possibly Complex.
+- [ ] **V.1 Ordering and waiting** (D8) [Possibly Complex: a spell that waits; cognition reads the order]
+  - The patron's order on sitting; the spell waiting seated; the 20-minute patience and its thought (`WaitedUnserved`, a row in `ThoughtTable`); refused with an empty shelf.
+  - **The checks:** `ServiceValidator` (an order queued, a spell waiting, patience run out, the thought); `ThoughtNamesTests`.
+- [ ] **V.2 The server's work** (D9) [Possibly Complex: a new intent and handler, issued by the business]
+  - `ServeIntent` and its handler: to the bar or kitchen, the item taken from the shelf, carried to the stool; the business issuing it per order, the oldest first; the innkeeper serving with no server on shift.
+  - **The checks:** `ServiceValidator` (the item taken and carried, the order cleared, the innkeeper's stand-in).
+- [ ] **V.3 Delivery** (D9) [Possibly Complex: payment and the spell's start]
+  - Handed over: the patron pays the till, its spell starts, `Served` raised; a patron gone before delivery leaves the item to the shelf.
+  - **The checks:** `ServiceValidator`; the ledger balances; `AnEveningAtTheTavern`'s seated checks hold.
+- [ ] **V.4 The look at service** [Possibly Complex: a page of captures; the producer's stop]
+  - The server carrying to the tables, captured from the running client, published for the producer's look.
+
+### L. The player's words and the look (1 day)
+**Complexity:** Possibly Complex: Gum and art.
+- [ ] **L.1 Standings, the job line and the carried tankard** (D12) [Possibly Complex: words and a carried marker]
+  - **The checks:** `InspectorTests`, the dossier's tests; `ArtCompletenessTests` for the carried item.
+- [ ] **L.2 The station window as the business's** (D6) [Possibly Complex: Gum]
+  - Whose station, its staff and the shelf; no build, hire or order.
+  - **The checks:** `StationModelTests`, the station window's tests; renders.
+
+### D. The Definition of Done (1–2 days)
+**Complexity:** Possibly Complex: live scenarios with nothing injected.
+- [ ] **D.1 `AnInnkeepersEvening`** [Possibly Complex: a live scenario, no player at all]
+  - On the real outpost with no player: the tavern opens on night one; the innkeeper keeps the bar; a server is hired and carries orders to the tables; patrons are served and pay the till; wages are paid from the till; the innkeeper takes its profit; the ledger balances; a save mid-service loads and plays on.
+- [ ] **D.2 `ATavernMakesItsSupper` with no player** [Possibly Complex: a live scenario rewritten]
+  - The innkeeper builds the kitchen and the barrel from its till, hires a cook; stew and ale made from the tavern's shelf are served; the caravan's wholesale stops for what is made.
+- [ ] **D.3 `AnEveningAtTheTavern` with no player** [Basic: a scenario rewritten]
+  - Its checks as plan 2's (by the hall's door, on their own stools), with the innkeeper's tavern.
+
+### M. Re-recorded and re-picked (1 day)
+**Complexity:** Possibly Complex: a behaviour change; re-picks.
+- [ ] **M.1 Golden, the scenarios and the renders** [Possibly Complex]
+  - Golden re-recorded once, in its own commit; every scenario whose moment moved re-picked once, in its own commit; the renders and picture pins in the pinned image, in their own commit.
+
+### C. The gate and close-out (1–2 days)
+**Complexity:** Possibly Complex: measuring.
+- [ ] **C.1 The gate** [Possibly Complex: measuring]
+  - **The tests:** every test, golden, the gate seeds' day, the client's tests in the pinned image.
+  - **The soak:** every profile's band on the final build (the tavern now in every profile); the bands the producer's, by exception.
+  - **Measurements:** the day (`MeasureACrawlersDay`) against plan 2's: leisure and the evening's company with a tavern open every night.
+  - **Cost:** `PopulationScalingProbe` beside the branch's start.
+- [ ] **C.2 Close-out** [Basic: written from lists this plan holds]
+  - **The docs, in order:** the roadmap first; the epic's status, §0 (D1–D15), §4 and §7; `docs/places-model.md` (businesses); `AGENTS.md` (a business row; "Adding a business"); the focus file and `.agents/architecture_history.md`.
+  - **Delete this plan.**
+  - **Open the PR** for plans 2 and 3 into `main` at the producer's word.
+
+## 3. Risks
+- **The economy moves.** Residents' gold now goes into a till and an innkeeper's purse, not the stall's treasury. Every profile's soak and the guild's money may shift. The ledger must count tills from the first step that holds gold (B.3), and the bands are re-measured, not assumed.
+- **A patron and a server must meet.** A seat claim (plan 1's F.6) holds the patron in place while it waits. The server walks to the seat's point, the same one the patron sits on, so the handler hands over within reach rather than on the point. `AnEveningAtTheTavern`'s checks keep watching seats.
+- **Who owns, after the owner.** A dead or departed innkeeper passes the business on, or the tavern closes until the next draw. A save mid-hand-over must load (D.1's save).
+- **One role at a time.** The innkeeper, its server and cook can't also be members or artisans. The guild's and workshops' hiring checks must ask the businesses too.
+- **The base session changes from B.2.** Golden is red from B.2 to M.1. Each step says so, and the full suites are run at each step on the rest.
+
+## 4. What this plan leaves
+- **Plan 4** (PL5, PL6, PLG): decor and a place's beauty, the player's decor, a night tint with lamps, training dummies, "At the Tavern" in cards and the dossier, the floor list's buildings, the building window, and the epic's gate (`PlacesTogether`, now with the innkeeper's tavern).
+- **Later:** a business's own pricing, a second business, the player trading with or investing in a business (D15); the build command for a lot (plan 2's D1).

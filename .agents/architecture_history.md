@@ -2029,3 +2029,18 @@ As development expanded across multiple concurrent sessions (UI redesign, test h
   - The pulse is checked at 08:00, and the hurt crawler's render at t2400: the moments moved.
 - **Open:** the crafting soak's unpaid-quit band, proposed at 0.4 from 0.35 by exception (F6), is the producer's call. So is their look at the square and the hall ([the page](https://claude.ai/artifact/1bbs7GjJmssHWidMs64gnL)).
 - **The plan** (`.agents/places_stations_plan.md`) is deleted: its decisions are in the epic's §0, its numbers in `docs/places-model.md` §2, §3 and §8, its findings in the epic's §7.
+
+## 2026-11-28: Epic PLACES' plan 3 drafted: the innkeeper's tavern
+- **The word:** the producer ran plan 2's build: "I ran the sim and noticed that no one entered the tavern but also realized we have no tavern owner and no tavern server." In a plain run the tavern never opens. Its hall stands, but its bar waits for the player to build it and hire a keeper, and every test where it worked used the scripted tavern player; plan 2's report didn't say so.
+- **Asked and answered** (P4, P5 in the epic): who owns the tavern ("A resident innkeeper owns it", over the player's tavern staffed from day 1 or opened by the player) and how patrons are served ("A server brings orders", over patrons fetching at the bar).
+- **The plan** (`.agents/places_tavern_plan.md`, on `feat/places-stations`, after plan 2):
+  - a business record per business building (owner, till, shelf, staff, hours), saved in its own block, format 16;
+  - an innkeeper drawn among residents at the start;
+  - a till in the ledger, the tavern's own shelf supplied by the caravan and the stall;
+  - staff the innkeeper hires (a server, a cook);
+  - the innkeeper building the kitchen and barrel from its till;
+  - orders and a server's `ServeIntent` carrying them to the stools;
+  - the player's tavern and `TavernPlayer` retired;
+  - the base session running a tavern from night one, so golden is re-recorded and the scenarios re-picked once and the soak re-measured.
+  - Very Complex as a whole, split so that no step is. One PR for plans 2 and 3; the look and the gate become plan 4.
+- **Waits for:** the producer's go.
