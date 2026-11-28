@@ -30,8 +30,41 @@ namespace Simpiens.Testing.World
             ValidateFloor1Layout();
             ValidateFloor1LiveUse();
             ValidateDevMapLayout();
+            ValidateZonesOfSeveralRectangles();
 
-            TestLog.Log("<color=green>[MapDefinitionValidator] ALL 9 TESTS PASSED SUCCESSFULLY!</color>");
+            TestLog.Log("<color=green>[MapDefinitionValidator] ALL 10 TESTS PASSED SUCCESSFULLY!</color>");
+        }
+
+        /// <summary>
+        /// A zone of several rectangles (Epic PLACES plan 2, M.2, D10; the epic's F5): an L of two parts holds what is in either part and
+        /// not its notch, its box is round both, its travel target is its main part's centre; a building stands inside one part; the
+        /// builder refuses parts that overlap or don't touch, and a zone of several that starts uncharted or is a hazard.
+        /// </summary>
+        private void ValidateZonesOfSeveralRectangles()
+        {
+            var main = new RectF(-10f, -10f, 20f, 10f); // the L's foot, along the bottom
+            var arm = new RectF(-10f, 0f, 10f, 10f);    // its upright, on the west
+            MapDefinitionBuilder Map(params RectF[] parts) => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "An L-shaped zone.", parts);
+            var l = Map(main, arm).Build().Sectors[0];
+            Assert(l.PartCount == 2 && l.InParts(new Vec2(5f, -5f)) && l.InParts(new Vec2(-5f, 5f)) && !l.InParts(new Vec2(5f, 5f)) && !l.Contains(new Vec2(5f, 5f)),
+                "The L holds its foot and its upright, not its notch.");
+            Assert(l.Bounds.XMin == -10f && l.Bounds.YMin == -10f && l.Bounds.Width == 20f && l.Bounds.Height == 20f && l.TargetPoint == main.Center, "Its box is round both; its travel target is its main part's centre.");
+            var one = Map(main).Build().Sectors[0];
+            Assert(one.PartCount == 1 && one.Part(0).Equals(main) && one.Bounds.Equals(main), "A zone of one rectangle is as before.");
+            Assert(Map(main, arm).Building("hut", Simpiens.Simulation.Places.BuildingKind.Barracks, new RectF(-8f, 2f, 6f, 6f), new Vec2(-5f, 2f)).Build().Buildings.Count == 1,
+                "A building stands inside one of its parts.");
+            ExpectRefused(() => Map(main, new RectF(-10f, -5f, 10f, 15f)).Build(), "parts that overlap");
+            ExpectRefused(() => Map(main, new RectF(-10f, 5f, 10f, 5f)).Build(), "a part that touches none of the others");
+            ExpectRefused(() => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Uncharted.", new[] { main, arm }, startsExplored: false).Build(), "a zone of several, uncharted");
+            ExpectRefused(() => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Foul.", new[] { main, arm }, hazard: new SectorHazard(HazardKind.FoulAir, 1f)).Build(), "a zone of several, a hazard");
+            TestLog.Log("[PASS] Test 10: A zone of several rectangles holds its parts and not its notch; a building stands in one part; overlapping, unconnected, uncharted or hazardous parts are refused.");
+        }
+
+        private static void ExpectRefused(System.Func<MapDefinition> build, string what)
+        {
+            try { build(); }
+            catch (InvalidOperationException) { return; }
+            throw new InvalidOperationException($"[MapDefinitionValidator] FAILED: the builder took {what}.");
         }
 
         private void ValidateBuilderInvariants()

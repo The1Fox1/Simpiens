@@ -90,7 +90,7 @@ namespace Simpiens.Testing.World
                 int cells = 0;
                 for (int y = 0; y < grid.Height; y++)
                     for (int x = 0; x < grid.Width; x++)
-                        if (grid.IsCellWalkable(x, y) && s.Bounds.Contains(grid.CellToWorld(x, y))) cells++;
+                        if (grid.IsCellWalkable(x, y) && s.InParts(grid.CellToWorld(x, y))) cells++;
                 report.Zones.Add(new Zone(s.Id, s.Name, cells, WalkTo(grid, cost, s.TargetPoint)));
             }
 

@@ -39,7 +39,7 @@ namespace Simpiens.Testing.World
                 foreach (var lair in map.Lairs) Assert(!LairReach.Holds(lair, venue.Position), $"{venue.Key}: outside {lair.Key}'s reach.");
                 foreach (var seat in venue.Seats)
                 {
-                    Assert(sector.Bounds.Contains(seat), $"{venue.Key}: its seat {seat} inside {sector.Name}.");
+                    Assert(sector.InParts(seat), $"{venue.Key}: its seat {seat} inside {sector.Name}.");
                     foreach (var lair in map.Lairs) Assert(!LairReach.Holds(lair, seat), $"{venue.Key}: its seat {seat} outside {lair.Key}'s reach.");
                 }
             }

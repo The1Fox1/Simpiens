@@ -290,7 +290,7 @@ namespace Simpiens.Cognition.Planning
                 if (lastVisit != oldest) continue;
                 if (pick-- > 0) continue;
 
-                var bounds = sector.Bounds;
+                var bounds = sector.Part(0); // its main rectangle (Epic PLACES plan 2, M.2): a zone's box may hold rock
                 float jitterX = SimMath.Max(0f, bounds.Width * 0.5f - 2f);
                 float jitterY = SimMath.Max(0f, bounds.Height * 0.5f - 2f);
                 float fx = ((h >> 8) % 1000u) / 1000f * 2f - 1f;

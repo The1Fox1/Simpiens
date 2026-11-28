@@ -72,8 +72,26 @@ namespace Simpiens.Simulation.World
         /// </summary>
         public readonly bool Facility;
 
+        /// <summary>
+        /// A zone of several rectangles (Epic PLACES plan 2, M.2, D10; the epic's F5): its parts, meeting on wall centre lines; null for
+        /// a zone of one rectangle, its <see cref="Bounds"/>. <see cref="Bounds"/> is always the box round them.
+        /// </summary>
+        private readonly RectF[] _parts;
+
         public SectorDefinition(byte id, string name, string description, RectF bounds, Vec2 anchor = default, float anchorRadius = 0f, bool startsExplored = true, SectorHazard hazard = default, bool facility = false)
+            : this(id, name, description, bounds, null, anchor, anchorRadius, startsExplored, hazard, facility)
         {
+        }
+
+        /// <summary>A zone of several rectangles (D10): <paramref name="parts"/>, the first its main part (its travel target with no anchor).</summary>
+        public SectorDefinition(byte id, string name, string description, RectF[] parts, Vec2 anchor = default, float anchorRadius = 0f, bool startsExplored = true, SectorHazard hazard = default, bool facility = false)
+            : this(id, name, description, BoxOf(parts), parts != null && parts.Length > 1 ? (RectF[])parts.Clone() : null, anchor, anchorRadius, startsExplored, hazard, facility)
+        {
+        }
+
+        private SectorDefinition(byte id, string name, string description, RectF bounds, RectF[] parts, Vec2 anchor, float anchorRadius, bool startsExplored, SectorHazard hazard, bool facility)
+        {
+            _parts = parts;
             Hazard = hazard;
             Facility = facility;
             Id = id;
@@ -91,11 +109,37 @@ namespace Simpiens.Simulation.World
             {
                 return true;
             }
-            return Bounds.Contains(pos);
+            return InParts(pos);
         }
 
-        /// <summary>Walkable target for travel into the sector: its anchor when defined, otherwise its bounds centre.</summary>
-        public Vec2 TargetPoint => AnchorRadius > 0f ? Anchor : Bounds.Center;
+        /// <summary>Whether <paramref name="pos"/> lies in one of the zone's rectangles (its anchor's circle aside).</summary>
+        public bool InParts(Vec2 pos)
+        {
+            if (_parts == null) return Bounds.Contains(pos);
+            for (int i = 0; i < _parts.Length; i++) if (_parts[i].Contains(pos)) return true;
+            return false;
+        }
+
+        /// <summary>How many rectangles the zone is made of (D10): 1 for most.</summary>
+        public int PartCount => _parts?.Length ?? 1;
+
+        /// <summary>The zone's rectangle <paramref name="index"/>; its bounds for a zone of one.</summary>
+        public RectF Part(int index) => _parts == null ? Bounds : _parts[index];
+
+        /// <summary>Walkable target for travel into the sector: its anchor when defined, otherwise its main part's centre.</summary>
+        public Vec2 TargetPoint => AnchorRadius > 0f ? Anchor : Part(0).Center;
+
+        private static RectF BoxOf(RectF[] parts)
+        {
+            if (parts == null || parts.Length == 0) throw new System.ArgumentException("A zone needs at least one rectangle.");
+            float xMin = parts[0].XMin, yMin = parts[0].YMin, xMax = parts[0].XMax, yMax = parts[0].YMax;
+            for (int i = 1; i < parts.Length; i++)
+            {
+                xMin = SimMath.Min(xMin, parts[i].XMin); yMin = SimMath.Min(yMin, parts[i].YMin);
+                xMax = SimMath.Max(xMax, parts[i].XMax); yMax = SimMath.Max(yMax, parts[i].YMax);
+            }
+            return new RectF(xMin, yMin, xMax - xMin, yMax - yMin);
+        }
     }
 
     public readonly struct ResourceNodeDefinition

@@ -154,7 +154,7 @@ namespace Simpiens.Presentation
         {
             // Sector bounds meet on wall centre lines: inset by the wall's half-thickness so the room's walls show
             float inset = MapDefinitionBuilder.WallHalfExtent;
-            var b = sector.Bounds;
+            var b = sector.Bounds; // one rectangle: a zone of several starts charted, so the fog never covers one (Epic PLACES plan 2, M.2)
             var area = new RectF(b.Center.X - SimMath.Max(0.1f, b.Width - 2f * inset) * 0.5f, b.Center.Y - SimMath.Max(0.1f, b.Height - 2f * inset) * 0.5f,
                 SimMath.Max(0.1f, b.Width - 2f * inset), SimMath.Max(0.1f, b.Height - 2f * inset));
 
