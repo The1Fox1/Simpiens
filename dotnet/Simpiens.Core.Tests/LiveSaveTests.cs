@@ -75,7 +75,9 @@ namespace Simpiens.Core.Tests
             var ledger = economy.Ledger;
             int seed = Array.IndexOf(ledger.FaucetNames, "InitialSeed");
             Assert.True(seed >= 0 && ledger.FaucetTotals[seed] > 0u, "The InitialSeed faucet holds the starting gold.");
-            long held = economy.Stalls[0].TreasuryGold + (long)crawlerGold + ledger.Totals.Escrow;
+            long tills = 0; // the businesses' tills among the holders (Epic PLACES plan 3, B.3)
+            foreach (var business in save.Businesses.Businesses) tills += business.Account.TreasuryGold;
+            long held = economy.Stalls[0].TreasuryGold + (long)crawlerGold + ledger.Totals.Escrow + tills;
             Assert.Equal((long)ledger.Totals.Fauceted - ledger.Totals.Sunk, held);
 
             // The world, the groups and the chronicle

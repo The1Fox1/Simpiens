@@ -22,7 +22,9 @@ namespace Simpiens.Testing.Economy
     /// owner is found by id; and the tills add up. Its block's round trip is SessionRestoreValidator's. The innkeeper (B.2, D3): the draw
     /// among residents who could take it, leaning to the sociable and the loyal; the opening (the bar raised, kept by its owner as its own
     /// hand on the business's hours, leading its crew); nobody hires an owner; the hand-over on leaving to the staff member it liked best,
-    /// and the business closed with nobody, until a morning's draw. Runs as a test (ValidatorTests).
+    /// and the business closed with nobody, until a morning's draw. The till (B.3, D4): its seed at the first opening, a faucet; the ledger
+    /// balancing with the tills among its holders; the owner taking what the till holds past the reserve at the end of its hours, once a
+    /// day; no second seed for a business reopened. Runs as a test (ValidatorTests).
     /// </summary>
     public class BusinessValidator
     {
@@ -34,7 +36,8 @@ namespace Simpiens.Testing.Economy
             ValidateTheDraw();
             ValidateTheLean();
             ValidateTheHandOver();
-            TestLog.Log("<color=green>[BusinessValidator] ALL 5 TESTS PASSED SUCCESSFULLY!</color>");
+            ValidateTheTill();
+            TestLog.Log("<color=green>[BusinessValidator] ALL 6 TESTS PASSED SUCCESSFULLY!</color>");
         }
 
         private void ValidateTheTable()
@@ -96,6 +99,7 @@ namespace Simpiens.Testing.Economy
             var stall = new TradeStallData(EntityId.Generate(), Vec2.Zero, 2000, 2f);
             foreach (var good in goods) stall = stall.WithGood(good);
             sim.RegisterTradeStall(stall);
+            sim.EconomyLedger.RecordFaucet(2000, "InitialSeed");
             return (sim, world, groups);
         }
 
@@ -204,6 +208,64 @@ namespace Simpiens.Testing.Economy
             Assert(businesses.DrawOwners(sim, workshops, world.ActiveEntities, 3, (uint)DayClock.TicksPerDay) == 1 && businesses[0].Owner == next.AgentId
                 && workshops.TryGetContract(next.AgentId, out var reopened) && reopened.OwnHand && reopened.StationIndex == bar, "The morning's draw finds its next owner, who keeps the bar.");
             TestLog.Log("[PASS] Test 5: the hand-over to the staff member liked best, down the line; closed with nobody; reopened by a morning's draw.");
+        }
+
+        private static bool Balanced(SimulationManager sim, WorldRegistry world, out int discrepancy)
+        {
+            uint purses = 0;
+            foreach (var entity in world.ActiveEntities) if (entity.Agent?.Inventory != null) purses += (uint)entity.Agent.Inventory.Gold;
+            return sim.EconomyLedger.ValidateConservation(sim.ActiveStalls[0].TreasuryGold, purses, sim.Businesses.TotalTill, out discrepancy);
+        }
+
+        private void ValidateTheTill()
+        {
+            var (sim, world, _) = Floor();
+            var owner = Resident(world, sim, 1f, 1f);
+            owner.Inventory.Gold = 0;
+            var patron = Resident(world, sim, 0f, 0f);
+            patron.Inventory.Gold = 0;
+            var tuning = EconomyTuning.Default.Business;
+            var ledger = sim.EconomyLedger;
+            sim.OpenBusinesses();
+            var businesses = sim.Businesses;
+            Assert(businesses[0].Account.TreasuryGold == tuning.TillSeed && businesses[0].Seeded && ledger.GetFaucetTotal(BusinessService.SeedFaucetName) == tuning.TillSeed,
+                $"The till starts with its seed ({tuning.TillSeed}g), a faucet the ledger names.");
+            Assert(Balanced(sim, world, out int discrepancy), $"The ledger balances with the till among its holders ({discrepancy}g).");
+            Assert(!ledger.ValidateConservation(sim.ActiveStalls[0].TreasuryGold, 0, out _), "Without the till it wouldn't.");
+
+            // The evening's takings: a patron pays the till 100g
+            patron.Inventory.Gold = 100;
+            ledger.RecordFaucet(100, "TestPurse");
+            var account = businesses[0].Account;
+            Assert(ledger.TryExecuteStallPurchase(account.StallEntityId, ref account, patron.Inventory, 100), "A patron pays the till.");
+            businesses.At(0).Account = account;
+            Assert(Balanced(sim, world, out discrepancy), $"The ledger balances after ({discrepancy}g).");
+
+            uint profits = ledger.Flows.OwnerProfitGold, wages = ledger.Flows.WageGold;
+            uint hoursEnd = (uint)(5 * Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach); // 02:00, the evening's hours over
+            businesses.Tick(sim, hoursEnd - (uint)Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach); // 22:00, still within them
+            Assert(owner.Inventory.Gold == 0, "Within its hours the owner takes nothing.");
+            businesses.Tick(sim, hoursEnd);
+            uint takings = tuning.TillSeed + 100u - tuning.Reserve;
+            Assert(owner.Inventory.Gold == takings && businesses[0].Account.TreasuryGold == tuning.Reserve, $"At the end of its hours the owner takes what's past the reserve ({owner.Inventory.Gold}g of {takings}g).");
+            Assert(ledger.Flows.OwnerProfitGold == profits + takings && ledger.Flows.OwnerProfits == 1 && ledger.Flows.WageGold == wages && Balanced(sim, world, out discrepancy),
+                $"A transfer in its own tally; the ledger balances ({discrepancy}g).");
+            businesses.At(0).Account = businesses[0].Account.WithTreasury(tuning.Reserve + 50u);
+            ledger.RecordFaucet(50, "TestTakings");
+            businesses.Tick(sim, hoursEnd + 1);
+            businesses.Tick(sim, hoursEnd + (uint)Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach);
+            Assert(owner.Inventory.Gold == takings, "Once a day: nothing more until tomorrow's hours end.");
+            businesses.Tick(sim, hoursEnd + (uint)DayClock.TicksPerDay);
+            Assert(owner.Inventory.Gold == takings + 50, "Tomorrow, the next day's.");
+            businesses.Tick(sim, hoursEnd + 2u * (uint)DayClock.TicksPerDay);
+            Assert(owner.Inventory.Gold == takings + 50 && businesses[0].Account.TreasuryGold == tuning.Reserve, "A till at its reserve gives nothing.");
+
+            businesses.OwnerLeaving(sim, sim.Workshops, owner.AgentId, 10);
+            sim.Workshops.Forget(owner.AgentId);
+            owner.HasLeft = true;
+            Assert(businesses.Open(sim, sim.Workshops, 0, patron.AgentId, 20) && businesses[0].Account.TreasuryGold == tuning.Reserve
+                && ledger.GetFaucetTotal(BusinessService.SeedFaucetName) == tuning.TillSeed, "Reopened under a new owner, it keeps its till: no second seed.");
+            TestLog.Log("[PASS] Test 6: the till's seed, a faucet; the ledger balancing with the tills; the takings past the reserve at the hours' end, once a day; no second seed.");
         }
 
         private static void Assert(bool condition, string message)

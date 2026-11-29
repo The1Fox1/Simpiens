@@ -36,7 +36,7 @@ namespace Simpiens.Core.Tests
             uint stallGold = 0, crawlerGold = 0;
             foreach (var stall in sim.Simulation.ActiveStalls) stallGold += stall.TreasuryGold;
             foreach (var state in sim.Host.CrawlerStates) crawlerGold += (uint)state.Inventory.Gold;
-            bool balanced = sim.Simulation.EconomyLedger.ValidateConservation(stallGold, crawlerGold, out int discrepancy);
+            bool balanced = sim.Simulation.EconomyLedger.ValidateConservation(stallGold, crawlerGold, sim.Simulation.Businesses.TotalTill, out int discrepancy);
             TestContext.Current.TestOutputHelper?.WriteLine($"{crawlers} crawlers: {MeasuredTicks / watch.Elapsed.TotalSeconds:F0} ticks/s ({MeasuredTicks} ticks in {watch.Elapsed.TotalSeconds:F1} s); ledger balanced {balanced}");
             Assert.True(balanced, $"The ledger is off by {discrepancy}g.");
         }

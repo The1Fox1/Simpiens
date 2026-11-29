@@ -12,7 +12,9 @@ namespace Simpiens.Simulation.Economy
         /// <summary>A station's artisan's wage (Epic 10 Part 2, D9).</summary>
         ArtisanWage = 3,
         /// <summary>The patron's gold for a technique it sponsors (Epic 11, S4.6, D16): a transfer, counted with the wages' tally, so the ledger's save holds no new tally.</summary>
-        Sponsorship = 4
+        Sponsorship = 4,
+        /// <summary>A business's owner takes the day's takings past the reserve from its till (Epic PLACES plan 3, B.3, D4): a transfer, in its own tally.</summary>
+        OwnerProfit = 5
     }
 
     /// <summary>
@@ -61,7 +63,13 @@ namespace Simpiens.Simulation.Economy
         void RecordFaucet(uint amount, string faucetName);
         void RecordSink(uint amount, string sinkName);
 
-        bool ValidateConservation(uint currentTotalStallGold, uint currentTotalAgentGold, out int discrepancy);
+        bool ValidateConservation(uint currentTotalStallGold, uint currentTotalAgentGold, out int discrepancy) => ValidateConservation(currentTotalStallGold, currentTotalAgentGold, 0, out discrepancy);
+
+        /// <summary>
+        /// The conservation invariant with the businesses' tills among the holders (Epic PLACES plan 3, B.3, D4): the stalls' treasuries,
+        /// the crawlers' purses, the tills, escrow and the ground together equal the faucets less the sinks.
+        /// </summary>
+        bool ValidateConservation(uint currentTotalStallGold, uint currentTotalAgentGold, uint currentTotalTillGold, out int discrepancy);
 
         /// <summary>Cumulative conserved transfers (purchases, sales, escrow) since the last Reset. Observation only.</summary>
         EconomyFlowTotals Flows { get; }

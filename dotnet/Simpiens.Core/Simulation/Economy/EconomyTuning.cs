@@ -233,6 +233,9 @@ namespace Simpiens.Simulation.Economy
         /// <summary>The stations and their artisans (Epic 10 Part 2).</summary>
         public WorkshopTuning Workshops { get; private set; } = WorkshopTuning.Default;
 
+        /// <summary>The businesses: the till's seed and the owner's reserve (Epic PLACES plan 3, B.3, D4).</summary>
+        public BusinessTuning Business { get; private set; } = BusinessTuning.Default;
+
         /// <summary>
         /// The purse a crawler earns toward: below it, it works for gold (EarnIncomeGoal). 80g, a day's needs and a margin
         /// (Epic 10 Part 2, T4.2, D25; 40g before the 24-hour day).
@@ -294,6 +297,13 @@ namespace Simpiens.Simulation.Economy
         {
             var copy = Copy();
             copy.Workshops = workshops;
+            return copy;
+        }
+
+        public EconomyTuning WithBusiness(in BusinessTuning business)
+        {
+            var copy = Copy();
+            copy.Business = business;
             return copy;
         }
 

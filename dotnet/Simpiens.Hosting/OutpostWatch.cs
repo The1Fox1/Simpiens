@@ -337,7 +337,7 @@ namespace Simpiens.Hosting
                 uint stallGold = 0;
                 var stalls = sim.ActiveStalls;
                 for (int i = 0; i < stalls.Count; i++) stallGold += stalls[i].TreasuryGold;
-                if (!sim.EconomyLedger.ValidateConservation(stallGold, agentGold, out int discrepancy))
+                if (!sim.EconomyLedger.ValidateConservation(stallGold, agentGold, sim.Businesses?.TotalTill ?? 0, out int discrepancy)) // the tills among the holders (Epic PLACES plan 3, B.3)
                 {
                     ConservationViolations++;
                     if (SimMath.Abs(discrepancy) > SimMath.Abs(WorstDiscrepancy)) WorstDiscrepancy = discrepancy;

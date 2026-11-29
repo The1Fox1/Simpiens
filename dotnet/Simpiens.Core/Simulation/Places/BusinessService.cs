@@ -158,9 +158,60 @@ namespace Simpiens.Simulation.Places
                 if (workshops.Hire(host, owner, station, 0, tick, employer: owner) != WorkshopRules.Check.Ok) return false;
                 workshops.SetShifts(host, owner, HoursOf(business));
             }
-            _businesses[business].Owner = owner;
-            SimLog.Economy.ZLogInformation($"{SimLog.Agent(owner)} owns the {BuildingTable.Get(_map.Buildings[_businesses[business].Building].Kind).Word} now");
+            ref var opened = ref _businesses[business];
+            opened.Owner = owner;
+            // Its till's seed at its first opening (B.3, D4): a faucet the ledger names
+            if (!opened.Seeded)
+            {
+                ushort seed = (host?.Economy?.Business ?? BusinessTuning.Default).TillSeed;
+                opened.Account = opened.Account.WithTreasury(opened.Account.TreasuryGold + seed);
+                opened.Seeded = true;
+                host?.EconomyLedger?.RecordFaucet(seed, SeedFaucetName);
+            }
+            SimLog.Economy.ZLogInformation($"{SimLog.Agent(owner)} owns the {BuildingTable.Get(_map.Buildings[opened.Building].Kind).Word} now, its till holding {opened.Account.TreasuryGold}g");
             return true;
+        }
+
+        /// <summary>The faucet a business's till is seeded from at its first opening (B.3, D4).</summary>
+        public const string SeedFaucetName = "BusinessSeed";
+
+        /// <summary>
+        /// Once a tick on the main thread (B.3, D4): at the end of a business's hours (the first tick of a block outside them after one
+        /// inside), its owner takes what the till holds past the reserve into its purse, once a day (<see cref="BusinessState.ProfitDay"/>).
+        /// A transfer: the ledger counts it with the wages (<see cref="StallPayment.OwnerProfit"/>).
+        /// </summary>
+        public void Tick(IWorkshopHost host, uint tick)
+        {
+            if (tick == 0 || tick % ShiftBlocks.TicksEach != 0) return;
+            for (int b = 0; b < _businesses.Length; b++)
+            {
+                ref var business = ref _businesses[b];
+                byte hours = HoursOf(b);
+                if (!business.IsOwned || hours == 0 || ShiftBlocks.Covers(hours, tick) || !ShiftBlocks.Covers(hours, tick - 1)) continue;
+                ushort day = (ushort)System.Math.Min(ushort.MaxValue, DayClock.Day(tick));
+                if (business.ProfitDay == day) continue;
+                business.ProfitDay = day;
+                TakeProfit(host, b, tick);
+            }
+        }
+
+        /// <summary>The owner of the business at <paramref name="index"/> takes what its till holds past the reserve; the gold taken.</summary>
+        public uint TakeProfit(IWorkshopHost host, int index, uint tick)
+        {
+            ref var business = ref _businesses[index];
+            uint reserve = (host?.Economy?.Business ?? BusinessTuning.Default).Reserve;
+            if (!business.IsOwned || business.Account.TreasuryGold <= reserve || host == null || !host.TryGetCrawler(business.Owner, out var owner) || owner?.Inventory == null) return 0;
+            uint takings = business.Account.TreasuryGold - reserve;
+            var account = business.Account;
+            if (host.EconomyLedger != null) host.EconomyLedger.TryPayFromStall(account.StallEntityId, ref account, owner.Inventory, takings, StallPayment.OwnerProfit);
+            else
+            {
+                account = account.WithTreasury(account.TreasuryGold - takings);
+                owner.Inventory.AddGold((int)takings);
+            }
+            business.Account = account;
+            SimLog.Economy.ZLogInformation($"{SimLog.Agent(business.Owner)} took {takings}g of the day's takings, leaving {account.TreasuryGold}g in the till");
+            return takings;
         }
 
         /// <summary>

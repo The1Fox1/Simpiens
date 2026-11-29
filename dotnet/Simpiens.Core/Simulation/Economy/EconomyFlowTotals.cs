@@ -31,12 +31,17 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Artisans' wages, stall → artisan (Epic 10 Part 2, D9).</summary>
         public readonly uint ArtisanWages;
         public readonly uint ArtisanWageGold;
+        /// <summary>A business's owner taking the day's takings past the reserve, till → owner (Epic PLACES plan 3, B.3, D4).</summary>
+        public readonly uint OwnerProfits;
+        public readonly uint OwnerProfitGold;
 
         public EconomyFlowTotals(uint purchases, uint purchaseGold, uint sales, uint saleGold,
             uint escrowLockedGold, uint escrowReleasedGold, uint escrowRefundedGold,
             uint fees = 0, uint feeGold = 0, uint wages = 0, uint wageGold = 0, uint shares = 0, uint shareGold = 0,
-            uint artisanWages = 0, uint artisanWageGold = 0)
+            uint artisanWages = 0, uint artisanWageGold = 0, uint ownerProfits = 0, uint ownerProfitGold = 0)
         {
+            OwnerProfits = ownerProfits;
+            OwnerProfitGold = ownerProfitGold;
             ArtisanWages = artisanWages;
             ArtisanWageGold = artisanWageGold;
             Shares = shares;

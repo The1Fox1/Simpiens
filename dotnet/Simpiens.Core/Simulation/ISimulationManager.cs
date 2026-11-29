@@ -34,6 +34,9 @@ namespace Simpiens.Simulation
         /// <summary>The loaded map's stations (Epic 10 Part 2): built or not, their orders and makes.</summary>
         Simpiens.Simulation.Workshops.WorkshopService Workshops { get; }
 
+        /// <summary>The businesses: their owners, tills and shelves (Epic PLACES plan 3).</summary>
+        Simpiens.Simulation.Places.BusinessService Businesses { get; }
+
         /// <summary>The lairs and their creatures (Epic 10 Part 3, K2).</summary>
         Simpiens.Simulation.Creatures.CreatureService Creatures { get; }
 

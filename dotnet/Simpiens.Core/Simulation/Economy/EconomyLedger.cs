@@ -20,11 +20,11 @@ namespace Simpiens.Simulation.Economy
         private readonly Dictionary<string, uint> _sinkTotals = new Dictionary<string, uint>(8);
         private uint _purchases, _purchaseGold, _sales, _saleGold;
         private uint _escrowLockedGold, _escrowReleasedGold, _escrowRefundedGold;
-        private uint _fees, _feeGold, _wages, _wageGold, _shares, _shareGold, _artisanWages, _artisanWageGold;
+        private uint _fees, _feeGold, _wages, _wageGold, _shares, _shareGold, _artisanWages, _artisanWageGold, _ownerProfits, _ownerProfitGold;
 
         public EconomyFlowTotals Flows => new EconomyFlowTotals(
             _purchases, _purchaseGold, _sales, _saleGold, _escrowLockedGold, _escrowReleasedGold, _escrowRefundedGold,
-            _fees, _feeGold, _wages, _wageGold, _shares, _shareGold, _artisanWages, _artisanWageGold);
+            _fees, _feeGold, _wages, _wageGold, _shares, _shareGold, _artisanWages, _artisanWageGold, _ownerProfits, _ownerProfitGold);
 
         public uint GetFaucetTotal(string faucetName) =>
             faucetName != null && _faucetTotals.TryGetValue(faucetName, out var total) ? total : 0u;
@@ -218,7 +218,12 @@ namespace Simpiens.Simulation.Economy
                 _artisanWages++;
                 _artisanWageGold += amount;
             }
-            else
+            else if (kind == StallPayment.OwnerProfit)
+            {
+                _ownerProfits++;
+                _ownerProfitGold += amount;
+            }
+            else // a guild wage; a sponsorship is counted with it (no new tally in the ledger's save)
             {
                 _wages++;
                 _wageGold += amount;
@@ -251,7 +256,7 @@ namespace Simpiens.Simulation.Economy
             _sinkTotals.Clear();
             _purchases = _purchaseGold = _sales = _saleGold = 0;
             _escrowLockedGold = _escrowReleasedGold = _escrowRefundedGold = 0;
-            _fees = _feeGold = _wages = _wageGold = _shares = _shareGold = _artisanWages = _artisanWageGold = 0;
+            _fees = _feeGold = _wages = _wageGold = _shares = _shareGold = _artisanWages = _artisanWageGold = _ownerProfits = _ownerProfitGold = 0;
         }
 
         public void CaptureTo(LedgerSave save)
@@ -277,7 +282,9 @@ namespace Simpiens.Simulation.Economy
                 Shares = _shares,
                 ShareGold = _shareGold,
                 ArtisanWages = _artisanWages,
-                ArtisanWageGold = _artisanWageGold
+                ArtisanWageGold = _artisanWageGold,
+                OwnerProfits = _ownerProfits,
+                OwnerProfitGold = _ownerProfitGold
             };
 
             var escrows = new EscrowRecord[_bountyEscrows.Count];
@@ -318,6 +325,8 @@ namespace Simpiens.Simulation.Economy
             _shareGold = t.ShareGold;
             _artisanWages = t.ArtisanWages;
             _artisanWageGold = t.ArtisanWageGold;
+            _ownerProfits = t.OwnerProfits;
+            _ownerProfitGold = t.OwnerProfitGold;
 
             if (save.Escrows != null)
             {
@@ -350,14 +359,17 @@ namespace Simpiens.Simulation.Economy
             totals[key] = current + amount;
         }
 
-        public bool ValidateConservation(uint currentTotalStallGold, uint currentTotalAgentGold, out int discrepancy)
+        public bool ValidateConservation(uint currentTotalStallGold, uint currentTotalAgentGold, out int discrepancy) =>
+            ValidateConservation(currentTotalStallGold, currentTotalAgentGold, 0, out discrepancy);
+
+        public bool ValidateConservation(uint currentTotalStallGold, uint currentTotalAgentGold, uint currentTotalTillGold, out int discrepancy)
         {
-            uint actualTotal = currentTotalStallGold + currentTotalAgentGold + TotalEscrowGold + TotalGroundGold;
+            uint actualTotal = currentTotalStallGold + currentTotalAgentGold + currentTotalTillGold + TotalEscrowGold + TotalGroundGold;
             long expectedTotal = (long)TotalFaucetedGold - (long)TotalSinkedGold;
             discrepancy = (int)(actualTotal - expectedTotal);
             if (discrepancy != 0)
             {
-                SimLog.Economy.ZLogError($"Ledger conservation violated by {discrepancy}g: stalls {currentTotalStallGold} + agents {currentTotalAgentGold} + escrow {TotalEscrowGold} + ground {TotalGroundGold} != faucets {TotalFaucetedGold} - sinks {TotalSinkedGold}");
+                SimLog.Economy.ZLogError($"Ledger conservation violated by {discrepancy}g: stalls {currentTotalStallGold} + agents {currentTotalAgentGold} + tills {currentTotalTillGold} + escrow {TotalEscrowGold} + ground {TotalGroundGold} != faucets {TotalFaucetedGold} - sinks {TotalSinkedGold}");
             }
             return discrepancy == 0;
         }

@@ -464,7 +464,7 @@ namespace Simpiens.Hosting
                         starvingNow.Remove(state.AgentId);
                     }
                 }
-                if (manager.EconomyLedger != null && !manager.EconomyLedger.ValidateConservation(stallGold, crawlerGold, out int discrepancy))
+                if (manager.EconomyLedger != null && !manager.EconomyLedger.ValidateConservation(stallGold, crawlerGold, manager.Businesses?.TotalTill ?? 0, out int discrepancy))
                 {
                     result.ConservationViolations++;
                     if (Math.Abs(discrepancy) > Math.Abs(result.WorstDiscrepancy)) result.WorstDiscrepancy = discrepancy;
