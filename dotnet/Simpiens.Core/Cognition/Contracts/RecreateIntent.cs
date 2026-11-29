@@ -28,5 +28,11 @@ namespace Simpiens.Cognition.Contracts
 
         /// <summary>A walk's next spot among the venue's seats; the seat for any other activity.</summary>
         public int Stop { get; set; }
+
+        /// <summary>Its order at a business's table, once placed (Epic PLACES plan 3, V.1, D8); 0 before. Work in progress.</summary>
+        public ushort OrderId { get; set; }
+
+        /// <summary>When it ordered: it waits until its patience runs out.</summary>
+        public uint OrderedAt { get; set; }
     }
 }

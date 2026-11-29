@@ -17,11 +17,15 @@ namespace Simpiens.Simulation.Economy
         /// </summary>
         public readonly byte InputMarginPercent;
 
-        public BusinessTuning(ushort tillSeed, ushort reserve, byte inputMarginPercent = 0)
+        /// <summary>How long a patron waits, seated, for its order, in game minutes (Epic PLACES plan 3, V.1, D8), before it gives up.</summary>
+        public readonly byte PatienceMinutes;
+
+        public BusinessTuning(ushort tillSeed, ushort reserve, byte inputMarginPercent = 0, byte patienceMinutes = 20)
         {
             TillSeed = tillSeed;
             Reserve = reserve;
             InputMarginPercent = inputMarginPercent;
+            PatienceMinutes = patienceMinutes;
         }
 
         public static BusinessTuning Default => new BusinessTuning(tillSeed: 400, reserve: 120, inputMarginPercent: 0);

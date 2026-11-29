@@ -78,6 +78,8 @@ namespace Simpiens.Simulation.Life
         TriedSomewhereNew = 36,
         /// <summary>A windfall paid: a single payment of half the comfortable purse or more (plan 3's R.5, D33).</summary>
         EarnedARest = 37,
+        /// <summary>Seated at a business's table, it waited and nobody served it (Epic PLACES plan 3, V.1, D8).</summary>
+        WaitedUnserved = 38,
     }
 
     /// <summary>What a thought is about: a need met or missed, an event in its life, or another crawler.</summary>
@@ -203,6 +205,7 @@ namespace Simpiens.Simulation.Life
                 new ThoughtDefinition(Thought.MissedAFriend, "MissedAFriend", "Missed {0}", -3, 24, 1, 1f, ThoughtKind.Social),
                 new ThoughtDefinition(Thought.TriedSomewhereNew, "TriedSomewhereNew", "Somewhere new", 4, 24, 1, 1f, ThoughtKind.Event),
                 new ThoughtDefinition(Thought.EarnedARest, "EarnedARest", "Earned a rest", 4, 24, 1, 1f, ThoughtKind.Event), // plan 3's R.5, D33
+                new ThoughtDefinition(Thought.WaitedUnserved, "WaitedUnserved", "Waited and nobody served me", -2, 6, 1, 1f, ThoughtKind.Event), // Epic PLACES plan 3, V.1, D8
             };
             var byId = new ThoughtDefinition[Capacity];
             foreach (var row in rows)

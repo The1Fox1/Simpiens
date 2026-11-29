@@ -123,9 +123,10 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 
 ### V. Service at the tables (3 days)
 **Complexity:** Possibly Complex: two crawlers' work meeting at a seat; each step at most Possibly Complex.
-- [ ] **V.1 Ordering and waiting** (D8) [Possibly Complex: a spell that waits; cognition reads the order]
+- [x] **V.1 Ordering and waiting** (D8) [Possibly Complex: a spell that waits; cognition reads the order]
   - The patron's order on sitting; the spell waiting seated; the 20-minute patience and its thought (`WaitedUnserved`, a row in `ThoughtTable`); refused with an empty shelf.
   - **The checks:** `ServiceValidator` (an order queued, a spell waiting, patience run out, the thought); `ThoughtNamesTests`.
+  - **Done:** `TableOrder` and `OrderState` (`Simulation/Places/`), held by `BusinessService` (`PlaceOrder`, `TryGetOrder`, `Withdraw`, `Consume`; `Expire` at twice a patron's patience for an order nobody withdrew), never saved. A patron at a business's table (`RecreateIntentHandler.Order`) orders as it sits, if its purse holds the price and the shelf holds one past what's ordered already, and waits seated; served, its spell begins; past `BusinessTuning.PatienceMinutes` (20) it gives up with `Thought.WaitedUnserved` (-2 for 6 hours). The stall's venue still sells as a spell begins; B.4's stopgap (paying the till as the spell begins) is gone. `ServiceValidator` (V.1's three tests); `RecreateValidator`'s supper moved to it. Until V.2, nobody serves: every order runs out. Validators 133/133 and the outpost's scenarios pass.
 - [ ] **V.2 The server's work** (D9) [Possibly Complex: a new intent and handler, issued by the business]
   - `ServeIntent` and its handler: to the bar or kitchen, the item taken from the shelf, carried to the stool; the business issuing it per order, the oldest first; the innkeeper serving with no server on shift.
   - **The checks:** `ServiceValidator` (the item taken and carried, the order cleared, the innkeeper's stand-in).

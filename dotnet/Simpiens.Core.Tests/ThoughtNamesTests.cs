@@ -34,6 +34,7 @@ namespace Simpiens.Core.Tests
             ["Simpiens.Core/Simulation/Life/WantTable.cs"] = "each want's thoughts, thought when it comes true or runs out (plan 2, W.1, D20)",
             ["Simpiens.Core/Cognition/AgentState.cs"] = "a want to see a friend come true, naming it (plan 2, W.3); a windfall earning a rest (plan 3, R.5, D33)",
             ["Simpiens.Core/Simulation/Life/ActivityTable.cs"] = "each activity's thought, thought at a spell's end (plan 2, L2.2, D12)",
+            ["Simpiens.Core/Cognition/Planning/Handlers/RecreateIntentHandler.cs"] = "waited unserved at a business's table (Epic PLACES plan 3, V.1, D8)",
             ["Simpiens.Presentation/Art/People/MoodRule.cs"] = "reads a friend's death, held, for the grieving face (Epic LIFE-1, L1.6); thinks nothing",
         };
 

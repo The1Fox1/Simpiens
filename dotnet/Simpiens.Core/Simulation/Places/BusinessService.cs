@@ -22,6 +22,10 @@ namespace Simpiens.Simulation.Places
         private MapDefinition _map;
         private BusinessState[] _businesses = Array.Empty<BusinessState>();
 
+        // Orders at the businesses' tables (V.1, D8), oldest first: work in progress, never saved
+        private readonly List<TableOrder> _orders = new List<TableOrder>(8);
+        private ushort _nextOrder = 1;
+
         public int Count => _businesses.Length;
 
         public BusinessState this[int index] => _businesses[index];
@@ -52,7 +56,94 @@ namespace Simpiens.Simulation.Places
         {
             _map = null;
             _businesses = Array.Empty<BusinessState>();
+            _orders.Clear();
+            _nextOrder = 1;
         }
+
+        // --- Orders at the tables (V.1–V.3, D8, D9): work in progress, main thread ---
+
+        /// <summary>The orders standing, oldest first.</summary>
+        public IReadOnlyList<TableOrder> Orders => _orders;
+
+        /// <summary>
+        /// <paramref name="patron"/>, seated at <paramref name="venue"/>'s seat, orders <paramref name="item"/> (V.1, D8): an order in its
+        /// business's queue. Refused (0) when the venue is no open business's, or its shelf holds none past what's ordered already.
+        /// Its id otherwise; a patron's earlier order stands withdrawn.
+        /// </summary>
+        public ushort PlaceOrder(int venue, int seat, Vec2 seatPosition, EntityId patron, ItemType item, uint tick)
+        {
+            int b = IndexOfVenue(venue);
+            if (b < 0 || !_businesses[b].IsOwned || patron == default) return 0;
+            Withdraw(patron);
+            int pending = 0;
+            for (int i = 0; i < _orders.Count; i++)
+                if (_orders[i].Business == b && _orders[i].Item == item && _orders[i].State < OrderState.Carried) pending++;
+            if (_businesses[b].Account.SellStockOf(item) <= pending) return 0;
+            ushort id = _nextOrder;
+            _nextOrder = (ushort)(_nextOrder == ushort.MaxValue ? 1 : _nextOrder + 1);
+            _orders.Add(new TableOrder { Id = id, Business = (byte)b, Patron = patron, Venue = venue, Seat = seat, SeatPosition = seatPosition, Item = item, Tick = tick });
+            return id;
+        }
+
+        /// <summary>The order <paramref name="id"/>, if it stands.</summary>
+        public bool TryGetOrder(ushort id, out TableOrder order)
+        {
+            int i = IndexOfOrder(id);
+            order = i >= 0 ? _orders[i] : default;
+            return i >= 0;
+        }
+
+        /// <summary>
+        /// A patron gives up on its order, or leaves its seat (V.1): the order is gone, and an item already in its server's hands goes back
+        /// to the shelf.
+        /// </summary>
+        public void Withdraw(EntityId patron)
+        {
+            for (int i = _orders.Count - 1; i >= 0; i--)
+            {
+                if (_orders[i].Patron != patron) continue;
+                if (_orders[i].State == OrderState.Carried) Restock(_orders[i].Business, _orders[i].Item);
+                _orders.RemoveAt(i);
+            }
+        }
+
+        /// <summary>A served order's spell begins (V.3): the order is done.</summary>
+        public void Consume(ushort id)
+        {
+            int i = IndexOfOrder(id);
+            if (i >= 0 && _orders[i].State == OrderState.Served) _orders.RemoveAt(i);
+        }
+
+        /// <summary>
+        /// Orders left standing past a patron's patience and a grace besides (its patron struck, gone, or moved on without withdrawing),
+        /// withdrawn, an item in hand going back to the shelf. Once a tick.
+        /// </summary>
+        public void Expire(uint tick, uint patienceTicks)
+        {
+            uint stale = patienceTicks * 2;
+            for (int i = _orders.Count - 1; i >= 0; i--)
+            {
+                if (tick - _orders[i].Tick < stale) continue;
+                if (_orders[i].State == OrderState.Carried) Restock(_orders[i].Business, _orders[i].Item);
+                _orders.RemoveAt(i);
+            }
+        }
+
+        private void Restock(int business, ItemType item)
+        {
+            ref var shop = ref _businesses[business];
+            shop.Account = shop.Account.WithStock(item, (ushort)Math.Min(ushort.MaxValue, shop.Account.StockOf(item) + 1));
+        }
+
+        private int IndexOfOrder(ushort id)
+        {
+            if (id == 0) return -1;
+            for (int i = 0; i < _orders.Count; i++) if (_orders[i].Id == id) return i;
+            return -1;
+        }
+
+        /// <summary>A patron's patience in ticks (V.1, D8), from the session's numbers.</summary>
+        public static uint PatienceTicks(EconomyTuning economy) => (uint)((economy?.Business ?? BusinessTuning.Default).PatienceMinutes * DayClock.TicksPerMinute);
 
         /// <summary>A business's account id: not an entity's, never registered; fixed by its building, so a save's records match.</summary>
         public static EntityId AccountId(int building) => new EntityId(0xB051E55u, 0u, 0u, (uint)building + 1u);
@@ -283,6 +374,7 @@ namespace Simpiens.Simulation.Places
         /// </summary>
         public void Tick(IWorkshopHost host, WorkshopService workshops, IReadOnlyList<WorldEntity> entities, uint tick)
         {
+            if (_orders.Count > 0) Expire(tick, PatienceTicks(host?.Economy));
             if (tick % DayClock.TicksPerHour == 0)
             {
                 Invest(host, workshops, tick);

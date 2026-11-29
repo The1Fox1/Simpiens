@@ -9,7 +9,8 @@ namespace Simpiens.Cognition.Planning.Handlers
     /// Executes a RecreateIntent (Epic LIFE-1 plan 2, L2.5, D14): the crawler walks to its seat at the venue on its path, then
     /// spends the activity's spell there, posed as its row says: fun (and company) filled on the day's pace, a supper's meal
     /// eaten as it begins, and the activity's thought thought as it ends. A walk strolls from spot to spot among the venue's
-    /// seats. What it costs (an ale, a stew) is bought from the stall's stock as it begins (plan 2's T.5). Struck, starving or ordered away, the runtime cuts it short
+    /// seats. What it costs (an ale, a stew) is bought from the stall's stock as it begins (plan 2's T.5), or at a business's table ordered
+    /// and served before it begins (Epic PLACES plan 3, V.1–V.3). Struck, starving or ordered away, the runtime cuts it short
     /// as any intent. Main thread.
     /// </summary>
     public class RecreateIntentHandler : IntentHandlerBase<RecreateIntent>
@@ -52,7 +53,17 @@ namespace Simpiens.Cognition.Planning.Handlers
                         if (context.TryDisplacePawn(node, step, respectPawns: false)) return IntentResult.InProgress;
                     }
                 }
-                if (row.Cost != Simpiens.Simulation.Economy.ItemType.None && !Pay(node, row.Cost, recreate.VenueIndex, context)) return IntentResult.Failed; // out of it, or short of gold
+                if (row.Cost != Simpiens.Simulation.Economy.ItemType.None)
+                {
+                    // At a business's table it orders and waits, seated, to be served (Epic PLACES plan 3, V.1, D8); at the stall's, it buys
+                    var businesses = context.Businesses;
+                    if (businesses != null && businesses.IndexOfVenue(recreate.VenueIndex) >= 0)
+                    {
+                        var waited = Order(node, recreate, row, venue, businesses, context);
+                        if (waited != IntentResult.Success) return waited;
+                    }
+                    else if (!Pay(node, row.Cost, recreate.VenueIndex, context)) return IntentResult.Failed; // out of it, or short of gold
+                }
                 recreate.Begun = true;
                 state.ElapsedTime = 0f;
                 if (row.Hunger < 0) agent.Hunger = SimMath.Max(0f, (float)(agent.Hunger + row.Hunger)); // a supper eaten
@@ -75,6 +86,42 @@ namespace Simpiens.Cognition.Planning.Handlers
         }
 
         /// <summary>
+        /// A patron at a business's table (Epic PLACES plan 3, V.1, D8): seated, it orders the activity's item, if its purse holds the price
+        /// and the shelf holds one (refused: it chooses again), and waits, seated; its order served and paid for (V.3), the spell begins
+        /// (Success); after its patience it gives up, unserved, with the thought (<see cref="Thought.WaitedUnserved"/>), and chooses again.
+        /// </summary>
+        private static IntentResult Order(WorldEntity node, RecreateIntent recreate, ActivityDefinition row, in Simpiens.Simulation.World.VenueDefinition venue,
+            Simpiens.Simulation.Places.BusinessService businesses, IIntentExecutionContext context)
+        {
+            var agent = node.Agent;
+            uint tick = context.CurrentTick;
+            if (recreate.OrderId == 0)
+            {
+                int business = businesses.IndexOfVenue(recreate.VenueIndex);
+                uint price = businesses[business].Account.SellPriceOf(row.Cost);
+                if (price == 0 || agent.Inventory == null || agent.Inventory.Gold < price) return IntentResult.Failed; // short of its price
+                recreate.OrderId = businesses.PlaceOrder(recreate.VenueIndex, recreate.Seat, venue.Seats[recreate.Seat], node.Id, row.Cost, tick);
+                if (recreate.OrderId == 0) return IntentResult.Failed; // none on the shelf: it chooses again
+                recreate.OrderedAt = tick;
+            }
+            if (!businesses.TryGetOrder(recreate.OrderId, out var order) || order.Patron != node.Id) return IntentResult.Failed; // gone: unpaid at delivery, or stale
+            if (order.State == Simpiens.Simulation.Places.OrderState.Served)
+            {
+                businesses.Consume(recreate.OrderId);
+                return IntentResult.Success;
+            }
+            if (tick - recreate.OrderedAt >= Simpiens.Simulation.Places.BusinessService.PatienceTicks(context.Economy))
+            {
+                businesses.Withdraw(node.Id);
+                agent.Think(Thought.WaitedUnserved, tick);
+                agent.VisualState = AgentVisualState.Idle;
+                return IntentResult.Failed;
+            }
+            agent.VisualState = row.Pose; // waiting, seated
+            return IntentResult.InProgress;
+        }
+
+        /// <summary>
         /// Buys <paramref name="item"/> from the stall's stock at its price, as the activity begins (Epic LIFE-1 plan 2, T.5, D19):
         /// gold to the treasury through the ledger as any sale, one off the shelf, served and taken there and then (it never enters
         /// the pack). False, with nothing changed, when none is in stock or the purse can't pay.
@@ -83,10 +130,6 @@ namespace Simpiens.Cognition.Planning.Handlers
         {
             var agent = node.Agent;
             if (agent?.Inventory == null) return false;
-            // A business's venue serves from its shelf, paid into its till (Epic PLACES plan 3, B.4, D5; until its staff serve, V.3)
-            var businesses = context.Businesses;
-            int business = businesses != null ? businesses.IndexOfVenue(venueIndex) : -1;
-            if (business >= 0) return PayTill(node, item, businesses, business, context);
             var stalls = context.ActiveStalls;
             if (stalls == null || stalls.Count == 0) return false;
             var stall = stalls[0];
@@ -103,27 +146,6 @@ namespace Simpiens.Cognition.Planning.Handlers
                 stall = stall.WithTreasury(stall.TreasuryGold + price);
             }
             context.UpdateStall(stall.WithStock(item, (ushort)(stock - 1)));
-            context.RecordServed(node.Id, item, price);
-            return true;
-        }
-
-        private static bool PayTill(WorldEntity node, Simpiens.Simulation.Economy.ItemType item, Simpiens.Simulation.Places.BusinessService businesses, int business, IIntentExecutionContext context)
-        {
-            var inventory = node.Agent.Inventory;
-            var shelf = businesses[business].Account;
-            uint price = shelf.SellPriceOf(item);
-            int stock = shelf.SellStockOf(item);
-            if (price == 0 || stock <= 0 || inventory.Gold < price) return false;
-            if (context.EconomyLedger != null)
-            {
-                if (!context.EconomyLedger.TryExecuteStallPurchase(shelf.StallEntityId, ref shelf, inventory, price)) return false;
-            }
-            else
-            {
-                inventory.Gold -= (int)price;
-                shelf = shelf.WithTreasury(shelf.TreasuryGold + price);
-            }
-            businesses.At(business).Account = shelf.WithStock(item, (ushort)(stock - 1));
             context.RecordServed(node.Id, item, price);
             return true;
         }
