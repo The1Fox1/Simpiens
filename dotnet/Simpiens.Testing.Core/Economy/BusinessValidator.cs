@@ -172,7 +172,7 @@ namespace Simpiens.Testing.Economy
             var businesses = sim.Businesses;
             var workshops = sim.Workshops;
             int bar = workshops.IndexOf(StationKind.Bar), kitchen = workshops.IndexOf(StationKind.Kitchen);
-            Assert(workshops.Build(sim, kitchen, 0) == WorkshopRules.Check.Ok, "The kitchen is built.");
+            workshops.Raise(kitchen); // its owner's build (S.3)
             var server = Resident(world, sim, 0.5f, 0.5f);
             var cook = Resident(world, sim, 0.5f, 0.5f);
             foreach (var hand in new[] { server, cook }) hand.Memory.SetAffinity(owner.AgentId, new AffinityRecord(60, 60, 0, 0, 1, 0));
@@ -232,6 +232,8 @@ namespace Simpiens.Testing.Economy
                 $"The till starts with its seed ({tuning.TillSeed}g), a faucet the ledger names.");
             Assert(Balanced(sim, world, out int discrepancy), $"The ledger balances with the till among its holders ({discrepancy}g).");
             Assert(!ledger.ValidateConservation(sim.ActiveStalls[0].TreasuryGold, 0, out _), "Without the till it wouldn't.");
+            sim.Workshops.Raise(sim.Workshops.IndexOf(StationKind.Kitchen)); // its fit-out standing: nothing to save toward (S.3)
+            sim.Workshops.Raise(sim.Workshops.IndexOf(StationKind.BrewBarrel));
 
             // The evening's takings: a patron pays the till 100g
             patron.Inventory.Gold = 100;
@@ -265,7 +267,24 @@ namespace Simpiens.Testing.Economy
             owner.HasLeft = true;
             Assert(businesses.Open(sim, sim.Workshops, 0, patron.AgentId, 20) && businesses[0].Account.TreasuryGold == tuning.Reserve
                 && ledger.GetFaucetTotal(BusinessService.SeedFaucetName) == tuning.TillSeed, "Reopened under a new owner, it keeps its till: no second seed.");
-            TestLog.Log("[PASS] Test 6: the till's seed, a faucet; the ledger balancing with the tills; the takings past the reserve at the hours' end, once a day; no second seed.");
+
+            // The innkeeper builds from its till and saves toward what it hasn't built (S.3, D6)
+            var (fresh, freshWorld, _) = Floor();
+            var builder = Resident(freshWorld, fresh, 1f, 1f);
+            builder.Inventory.Gold = 0;
+            fresh.OpenBusinesses();
+            var shop = fresh.Businesses;
+            uint price = EconomyTuning.Default.Workshops.CostOf(StationKind.Kitchen), barrel = EconomyTuning.Default.Workshops.CostOf(StationKind.BrewBarrel);
+            shop.At(0).Account = shop[0].Account.WithTreasury(tuning.Reserve + price + 30u);
+            fresh.EconomyLedger.RecordSink(tuning.TillSeed - (tuning.Reserve + price + 30u), "TestTill");
+            int freshKitchen = fresh.Workshops.IndexOf(StationKind.Kitchen), freshBarrel = fresh.Workshops.IndexOf(StationKind.BrewBarrel);
+            shop.Tick(fresh, fresh.Workshops, null, hoursEnd);
+            Assert(fresh.Workshops[freshKitchen].Built && !fresh.Workshops[freshBarrel].Built && fresh.EconomyLedger.GetSinkTotal(Simpiens.Simulation.Workshops.WorkshopService.ConstructionSinkName) == price,
+                $"With its price and the reserve in the till, the innkeeper builds its kitchen ({price}g into Construction).");
+            Assert(fresh.Workshops[freshKitchen].Order == ItemType.Stew && fresh.Workshops[freshKitchen].Remaining == Simpiens.Simulation.Workshops.WorkshopRules.KeepStocked, "And orders it to keep its shelf in stew.");
+            Assert(builder.Inventory.Gold == 0 && shop[0].Account.TreasuryGold == tuning.Reserve + 30u, $"Short of the barrel's {barrel}g past the reserve, it takes nothing: it saves toward it.");
+            Assert(Balanced(fresh, freshWorld, out discrepancy), $"The ledger balances ({discrepancy}g).");
+            TestLog.Log("[PASS] Test 6: the till's seed, a faucet; the ledger balancing with the tills; the takings past the reserve at the hours' end, once a day; no second seed; its kitchen built from the till, saving toward the barrel.");
         }
 
         private static void Assert(bool condition, string message)

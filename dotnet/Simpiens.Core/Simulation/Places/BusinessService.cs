@@ -162,14 +162,18 @@ namespace Simpiens.Simulation.Places
         {
             if ((uint)business >= (uint)_businesses.Length || owner == default || _businesses[business].IsOwned) return false;
             int station = ServingStation(business);
+            ref var opened = ref _businesses[business];
+            opened.Owner = owner; // first: its station takes only its owner's hires
             if (station >= 0 && workshops != null)
             {
                 workshops.Raise(station);
-                if (workshops.Hire(host, owner, station, 0, tick, employer: owner) != WorkshopRules.Check.Ok) return false;
-                workshops.SetShifts(host, owner, HoursOf(business));
+                if (workshops.Hire(host, owner, station, 0, tick, employer: owner) != WorkshopRules.Check.Ok)
+                {
+                    opened.Owner = default;
+                    return false;
+                }
+                workshops.KeepHours(owner, HoursOf(business));
             }
-            ref var opened = ref _businesses[business];
-            opened.Owner = owner;
             // Its till's seed at its first opening (B.3, D4): a faucet the ledger names; and its shelf's table (B.4, D5)
             if (!opened.Seeded)
             {
@@ -273,13 +277,17 @@ namespace Simpiens.Simulation.Places
         public const string SeedFaucetName = "BusinessSeed";
 
         /// <summary>
-        /// Once a tick on the main thread (B.3, D4; B.4, D5): at the start of a business's hours its owner buys its stations' inputs; at the end of its hours (the first tick of a block outside them after one
+        /// Once a tick on the main thread (B.3, D4; B.4, D5; S.3, D6, D7): each game hour its owner hires and builds; at the start of a business's hours it buys its stations' inputs; at the end of its hours it pays its staff, and (the first tick of a block outside them after one
         /// inside), its owner takes what the till holds past the reserve into its purse, once a day (<see cref="BusinessState.ProfitDay"/>).
         /// A transfer: the ledger counts it with the wages (<see cref="StallPayment.OwnerProfit"/>).
         /// </summary>
         public void Tick(IWorkshopHost host, WorkshopService workshops, IReadOnlyList<WorldEntity> entities, uint tick)
         {
-            if (tick % DayClock.TicksPerHour == 0) HireStaff(host, workshops, entities, tick);
+            if (tick % DayClock.TicksPerHour == 0)
+            {
+                Invest(host, workshops, tick);
+                HireStaff(host, workshops, entities, tick);
+            }
             if (tick == 0 || tick % ShiftBlocks.TicksEach != 0) return;
             for (int b = 0; b < _businesses.Length; b++)
             {
@@ -292,7 +300,9 @@ namespace Simpiens.Simulation.Places
                 ushort day = (ushort)System.Math.Min(ushort.MaxValue, DayClock.Day(tick));
                 if (business.ProfitDay == day) continue;
                 business.ProfitDay = day;
-                TakeProfit(host, b, tick);
+                // Its closing: its staff's wages from the till (S.3, D7), then the owner's takings
+                if (workshops != null) business.Account = workshops.PayStaff(host, business.Owner, business.Account, tick);
+                TakeProfit(host, workshops, b, tick);
             }
         }
 
@@ -331,19 +341,14 @@ namespace Simpiens.Simulation.Places
                     if (best == null) continue;
                     if (_businesses[b].Account.TreasuryGold < DaysWages(host, WorkshopService.AskingWage(host, best))) break; // it can't pay a hand yet
                     if (workshops.Hire(host, best.AgentId, s, WorkshopService.AskingWage(host, best), tick, employer: owner) == WorkshopRules.Check.Ok)
-                        workshops.SetShifts(host, best.AgentId, StaffHours(b, s));
+                        workshops.KeepHours(best.AgentId, StaffHours(b, s));
                     break; // one hire a business an hour
                 }
             }
         }
 
-        /// <summary>A day's wages at <paramref name="wage"/> a caravan visit (S.2): what a till holds before its owner hires at it.</summary>
-        public static uint DaysWages(IWorkshopHost host, ushort wage)
-        {
-            uint interval = host?.Economy != null ? host.Economy.Supply.RestockIntervalTicks : SupplyTuning.Default.RestockIntervalTicks;
-            uint visits = interval == 0 ? 1u : (uint)System.Math.Max(1L, DayClock.TicksPerDay / interval);
-            return visits * wage;
-        }
+        /// <summary>A day's wages at <paramref name="wage"/> (S.2): what a till holds before its owner hires at it. A business pays once a day, at its closing (S.3, D7).</summary>
+        public static uint DaysWages(IWorkshopHost host, ushort wage) => wage;
 
         /// <summary>
         /// The hours a business's hand keeps at the station at <paramref name="station"/> (S.2, D7): the business's own at the station that
@@ -356,11 +361,62 @@ namespace Simpiens.Simulation.Places
                 ? hours : ShiftBlocks.Earlier(hours);
         }
 
-        /// <summary>The owner of the business at <paramref name="index"/> takes what its till holds past the reserve; the gold taken.</summary>
-        public uint TakeProfit(IWorkshopHost host, int index, uint tick)
+        /// <summary>
+        /// Once a game hour (S.3, D6), each open business's owner, there and on its feet, builds the first of its stations that doesn't stand
+        /// (in the map's order: the kitchen, then the barrel) when the till holds its price and the reserve, paid into the
+        /// <see cref="WorkshopService.ConstructionSinkName"/> sink as the player's builds are; one build a business an hour. And every station
+        /// of its that makes and has no order is ordered to keep its shelf stocked (its first recipe, <see cref="WorkshopRules.KeepStocked"/>).
+        /// </summary>
+        public void Invest(IWorkshopHost host, WorkshopService workshops, uint tick)
+        {
+            if (host == null || workshops == null) return;
+            var tuning = host.Economy?.Workshops ?? WorkshopTuning.Default;
+            uint reserve = (host.Economy?.Business ?? BusinessTuning.Default).Reserve;
+            for (int b = 0; b < _businesses.Length; b++)
+            {
+                ref var business = ref _businesses[b];
+                if (!business.IsOwned || !host.TryGetCrawler(business.Owner, out var owner) || owner == null || owner.HasLeft || owner.IsDowned) continue;
+                int next = NextBuild(workshops, b);
+                if (next >= 0)
+                {
+                    uint cost = tuning.CostOf(workshops[next].Kind);
+                    if (business.Account.TreasuryGold >= cost + reserve)
+                    {
+                        business.Account = business.Account.WithTreasury(business.Account.TreasuryGold - cost);
+                        host.EconomyLedger?.RecordSink(cost, WorkshopService.ConstructionSinkName);
+                        workshops.Raise(next);
+                        SimLog.Economy.ZLogInformation($"{SimLog.Agent(business.Owner)} built the {StationTable.Get(workshops[next].Kind).Word} for {cost}g from its till ({business.Account.TreasuryGold}g left)");
+                        host.ChronicleService?.RecordEvent(new Simpiens.Narrative.ChronicleEvent(Simpiens.Narrative.ChronicleEventType.StationBuilt, default, business.Owner,
+                            host.GetSectorForPosition(_map.Stations[next].Position), tick, Simpiens.Narrative.ChronicleIntensity.Notable, (byte)workshops[next].Kind));
+                    }
+                }
+                for (int s = 0; s < workshops.Count; s++)
+                {
+                    if (IndexOfStation(s) != b || !workshops[s].Built || workshops[s].HasOrder) continue;
+                    var recipes = RecipeBook.At(workshops[s].Kind);
+                    if (recipes.Count > 0) workshops.SetOrder(host, s, recipes[0].Output, WorkshopRules.KeepStocked);
+                }
+            }
+        }
+
+        /// <summary>The first of a business's stations that doesn't stand and costs something to build, in the map's order; -1 for none.</summary>
+        private int NextBuild(WorkshopService workshops, int business)
+        {
+            for (int s = 0; s < workshops.Count; s++)
+                if (IndexOfStation(s) == business && !workshops[s].Built) return s;
+            return -1;
+        }
+
+        /// <summary>
+        /// The owner of the business at <paramref name="index"/> takes what its till holds past the reserve; the gold taken. While one of its
+        /// stations waits to be built it saves toward it (S.3, D6): the reserve and its price stay in the till.
+        /// </summary>
+        public uint TakeProfit(IWorkshopHost host, WorkshopService workshops, int index, uint tick)
         {
             ref var business = ref _businesses[index];
             uint reserve = (host?.Economy?.Business ?? BusinessTuning.Default).Reserve;
+            int next = workshops != null ? NextBuild(workshops, index) : -1;
+            if (next >= 0) reserve += (host.Economy?.Workshops ?? WorkshopTuning.Default).CostOf(workshops[next].Kind);
             if (!business.IsOwned || business.Account.TreasuryGold <= reserve || host == null || !host.TryGetCrawler(business.Owner, out var owner) || owner?.Inventory == null) return 0;
             uint takings = business.Account.TreasuryGold - reserve;
             var account = business.Account;

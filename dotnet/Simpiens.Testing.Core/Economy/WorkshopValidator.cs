@@ -448,25 +448,33 @@ namespace Simpiens.Testing.Economy
         }
 
         /// <summary>
-        /// The tavern (Epic LIFE-1 plan 2, T.4, D18): built for its 200g, a keeper hired as an artisan is, on the shifts it is given;
-        /// on shift with no order (it has no recipes) it is sent to the counter, and the tavern's venue is open while it stands
+        /// The tavern (Epic LIFE-1 plan 2, T.4, D18; Epic PLACES plan 3, S.3, D6, D7): a business's, so the player can't build it, hire
+        /// at it, order it, nor reach its staff's shifts, wage or contract; its innkeeper opens it, the bar standing, and keeps it on its
+        /// hours: on shift with no order (it has no recipes) it is sent to the counter, and the tavern's venue is open while it stands
         /// there on shift, and shut off shift or away from the counter.
         /// </summary>
         private static void ValidateTheTavernsKeeper()
         {
             var o = NewOutpost(treasury: 1000);
-            int tavern = o.Sim.Workshops.IndexOf(StationKind.Bar);
-            Assert(tavern >= 0, "Floor 1 has a tavern's site.");
+            int tavern = o.Sim.Workshops.IndexOf(StationKind.Bar), kitchen = o.Sim.Workshops.IndexOf(StationKind.Kitchen);
+            Assert(tavern >= 0 && o.Sim.Workshops.IsBusinessStation(tavern) && !o.Sim.Workshops.IsBusinessStation(o.Forge), "Floor 1's bar is a business's; its forge isn't.");
             uint before = o.Treasury;
-            Assert(o.Sim.Workshops.Build(o.Sim, tavern, 0) == WorkshopRules.Check.Ok && o.Treasury == before - 200, "The tavern is built for 200g.");
+            Assert(o.Sim.Workshops.Build(o.Sim, tavern, 0) == WorkshopRules.Check.Business && o.Treasury == before, "The player can't build the tavern: its owner does.");
             var keeper = Crawler(o, trust: 60, warmth: 40);
-            Assert(o.Sim.Workshops.Hire(o.Sim, keeper.AgentId, tavern, 6, 1) == WorkshopRules.Check.Ok, "A keeper is hired.");
-            Assert(o.Sim.Workshops.SetShifts(o.Sim, keeper.AgentId, 0b000011) == WorkshopRules.Check.Ok, "It keeps 06:00 to 14:00.");
+            Assert(o.Sim.Businesses.Open(o.Sim, o.Sim.Workshops, 0, keeper.AgentId, 0), "Its innkeeper opens it.");
+            Assert(o.Sim.Workshops[tavern].Built && o.Treasury == before, "The bar stands from the start, at no cost to the stall.");
+            var hand = Crawler(o, trust: 60, warmth: 40);
+            ExpectHire(o, hand.AgentId, tavern, 6, WorkshopRules.Check.Business, "the player at a business's bar");
+            Assert(o.Sim.Workshops.Order(o.Sim, tavern, ItemType.None, 0) == WorkshopRules.Check.Business && o.Sim.Workshops.Order(o.Sim, kitchen, ItemType.Stew, 1) == WorkshopRules.Check.Business,
+                "Nor order its stations.");
+            Assert(o.Sim.Workshops.SetShifts(o.Sim, keeper.AgentId, 0b000011) == WorkshopRules.Check.Business && o.Sim.Workshops.SetWage(o.Sim, keeper.AgentId, 10, 0) == WorkshopRules.Check.Business
+                && o.Sim.Workshops.Dismiss(o.Sim, keeper.AgentId, 0) == WorkshopRules.Check.Business, "Nor reach its staff: their hours, wage and contract are its owner's.");
+            Assert(o.Sim.Workshops.TryGetContract(keeper.AgentId, out var own) && own.Shifts == Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift, "Its innkeeper keeps the evening, 18:00 to 02:00.");
             var map = Floor1Layout.Definition;
             int venue = -1;
             for (int v = 0; v < map.Venues.Count; v++) if (map.Venues[v].Key == Floor1Layout.TavernVenue) venue = v;
             var counter = o.Sim.Workshops.DefinitionAt(tavern).Position;
-            uint onShift = 10, offShift = (uint)(9 * DayClock.TicksPerHour); // 06:00 and 15:00
+            uint onShift = (uint)(12 * DayClock.TicksPerHour + 10), offShift = (uint)(9 * DayClock.TicksPerHour); // 18:00 and 15:00
             Assert(o.Sim.Workshops.OrderFor(keeper.AgentId, onShift).IsActive, "On shift, with no order, it is sent to the counter.");
             Assert(!o.Sim.Workshops.OrderFor(keeper.AgentId, offShift).IsActive, "Off shift it is not.");
             keeper.Position = Vec2.Zero;
@@ -474,7 +482,7 @@ namespace Simpiens.Testing.Economy
             keeper.Position = counter;
             Assert(Open(o, map, venue, onShift), "On shift at the counter, the tavern is open.");
             Assert(!Open(o, map, venue, offShift), "Off shift, shut.");
-            TestLog.Log("[PASS] Test 13: the tavern is built, its keeper hired and sent to the counter on shift, and its venue open only while it keeps it.");
+            TestLog.Log("[PASS] Test 13: the tavern is its innkeeper's, not the player's to build, staff or order; its keeper sent to the counter on shift, its venue open only while it keeps it.");
         }
 
         private static bool Open(Outpost o, MapDefinition map, int venue, uint tick) =>

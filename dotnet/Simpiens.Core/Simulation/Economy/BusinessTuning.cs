@@ -2,8 +2,9 @@ namespace Simpiens.Simulation.Economy
 {
     /// <summary>
     /// A business's numbers (Epic PLACES plan 3, B.3, D4), in the session's economy: the seed its till starts with, a faucet the ledger
-    /// names (<see cref="Simpiens.Simulation.Places.BusinessService.SeedFaucetName"/>), and the reserve its owner leaves in the till when it
-    /// takes the day's takings at the end of its hours: a few caravan visits' wages and a restock.
+    /// names (<see cref="Simpiens.Simulation.Places.BusinessService.SeedFaucetName"/>): its reserve and its fit-out, the kitchen's and the
+    /// barrel's prices (S.3, D6); and the reserve its owner leaves in the till when it takes the day's takings at the end of its hours: a
+    /// few days' wages and a restock.
     /// </summary>
     public readonly struct BusinessTuning
     {
@@ -23,6 +24,6 @@ namespace Simpiens.Simulation.Economy
             InputMarginPercent = inputMarginPercent;
         }
 
-        public static BusinessTuning Default => new BusinessTuning(tillSeed: 150, reserve: 120, inputMarginPercent: 0);
+        public static BusinessTuning Default => new BusinessTuning(tillSeed: 400, reserve: 120, inputMarginPercent: 0);
     }
 }

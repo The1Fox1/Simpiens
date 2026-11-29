@@ -85,6 +85,8 @@ namespace Simpiens.Testing.Economy
             var businesses = sim.Businesses;
             var workshops = sim.Workshops;
             uint interval = EconomyTuning.Default.Supply.RestockIntervalTicks;
+            businesses.At(0).Account = businesses[0].Account.WithTreasury(200); // short of its kitchen's price and the reserve: the owner builds nothing here (S.3)
+            ledger.RecordSink(EconomyTuning.Default.Business.TillSeed - 200u, "TestTill");
             uint till = businesses[0].Account.TreasuryGold;
             Assert(businesses[0].IsOwned && workshops[workshops.IndexOf(StationKind.Bar)].Built, "The tavern is open, its bar standing.");
 

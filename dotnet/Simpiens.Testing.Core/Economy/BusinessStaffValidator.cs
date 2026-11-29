@@ -65,7 +65,10 @@ namespace Simpiens.Testing.Economy
             _bar = workshops.IndexOf(StationKind.Bar);
             _kitchen = workshops.IndexOf(StationKind.Kitchen);
             _forge = workshops.IndexOf(StationKind.Forge);
-            foreach (int i in new[] { _bar, _kitchen, _forge }) Assert(workshops.Build(_sim, i, 0) == WorkshopRules.Check.Ok, $"Station {i} is built.");
+            Assert(workshops.Build(_sim, _forge, 0) == WorkshopRules.Check.Ok, "The patron builds its forge.");
+            Assert(workshops.Build(_sim, _bar, 0) == WorkshopRules.Check.Business, "The player can't build the hall's bar: a business's.");
+            workshops.Raise(_bar); // the opening's (B.2), and its owner's kitchen (S.3)
+            workshops.Raise(_kitchen);
             _owner = Crawler(trustsOwner: false, trustsPlayer: false);
             _sim.Businesses.At(0).Owner = _owner.AgentId;
         }
@@ -139,9 +142,10 @@ namespace Simpiens.Testing.Economy
                 playerTrust[s] = entity.Agent.Memory.GetAffinity(WorldRegistry.PlayerEntityId, 1).Trust;
             }
             var after = workshops.PayWages(_sim, _sim.ActiveStalls[0], 1);
-            Assert(_sim.Businesses[0].Account.TreasuryGold == 1, $"The till pays the server and the cook ({wages}g; it holds {_sim.Businesses[0].Account.TreasuryGold}g after).");
-            Assert(after.TreasuryGold == treasury - smithContract.Wage && _sim.ActiveStalls[0].TreasuryGold == after.TreasuryGold,
-                $"The stall's treasury pays only the patron's smith ({treasury}g to {after.TreasuryGold}g, the smith's wage {smithContract.Wage}g).");
+            Assert(after.TreasuryGold == treasury - smithContract.Wage && _sim.ActiveStalls[0].TreasuryGold == after.TreasuryGold && _sim.Businesses[0].Account.TreasuryGold == wages + 1,
+                $"The caravan's visit pays only the patron's smith from the stall's treasury ({treasury}g to {after.TreasuryGold}g, the smith's wage {smithContract.Wage}g), and nothing of the till.");
+            Close(1);
+            Assert(_sim.Businesses[0].Account.TreasuryGold == 1, $"At its closing the till pays the server and the cook ({wages}g; it holds {_sim.Businesses[0].Account.TreasuryGold}g after).");
             Assert(_owner.Inventory.Gold == ownerGold, "The owner draws no wage at its own bar.");
             for (int s = 0; s < staff.Count; s++)
             {
@@ -156,7 +160,7 @@ namespace Simpiens.Testing.Economy
             int visits = EconomyTuning.Default.Workshops.MaxUnpaidVisits;
             for (int v = 1; v <= visits; v++)
             {
-                workshops.PayWages(_sim, _sim.ActiveStalls[0], (uint)(1 + v));
+                Close((uint)(1 + v));
                 if (v < visits)
                     foreach (var contract in staff)
                         Assert(workshops.TryGetContract(contract.CrawlerId, out var now) && now.UnpaidVisits == v, $"Unpaid, its unpaid visits count up ({v}).");
@@ -164,7 +168,14 @@ namespace Simpiens.Testing.Economy
             foreach (var contract in staff) Assert(!workshops.IsArtisan(contract.CrawlerId), "Unpaid visit after visit, the staff quit.");
             Assert(workshops.TryGetContract(_owner.AgentId, out var own) && own.OwnHand && own.UnpaidVisits == 0, "The owner never goes unpaid at its own bar, nor quits it.");
             Assert(_groups.TryGetGroup(crew, out var crewData) && crewData.LeaderId == _owner.AgentId && workshops[_bar].CrewGroupId == crew, "And it keeps its crew.");
-            TestLog.Log("[PASS] Test 2: the till pays the owner's staff, the stall only the patron's; trust toward the owner; unpaid, they quit and the owner keeps its crew.");
+            TestLog.Log("[PASS] Test 2: the till pays the owner's staff at its closing, the stall only the patron's at the visit; trust toward the owner; unpaid, they quit and the owner keeps its crew.");
+        }
+
+        // The business's closing (S.3, D7): its staff paid from the till
+        private void Close(uint tick)
+        {
+            ref var business = ref _sim.Businesses.At(0);
+            business.Account = _sim.Workshops.PayStaff(_sim, business.Owner, business.Account, tick);
         }
 
         private void ValidateTwoHandsOneOrder()
@@ -172,8 +183,8 @@ namespace Simpiens.Testing.Economy
             var workshops = _sim.Workshops;
             var server = Crawler(trustsOwner: true, trustsPlayer: false);
             Assert(workshops.Hire(_sim, server.AgentId, _bar, Asking(server), 10, employer: _owner.AgentId) == WorkshopRules.Check.Ok, "A new server is hired.");
-            Assert(workshops.SetShifts(_sim, _owner.AgentId, ShiftBlocks.EveningShift) == WorkshopRules.Check.Ok
-                && workshops.SetShifts(_sim, server.AgentId, ShiftBlocks.DayShift) == WorkshopRules.Check.Ok, "The owner works the evening, the server the day.");
+            Assert(workshops.SetShifts(_sim, server.AgentId, ShiftBlocks.DayShift) == WorkshopRules.Check.Business, "The player can't set a business's hours.");
+            Assert(workshops.KeepHours(_owner.AgentId, ShiftBlocks.EveningShift) && workshops.KeepHours(server.AgentId, ShiftBlocks.DayShift), "The owner works the evening, the server the day.");
             byte crew = workshops[_bar].CrewGroupId;
             uint evening = (uint)(3 * ShiftBlocks.TicksEach + 5);
             workshops.TickShifts(_sim, evening);
@@ -236,7 +247,7 @@ namespace Simpiens.Testing.Economy
             uint till = businesses[0].Account.TreasuryGold;
             businesses.At(0).Account = businesses[0].Account.WithTreasury(Simpiens.Simulation.Places.BusinessService.DaysWages(_sim, Asking(keener)) - 1);
             businesses.HireStaff(_sim, workshops, world.ActiveEntities, hour);
-            Assert(workshops.CrewAt(_bar) == 1, "With less than a day's wages in its till, nobody is hired.");
+            Assert(workshops.CrewAt(_bar) == 1, "With less than a closing's wages in its till, nobody is hired.");
             businesses.At(0).Account = businesses[0].Account.WithTreasury(till);
             businesses.HireStaff(_sim, workshops, world.ActiveEntities, hour);
             Assert(workshops.TryGetContract(keener.AgentId, out var server) && server.StationIndex == _bar && server.Employer == owner

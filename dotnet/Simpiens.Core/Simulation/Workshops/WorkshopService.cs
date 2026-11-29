@@ -116,6 +116,9 @@ namespace Simpiens.Simulation.Workshops
             return default;
         }
 
+        /// <summary>Whether the station at <paramref name="index"/> stands in a business (Epic PLACES plan 3, S.3): its owner's to build, staff and order.</summary>
+        public bool IsBusinessStation(int index) => Simpiens.Simulation.Places.BusinessService.OfStation(_map, index) >= 0;
+
         /// <summary>How many hands work the station at <paramref name="index"/> (Epic PLACES plan 3, S.1: two at the bar).</summary>
         public int CrewAt(int index)
         {
@@ -192,7 +195,9 @@ namespace Simpiens.Simulation.Workshops
         public WorkshopRules.Check CanHire(IWorkshopHost host, EntityId crawlerId, int index, ushort wage, uint tick, EntityId employer = default)
         {
             host.TryGetCrawler(crawlerId, out var crawler);
-            return WorkshopRules.CheckHire(this, host.Guild, crawler, index, wage, tick, Tuning(host), Raises(host), employer);
+            var businesses = host.Businesses;
+            int business = businesses != null ? businesses.IndexOfStation(index) : -1;
+            return WorkshopRules.CheckHire(this, host.Guild, crawler, index, wage, tick, Tuning(host), Raises(host), employer, business >= 0 ? businesses[business].Owner : default);
         }
 
         /// <summary>
@@ -328,25 +333,42 @@ namespace Simpiens.Simulation.Workshops
         /// order, each in full or not at all (D9), as a member's is: a paid artisan's trust, warmth and allegiance rise (paid below
         /// its asking wage, an unpaid wage's trust and warmth instead, Epic 11, D8); an unpaid one's fall, and its unpaid visits count up. Then an artisan quits below the trust floor or after too
         /// many unpaid visits in a row, leaving its crew only. Wages are conserved transfers. Returns the stall as it is after.
+        /// The patron's artisans only: a business's staff are paid at its closing (<see cref="PayStaff"/>; Epic PLACES plan 3, S.3, D7).
         /// </summary>
         public TradeStallData PayWages(IWorkshopHost host, TradeStallData stall, uint tick)
         {
             if (_artisans.Count == 0 || host.ActiveStalls.Count == 0 || stall.StallEntityId != host.ActiveStalls[0].StallEntityId) return stall;
+            if (Pay(host, default, ref stall, tick)) host.UpdateStall(stall);
+            Quit(host, default, tick);
+            return stall;
+        }
+
+        /// <summary>
+        /// A business's staff are paid at its closing, once a day (Epic PLACES plan 3, S.3, D7), from its till: every hand
+        /// <paramref name="employer"/> employs but itself, as the patron's artisans are at the caravan's visit; then the unpaid and
+        /// the distrustful quit. Returns the till as it is after.
+        /// </summary>
+        public TradeStallData PayStaff(IWorkshopHost host, EntityId employer, TradeStallData till, uint tick)
+        {
+            if (employer == default || _artisans.Count == 0) return till;
+            Pay(host, employer, ref till, tick);
+            Quit(host, employer, tick);
+            return till;
+        }
+
+        // Pays from account every contract employer employs (default: the patron's), in hire order, each in full or not at all; whether any was paid
+        private bool Pay(IWorkshopHost host, EntityId employerOf, ref TradeStallData account, uint tick)
+        {
             var tuning = Tuning(host);
             var groups = host.Groups;
-            var businesses = host.Businesses;
             bool changed = false;
             for (int i = 0; i < _artisans.Count; i++)
             {
                 var contract = _artisans[i];
-                if (contract.OwnHand) continue; // an owner at its own station draws no wage (D7)
+                if (contract.Employer != employerOf || contract.OwnHand) continue; // an owner at its own station draws no wage (D7)
                 if (!host.TryGetCrawler(contract.CrawlerId, out var artisan)) continue;
                 byte crew = _stations[contract.StationIndex].CrewGroupId;
                 EntityId employer = contract.EmployerId;
-                // Its employer's account pays it (D7): the stall's treasury for the patron, a business's till for its owner
-                int business = contract.ForPatron || businesses == null ? -1 : businesses.IndexOfOwner(contract.Employer);
-                if (!contract.ForPatron && business < 0) continue; // an employer without its business: B.2's hand-over settles it
-                var account = business >= 0 ? businesses[business].Account : stall;
                 bool paid = account.TreasuryGold >= contract.Wage && artisan.Inventory != null;
                 if (paid)
                 {
@@ -356,12 +378,7 @@ namespace Simpiens.Simulation.Workshops
                         account = account.WithTreasury(account.TreasuryGold - contract.Wage);
                         artisan.Inventory.AddGold(contract.Wage);
                     }
-                    if (business >= 0) businesses.At(business).Account = account;
-                    else
-                    {
-                        stall = account;
-                        changed = true;
-                    }
+                    changed = true;
                     // Paid below what it asks (Epic 11, S2.2, Q9, D8): taken as an unpaid wage's trust and warmth, no unpaid visit counted
                     ushort asking = WorkshopRules.AskingWage(artisan, tuning, Raises(host));
                     if (contract.Wage < asking)
@@ -390,14 +407,18 @@ namespace Simpiens.Simulation.Workshops
                 }
                 if (groups != null) artisan.Memberships = groups.GetMemberships(contract.CrawlerId);
             }
-            if (changed) host.UpdateStall(stall);
+            return changed;
+        }
 
-            // Quitting, in hire order: below the trust floor, or after too many unpaid visits in a row
+        // Quitting, in hire order, of employer's hands: below the trust floor, or after too many unpaid visits (or closings) in a row
+        private void Quit(IWorkshopHost host, EntityId employerOf, uint tick)
+        {
+            var tuning = Tuning(host);
             _quitting.Clear();
             for (int i = 0; i < _artisans.Count; i++)
             {
                 var contract = _artisans[i];
-                if (contract.OwnHand || !host.TryGetCrawler(contract.CrawlerId, out var artisan)) continue;
+                if (contract.Employer != employerOf || contract.OwnHand || !host.TryGetCrawler(contract.CrawlerId, out var artisan)) continue;
                 var (trust, _) = Simpiens.Simulation.Guild.GuildRules.Standing(artisan, contract.EmployerId, tick);
                 if (trust < tuning.QuitTrust || contract.UnpaidVisits >= tuning.MaxUnpaidVisits) _quitting.Add(contract);
             }
@@ -410,7 +431,6 @@ namespace Simpiens.Simulation.Workshops
                 host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanQuit, contract.CrawlerId, contract.EmployerId,
                     host.GetSectorForPosition(_map.Stations[contract.StationIndex].Position), tick, ChronicleIntensity.Dramatic, (byte)kind));
             }
-            return stall;
         }
 
         /// <summary>
@@ -618,6 +638,18 @@ namespace Simpiens.Simulation.Workshops
             _artisans[i] = _artisans[i].WithShifts(shifts);
             SimLog.Economy.ZLogInformation($"{SimLog.Agent(crawlerId)} works {ShiftBlocks.CountOf(shifts)} blocks a day at the {_stations[_artisans[i].StationIndex].Kind}");
             return WorkshopRules.Check.Ok;
+        }
+
+        /// <summary>
+        /// A business's hand keeps its hours (Epic PLACES plan 3, S.2, S.3): set by its owner when it opens or hires, past the player's
+        /// rule, which refuses a business's staff. False for one who works no station, or a mask past the day's blocks.
+        /// </summary>
+        internal bool KeepHours(EntityId crawlerId, byte shifts)
+        {
+            int i = IndexOfArtisan(crawlerId);
+            if (i < 0 || (shifts & ~ShiftBlocks.All) != 0) return false;
+            _artisans[i] = _artisans[i].WithShifts(shifts);
+            return true;
         }
 
         /// <summary>
