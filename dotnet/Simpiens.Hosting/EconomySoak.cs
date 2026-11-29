@@ -109,7 +109,6 @@ namespace Simpiens.Hosting
         /// players' reserve so building it never empties the stall. Its band asks for the tavern built and kept, the stall
         /// solvent, trust as the fair player's and nobody starving; its takings are read, not banded (finding F18).
         /// </summary>
-        public const uint TavernReserve = 150;
         public const int TavernTrustUpMin = 8;
         public const uint HuntingTreasuryMin = 0;
         public const uint HuntingTreasuryMax = 1200;
@@ -377,8 +376,8 @@ namespace Simpiens.Hosting
                 guildPlayer.SendExpeditions(Floor1Layout.DrownedGallerySectorId, Floor1Layout.GallerySeamYield);
                 guildPlayer.SendSecondParty(Floor1Layout.GlowCavesSectorId, 3, together: true);
             }
-            // The tavern profile's player (Epic LIFE-1 plan 2, T.6): the tavern built and kept, the fair player's prices
-            if (profile == "tavern") new TavernPlayer(sim, reserve: TavernReserve);
+            // The tavern profile has no player since Epic PLACES plan 3 (D1, D14): the innkeeper's tavern is every session's; the profile
+            // keeps its checks on it
             // The hunting profile's players (Epic 10 Part 3, K11.2): every fighting player at once, each keeping a reserve
             if (profile == "hunting")
             {

@@ -150,12 +150,15 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 
 ### D. The Definition of Done (1–2 days)
 **Complexity:** Possibly Complex: live scenarios with nothing injected.
-- [ ] **D.1 `AnInnkeepersEvening`** [Possibly Complex: a live scenario, no player at all]
+- [x] **D.1 `AnInnkeepersEvening`** [Possibly Complex: a live scenario, no player at all]
   - On the real outpost with no player: the tavern opens on night one; the innkeeper keeps the bar; a server is hired and carries orders to the tables; patrons are served and pay the till; wages are paid from the till; the innkeeper takes its profit; the ledger balances; a save mid-service loads and plays on.
-- [ ] **D.2 `ATavernMakesItsSupper` with no player** [Possibly Complex: a live scenario rewritten]
+- [x] **D.2 `ATavernMakesItsSupper` with no player** [Possibly Complex: a live scenario rewritten]
   - The innkeeper builds the kitchen and the barrel from its till, hires a cook; stew and ale made from the tavern's shelf are served; the caravan's wholesale stops for what is made.
-- [ ] **D.3 `AnEveningAtTheTavern` with no player** [Basic: a scenario rewritten]
+- [x] **D.3 `AnEveningAtTheTavern` with no player** [Basic: a scenario rewritten]
   - Its checks as plan 2's (by the hall's door, on their own stools), with the innkeeper's tavern.
+  - **Done, D.1–D.3 in one commit** (the scripted tavern player's retirement runs through all three): `TavernPlayer` deleted; the soak's tavern profile has no player (its checks on the innkeeper's tavern); `LifeOneTogether` runs without it. On seed 5 with no player: **D.1** the tavern open on night one (18:14), kept by its innkeeper, a server hired at 12:00 and carrying orders, 15 served for 96g, 33g of wages from the till, the innkeeper's takings taken twice (22g), the ledger balanced, a save made while an order was carried loading byte for byte and playing on six hours; **D.2** the kitchen and barrel built at 07:00 and 08:00 from the till (250g into Construction), its cook hired, 3 stew makes and 5 ale batches, 9 ales and 10 suppers in the evening, the caravan's wholesale stopped once both worked; **D.3** plan 2's checks hold (by the door, on their own stools), and the wants scenario.
+  - **Two changes the scenarios found:** (1) the innkeeper's inputs are bought when its makers' hours begin (14:00), not at its opening: at 18:00 the caravan's visit, the same tick and first, had bought the stall's herbs away as exports, and the kitchen made no stew in four days. (2) **The reserve is 90g**, a few days' wages and a restock at closing pay (three days of two hands' wages, about 36g, and a visit's menu restock, 56g); at 120g the till never passed it in four days on four seeds, and no takings were taken (F8).
+  - Golden and 24 seeded scenarios whose moments moved fail, for M.1.
 
 ### M. Re-recorded and re-picked (1 day)
 **Complexity:** Possibly Complex: a behaviour change; re-picks.

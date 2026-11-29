@@ -17,9 +17,8 @@ using Xunit;
 namespace Simpiens.Core.Tests
 {
     /// <summary>
-    /// Epic LIFE-1 plan 2's Definition of Done, live on the real outpost with nothing injected (the tavern player acts only
-    /// through commands): three game days, since the tavern is first kept on the second (a resident must trust the patron
-    /// enough to keep it).
+    /// Epic LIFE-1 plan 2's Definition of Done, live on the real outpost with nothing injected and, since Epic PLACES plan 3 (D.3), no
+    /// player: the tavern is its innkeeper's from night one. Three game days.
     /// <list type="bullet">
     /// <item><b><c>AnEveningAtTheTavern</c></b> (L2, D24): the tavern built and kept; it serves on two days at least; half the
     /// residents spend an hour or more at a venue other than the hearth; the days hold (nobody starves; the ledger balances,
@@ -35,7 +34,7 @@ namespace Simpiens.Core.Tests
         internal sealed class Run
         {
             public OutpostWatch Watch;
-            public TavernPlayer Player;
+            public int Served, Ales, Suppers;
             public long BuiltTick = -1, KeptTick = -1;
             public readonly HashSet<int> ServedDays = new HashSet<int>();
             public int Residents, AtVenuesAnHour;
@@ -50,7 +49,7 @@ namespace Simpiens.Core.Tests
             public int HallEntries, EntriesAwayFromTheDoor;
 
             public override string ToString() =>
-                $"built t{BuiltTick}, kept t{KeptTick}, served {Player.Served} ({Player.Ales} ales, {Player.Suppers} suppers) for {Takings}g ({EveningTakings}g in the evening) on days [{string.Join(",", ServedDays.OrderBy(d => d))}]; "
+                $"built t{BuiltTick}, kept t{KeptTick}, served {Served} ({Ales} ales, {Suppers} suppers) for {Takings}g ({EveningTakings}g in the evening) on days [{string.Join(",", ServedDays.OrderBy(d => d))}]; "
                 + $"{AtVenuesAnHour} of {Residents} an hour at a venue, {VenueHoursPerResidentDay:F2} h a resident-day; wants arisen {WantsArisen}, come true {WantsFulfilled}, missed {WantsMissed}; "
                 + $"wholesale {Wholesale}g, artisans' wages {ArtisanWages}g; seated at the tables {SeatedTicks} crawler-ticks (off a stool {OffStool}, sharing one {SharedSeat}), in a table {InTable}; "
                 + $"into the hall {HallEntries} times, {EntriesAwayFromTheDoor} not by its door";
@@ -60,9 +59,12 @@ namespace Simpiens.Core.Tests
         {
             var sim = LocalSimulation.Create(seed);
             sim.Respawn(OutpostSession.SessionId);
-            var run = new Run { Player = new TavernPlayer(sim, reserve: EconomySoak.TavernReserve), Watch = new OutpostWatch(sim) };
+            var run = new Run { Watch = new OutpostWatch(sim) };
             sim.Simulation.Served += (crawler, item, price) =>
             {
+                run.Served++;
+                if (item == ItemType.Ale) run.Ales++;
+                else if (item == ItemType.Stew) run.Suppers++;
                 run.ServedDays.Add((int)DayClock.Day(sim.Clock.CurrentTick));
                 run.Takings += price;
                 int hour = DayClock.HourOfDay(sim.Clock.CurrentTick);
@@ -146,12 +148,11 @@ namespace Simpiens.Core.Tests
             using (sim)
             {
                 TestContext.Current.TestOutputHelper?.WriteLine($"{run}\n{run.Watch.Report()}");
-                Assert.True(run.BuiltTick >= 0 && run.KeptTick >= 0, "The tavern was built and kept.");
-                Assert.True(run.ServedDays.Count >= 2 && run.Player.Served >= 3, $"It served on two days at least ({run}).");
-                Assert.Equal(run.Player.Takings, run.Takings);
+                Assert.True(run.BuiltTick >= 0 && run.KeptTick >= 0, "The tavern stood and was kept.");
+                Assert.True(run.ServedDays.Count >= 2 && run.Served >= 3, $"It served on two days at least ({run}).");
                 Assert.True(run.EveningTakings * 2 >= run.Takings, $"Most of its takings came in the evening, 18:00 to 02:00 (plan 3's D.2: {run.EveningTakings}g of {run.Takings}g).");
                 Assert.True(run.AtVenuesAnHour * 2 >= run.Residents, $"Half the residents spent an hour at a venue other than the hearth ({run.AtVenuesAnHour} of {run.Residents}).");
-                Assert.True(run.Wholesale > 0 && run.ArtisanWages > 0, "The caravan's wholesale for the menu and the keeper's wage are in the ledger.");
+                Assert.True(run.Wholesale > 0 && run.ArtisanWages > 0, "The caravan's wholesale for the menu and its staff's wages are in the ledger.");
                 // At its tables (Epic PLACES plan 1, D.1): crawlers sat on its stools, each on its own, and walked round its tables
                 Assert.True(run.SeatedTicks >= DayClock.TicksPerHour, $"Crawlers sat at the tavern's tables an hour at least ({run.SeatedTicks} crawler-ticks).");
                 Assert.True(run.OffStool == 0 && run.SharedSeat == 0, $"Every crawler seated at the tables sat on its own stool (off a stool {run.OffStool}, sharing one {run.SharedSeat}).");
@@ -188,7 +189,7 @@ namespace Simpiens.Core.Tests
             }
         }
 
-        /// <summary>The measurement behind the seed: every gate seed's three days with the tavern player (explicit).</summary>
+        /// <summary>The measurement behind the seed: every gate seed's three days with the innkeeper's tavern (explicit).</summary>
         [Fact(Explicit = true)]
         public void MeasureTheTavernOnTheGateSeeds()
         {

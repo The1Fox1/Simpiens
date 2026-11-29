@@ -16,7 +16,7 @@ namespace Simpiens.Testing.Economy
     /// 10g for a business's shelf; the bar is a station kind with a keeper and no recipes, built for 200g. On Floor 1 with its tavern
     /// open: the caravan brings the tavern's shelf a visit's worth (12 ale at 2g, 8 stew at 4g, into <c>TavernWholesale</c>) from its
     /// till, and the stall none; what the hall makes replaces it (ale once the barrel stands, stew once the kitchen has its cook). At
-    /// its opening the innkeeper buys from the stall what its ordered stations make from, for its keep levels, rations at the stall's
+    /// its makers' hours begin (14:00) the innkeeper buys from the stall what its ordered stations make from, for its keep levels, rations at the stall's
     /// price and herbs at its buy price; the barrel brews from the shelf into it. The ledger balances with the till throughout. Runs as
     /// a test (ValidatorTests).
     /// </summary>
@@ -133,8 +133,8 @@ namespace Simpiens.Testing.Economy
             uint till = shelf.TreasuryGold, treasury = stall.TreasuryGold;
             int rations = stall.StockOf(ItemType.Ration);
 
-            // Its opening, 18:00: stew's keep level 8 (four makes: 4 rations, 4 herbs), ale's 12 (three batches: 6 herbs)
-            uint opening = (uint)(3 * Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach);
+            // When its makers' hours begin, 14:00 (D.2): stew's keep level 8 (four makes: 4 rations, 4 herbs), ale's 12 (three batches: 6 herbs)
+            uint opening = (uint)(2 * Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach);
             businesses.Tick(sim, workshops, null, opening);
             shelf = businesses[0].Account;
             stall = sim.ActiveStalls[0];
@@ -145,7 +145,7 @@ namespace Simpiens.Testing.Economy
             Assert(shelf.TreasuryGold == till - cost && stall.TreasuryGold == treasury + cost, $"Rations at the stall's price, herbs at its buy price: {cost}g from the till to the treasury.");
             Assert(Balanced(sim, world, ledger, out int discrepancy), $"The ledger balances ({discrepancy}g).");
             businesses.Tick(sim, workshops, null, opening + 1);
-            Assert(businesses[0].Account.StockOf(ItemType.Ration) == 4, "Once, at its opening.");
+            Assert(businesses[0].Account.StockOf(ItemType.Ration) == 4, "Once, as its makers' hours begin.");
 
             // The barrel brews from the shelf into it
             for (long t = 0; t <= DayClock.Hours(8); t++) workshops.TickUnworked(sim, opening + (uint)t);

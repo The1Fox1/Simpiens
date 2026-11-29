@@ -93,7 +93,7 @@ namespace Simpiens.Core.Tests
 
         private static void Players(LocalSimulation sim)
         {
-            new TavernPlayer(sim, reserve: EconomySoak.TavernReserve);
+            // The tavern is its innkeeper's since Epic PLACES plan 3 (D1): no tavern player
             new WorkshopPlayer(sim, StationKind.Forge, ItemType.IronBlade);
             new HuntPlayer(sim, CreatureKind.None);
             new GuildPlayer(sim, targetSize: 4).SendExpeditions(Floor1Layout.DrownedGallerySectorId, Floor1Layout.GallerySeamYield, RetreatRule.Steady);

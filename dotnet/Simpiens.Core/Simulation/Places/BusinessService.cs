@@ -458,7 +458,7 @@ namespace Simpiens.Simulation.Places
             account.Trades(item) ? account : account.WithGood(new StallGood(item, StallRole.Sells, economy.Terms(item).StallPrice, 0));
 
         /// <summary>
-        /// At its opening, each day (B.4, D5), the owner buys from the stall what its stations make from: for each built station of the
+        /// When its makers' hours begin, each day (B.4, D5; D.2), the owner buys from the stall what its stations make from: for each built station of the
         /// business with an order, the inputs for the makes that bring its shelf to the order's keep level, less what the shelf holds,
         /// as far as the stall holds them and the till pays. A good the stall sells is bought at its price; one it only buys (herbs)
         /// at its buy price and the business's margin (<see cref="BusinessTuning.InputMarginPercent"/>). Gold moves from the till to the
@@ -533,8 +533,10 @@ namespace Simpiens.Simulation.Places
                 ref var business = ref _businesses[b];
                 byte hours = HoursOf(b);
                 if (!business.IsOwned || hours == 0) continue;
-                // Its opening: the owner buys what its stations make from (B.4, D5)
-                if (ShiftBlocks.Covers(hours, tick) && !ShiftBlocks.Covers(hours, tick - 1)) BuyInputs(host, workshops, b);
+                // When its makers' hours begin (its cook's, one block before its own: 14:00), the owner buys what its stations make from
+                // (B.4, D5; D.2: at its own opening the caravan's visit, the same tick and first, had bought the stall's herbs away)
+                byte makers = ShiftBlocks.Earlier(hours);
+                if (ShiftBlocks.Covers(makers, tick) && !ShiftBlocks.Covers(makers, tick - 1)) BuyInputs(host, workshops, b);
                 if (ShiftBlocks.Covers(hours, tick) || !ShiftBlocks.Covers(hours, tick - 1)) continue;
                 ushort day = (ushort)System.Math.Min(ushort.MaxValue, DayClock.Day(tick));
                 if (business.ProfitDay == day) continue;

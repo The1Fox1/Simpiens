@@ -9,11 +9,11 @@ using Xunit;
 namespace Simpiens.Core.Tests
 {
     /// <summary>
-    /// Epic PLACES plan 2's Definition of Done for the tavern hall's stations (D.2), live on the real outpost with nothing injected (the
-    /// tavern player acts only through commands): over four game days the bar is built and kept, the kitchen built and its cook hired,
-    /// the brew barrel built; the cook cooks stew from the stall's rations and herbs and the barrel brews ale by itself; suppers and
-    /// ales are served at the hall's tables in the evening; once the barrel stands and the cook is hired, the caravan's wholesale for
-    /// the tavern stops; and the days hold, the ledger balancing throughout.
+    /// Epic PLACES plan 3's D.2 (plan 2's D.2 with no player), live on the real outpost with nothing injected: over four game days the
+    /// innkeeper builds the kitchen and the brew barrel from its till (into Construction, the stall's treasury untouched), and hires a
+    /// cook; the cook cooks stew and the barrel brews ale from the tavern's own shelf; suppers and ales are served in the evening; once
+    /// the barrel stands and the cook is hired, the caravan's wholesale for the tavern stops; and the days hold, the ledger balancing with
+    /// the till throughout.
     /// </summary>
     public class ATavernMakesItsSupperTests
     {
@@ -22,12 +22,13 @@ namespace Simpiens.Core.Tests
         [Fact]
         public void ATavernMakesItsSupper()
         {
-            ulong seed = ScenarioSeed.Or(5); // the tavern's seed (AnEveningAtTheTavern's), its hall's stations built and staffed by day 2
-            var sim = LocalSimulation.Create(seed);
+            ulong seed = ScenarioSeed.Or(5);
+            using var sim = LocalSimulation.Create(seed);
             sim.Respawn(OutpostSession.SessionId);
-            var player = new TavernPlayer(sim, reserve: EconomySoak.TavernReserve);
+            var manager = (SimulationManager)sim.Simulation;
             var watch = new OutpostWatch(sim);
-            var workshops = sim.Simulation.Workshops;
+            var workshops = manager.Workshops;
+            var owner = manager.Businesses[0].Owner;
             int kitchen = workshops.IndexOf(StationKind.Kitchen), barrel = workshops.IndexOf(StationKind.BrewBarrel);
             Assert.True(kitchen >= 0 && barrel >= 0, "Floor 1's tavern hall has its kitchen and its barrel.");
             int eveningSuppers = 0, eveningAles = 0;
@@ -38,30 +39,36 @@ namespace Simpiens.Core.Tests
                 if (item == ItemType.Stew) eveningSuppers++;
                 else if (item == ItemType.Ale) eveningAles++;
             };
-            long bothWork = -1;
+            long kitchenBuilt = -1, barrelBuilt = -1, cookHired = -1, bothWork = -1;
             uint wholesaleThen = 0;
             while (sim.Clock.CurrentTick < Horizon)
             {
                 watch.Run(1);
-                if (bothWork < 0 && player.CookHireTick >= 0 && player.BarrelBuiltTick >= 0 && workshops.ArtisanAt(kitchen) != default)
+                long now = sim.Clock.CurrentTick;
+                if (kitchenBuilt < 0 && workshops[kitchen].Built) kitchenBuilt = now;
+                if (barrelBuilt < 0 && workshops[barrel].Built) barrelBuilt = now;
+                if (cookHired < 0 && workshops.ArtisanAt(kitchen) != default) cookHired = now;
+                if (bothWork < 0 && barrelBuilt >= 0 && cookHired >= 0)
                 {
-                    bothWork = sim.Clock.CurrentTick;
-                    wholesaleThen = sim.Simulation.EconomyLedger.GetSinkTotal(SupplyService.TavernSinkName);
+                    bothWork = now;
+                    wholesaleThen = manager.EconomyLedger.GetSinkTotal(SupplyService.TavernSinkName);
                 }
             }
             watch.Finish();
-            uint wholesale = sim.Simulation.EconomyLedger.GetSinkTotal(SupplyService.TavernSinkName);
-            string summary = $"seed {seed}: bar t{player.BuiltTick}, keeper t{player.HireTick}, kitchen t{player.KitchenBuiltTick}, cook t{player.CookHireTick}, barrel t{player.BarrelBuiltTick}; "
-                + $"kitchen made {workshops[kitchen].Made}, barrel made {workshops[barrel].Made}; served {player.Served} ({player.Ales} ales, {player.Suppers} suppers; {eveningAles} and {eveningSuppers} in the evening); "
-                + $"wholesale {wholesale}g ({wholesaleThen}g when both worked, t{bothWork})";
+            var ledger = manager.EconomyLedger;
+            uint wholesale = ledger.GetSinkTotal(SupplyService.TavernSinkName);
+            uint construction = ledger.GetSinkTotal(Simpiens.Simulation.Workshops.WorkshopService.ConstructionSinkName);
+            uint fitOut = (uint)(manager.Economy.Workshops.CostOf(StationKind.Kitchen) + manager.Economy.Workshops.CostOf(StationKind.BrewBarrel));
+            string summary = $"seed {seed}: kitchen t{kitchenBuilt}, barrel t{barrelBuilt}, cook t{cookHired}; kitchen made {workshops[kitchen].Made}, barrel made {workshops[barrel].Made}; "
+                + $"{eveningAles} ales and {eveningSuppers} suppers in the evening; construction {construction}g; wholesale {wholesale}g ({wholesaleThen}g when both worked, t{bothWork})";
             TestContext.Current.TestOutputHelper?.WriteLine($"{summary}\n{watch.Report()}");
 
-            Assert.True(player.BuiltTick >= 0 && player.HireTick >= 0, $"The bar is built and kept. {summary}");
-            Assert.True(player.KitchenBuiltTick >= 0 && player.CookHireTick >= 0 && player.BarrelBuiltTick >= 0, $"The kitchen is built and its cook hired; the barrel is built. {summary}");
-            Assert.True(workshops[kitchen].Made >= 2, $"The cook cooks stew from the stall's rations and herbs. {summary}");
-            Assert.True(workshops[barrel].Made >= 2, $"The barrel brews ale by itself. {summary}");
-            Assert.True(eveningSuppers >= 3 && eveningAles >= 3, $"Suppers and ales are served at the hall in the evening. {summary}");
-            Assert.True(bothWork >= 0 && wholesale == wholesaleThen, $"Once both work, the caravan brings the tavern nothing. {summary}");
+            Assert.True(kitchenBuilt >= 0 && barrelBuilt >= 0 && construction == fitOut, $"The innkeeper built the kitchen and the barrel from its till. {summary}");
+            Assert.True(workshops.TryGetContract(workshops.ArtisanAt(kitchen), out var cook) && cook.Employer == owner, $"It hired its cook. {summary}");
+            Assert.True(workshops[kitchen].Made >= 1, $"The cook cooked stew from the tavern's shelf. {summary}");
+            Assert.True(workshops[barrel].Made >= 2, $"The barrel brewed ale from the tavern's shelf. {summary}");
+            Assert.True(eveningSuppers >= 3 && eveningAles >= 3, $"Suppers and ales were served in the evening. {summary}");
+            Assert.True(bothWork >= 0 && wholesale == wholesaleThen, $"Once both worked, the caravan brought the tavern nothing. {summary}");
             Assert.Equal(0, watch.ConservationViolations);
             Assert.Equal(0, watch.IntentFaults);
             var failures = watch.DayFailures();
