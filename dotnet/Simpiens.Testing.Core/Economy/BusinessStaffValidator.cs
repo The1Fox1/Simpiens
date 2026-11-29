@@ -22,7 +22,10 @@ namespace Simpiens.Testing.Economy
     /// patron's one artisan; trust is judged toward the employer. Wages come from the till at the caravan's visit, never the stall's
     /// treasury, with trust toward the owner; unpaid, the staff quit and the owner keeps its crew. A crew with two hands on different
     /// shifts keeps its order while either works, binding only the hand on shift, and has none when neither does. A crew led by a
-    /// crawler is obeyed on trust and its leader's order is its own. Runs as a test (ValidatorTests).
+    /// crawler is obeyed on trust and its leader's order is its own. The innkeeper hires (S.2, D7, D10): once an hour, the resident who likes
+    /// it best among those who'd take the work at their asking wage, a server at the bar on the business's hours, then a cook once the
+    /// kitchen stands on the hours before and into the evening; nobody while the owner is down or its till holds less than a day's wages; and the bar kept by its server alone, the
+    /// tavern open. Runs as a test (ValidatorTests).
     /// </summary>
     public class BusinessStaffValidator
     {
@@ -40,7 +43,8 @@ namespace Simpiens.Testing.Economy
             ValidateWagesFromTheTill();
             ValidateTwoHandsOneOrder();
             ValidateCompliance();
-            TestLog.Log("<color=green>[BusinessStaffValidator] ALL 4 TESTS PASSED SUCCESSFULLY!</color>");
+            ValidateTheInnkeeperHires();
+            TestLog.Log("<color=green>[BusinessStaffValidator] ALL 5 TESTS PASSED SUCCESSFULLY!</color>");
         }
 
         private void Setup()
@@ -208,6 +212,53 @@ namespace Simpiens.Testing.Economy
             var settlement = new GroupData(5, GroupType.Settlement, owner, Vec2.Zero, GroupDirective.None, 2, 90);
             Assert(!settlement.IsEmployer, "A settlement is no employer: succeeded, and obeyed on fear and respect.");
             TestLog.Log("[PASS] Test 4: a crawler-led crew is obeyed on trust, and its leader complies with its own order.");
+        }
+
+        private void ValidateTheInnkeeperHires()
+        {
+            Setup(); // a fresh outpost, its one crawler the owner-to-be
+            var businesses = _sim.Businesses;
+            businesses.At(0).Owner = default; // Setup's hand-set owner gives way to the opening's
+            var world = _world;
+            Assert(businesses.Open(_sim, _sim.Workshops, 0, _owner.AgentId, 0), "The tavern opens under its owner.");
+            var owner = _owner.AgentId;
+            var keen = Crawler(trustsOwner: true, trustsPlayer: false);
+            var keener = Crawler(trustsOwner: true, trustsPlayer: false);
+            keener.Memory.SetAffinity(owner, new AffinityRecord(70, 80, 0, 0, 1, 0));
+            var wary = Crawler(trustsOwner: false, trustsPlayer: true);
+            var workshops = _sim.Workshops;
+            uint hour = (uint)DayClock.TicksPerHour;
+
+            _owner.IsDowned = true;
+            businesses.HireStaff(_sim, workshops, world.ActiveEntities, hour);
+            Assert(workshops.CrewAt(_bar) == 1, "While its owner is down, nobody is hired.");
+            _owner.IsDowned = false;
+            uint till = businesses[0].Account.TreasuryGold;
+            businesses.At(0).Account = businesses[0].Account.WithTreasury(Simpiens.Simulation.Places.BusinessService.DaysWages(_sim, Asking(keener)) - 1);
+            businesses.HireStaff(_sim, workshops, world.ActiveEntities, hour);
+            Assert(workshops.CrewAt(_bar) == 1, "With less than a day's wages in its till, nobody is hired.");
+            businesses.At(0).Account = businesses[0].Account.WithTreasury(till);
+            businesses.HireStaff(_sim, workshops, world.ActiveEntities, hour);
+            Assert(workshops.TryGetContract(keener.AgentId, out var server) && server.StationIndex == _bar && server.Employer == owner
+                && server.Wage == Asking(keener) && server.Shifts == ShiftBlocks.EveningShift, "The resident who likes the owner best serves at the bar, at its asking wage, on the evening's hours.");
+            Assert(!workshops.IsArtisan(keen.AgentId) && !workshops.IsArtisan(wary.AgentId), "One hire an hour.");
+            businesses.HireStaff(_sim, workshops, world.ActiveEntities, 2 * hour);
+            Assert(workshops.TryGetContract(keen.AgentId, out var cook) && cook.StationIndex == _kitchen && cook.Shifts == ShiftBlocks.Earlier(ShiftBlocks.EveningShift)
+                && cook.Shifts == 0b001100, "With the bar full and the kitchen standing, a cook, on the hours before and into the evening (14:00 to 22:00).");
+            businesses.HireStaff(_sim, workshops, world.ActiveEntities, 3 * hour);
+            Assert(!workshops.IsArtisan(wary.AgentId) && workshops.CrewAt(_forge) == 0, "Who doesn't trust the owner isn't hired, and the patron's forge is none of the owner's.");
+
+            // D10: kept by its server alone, the tavern opens in its hours
+            uint evening = (uint)(3 * ShiftBlocks.TicksEach + 5);
+            var place = Floor1Layout.Definition.Stations[_bar].Position;
+            keener.Position = place;
+            _owner.Position = new Vec2(-20f, -20f);
+            ulong kept = workshops.KeptMask(_sim, evening);
+            Assert((kept & (1UL << _bar)) != 0, "With its owner away, its server at the bar on shift keeps it.");
+            int tavern = -1;
+            for (int v = 0; v < Floor1Layout.Definition.Venues.Count; v++) if (Floor1Layout.Definition.Venues[v].Key == Floor1Layout.TavernVenue) tavern = v;
+            Assert((Simpiens.Simulation.World.VenueRules.OpenMask(Floor1Layout.Definition, evening, workshops.BuiltMask, kept) & (1u << tavern)) != 0, "And the tavern is open.");
+            TestLog.Log("[PASS] Test 5: the innkeeper hires the resident who likes it best, a server on the evening, a cook once the kitchen stands; the server keeps the bar alone.");
         }
 
         private static void Assert(bool condition, string message)

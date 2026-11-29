@@ -277,8 +277,9 @@ namespace Simpiens.Simulation.Places
         /// inside), its owner takes what the till holds past the reserve into its purse, once a day (<see cref="BusinessState.ProfitDay"/>).
         /// A transfer: the ledger counts it with the wages (<see cref="StallPayment.OwnerProfit"/>).
         /// </summary>
-        public void Tick(IWorkshopHost host, WorkshopService workshops, uint tick)
+        public void Tick(IWorkshopHost host, WorkshopService workshops, IReadOnlyList<WorldEntity> entities, uint tick)
         {
+            if (tick % DayClock.TicksPerHour == 0) HireStaff(host, workshops, entities, tick);
             if (tick == 0 || tick % ShiftBlocks.TicksEach != 0) return;
             for (int b = 0; b < _businesses.Length; b++)
             {
@@ -293,6 +294,66 @@ namespace Simpiens.Simulation.Places
                 business.ProfitDay = day;
                 TakeProfit(host, b, tick);
             }
+        }
+
+        /// <summary>
+        /// Once a game hour (Epic PLACES plan 3, S.2, D7), each open business's owner, there and on its feet, hires for one of its stations
+        /// that takes a hand and has room in its crew (in the map's order: a server at the bar beside it, a cook once the kitchen stands):
+        /// the resident who likes the owner best (trust and warmth; the first in the entities' order on a tie) among those who would take
+        /// the work from it at their asking wage, with the hours its station keeps (<see cref="StaffHours"/>), while its till holds a day's
+        /// wages for the hand (<see cref="DaysWages"/>). One hire a business an hour.
+        /// </summary>
+        public void HireStaff(IWorkshopHost host, WorkshopService workshops, IReadOnlyList<WorldEntity> entities, uint tick)
+        {
+            if (host == null || workshops == null || entities == null) return;
+            for (int b = 0; b < _businesses.Length; b++)
+            {
+                var owner = _businesses[b].Owner;
+                if (owner == default || !host.TryGetCrawler(owner, out var keeper) || keeper == null || keeper.HasLeft || keeper.IsDowned) continue;
+                for (int s = 0; s < workshops.Count; s++)
+                {
+                    if (IndexOfStation(s) != b || !workshops[s].Built) continue;
+                    var row = StationTable.Get(workshops[s].Kind);
+                    if (row.Worker != StationWorker.Artisan || workshops.CrewAt(s) >= row.Crew) continue;
+                    AgentState best = null;
+                    int bestLiking = int.MinValue;
+                    for (int i = 0; i < entities.Count; i++)
+                    {
+                        var crawler = entities[i]?.Agent;
+                        if (crawler == null || crawler.AgentId == owner) continue;
+                        if (workshops.CanHire(host, crawler.AgentId, s, WorkshopService.AskingWage(host, crawler), tick, employer: owner) != WorkshopRules.Check.Ok) continue;
+                        var affinity = crawler.Memory != null ? crawler.Memory.GetAffinity(owner, tick) : default;
+                        int liking = affinity.Trust + affinity.Warmth;
+                        if (liking <= bestLiking) continue;
+                        bestLiking = liking;
+                        best = crawler;
+                    }
+                    if (best == null) continue;
+                    if (_businesses[b].Account.TreasuryGold < DaysWages(host, WorkshopService.AskingWage(host, best))) break; // it can't pay a hand yet
+                    if (workshops.Hire(host, best.AgentId, s, WorkshopService.AskingWage(host, best), tick, employer: owner) == WorkshopRules.Check.Ok)
+                        workshops.SetShifts(host, best.AgentId, StaffHours(b, s));
+                    break; // one hire a business an hour
+                }
+            }
+        }
+
+        /// <summary>A day's wages at <paramref name="wage"/> a caravan visit (S.2): what a till holds before its owner hires at it.</summary>
+        public static uint DaysWages(IWorkshopHost host, ushort wage)
+        {
+            uint interval = host?.Economy != null ? host.Economy.Supply.RestockIntervalTicks : SupplyTuning.Default.RestockIntervalTicks;
+            uint visits = interval == 0 ? 1u : (uint)System.Math.Max(1L, DayClock.TicksPerDay / interval);
+            return visits * wage;
+        }
+
+        /// <summary>
+        /// The hours a business's hand keeps at the station at <paramref name="station"/> (S.2, D7): the business's own at the station that
+        /// serves (the server beside the owner); one block earlier at one that makes (a cook, the hours before and into the evening).
+        /// </summary>
+        public byte StaffHours(int business, int station)
+        {
+            byte hours = HoursOf(business);
+            return _map != null && (uint)station < (uint)_map.Stations.Count && StationTable.Get(_map.Stations[station].Kind).Work == StationWork.Serve
+                ? hours : ShiftBlocks.Earlier(hours);
         }
 
         /// <summary>The owner of the business at <paramref name="index"/> takes what its till holds past the reserve; the gold taken.</summary>

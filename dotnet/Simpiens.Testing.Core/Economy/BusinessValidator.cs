@@ -243,21 +243,21 @@ namespace Simpiens.Testing.Economy
 
             uint profits = ledger.Flows.OwnerProfitGold, wages = ledger.Flows.WageGold;
             uint hoursEnd = (uint)(5 * Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach); // 02:00, the evening's hours over
-            businesses.Tick(sim, sim.Workshops, hoursEnd - (uint)Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach); // 22:00, still within them
+            businesses.Tick(sim, sim.Workshops, null, hoursEnd - (uint)Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach); // 22:00, still within them
             Assert(owner.Inventory.Gold == 0, "Within its hours the owner takes nothing.");
-            businesses.Tick(sim, sim.Workshops, hoursEnd);
+            businesses.Tick(sim, sim.Workshops, null, hoursEnd);
             uint takings = tuning.TillSeed + 100u - tuning.Reserve;
             Assert(owner.Inventory.Gold == takings && businesses[0].Account.TreasuryGold == tuning.Reserve, $"At the end of its hours the owner takes what's past the reserve ({owner.Inventory.Gold}g of {takings}g).");
             Assert(ledger.Flows.OwnerProfitGold == profits + takings && ledger.Flows.OwnerProfits == 1 && ledger.Flows.WageGold == wages && Balanced(sim, world, out discrepancy),
                 $"A transfer in its own tally; the ledger balances ({discrepancy}g).");
             businesses.At(0).Account = businesses[0].Account.WithTreasury(tuning.Reserve + 50u);
             ledger.RecordFaucet(50, "TestTakings");
-            businesses.Tick(sim, sim.Workshops, hoursEnd + 1);
-            businesses.Tick(sim, sim.Workshops, hoursEnd + (uint)Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach);
+            businesses.Tick(sim, sim.Workshops, null, hoursEnd + 1);
+            businesses.Tick(sim, sim.Workshops, null, hoursEnd + (uint)Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach);
             Assert(owner.Inventory.Gold == takings, "Once a day: nothing more until tomorrow's hours end.");
-            businesses.Tick(sim, sim.Workshops, hoursEnd + (uint)DayClock.TicksPerDay);
+            businesses.Tick(sim, sim.Workshops, null, hoursEnd + (uint)DayClock.TicksPerDay);
             Assert(owner.Inventory.Gold == takings + 50, "Tomorrow, the next day's.");
-            businesses.Tick(sim, sim.Workshops, hoursEnd + 2u * (uint)DayClock.TicksPerDay);
+            businesses.Tick(sim, sim.Workshops, null, hoursEnd + 2u * (uint)DayClock.TicksPerDay);
             Assert(owner.Inventory.Gold == takings + 50 && businesses[0].Account.TreasuryGold == tuning.Reserve, "A till at its reserve gives nothing.");
 
             businesses.OwnerLeaving(sim, sim.Workshops, owner.AgentId, 10);

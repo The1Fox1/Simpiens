@@ -133,7 +133,7 @@ namespace Simpiens.Testing.Economy
 
             // Its opening, 18:00: stew's keep level 8 (four makes: 4 rations, 4 herbs), ale's 12 (three batches: 6 herbs)
             uint opening = (uint)(3 * Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach);
-            businesses.Tick(sim, workshops, opening);
+            businesses.Tick(sim, workshops, null, opening);
             shelf = businesses[0].Account;
             stall = sim.ActiveStalls[0];
             uint rationPrice = stall.SellPriceOf(ItemType.Ration), herbPrice = stall.BuyPriceOf(ItemType.MedicinalHerb);
@@ -142,7 +142,7 @@ namespace Simpiens.Testing.Economy
             Assert(stall.StockOf(ItemType.Ration) == rations - 4 && stall.StockOf(ItemType.MedicinalHerb) == 10, "Off the stall's shelf.");
             Assert(shelf.TreasuryGold == till - cost && stall.TreasuryGold == treasury + cost, $"Rations at the stall's price, herbs at its buy price: {cost}g from the till to the treasury.");
             Assert(Balanced(sim, world, ledger, out int discrepancy), $"The ledger balances ({discrepancy}g).");
-            businesses.Tick(sim, workshops, opening + 1);
+            businesses.Tick(sim, workshops, null, opening + 1);
             Assert(businesses[0].Account.StockOf(ItemType.Ration) == 4, "Once, at its opening.");
 
             // The barrel brews from the shelf into it

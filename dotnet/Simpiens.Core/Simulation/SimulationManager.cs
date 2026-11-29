@@ -1092,7 +1092,7 @@ namespace Simpiens.Simulation
             if (currentTick > 0 && currentTick % DayClock.TicksPerDay == 0) Businesses.DrawOwners(this, Workshops, _worldRegistry?.ActiveEntities, Seed, (uint)currentTick);
 
             // At the end of a business's hours its owner takes the day's takings past the reserve (B.3, D4)
-            Businesses.Tick(this, Workshops, (uint)currentTick);
+            Businesses.Tick(this, Workshops, _worldRegistry?.ActiveEntities, (uint)currentTick);
 
             // Evaluate Hearth Dynamics, Proximity Bonding & Succession every 50 ticks
             if (currentTick % 50 == 0)
