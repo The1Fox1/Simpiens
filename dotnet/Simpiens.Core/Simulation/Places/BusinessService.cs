@@ -142,6 +142,146 @@ namespace Simpiens.Simulation.Places
             return -1;
         }
 
+        /// <summary>
+        /// Once a tick (V.2, D9): each business's oldest waiting order goes to a hand on shift at its serving station who serves nothing
+        /// yet, its server first and else its owner; an order whose hand is off shift or gone goes back to waiting, an item in its hands
+        /// back to the shelf.
+        /// </summary>
+        public void AssignOrders(IWorkshopHost host, WorkshopService workshops, uint tick)
+        {
+            if (_orders.Count == 0 || workshops == null) return;
+            for (int i = 0; i < _orders.Count; i++)
+            {
+                var order = _orders[i];
+                if (order.State != OrderState.Assigned && order.State != OrderState.Carried) continue;
+                if (CanServe(host, workshops, order.Business, order.Server, tick)) continue;
+                if (order.State == OrderState.Carried) Restock(order.Business, order.Item);
+                order.State = OrderState.Waiting;
+                order.Server = default;
+                _orders[i] = order;
+            }
+            for (int i = 0; i < _orders.Count; i++)
+            {
+                var order = _orders[i];
+                if (order.State != OrderState.Waiting) continue;
+                var hand = FreeHand(host, workshops, order.Business, tick);
+                if (hand == default) continue;
+                order.State = OrderState.Assigned;
+                order.Server = hand;
+                _orders[i] = order;
+            }
+        }
+
+        // A hand of the business's serving station on shift who serves nothing yet: its server first, its owner else
+        private EntityId FreeHand(IWorkshopHost host, WorkshopService workshops, int business, uint tick)
+        {
+            int bar = ServingStation(business);
+            if (bar < 0) return default;
+            EntityId owner = default;
+            for (int i = 0; i < workshops.Artisans.Count; i++)
+            {
+                var contract = workshops.Artisans[i];
+                if (contract.StationIndex != bar || Serving(contract.CrawlerId) || !CanServe(host, workshops, business, contract.CrawlerId, tick)) continue;
+                if (!contract.OwnHand) return contract.CrawlerId;
+                owner = contract.CrawlerId;
+            }
+            return owner;
+        }
+
+        private bool CanServe(IWorkshopHost host, WorkshopService workshops, int business, EntityId hand, uint tick)
+        {
+            if (hand == default || host == null || !host.TryGetCrawler(hand, out var crawler) || crawler == null || crawler.HasLeft || crawler.IsDowned) return false;
+            var order = workshops.OrderFor(hand, tick);
+            return order.IsActive && order.StationIndex == ServingStation(business);
+        }
+
+        private bool Serving(EntityId hand)
+        {
+            for (int i = 0; i < _orders.Count; i++)
+                if (_orders[i].Server == hand && (_orders[i].State == OrderState.Assigned || _orders[i].State == OrderState.Carried)) return true;
+            return false;
+        }
+
+        /// <summary>The order <paramref name="hand"/> is to serve, for its station order (V.2); default for none.</summary>
+        public Simpiens.Cognition.Contracts.ServeOrder ServeFor(EntityId hand)
+        {
+            for (int i = 0; i < _orders.Count; i++)
+            {
+                var order = _orders[i];
+                if (order.Server != hand || (order.State != OrderState.Assigned && order.State != OrderState.Carried)) continue;
+                return new Simpiens.Cognition.Contracts.ServeOrder(order.Id, order.Patron, order.Item, order.SeatPosition, order.State == OrderState.Carried);
+            }
+            return default;
+        }
+
+        /// <summary>
+        /// The hand takes its order's item from the shelf into its hands (V.2): one off the shelf, the order carried. With none on the
+        /// shelf the order is withdrawn (false), and its patron chooses again.
+        /// </summary>
+        public bool Take(ushort id, EntityId hand)
+        {
+            int i = IndexOfOrder(id);
+            if (i < 0 || _orders[i].Server != hand) return false;
+            var order = _orders[i];
+            if (order.State == OrderState.Carried) return true;
+            ref var shop = ref _businesses[order.Business];
+            int stock = shop.Account.StockOf(order.Item);
+            if (stock <= 0)
+            {
+                _orders.RemoveAt(i);
+                return false;
+            }
+            shop.Account = shop.Account.WithStock(order.Item, (ushort)(stock - 1));
+            order.State = OrderState.Carried;
+            _orders[i] = order;
+            return true;
+        }
+
+        /// <summary>The item <paramref name="hand"/> carries to a table (V.2; the carried marker), or none.</summary>
+        public ItemType CarriedBy(EntityId hand)
+        {
+            for (int i = 0; i < _orders.Count; i++)
+                if (_orders[i].Server == hand && _orders[i].State == OrderState.Carried) return _orders[i].Item;
+            return ItemType.None;
+        }
+
+        /// <summary>
+        /// The hand hands its order over at the seat (V.3, D9): its patron pays the till at the shelf's price, through the ledger as any
+        /// sale, the order is served (its patron's spell begins) and the serving is told (<c>RecordServed</c>). A patron who can't pay
+        /// now: the item back to the shelf, the order withdrawn. False when nothing was served.
+        /// </summary>
+        public bool Deliver(ushort id, EntityId hand, Simpiens.Cognition.Contracts.IIntentExecutionContext context)
+        {
+            int i = IndexOfOrder(id);
+            if (i < 0 || _orders[i].Server != hand || _orders[i].State != OrderState.Carried) return false;
+            var order = _orders[i];
+            ref var shop = ref _businesses[order.Business];
+            var account = shop.Account;
+            uint price = account.SellPriceOf(order.Item);
+            var patron = context?.WorldRegistry?.GetEntity(order.Patron)?.Agent;
+            bool paid = patron?.Inventory != null && !patron.HasLeft && price > 0 && patron.Inventory.Gold >= price;
+            if (paid)
+            {
+                if (context.EconomyLedger != null) paid = context.EconomyLedger.TryExecuteStallPurchase(account.StallEntityId, ref account, patron.Inventory, price);
+                else
+                {
+                    patron.Inventory.Gold -= (int)price;
+                    account = account.WithTreasury(account.TreasuryGold + price);
+                }
+            }
+            if (!paid)
+            {
+                shop.Account = shop.Account.WithStock(order.Item, (ushort)Math.Min(ushort.MaxValue, shop.Account.StockOf(order.Item) + 1));
+                _orders.RemoveAt(i);
+                return false;
+            }
+            shop.Account = account;
+            order.State = OrderState.Served;
+            _orders[i] = order;
+            context.RecordServed(order.Patron, order.Item, price);
+            return true;
+        }
+
         /// <summary>A patron's patience in ticks (V.1, D8), from the session's numbers.</summary>
         public static uint PatienceTicks(EconomyTuning economy) => (uint)((economy?.Business ?? BusinessTuning.Default).PatienceMinutes * DayClock.TicksPerMinute);
 
@@ -374,7 +514,11 @@ namespace Simpiens.Simulation.Places
         /// </summary>
         public void Tick(IWorkshopHost host, WorkshopService workshops, IReadOnlyList<WorldEntity> entities, uint tick)
         {
-            if (_orders.Count > 0) Expire(tick, PatienceTicks(host?.Economy));
+            if (_orders.Count > 0)
+            {
+                Expire(tick, PatienceTicks(host?.Economy));
+                AssignOrders(host, workshops, tick);
+            }
             if (tick % DayClock.TicksPerHour == 0)
             {
                 Invest(host, workshops, tick);

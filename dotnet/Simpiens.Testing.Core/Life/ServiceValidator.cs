@@ -17,7 +17,11 @@ namespace Simpiens.Testing.Life
     /// Service at a business's tables (Epic PLACES plan 3, V.1–V.3, D8, D9), on Floor 1's tavern with its innkeeper. Ordering (V.1): a
     /// patron seated for a supper orders a stew and waits, seated, its spell not begun and nothing paid; with none on the shelf (or every
     /// one ordered already) or a purse short of the price it is refused and chooses again; past its patience (20 game minutes) it gives
-    /// up with its thought, its order withdrawn. Runs as a test (ValidatorTests).
+    /// up with its thought, its order withdrawn. Serving (V.2): the oldest order goes to a hand on shift at the bar, the server first and
+    /// the innkeeper with no server on shift, its station order carrying it; at the bar the hand takes the item from the shelf into its
+    /// hands and carries it to the seat. Delivery (V.3): handed over, the patron pays the till, its supper begins and the serving is told;
+    /// a patron gone before delivery leaves the item to the shelf, as one who can't pay any more. The ledger balances with the till.
+    /// Runs as a test (ValidatorTests).
     /// </summary>
     public class ServiceValidator
     {
@@ -34,7 +38,10 @@ namespace Simpiens.Testing.Life
             ValidateAnOrderWaits();
             ValidateRefusals();
             ValidatePatienceRunsOut();
-            TestLog.Log("<color=green>[ServiceValidator] ALL 3 TESTS PASSED SUCCESSFULLY!</color>");
+            ValidateTheOrderIsAssigned();
+            ValidateServedAndPaid();
+            ValidateTheItemGoesBack();
+            TestLog.Log("<color=green>[ServiceValidator] ALL 6 TESTS PASSED SUCCESSFULLY!</color>");
         }
 
         private void Setup(ushort stew)
@@ -133,6 +140,119 @@ namespace Simpiens.Testing.Life
             Assert(result == IntentResult.Failed && _sim.Businesses.Orders.Count == 0, $"Its patience run out, it gives up unserved, its order withdrawn ({result}).");
             Assert(ThoughtRules.Holds(patron.Agent.Life, Thought.WaitedUnserved, (uint)(ordered + patience)) && patron.Agent.Inventory.Gold == 25, "It thinks it waited and nobody served it, and paid nothing.");
             TestLog.Log("[PASS] Test 3: past its patience it gives up with its thought, its order withdrawn.");
+        }
+
+        private AgentState _server;
+        private int _bar;
+        private static readonly long Evening = 3L * Simpiens.Simulation.Workshops.ShiftBlocks.TicksEach + 7; // 18:00, the tavern's hours
+
+        // The tavern with its innkeeper and a server on the evening's hours, both at the bar
+        private void SetupStaff(ushort stew)
+        {
+            Setup(stew);
+            _bar = _sim.Workshops.IndexOf(Simpiens.Simulation.Items.StationKind.Bar);
+            var counter = Floor1Layout.Definition.Stations[_bar].Position;
+            _server = HeadlessEntities.Crawler(_world, _sim, null, counter + new Vec2(0.4f, 0f)).Agent;
+            _server.Inventory.Gold = 0;
+            _server.Personality = new AgentPersonality(0f, 0.1f, 0.5f, 0.5f, 0.5f);
+            _server.Memory.SetAffinity(_keeper.AgentId, new Simpiens.Cognition.Social.AffinityRecord(40, 60, 0, 0, 1, 0));
+            Assert(_sim.Workshops.Hire(_sim, _server.AgentId, _bar, 6, 0, employer: _keeper.AgentId) == Simpiens.Simulation.Workshops.WorkshopRules.Check.Ok
+                && _sim.Workshops.KeepHours(_server.AgentId, Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift), "A server keeps the bar's evening beside the innkeeper.");
+        }
+
+        // The patron seated and its order placed, at the evening's tick
+        private (TestCrawler Patron, ActiveIntentState State, ushort Order) Ordered(int seat)
+        {
+            var patron = Patron(seat, 25);
+            var state = Supper(patron, _tavern, seat);
+            for (long t = Evening; t < Evening + 20 && ((RecreateIntent)state.Intent).OrderId == 0; t++) Step(patron, state, t);
+            ushort id = ((RecreateIntent)state.Intent).OrderId;
+            Assert(id != 0, "The patron orders.");
+            return (patron, state, id);
+        }
+
+        private void ValidateTheOrderIsAssigned()
+        {
+            SetupStaff(stew: 3);
+            var (_, _, id) = Ordered(0);
+            var businesses = _sim.Businesses;
+            businesses.AssignOrders(_sim, _sim.Workshops, (uint)Evening + 20);
+            Assert(businesses.TryGetOrder(id, out var order) && order.State == OrderState.Assigned && order.Server == _server.AgentId, "The order goes to the server first.");
+            var serve = businesses.ServeFor(_server.AgentId);
+            Assert(serve.OrderId == id && serve.Item == ItemType.Stew && !serve.Carried && businesses.ServeFor(_keeper.AgentId).OrderId == 0, "Its station order carries it; the innkeeper serves nothing.");
+            Assert(_sim.Workshops.OrderFor(_server.AgentId, (uint)Evening + 20).WithServe(serve).Serve.OrderId == id, "Copied onto its station order for cognition.");
+            businesses.AssignOrders(_sim, _sim.Workshops, (uint)Evening + 21);
+            var (_, _, second) = Ordered(1);
+            businesses.AssignOrders(_sim, _sim.Workshops, (uint)Evening + 40);
+            Assert(businesses.TryGetOrder(second, out var next) && next.Server == _keeper.AgentId, "The server busy, the next order goes to the innkeeper.");
+
+            Assert(_sim.Workshops.KeepHours(_server.AgentId, Simpiens.Simulation.Workshops.ShiftBlocks.DayShift), "The server's hours move to the day.");
+            businesses.AssignOrders(_sim, _sim.Workshops, (uint)Evening + 41);
+            Assert(businesses.TryGetOrder(id, out order) && order.Server != _server.AgentId, "Off shift, its order is taken back from it.");
+            TestLog.Log("[PASS] Test 4: the oldest order goes to the server on shift, then the innkeeper; taken back from a hand off shift.");
+        }
+
+        private void ValidateServedAndPaid()
+        {
+            SetupStaff(stew: 2);
+            int served = 0;
+            uint takings = 0;
+            _sim.Served += (who, item, price) => { served++; takings += price; };
+            var (patron, patronState, id) = Ordered(0);
+            var businesses = _sim.Businesses;
+            uint till = businesses[0].Account.TreasuryGold;
+            long t = Evening + 20;
+            businesses.AssignOrders(_sim, _sim.Workshops, (uint)t);
+            var serverNode = _world.GetEntity(_server.AgentId);
+            _server.Station = _sim.Workshops.OrderFor(_server.AgentId, (uint)t).WithServe(businesses.ServeFor(_server.AgentId));
+            var seat = Floor1Layout.Definition.Venues[_tavern].Seats[0];
+            var path = new Simpiens.Cognition.Pathfinding.PathResponse();
+            path.Initialize(4, null);
+            path.Waypoints[0] = seat;
+            path.Length = 1;
+            path.IsValid = true;
+            var serveState = new ActiveIntentState { Intent = new ServeIntent(_server.AgentId, id, path), CurrentWaypointIndex = 0, LastSampledPosition = serverNode.Position };
+            _clock.ResumeAt(++t);
+            var result = _sim.ExecuteIntent(serverNode, serveState);
+            Assert(businesses.TryGetOrder(id, out var order) && order.State == OrderState.Carried && businesses.CarriedBy(_server.AgentId) == ItemType.Stew
+                && businesses[0].Account.SellStockOf(ItemType.Stew) == 1, "At the bar, the server takes the stew from the shelf into its hands.");
+            for (int i = 0; i < 600 && result == IntentResult.InProgress; i++)
+            {
+                _clock.ResumeAt(++t);
+                result = _sim.ExecuteIntent(serverNode, serveState);
+            }
+            Assert(result == IntentResult.Success && (seat - serverNode.Position).Magnitude <= Simpiens.Cognition.Planning.Handlers.ServeIntentHandler.HandReach + 0.01f, $"It carries it to the seat ({result}).");
+            Assert(businesses.TryGetOrder(id, out order) && order.State == OrderState.Served && patron.Agent.Inventory.Gold == 15 && businesses[0].Account.TreasuryGold == till + 10,
+                "Handed over, the patron pays the till 10g.");
+            Assert(served == 1 && takings == 10, $"The serving is told at its price ({served}, {takings}g).");
+            patron.Agent.Hunger = 50f;
+            Assert(Step(patron, patronState, ++t) == IntentResult.InProgress && ((RecreateIntent)patronState.Intent).Begun && System.Math.Abs(patron.Agent.Hunger - 10f) < 0.01f
+                && businesses.Orders.Count == 0, "Its supper begins, eaten, the order done.");
+            uint purses = (uint)(patron.Agent.Inventory.Gold + _server.Inventory.Gold + _keeper.Inventory.Gold);
+            Assert(_ledger.ValidateConservation(_sim.ActiveStalls[0].TreasuryGold, purses, businesses.TotalTill, out int discrepancy), $"The ledger balances with the till ({discrepancy}g).");
+            TestLog.Log("[PASS] Test 5: the server takes the stew at the bar, carries it to the seat and hands it over; the patron pays the till and its supper begins.");
+        }
+
+        private void ValidateTheItemGoesBack()
+        {
+            SetupStaff(stew: 2);
+            var (patron, _, id) = Ordered(0);
+            var businesses = _sim.Businesses;
+            businesses.AssignOrders(_sim, _sim.Workshops, (uint)Evening + 20);
+            Assert(businesses.Take(id, _server.AgentId) && businesses[0].Account.SellStockOf(ItemType.Stew) == 1, "The stew in the server's hands.");
+            businesses.Withdraw(patron.Node.Id);
+            Assert(businesses.Orders.Count == 0 && businesses[0].Account.SellStockOf(ItemType.Stew) == 2 && businesses.CarriedBy(_server.AgentId) == ItemType.None,
+                "Its patron gone before delivery, the stew goes back to the shelf.");
+
+            var (poor, poorState, second) = Ordered(1);
+            businesses.AssignOrders(_sim, _sim.Workshops, (uint)Evening + 40);
+            Assert(businesses.Take(second, _server.AgentId), "The next stew taken.");
+            poor.Agent.Inventory.Gold = 0;
+            _ledger.RecordSink(25, "TestPurse");
+            Assert(!businesses.Deliver(second, _server.AgentId, _sim) && businesses.Orders.Count == 0 && businesses[0].Account.SellStockOf(ItemType.Stew) == 2,
+                "A patron who can't pay any more: the stew back to the shelf, the order withdrawn.");
+            Assert(Step(poor, poorState, Evening + 41) == IntentResult.Failed, "And its patron chooses again.");
+            TestLog.Log("[PASS] Test 6: an item goes back to the shelf when its patron is gone or can't pay.");
         }
 
         private static void Assert(bool condition, string message)

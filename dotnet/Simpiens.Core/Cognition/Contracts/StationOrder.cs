@@ -20,13 +20,17 @@ namespace Simpiens.Cognition.Contracts
         /// <summary>The blocks of the day the artisan works (a <c>ShiftBlocks</c> mask), on shift or off; 0 for a crawler who works no station.</summary>
         public readonly byte Shifts;
 
-        public StationOrder(byte stationIndex, Vec2 position, float radius, byte shifts = 0)
+        /// <summary>The order it is to serve at a business's tables, on shift at its bar (Epic PLACES plan 3, V.2, D9); default for none.</summary>
+        public readonly ServeOrder Serve;
+
+        public StationOrder(byte stationIndex, Vec2 position, float radius, byte shifts = 0, in ServeOrder serve = default)
         {
             StationIndex = stationIndex;
             Position = position;
             Radius = radius;
             OnShift = true;
             Shifts = shifts;
+            Serve = serve;
         }
 
         private StationOrder(byte shifts)
@@ -36,7 +40,14 @@ namespace Simpiens.Cognition.Contracts
             Radius = 0f;
             OnShift = false;
             Shifts = shifts;
+            Serve = default;
         }
+
+        /// <summary>This order with the hand's serving at the tables (V.2); an order off shift serves nothing.</summary>
+        public StationOrder WithServe(in ServeOrder serve) => OnShift ? new StationOrder(StationIndex, Position, Radius, Shifts, serve) : this;
+
+        /// <summary>Whether the hand stands within its station's reach at <paramref name="position"/>.</summary>
+        public bool AtStation(Vec2 position) => OnShift && (Position - position).SqrMagnitude <= Radius * Radius;
 
         /// <summary>An artisan off shift: nothing to work now, only the hours it keeps.</summary>
         public static StationOrder OffShift(byte shifts) => new StationOrder(shifts);

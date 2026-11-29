@@ -107,6 +107,8 @@ namespace Simpiens.Cognition
             State.Expedition = _simulationManager?.Guild != null ? _simulationManager.Guild.OrderFor(State.AgentId, Simpiens.Simulation.Skills.CallingTable.RoleOf(State.Traits.Calling)) : default; // its calling's role (Epic 11, S5.4)
             // And of its station's work, on shift (Epic 10 Part 2, W1.3)
             State.Station = _simulationManager?.Workshops != null ? _simulationManager.Workshops.OrderFor(State.AgentId, (uint)currentTick) : default;
+            // And of an order it is to serve at a business's tables, on shift at its bar (Epic PLACES plan 3, V.2)
+            if (State.Station.IsActive && _simulationManager?.Businesses != null) State.Station = State.Station.WithServe(_simulationManager.Businesses.ServeFor(State.AgentId));
             // And of the bunk the guild keeps for it (Epic 10 Part 2, W5.2)
             State.Bunk = _simulationManager?.Guild != null ? _simulationManager.Guild.KeptBunkFor(State.AgentId) : default;
 
