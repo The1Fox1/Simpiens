@@ -139,8 +139,9 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 
 ### L. The player's words and the look (1 day)
 **Complexity:** Possibly Complex: Gum and art.
-- [ ] **L.1 Standings, the job line and the carried tankard** (D12) [Possibly Complex: words and a carried marker]
+- [x] **L.1 Standings, the job line and the carried tankard** (D12) [Possibly Complex: words and a carried marker]
   - **The checks:** `InspectorTests`, the dossier's tests; `ArtCompletenessTests` for the carried item.
+  - **Done:** the words are the rows' (`BuildingKindDefinition.OwnerWord`, "innkeeper"; `StationKindDefinition.HandWord`, "server", "cook", "smith", "distiller"). `JobTexts.Of` ("Innkeeper of the Tavern Hall", "Server at the Tavern Hall", "Cook at the Tavern Hall") stands in for the standing in the dossier's description and the technique tree's line; `JobTexts.Line` adds the wage a closing on the dossier's groups line (the patron's artisans keep "Workshop: artisan"). The carried marker shows an order in a hand's hands (`WorldViewFrame.CarriedOf`, from `BusinessService.CarriedBy`; ale and stew have their carried art from `ItemArt`). `TavernJobsTests` (client, on the real outpost): the innkeeper's and the server's words, and a hand seen carrying an ale or a stew. Client tests run: 29/29 of the touched classes; the renders wait for M.1.
 - [ ] **L.2 The station window as the business's** (D6) [Possibly Complex: Gum]
   - Whose station, its staff and the shelf; no build, hire or order.
   - **The checks:** `StationModelTests`, the station window's tests; renders.

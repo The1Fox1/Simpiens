@@ -48,8 +48,9 @@ namespace Simpiens.Simulation.Items
     public sealed class StationKindDefinition
     {
         public StationKindDefinition(StationKind kind, string word, string title, string description, StationWork work, StationWorker worker, StationCost cost, string artKey,
-            byte crew = 1)
+            byte crew = 1, string handWord = null)
         {
+            HandWord = handWord ?? string.Empty;
             Crew = worker == StationWorker.Artisan ? crew : (byte)0;
             Kind = kind;
             Word = word;
@@ -86,6 +87,9 @@ namespace Simpiens.Simulation.Items
         /// </summary>
         public byte Crew { get; }
 
+        /// <summary>A hand at it in the player's words (Epic PLACES plan 3, L.1, D12): "server", "cook"; empty where nobody works.</summary>
+        public string HandWord { get; }
+
         /// <summary>Its art key's last part: the built station is drawn as "prop/" and this.</summary>
         public string ArtKey { get; }
 
@@ -109,15 +113,15 @@ namespace Simpiens.Simulation.Items
             var rows = new[]
             {
                 new StationKindDefinition(StationKind.Forge, "forge", "Forge", "Iron ore into tools and gear, worked by an artisan you hire.",
-                    StationWork.Craft, StationWorker.Artisan, StationCost.Workshop, "forge"),
+                    StationWork.Craft, StationWorker.Artisan, StationCost.Workshop, "forge", handWord: "smith"),
                 new StationKindDefinition(StationKind.Still, "still", "Alchemy Still", "Herbs into draughts, worked by an artisan you hire.",
-                    StationWork.Craft, StationWorker.Artisan, StationCost.Workshop, "still"),
+                    StationWork.Craft, StationWorker.Artisan, StationCost.Workshop, "still", handWord: "distiller"),
                 new StationKindDefinition(StationKind.DrillYard, "drill yard", "Drill Yard", "Where guild members drill in their free hours: no artisan, no orders.",
                     StationWork.Practise, StationWorker.None, StationCost.Yard, "drill-yard"),
                 new StationKindDefinition(StationKind.Bar, "bar", "Bar", "Ale, stew and dice for the evening, served by a keeper you hire on the hours you set.",
-                    StationWork.Serve, StationWorker.Artisan, StationCost.Bar, "bar", crew: 2),
+                    StationWork.Serve, StationWorker.Artisan, StationCost.Bar, "bar", crew: 2, handWord: "server"),
                 new StationKindDefinition(StationKind.Kitchen, "kitchen", "Kitchen", "Rations and herbs into stew, cooked by a cook you hire.",
-                    StationWork.Craft, StationWorker.Artisan, StationCost.Kitchen, "kitchen"),
+                    StationWork.Craft, StationWorker.Artisan, StationCost.Kitchen, "kitchen", handWord: "cook"),
                 new StationKindDefinition(StationKind.BrewBarrel, "brew barrel", "Brew Barrel", "Herbs into ale over a long ferment: nobody works it, you only order it.",
                     StationWork.Craft, StationWorker.None, StationCost.Barrel, "brew-barrel"),
             };

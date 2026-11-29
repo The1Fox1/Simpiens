@@ -52,14 +52,15 @@ namespace Simpiens.Simulation.Places
 
         public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey,
             params Simpiens.Simulation.Items.StationKind[] hosts)
-            : this(kind, word, title, description, size, walls, floor, artKey, businessHours: 0, hosts)
+            : this(kind, word, title, description, size, walls, floor, artKey, businessHours: 0, ownerWord: null, hosts)
         {
         }
 
         public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey,
-            byte businessHours, params Simpiens.Simulation.Items.StationKind[] hosts)
+            byte businessHours, string ownerWord, params Simpiens.Simulation.Items.StationKind[] hosts)
         {
             BusinessHours = businessHours;
+            OwnerWord = ownerWord ?? string.Empty;
             _hosts = hosts ?? NoStations;
             Kind = kind;
             Word = word;
@@ -108,6 +109,9 @@ namespace Simpiens.Simulation.Places
         /// </summary>
         public byte BusinessHours { get; }
 
+        /// <summary>A business's owner in the player's words (Epic PLACES plan 3, L.1, D12): "innkeeper"; empty for a building that is no business.</summary>
+        public string OwnerWord { get; }
+
         /// <summary>Whether a building of this kind may hold a station of <paramref name="station"/>'s kind.</summary>
         public bool CanHost(Simpiens.Simulation.Items.StationKind station) => System.Array.IndexOf(_hosts, station) >= 0;
 
@@ -139,7 +143,7 @@ namespace Simpiens.Simulation.Places
                 new BuildingKindDefinition(BuildingKind.Barracks, "barracks", "Barracks", "The guild's bunks, one kept for each member.",
                     LotSize.Small, WallMaterial.Timber, FloorMaterial.Planks, "barracks"),
                 new BuildingKindDefinition(BuildingKind.TavernHall, "tavern hall", "Tavern Hall", "Where the outpost drinks, eats and plays dice of an evening.",
-                    LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", businessHours: Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift, Simpiens.Simulation.Items.StationKind.Bar,
+                    LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", businessHours: Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift, ownerWord: "innkeeper", Simpiens.Simulation.Items.StationKind.Bar,
                     Simpiens.Simulation.Items.StationKind.Kitchen, Simpiens.Simulation.Items.StationKind.BrewBarrel),
             };
             int capacity = 0;

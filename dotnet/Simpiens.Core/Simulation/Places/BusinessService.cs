@@ -28,6 +28,9 @@ namespace Simpiens.Simulation.Places
 
         public int Count => _businesses.Length;
 
+        /// <summary>The map whose businesses these are.</summary>
+        public MapDefinition Map => _map;
+
         public BusinessState this[int index] => _businesses[index];
 
         /// <summary>The business's record to change in place (the service's own rules, and tests).</summary>
