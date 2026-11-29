@@ -641,7 +641,7 @@ namespace Simpiens.Simulation.Workshops
                 station.Remaining = count;
                 return true;
             }
-            if (station.InputsTaken) GiveBackInputs(host, station.Order, station.Repair);
+            if (station.InputsTaken) GiveBackInputs(host, index, station.Order, station.Repair);
             station.Order = cancel ? ItemType.None : item;
             station.Repair = !cancel && repair;
             station.Remaining = cancel ? (ushort)0 : count;
@@ -693,18 +693,18 @@ namespace Simpiens.Simulation.Workshops
         /// </summary>
         public void TickUnworked(IWorkshopHost host, uint tick)
         {
-            if (host?.ActiveStalls == null || host.ActiveStalls.Count == 0) return;
+            if (host == null) return;
             for (int i = 0; i < _stations.Length; i++)
             {
                 ref var station = ref _stations[i];
                 if (!station.Built || !station.HasOrder) continue;
                 var row = StationTable.Get(station.Kind);
                 if (row.Work != StationWork.Craft || row.Worker != StationWorker.None) continue;
-                var stall = host.ActiveStalls[0]; // the session's one stall (Q7), read afresh: an earlier station may have moved it
-                if (ShelfFull(host, station, stall)) continue;
+                // Its account, read afresh: an earlier station may have moved it (a business's shelf, or the session's stall: B.4)
+                if (!TryGetAccount(host, i, out var stall, out int business) || ShelfFull(host, station, stall)) continue;
                 var item = station.Order;
                 var step = Crafting.Work(ref station, ref stall, out bool stallChanged);
-                if (stallChanged) host.UpdateStall(stall);
+                if (stallChanged) SetAccount(host, business, stall);
                 if (step == CraftStep.Made) SimLog.Economy.ZLogInformation($"The {station.Kind} made {ItemCatalog.NameOf(item)} by itself at t{tick}");
             }
         }
@@ -716,8 +716,8 @@ namespace Simpiens.Simulation.Workshops
         /// </summary>
         public CraftStep Work(IWorkshopHost host, int index, uint tick = 0, ulong seed = 0)
         {
-            if ((uint)index >= (uint)_stations.Length || host?.ActiveStalls == null || host.ActiveStalls.Count == 0) return CraftStep.Idle;
-            var stall = host.ActiveStalls[0]; // the session's one stall: what the stations draw on and stock (Q7)
+            // What the station draws on and stocks: the session's one stall (Q7), or its business's shelf (Epic PLACES plan 3, B.4)
+            if ((uint)index >= (uint)_stations.Length || !TryGetAccount(host, index, out var stall, out int business)) return CraftStep.Idle;
             ref var station = ref _stations[index];
             var item = station.Order;
             // The make is at its artisan's grade and pace, by its skill at the station, and a finished one is practice
@@ -740,7 +740,7 @@ namespace Simpiens.Simulation.Workshops
                 Inspire(host, hand, index, item, grade, held: step == CraftStep.Holding, tick, seed);
             }
             else if (holding && step == CraftStep.Made) Masterpieces.Shelve(index); // a held make stocked: its masterpiece on the shelf
-            if (stallChanged) host.UpdateStall(stall);
+            if (stallChanged) SetAccount(host, business, stall);
             if (step == CraftStep.Made) SimLog.Economy.ZLogInformation($"The {station.Kind} made {ItemCatalog.NameOf(item)} ({station.Remaining} left in the order)");
             return step;
         }
@@ -817,18 +817,43 @@ namespace Simpiens.Simulation.Workshops
             }
         }
 
-        private static void GiveBackInputs(IWorkshopHost host, ItemType order, bool repair)
+        private static void GiveBackInputs(IWorkshopHost host, int index, ItemType order, bool repair)
         {
             var recipe = RecipeBook.For(order);
-            if (recipe == null || host?.ActiveStalls == null || host.ActiveStalls.Count == 0) return;
-            var stall = host.ActiveStalls[0];
+            if (recipe == null || !TryGetAccount(host, index, out var stall, out int business)) return;
             if (repair && stall.Trades(order)) stall = stall.WithWorn(order, (byte)Math.Min(byte.MaxValue, stall.WornOf(order) + 1)); // the worn piece back on the shelf
             for (int i = 0; i < recipe.InputCount; i++)
             {
                 var input = recipe.GetInput(i);
                 if (stall.Trades(input.Item)) stall = stall.WithStock(input.Item, (ushort)Math.Min(ushort.MaxValue, stall.StockOf(input.Item) + Crafting.InputCount(input, repair)));
             }
-            host.UpdateStall(stall);
+            SetAccount(host, business, stall);
+        }
+
+        /// <summary>
+        /// The account the station at <paramref name="index"/> draws its inputs from and stocks its makes into (Epic PLACES plan 3, B.4, D5):
+        /// its business's shelf for a business's station (<paramref name="business"/> its index), else the session's one stall (Q7; -1).
+        /// False with neither.
+        /// </summary>
+        private static bool TryGetAccount(IWorkshopHost host, int index, out TradeStallData account, out int business)
+        {
+            business = host?.Businesses?.IndexOfStation(index) ?? -1;
+            if (business >= 0)
+            {
+                account = host.Businesses[business].Account;
+                return true;
+            }
+            account = default;
+            if (host?.ActiveStalls == null || host.ActiveStalls.Count == 0) return false;
+            account = host.ActiveStalls[0];
+            return true;
+        }
+
+        /// <summary>Writes an account back where <see cref="TryGetAccount"/> found it.</summary>
+        private static void SetAccount(IWorkshopHost host, int business, in TradeStallData account)
+        {
+            if (business >= 0) host.Businesses.At(business).Account = account;
+            else host.UpdateStall(account);
         }
     }
 }

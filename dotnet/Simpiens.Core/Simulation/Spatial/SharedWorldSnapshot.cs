@@ -34,6 +34,11 @@ namespace Simpiens.Simulation.Spatial
         public readonly TradeStallData[] StallBuffer = new TradeStallData[MaxStalls];
         public int ActiveStallCount;
 
+        /// <summary>The businesses' accounts, by business index (Epic PLACES plan 3, B.4): a business's venue serves from its shelf.</summary>
+        public const int MaxBusinesses = 8;
+        public readonly TradeStallData[] BusinessShelves = new TradeStallData[MaxBusinesses];
+        public int BusinessCount;
+
         // Outpost Economy & Public Bounties (Epic 9 Slice 3)
         public const int MaxBounties = 16;
         public readonly BountyContract[] BountyBuffer = new BountyContract[MaxBounties];
@@ -220,6 +225,8 @@ namespace Simpiens.Simulation.Spatial
             ActiveGroupCount = 0;
             Array.Clear(StallBuffer, 0, ActiveStallCount);
             ActiveStallCount = 0;
+            Array.Clear(BusinessShelves, 0, BusinessCount);
+            BusinessCount = 0;
             Array.Clear(BountyBuffer, 0, ActiveBountyCount);
             ActiveBountyCount = 0;
             Array.Clear(PileBuffer, 0, ActivePileCount);
@@ -294,6 +301,21 @@ namespace Simpiens.Simulation.Spatial
 
             stallData = TradeStallData.Empty;
             return false;
+        }
+
+        /// <summary>Copies every business's account (Epic PLACES plan 3, B.4), in business order, with zero heap allocations.</summary>
+        public void SetBusinesses(Simpiens.Simulation.Places.BusinessService businesses)
+        {
+            int count = businesses == null ? 0 : SimMath.Min(businesses.Count, MaxBusinesses);
+            for (int i = 0; i < count; i++) BusinessShelves[i] = businesses[i].Account;
+            BusinessCount = count;
+        }
+
+        /// <summary>The shelf of business <paramref name="business"/>, if the snapshot holds it.</summary>
+        public bool TryGetShelf(int business, out TradeStallData shelf)
+        {
+            shelf = (uint)business < (uint)BusinessCount ? BusinessShelves[business] : default;
+            return (uint)business < (uint)BusinessCount;
         }
 
         /// <summary>

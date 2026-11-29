@@ -52,7 +52,7 @@ namespace Simpiens.Cognition.Planning.Handlers
                         if (context.TryDisplacePawn(node, step, respectPawns: false)) return IntentResult.InProgress;
                     }
                 }
-                if (row.Cost != Simpiens.Simulation.Economy.ItemType.None && !Pay(node, row.Cost, context)) return IntentResult.Failed; // out of it, or short of gold
+                if (row.Cost != Simpiens.Simulation.Economy.ItemType.None && !Pay(node, row.Cost, recreate.VenueIndex, context)) return IntentResult.Failed; // out of it, or short of gold
                 recreate.Begun = true;
                 state.ElapsedTime = 0f;
                 if (row.Hunger < 0) agent.Hunger = SimMath.Max(0f, (float)(agent.Hunger + row.Hunger)); // a supper eaten
@@ -79,11 +79,16 @@ namespace Simpiens.Cognition.Planning.Handlers
         /// gold to the treasury through the ledger as any sale, one off the shelf, served and taken there and then (it never enters
         /// the pack). False, with nothing changed, when none is in stock or the purse can't pay.
         /// </summary>
-        private static bool Pay(WorldEntity node, Simpiens.Simulation.Economy.ItemType item, IIntentExecutionContext context)
+        private static bool Pay(WorldEntity node, Simpiens.Simulation.Economy.ItemType item, int venueIndex, IIntentExecutionContext context)
         {
             var agent = node.Agent;
+            if (agent?.Inventory == null) return false;
+            // A business's venue serves from its shelf, paid into its till (Epic PLACES plan 3, B.4, D5; until its staff serve, V.3)
+            var businesses = context.Businesses;
+            int business = businesses != null ? businesses.IndexOfVenue(venueIndex) : -1;
+            if (business >= 0) return PayTill(node, item, businesses, business, context);
             var stalls = context.ActiveStalls;
-            if (stalls == null || stalls.Count == 0 || agent?.Inventory == null) return false;
+            if (stalls == null || stalls.Count == 0) return false;
             var stall = stalls[0];
             uint price = stall.SellPriceOf(item);
             int stock = stall.SellStockOf(item);
@@ -98,6 +103,27 @@ namespace Simpiens.Cognition.Planning.Handlers
                 stall = stall.WithTreasury(stall.TreasuryGold + price);
             }
             context.UpdateStall(stall.WithStock(item, (ushort)(stock - 1)));
+            context.RecordServed(node.Id, item, price);
+            return true;
+        }
+
+        private static bool PayTill(WorldEntity node, Simpiens.Simulation.Economy.ItemType item, Simpiens.Simulation.Places.BusinessService businesses, int business, IIntentExecutionContext context)
+        {
+            var inventory = node.Agent.Inventory;
+            var shelf = businesses[business].Account;
+            uint price = shelf.SellPriceOf(item);
+            int stock = shelf.SellStockOf(item);
+            if (price == 0 || stock <= 0 || inventory.Gold < price) return false;
+            if (context.EconomyLedger != null)
+            {
+                if (!context.EconomyLedger.TryExecuteStallPurchase(shelf.StallEntityId, ref shelf, inventory, price)) return false;
+            }
+            else
+            {
+                inventory.Gold -= (int)price;
+                shelf = shelf.WithTreasury(shelf.TreasuryGold + price);
+            }
+            businesses.At(business).Account = shelf.WithStock(item, (ushort)(stock - 1));
             context.RecordServed(node.Id, item, price);
             return true;
         }

@@ -10,12 +10,19 @@ namespace Simpiens.Simulation.Economy
         public readonly ushort TillSeed;
         public readonly ushort Reserve;
 
-        public BusinessTuning(ushort tillSeed, ushort reserve)
+        /// <summary>
+        /// What the owner pays the stall over its buy price for an input the stall only buys (herbs; Epic PLACES plan 3, B.4, D5), in
+        /// percent. 0 by default, the stall's own cost: with a margin the hall's makes cost more than they sell for (finding F7).
+        /// </summary>
+        public readonly byte InputMarginPercent;
+
+        public BusinessTuning(ushort tillSeed, ushort reserve, byte inputMarginPercent = 0)
         {
             TillSeed = tillSeed;
             Reserve = reserve;
+            InputMarginPercent = inputMarginPercent;
         }
 
-        public static BusinessTuning Default => new BusinessTuning(tillSeed: 150, reserve: 120);
+        public static BusinessTuning Default => new BusinessTuning(tillSeed: 150, reserve: 120, inputMarginPercent: 0);
     }
 }

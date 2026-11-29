@@ -62,7 +62,7 @@ namespace Simpiens.Cognition.Planning
             if (row == null || !row.IsRecreation || !venue.Offers(activity)) return 0f;
             if (!snapshot.IsVenueOpen(venueIndex) || !snapshot.IsSectorCharted(venue.SectorId)) return 0f;
             if (venue.Access == VenueAccess.GuildMembers && !context.IsGuildMember) return 0f;
-            if (!Affordable(context, row)) return 0f;
+            if (!Affordable(context, row, venueIndex)) return 0f;
 
             // Who is there: the others at the venue, a free seat, a friend
             float reach = venue.Radius;
@@ -182,13 +182,26 @@ namespace Simpiens.Cognition.Planning
             _ => 1f,
         };
 
-        /// <summary>Whether the crawler can pay for <paramref name="row"/>: free, or its item in the stall's stock at a price its purse holds.</summary>
-        private static bool Affordable(AgentContext context, ActivityDefinition row)
+        /// <summary>
+        /// Whether the crawler can pay for <paramref name="row"/> at the venue: free, or its item in stock at a price its purse holds: on a
+        /// business's shelf at a business's venue (Epic PLACES plan 3, B.4, D5), else on the stall's.
+        /// </summary>
+        private static bool Affordable(AgentContext context, ActivityDefinition row, int venueIndex)
         {
             if (row.Cost == Simpiens.Simulation.Economy.ItemType.None) return true;
             var snapshot = context.Snapshot;
-            if (snapshot.ActiveStallCount == 0 || context.Inventory == null) return false;
-            var stall = snapshot.StallBuffer[0];
+            if (context.Inventory == null) return false;
+            Simpiens.Simulation.Economy.TradeStallData stall;
+            int business = Simpiens.Simulation.Places.BusinessService.OfVenue(snapshot.Map, venueIndex);
+            if (business >= 0)
+            {
+                if (!snapshot.TryGetShelf(business, out stall)) return false;
+            }
+            else
+            {
+                if (snapshot.ActiveStallCount == 0) return false;
+                stall = snapshot.StallBuffer[0];
+            }
             ushort price = stall.SellPriceOf(row.Cost);
             return price > 0 && stall.SellStockOf(row.Cost) > 0 && context.Inventory.Gold >= price;
         }

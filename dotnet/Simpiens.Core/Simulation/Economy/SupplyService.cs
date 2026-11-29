@@ -223,6 +223,44 @@ namespace Simpiens.Simulation.Economy
                 stall = host.PayWages(stall, currentTick);
                 RestockSupplies(stall, currentTick, host, food: false);
             }
+            RestockBusinesses(host);
+        }
+
+        /// <summary>
+        /// After the stalls, the caravan supplies each open business's shelf (Epic PLACES plan 3, B.4, D5: plan 2's D7 moved from the
+        /// stall to the business): every good it supplies that the shelf sells, for a station that stands and while nothing replaces it,
+        /// topped up to its cap at the wholesale price, paid from the till as far as it pays, under the good's ledger flow.
+        /// </summary>
+        private void RestockBusinesses(ISupplyHost host)
+        {
+            var businesses = host.Businesses;
+            if (businesses == null) return;
+            var all = ItemCatalog.All;
+            for (int b = 0; b < businesses.Count; b++)
+            {
+                if (!businesses[b].IsOwned) continue;
+                var account = businesses[b].Account;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    var item = all[i].Id;
+                    var terms = _tuning.Terms(item);
+                    // What it sells (its menu); what its stations make from it buys from the stall at its opening
+                    if (terms.Role != CaravanRole.Supplies || account.SellPriceOf(item) == 0 || terms.Limit == 0) continue;
+                    if (terms.ForStation != StationKind.None && !host.StationStands(terms.ForStation)) continue;
+                    if (terms.ReplacedBy != StationKind.None && host.StationWorks(terms.ReplacedBy)) continue;
+                    int stock = account.StockOf(item);
+                    if (stock >= terms.Limit) continue;
+                    uint missing = (uint)(terms.Limit - stock);
+                    uint affordable = terms.Price > 0 ? account.TreasuryGold / terms.Price : missing;
+                    uint units = missing < affordable ? missing : affordable;
+                    if (units == 0) continue;
+                    uint cost = units * terms.Price;
+                    account = account.WithTreasury(account.TreasuryGold - cost).WithStock(item, (ushort)(stock + units));
+                    if (cost > 0) host.EconomyLedger?.RecordSink(cost, terms.FlowName);
+                    SimLog.Supply.ZLogInformation($"Supply caravan brought business {b} {units} {ItemCatalog.NameOf(item)} for {cost}g from its till (stock {stock + units}, till now {account.TreasuryGold}g)");
+                }
+                businesses.At(b).Account = account;
+            }
         }
 
         private TradeStallData RestockSupplies(TradeStallData stall, uint currentTick, ISupplyHost host, bool food)

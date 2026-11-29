@@ -65,20 +65,30 @@ namespace Simpiens.Simulation.Places
         }
 
         /// <summary>The business a station stands in (its stations are the business's own), or -1.</summary>
-        public int IndexOfStation(int station)
-        {
-            if (_map == null || (uint)station >= (uint)_map.Stations.Count) return -1;
-            int building = _map.BuildingAt(_map.Stations[station].Position);
-            return building < 0 ? -1 : IndexOfBuilding(building);
-        }
+        public int IndexOfStation(int station) => OfStation(_map, station);
 
         /// <summary>The business a venue belongs to (its centre in the business's building), or -1.</summary>
-        public int IndexOfVenue(int venue)
+        public int IndexOfVenue(int venue) => OfVenue(_map, venue);
+
+        // Pure functions of the map (B.4), which cognition shares with the simulation: a business is numbered by its building among the
+        // map's business buildings, in the map's order, as the service lays them out
+
+        /// <summary>The business of <paramref name="map"/>'s building <paramref name="building"/>, or -1 for a building that is no business.</summary>
+        public static int OfBuilding(MapDefinition map, int building)
         {
-            if (_map == null || (uint)venue >= (uint)_map.Venues.Count) return -1;
-            int building = _map.BuildingAt(_map.Venues[venue].Position);
-            return building < 0 ? -1 : IndexOfBuilding(building);
+            if (map == null || (uint)building >= (uint)map.Buildings.Count || !BuildingTable.Get(map.Buildings[building].Kind).IsBusiness) return -1;
+            int index = 0;
+            for (int b = 0; b < building; b++) if (BuildingTable.Get(map.Buildings[b].Kind).IsBusiness) index++;
+            return index;
         }
+
+        /// <summary>The business <paramref name="map"/>'s station <paramref name="station"/> stands in, or -1.</summary>
+        public static int OfStation(MapDefinition map, int station) =>
+            map == null || (uint)station >= (uint)map.Stations.Count ? -1 : OfBuilding(map, map.BuildingAt(map.Stations[station].Position));
+
+        /// <summary>The business <paramref name="map"/>'s venue <paramref name="venue"/> belongs to, or -1.</summary>
+        public static int OfVenue(MapDefinition map, int venue) =>
+            map == null || (uint)venue >= (uint)map.Venues.Count ? -1 : OfBuilding(map, map.BuildingAt(map.Venues[venue].Position));
 
         /// <summary>The business <paramref name="crawlerId"/> owns, or -1.</summary>
         public int IndexOfOwner(EntityId crawlerId)
@@ -160,11 +170,11 @@ namespace Simpiens.Simulation.Places
             }
             ref var opened = ref _businesses[business];
             opened.Owner = owner;
-            // Its till's seed at its first opening (B.3, D4): a faucet the ledger names
+            // Its till's seed at its first opening (B.3, D4): a faucet the ledger names; and its shelf's table (B.4, D5)
             if (!opened.Seeded)
             {
                 ushort seed = (host?.Economy?.Business ?? BusinessTuning.Default).TillSeed;
-                opened.Account = opened.Account.WithTreasury(opened.Account.TreasuryGold + seed);
+                opened.Account = LayOutShelf(business, opened.Account, host?.Economy ?? EconomyTuning.Default).WithTreasury(opened.Account.TreasuryGold + seed);
                 opened.Seeded = true;
                 host?.EconomyLedger?.RecordFaucet(seed, SeedFaucetName);
             }
@@ -172,22 +182,112 @@ namespace Simpiens.Simulation.Places
             return true;
         }
 
+        /// <summary>
+        /// A business's shelf (B.4, D5), laid out at its first opening: what its venue serves and its stations make, sold at the session's
+        /// terms (<see cref="ItemTerms.StallPrice"/>: ale 4g, stew 10g, D11; the stall trades neither), and what its stations make from,
+        /// held but neither bought nor sold (the owner buys it from the stall). Empty to start.
+        /// </summary>
+        private TradeStallData LayOutShelf(int business, TradeStallData account, EconomyTuning economy)
+        {
+            for (int v = 0; v < _map.Venues.Count; v++)
+            {
+                if (IndexOfVenue(v) != business) continue;
+                for (int a = 1; a < Simpiens.Simulation.Life.ActivityTable.Capacity; a++)
+                {
+                    var row = Simpiens.Simulation.Life.ActivityTable.Get((Simpiens.Simulation.Life.Activity)a);
+                    if (row == null || row.Cost == ItemType.None || !_map.Venues[v].Offers((Simpiens.Simulation.Life.Activity)a)) continue;
+                    account = Sell(account, row.Cost, economy);
+                }
+            }
+            for (int s = 0; s < _map.Stations.Count; s++)
+            {
+                if (IndexOfStation(s) != business) continue;
+                var recipes = RecipeBook.At(_map.Stations[s].Kind);
+                for (int r = 0; r < recipes.Count; r++)
+                {
+                    account = Sell(account, recipes[r].Output, economy);
+                    for (int i = 0; i < recipes[r].InputCount; i++)
+                    {
+                        var input = recipes[r].GetInput(i).Item;
+                        if (!account.Trades(input)) account = account.WithGood(new StallGood(input, StallRole.None, 0, 0));
+                    }
+                }
+            }
+            return account;
+        }
+
+        private static TradeStallData Sell(TradeStallData account, ItemType item, EconomyTuning economy) =>
+            account.Trades(item) ? account : account.WithGood(new StallGood(item, StallRole.Sells, economy.Terms(item).StallPrice, 0));
+
+        /// <summary>
+        /// At its opening, each day (B.4, D5), the owner buys from the stall what its stations make from: for each built station of the
+        /// business with an order, the inputs for the makes that bring its shelf to the order's keep level, less what the shelf holds,
+        /// as far as the stall holds them and the till pays. A good the stall sells is bought at its price; one it only buys (herbs)
+        /// at its buy price and the business's margin (<see cref="BusinessTuning.InputMarginPercent"/>). Gold moves from the till to the
+        /// stall's treasury, both among the ledger's holders. Returns the gold paid.
+        /// </summary>
+        public uint BuyInputs(IWorkshopHost host, WorkshopService workshops, int business)
+        {
+            if (host?.ActiveStalls == null || host.ActiveStalls.Count == 0 || workshops == null || (uint)business >= (uint)_businesses.Length) return 0;
+            ref var shop = ref _businesses[business];
+            var account = shop.Account;
+            // What its stations need, input by input, over all of them first: no station counts another's purchase as its own
+            System.Span<int> need = stackalloc int[256];
+            need.Clear();
+            for (int s = 0; s < workshops.Count; s++)
+            {
+                var station = workshops[s];
+                if (IndexOfStation(s) != business || !station.Built || !station.HasOrder) continue;
+                var recipe = RecipeBook.For(station.Order);
+                if (recipe == null || recipe.OutputCount == 0) continue;
+                int shortfall = WorkshopRules.KeepLevel(host.Economy, station.Order) - account.StockOf(station.Order);
+                if (shortfall <= 0) continue;
+                int makes = (shortfall + recipe.OutputCount - 1) / recipe.OutputCount;
+                for (int i = 0; i < recipe.InputCount; i++) need[(byte)recipe.GetInput(i).Item] += makes * recipe.GetInput(i).Count;
+            }
+            var stall = host.ActiveStalls[0];
+            int margin = (host.Economy?.Business ?? BusinessTuning.Default).InputMarginPercent;
+            uint paid = 0;
+            for (int item = 0; item < need.Length; item++)
+            {
+                var input = (ItemType)item;
+                int want = need[item] - account.StockOf(input);
+                if (want <= 0 || !account.Trades(input) || !stall.TryGetGood(input, out var good)) continue;
+                uint price = good.Role == StallRole.Sells ? good.Price : (uint)((good.Price * (100 + margin) + 99) / 100);
+                if (price == 0) continue;
+                int units = System.Math.Min(want, System.Math.Min(good.Stock, (int)(account.TreasuryGold / price)));
+                if (units <= 0) continue;
+                uint cost = (uint)units * price;
+                stall = stall.WithStock(input, (ushort)(good.Stock - units)).WithTreasury(stall.TreasuryGold + cost);
+                account = account.WithStock(input, (ushort)(account.StockOf(input) + units)).WithTreasury(account.TreasuryGold - cost);
+                paid += cost;
+                SimLog.Economy.ZLogInformation($"{SimLog.Agent(shop.Owner)} bought {units} {ItemCatalog.NameOf(input)} from the stall for {cost}g");
+            }
+            if (paid == 0) return 0;
+            host.UpdateStall(stall);
+            shop.Account = account;
+            return paid;
+        }
+
         /// <summary>The faucet a business's till is seeded from at its first opening (B.3, D4).</summary>
         public const string SeedFaucetName = "BusinessSeed";
 
         /// <summary>
-        /// Once a tick on the main thread (B.3, D4): at the end of a business's hours (the first tick of a block outside them after one
+        /// Once a tick on the main thread (B.3, D4; B.4, D5): at the start of a business's hours its owner buys its stations' inputs; at the end of its hours (the first tick of a block outside them after one
         /// inside), its owner takes what the till holds past the reserve into its purse, once a day (<see cref="BusinessState.ProfitDay"/>).
         /// A transfer: the ledger counts it with the wages (<see cref="StallPayment.OwnerProfit"/>).
         /// </summary>
-        public void Tick(IWorkshopHost host, uint tick)
+        public void Tick(IWorkshopHost host, WorkshopService workshops, uint tick)
         {
             if (tick == 0 || tick % ShiftBlocks.TicksEach != 0) return;
             for (int b = 0; b < _businesses.Length; b++)
             {
                 ref var business = ref _businesses[b];
                 byte hours = HoursOf(b);
-                if (!business.IsOwned || hours == 0 || ShiftBlocks.Covers(hours, tick) || !ShiftBlocks.Covers(hours, tick - 1)) continue;
+                if (!business.IsOwned || hours == 0) continue;
+                // Its opening: the owner buys what its stations make from (B.4, D5)
+                if (ShiftBlocks.Covers(hours, tick) && !ShiftBlocks.Covers(hours, tick - 1)) BuyInputs(host, workshops, b);
+                if (ShiftBlocks.Covers(hours, tick) || !ShiftBlocks.Covers(hours, tick - 1)) continue;
                 ushort day = (ushort)System.Math.Min(ushort.MaxValue, DayClock.Day(tick));
                 if (business.ProfitDay == day) continue;
                 business.ProfitDay = day;

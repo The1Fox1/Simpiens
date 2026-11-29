@@ -77,9 +77,9 @@ namespace Simpiens.Testing.Life
         }
 
         /// <summary>
-        /// A supper at the tavern (plan 2's T.5, D19): its stew bought from the stall's stock as it begins, 10g to the treasury
-        /// through the ledger, one off the shelf, its meal eaten, its thought thought, told as served; with none in stock, or a
-        /// purse short of its price, refused with nothing changed.
+        /// A supper at the tavern (plan 2's T.5, D19; Epic PLACES plan 3, B.4, D5): its stew from the tavern's own shelf as it begins, 10g to
+        /// the till through the ledger, one off the shelf, its meal eaten, its thought thought, told as served; with none on the shelf, or
+        /// a purse short of its price, refused with nothing changed. The stall trades no stew.
         /// </summary>
         private void ValidateASupperAtTheTavern()
         {
@@ -93,8 +93,16 @@ namespace Simpiens.Testing.Life
             EconomyTuning.Default.StallGoods(goods);
             var stall = new TradeStallData(EntityId.Generate(), Vec2.Zero, 100, 3f);
             foreach (var good in goods) stall = stall.WithGood(good);
-            sim.RegisterTradeStall(stall.WithStock(ItemType.Stew, 1));
+            sim.RegisterTradeStall(stall);
             ledger.RecordFaucet(100, "InitialSeed");
+            Assert(!sim.ActiveStalls[0].Trades(ItemType.Stew), "The stall trades no stew.");
+            var keeper = HeadlessEntities.Crawler(registry, sim, null, new Vec2(1.5f, 10.5f), id: EntityId.Generate());
+            keeper.Agent.Inventory.Gold = 0;
+            sim.OpenBusinesses();
+            var businesses = sim.Businesses;
+            Assert(businesses[0].Owner == keeper.Agent.AgentId && businesses[0].Account.SellPriceOf(ItemType.Stew) == 10, "The tavern opens under its keeper, selling stew at 10g.");
+            businesses.At(0).Account = businesses[0].Account.WithStock(ItemType.Stew, 1);
+            uint till = businesses[0].Account.TreasuryGold;
             int served = 0;
             uint takings = 0;
             sim.Served += (who, item, price) => { served++; takings += price; };
@@ -107,20 +115,21 @@ namespace Simpiens.Testing.Life
             ledger.RecordFaucet(25, "InitialSeed");
             var state = new ActiveIntentState { Intent = new RecreateIntent(crawler.Node.Id, tavern, Activity.Supper, 0, null), CurrentWaypointIndex = 0, LastSampledPosition = seat };
             var result = sim.RunToCompletion(crawler.Node, state, 45 * DayClock.TicksPerMinute + 5);
-            var after = sim.ActiveStalls[0];
+            var after = businesses[0].Account;
             Assert(result == IntentResult.Success, $"A supper ends ({result}).");
-            Assert(crawler.Agent.Inventory.Gold == 15 && after.TreasuryGold == 110 && after.SellStockOf(ItemType.Stew) == 0, "10g to the treasury, the stew off the shelf.");
+            Assert(crawler.Agent.Inventory.Gold == 15 && after.TreasuryGold == till + 10 && after.SellStockOf(ItemType.Stew) == 0 && sim.ActiveStalls[0].TreasuryGold == 100,
+                "10g to the till, the stew off its shelf; the stall's treasury untouched.");
             Assert(Math.Abs(crawler.Agent.Hunger - 10f) < 0.01f && ThoughtRules.Holds(crawler.Agent.Life, Thought.ASupperAtTheTavern, sim.CurrentTick), "Its meal eaten, its thought thought.");
             Assert(crawler.Agent.Inventory.CountOf(ItemCategory.Served) == 0, "Served and taken there: nothing in the pack.");
             Assert(served == 1 && takings == 10, $"Told as served at its price ({served}, {takings}g).");
-            Assert(ledger.ValidateConservation(after.TreasuryGold + (uint)crawler.Agent.Inventory.Gold, 0, out int discrepancy), $"The ledger balances ({discrepancy}g).");
+            Assert(ledger.ValidateConservation(sim.ActiveStalls[0].TreasuryGold, (uint)crawler.Agent.Inventory.Gold, businesses.TotalTill, out int discrepancy), $"The ledger balances ({discrepancy}g).");
 
             var again = new ActiveIntentState { Intent = new RecreateIntent(crawler.Node.Id, tavern, Activity.Supper, 0, null), CurrentWaypointIndex = 0, LastSampledPosition = seat };
             Assert(sim.ExecuteIntent(crawler.Node, again) == IntentResult.Failed && crawler.Agent.Inventory.Gold == 15, "None left: refused, nothing paid.");
-            sim.UpdateStall(sim.ActiveStalls[0].WithStock(ItemType.Stew, 3));
+            businesses.At(0).Account = businesses[0].Account.WithStock(ItemType.Stew, 3);
             crawler.Agent.Inventory.Gold = 5;
             var poor = new ActiveIntentState { Intent = new RecreateIntent(crawler.Node.Id, tavern, Activity.Supper, 0, null), CurrentWaypointIndex = 0, LastSampledPosition = seat };
-            Assert(sim.ExecuteIntent(crawler.Node, poor) == IntentResult.Failed && sim.ActiveStalls[0].SellStockOf(ItemType.Stew) == 3, "Short of its price: refused, the stock untouched.");
+            Assert(sim.ExecuteIntent(crawler.Node, poor) == IntentResult.Failed && businesses[0].Account.SellStockOf(ItemType.Stew) == 3, "Short of its price: refused, the stock untouched.");
         }
 
         private static IntentResult Run(SimulationManager sim, TestCrawler crawler, RecreateIntent intent)

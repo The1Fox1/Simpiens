@@ -1092,7 +1092,7 @@ namespace Simpiens.Simulation
             if (currentTick > 0 && currentTick % DayClock.TicksPerDay == 0) Businesses.DrawOwners(this, Workshops, _worldRegistry?.ActiveEntities, Seed, (uint)currentTick);
 
             // At the end of a business's hours its owner takes the day's takings past the reserve (B.3, D4)
-            Businesses.Tick(this, (uint)currentTick);
+            Businesses.Tick(this, Workshops, (uint)currentTick);
 
             // Evaluate Hearth Dynamics, Proximity Bonding & Succession every 50 ticks
             if (currentTick % 50 == 0)
@@ -1115,6 +1115,7 @@ namespace Simpiens.Simulation
                 _spatialPartition.SetBuiltStations(built); // the stations standing: a drill yard (Epic 11, S3.4)
                 _spatialPartition.SetOpenVenues(Simpiens.Simulation.World.VenueRules.OpenMask(Map, currentTick, built, Workshops.KeptMask(this, (uint)currentTick))); // the venues open (Epic LIFE-1 plan 2, L2.3, T.4)
                 _spatialPartition.SetPiles(Piles.Piles); // the items on the ground (K4.3b)
+                _spatialPartition.SetBusinesses(Businesses); // the businesses' shelves (Epic PLACES plan 3, B.4)
                 _spatialPartition.SetHunts(_market.Hunts); // the hunts' parties (K6.2)
                 ValidateBunkOccupancy();
                 _spatialPartition.SetOccupiedBunks(_lodging.OccupiedBunks);

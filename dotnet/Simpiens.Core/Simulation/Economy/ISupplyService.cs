@@ -33,6 +33,9 @@ namespace Simpiens.Simulation.Economy
         /// kind, one is hired. The caravan brings no ale while a barrel works, and no stew while a kitchen has its cook.
         /// </summary>
         bool StationWorks(Simpiens.Simulation.Items.StationKind kind) => false;
+
+        /// <summary>The businesses (Epic PLACES plan 3, B.4, D5): the caravan supplies a business's shelf from its till; none by default.</summary>
+        Simpiens.Simulation.Places.BusinessService Businesses => null;
     }
 
     /// <summary>
