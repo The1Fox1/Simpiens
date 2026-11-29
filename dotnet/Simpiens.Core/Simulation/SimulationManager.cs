@@ -104,6 +104,11 @@ namespace Simpiens.Simulation
         /// <summary>The loaded map's stations (Epic 10 Part 2): built or not, their orders and makes.</summary>
         public Simpiens.Simulation.Workshops.WorkshopService Workshops => _workshops.Follow(_sectors?.Map);
 
+        private readonly Simpiens.Simulation.Places.BusinessService _businesses = new Simpiens.Simulation.Places.BusinessService();
+
+        /// <summary>The loaded map's businesses (Epic PLACES plan 3): their owners, tills and shelves.</summary>
+        public Simpiens.Simulation.Places.BusinessService Businesses => _businesses.Follow(_sectors?.Map);
+
         private readonly Simpiens.Simulation.Creatures.CreatureService _creatures = new Simpiens.Simulation.Creatures.CreatureService();
 
         /// <summary>The lairs and their creatures (Epic 10 Part 3, K2), following the loaded map.</summary>

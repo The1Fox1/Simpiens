@@ -76,14 +76,16 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 
 ### P. The hand-over (half a day)
 **Complexity:** Basic.
-- [ ] **P.1 The hand-over checked** [Basic: docs]
+- [x] **P.1 The hand-over checked** [Basic: docs]
   - §0 against the branch's tip; any difference a finding (the epic's §7, F7 onward).
+  - **Done:** §0 holds at 9ce38f08. One thing it doesn't say, which S.1 must handle: a station's crew is one group with one directive, so two staff at the bar on different shifts would set and clear each other's order (S.1 below).
 
 ### B. The business: its record, its owner, its money and its shelf (3 days)
 **Complexity:** Possibly Complex: a new saved record and a new holder in the ledger; each step at most Possibly Complex.
-- [ ] **B.1 The business record and its save** (D2, D13) [Possibly Complex: saved state, the format's raise]
+- [x] **B.1 The business record and its save** (D2, D13) [Possibly Complex: saved state, the format's raise]
   - `BusinessState`, `BusinessService` and the building table's business column; the record in its own save block (format 16).
   - **The checks:** `BusinessValidator` (the record, the row); the round trip in `SessionCaptureValidator` and `SessionRestoreValidator`; the economy record sizes pinned. Golden unchanged: no map has a business until B.2.
+  - **Done:** `BuildingKindDefinition.IsBusiness` (the tavern hall's row); `BusinessState` (its building, owner, account and profit day: 380 bytes, pinned); `BusinessService` (`SimulationManager.Businesses`, following the map; a business's stations and venue are those inside its building); `BusinessSave`, `SessionSave.Businesses`, format 16. The round trip is `SessionRestoreValidator`'s (the records are in the map's order, so the capture validator's order checks have nothing to add). Golden 3/3 unchanged; core 387/387 (the logging validator caught another test's line under `-parallel collections` and passes alone).
 - [ ] **B.2 The innkeeper** (D3) [Possibly Complex: a draw at spawn, a standing; the base session changes here]
   - The draw among residents on its own salt; the owner's standing and its hours; the hand-over on death or departure. Floor 1's tavern hall becomes a business.
   - **The checks:** `BusinessValidator` (the draw's lean, the hand-over); an owner is hired by nobody (`WorkshopRules`, `GuildRules`). Golden moves from here: re-recorded once at M.1.
@@ -96,9 +98,11 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 
 ### S. Staff (2 days)
 **Complexity:** Possibly Complex: contracts with a crawler's business as employer.
-- [ ] **S.1 Business contracts** (D7) [Possibly Complex: a contract beside the artisan's, its wages from the till]
-  - `BusinessContract` (wage, unpaid closings, shifts); pay at closing; quitting unpaid; one role at a time across guild, workshops and businesses.
-  - **The checks:** `BusinessStaffValidator` (pay, quitting, one role).
+- [ ] **S.1 Contracts with an employer** (D7, as amended) [Possibly Complex: the artisan's contract gains its employer, its wages from the employer's account]
+  - `ArtisanContract.Employer` (the patron, or a business's owner); the crew led by the employer; wages from the employer's account at the caravan's visit, trust and thoughts toward the employer; the bar's crew of two (`StationKindDefinition.Crew`).
+  - **A crew's order with more than one hand** (P.1): the crew's directive stands while any of its hands is on shift, and binds only a hand on shift (`ComplyDirectiveGoal` and the directive's judging read the hand's own station order).
+  - **Compliance:** a crew led by a crawler is judged by trust, as the patron's; it is never succeeded; its leader complies with its own order.
+  - **The checks:** `BusinessStaffValidator` (pay from the till, quitting, the crew of two, one role); `WorkshopValidator`'s existing checks unchanged for the patron's crews.
 - [ ] **S.2 The innkeeper hires** (D7) [Possibly Complex: hiring read through the innkeeper's affinity]
   - A server at the start, a cook once the kitchen stands; the hiring rule; the stations' kept state read from the business's staff (D10).
   - **The checks:** `BusinessStaffValidator`; `VenueValidator`'s open-and-kept rule with business staff.

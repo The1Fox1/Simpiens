@@ -51,6 +51,9 @@ namespace Simpiens.Simulation
             var workshops = new Simpiens.Simulation.Persistence.WorkshopSave();
             Workshops.CaptureTo(workshops);
             save.Workshops = workshops;
+            var businesses = new Simpiens.Simulation.Persistence.BusinessSave();
+            Businesses.CaptureTo(businesses);
+            save.Businesses = businesses;
         }
 
         /// <summary>
@@ -87,6 +90,7 @@ namespace Simpiens.Simulation
             if (save.Groups != null) _groupRegistry?.RestoreFrom(save.Groups);
             Guild.RestoreFrom(save.Guild);
             Workshops.RestoreFrom(save.Workshops);
+            Businesses.RestoreFrom(save.Businesses);
             if (save.Chronicle != null) _chronicleService?.RestoreFrom(save.Chronicle);
         }
 
@@ -168,6 +172,7 @@ namespace Simpiens.Simulation
             }
             Guild.Reset();
             _workshops.Reset();
+            _businesses.Reset();
             _creatures.Reset();
             Piles.Reset();
 

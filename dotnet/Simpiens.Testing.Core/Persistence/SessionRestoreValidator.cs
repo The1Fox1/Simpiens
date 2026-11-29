@@ -37,6 +37,7 @@ namespace Simpiens.Testing.Persistence
             ValidateGroupsRoundTrip();
             ValidateGuildRoundTrips();
             ValidateWorkshopsRoundTrip();
+            ValidateBusinessesRoundTrip();
             ValidateCreaturesRoundTrip();
             ValidatePilesRoundTrip();
             ValidateChronicleRoundTrips();
@@ -45,7 +46,7 @@ namespace Simpiens.Testing.Persistence
             ValidateClockAndIdsResume();
             ValidateBountyIdsResume();
 
-            TestLog.Log("<color=green>[SessionRestoreValidator] ALL 11 TESTS PASSED SUCCESSFULLY!</color>");
+            TestLog.Log("<color=green>[SessionRestoreValidator] ALL 12 TESTS PASSED SUCCESSFULLY!</color>");
         }
 
         private void ValidateMemoryRoundTrips()
@@ -144,6 +145,33 @@ namespace Simpiens.Testing.Persistence
             Assert(fresh.CreateGroup(GroupType.TemporaryParty, A, Vec2.Zero) == first, "The free slot is still the lowest one.");
 
             TestLog.Log("[PASS] Test 3: a group registry restores group ids, leaders, rosters, directives and memberships.");
+        }
+
+        // Epic PLACES plan 3, B.1: a business's owner, profit day, till and shelf come back; a save without the block, or a building not the map's, loads them afresh
+        private void ValidateBusinessesRoundTrip()
+        {
+            var map = Simpiens.Core.Session.Layouts.Floor1Layout.Definition;
+            var businesses = new Simpiens.Simulation.Places.BusinessService().Follow(map);
+            ref var hall = ref businesses.At(0);
+            hall.Owner = new EntityId(3u, 0u, 0u, 9u);
+            hall.ProfitDay = 4;
+            hall.Account = hall.Account.WithTreasury(212).WithGood(new StallGood(ItemType.Ale, StallRole.Sells, 12, 6));
+            var save = new BusinessSave();
+            businesses.CaptureTo(save);
+            var bytes = SaveSerializer.Serialize(save);
+            var back = new Simpiens.Simulation.Places.BusinessService().Follow(map);
+            back.RestoreFrom(SaveSerializer.Deserialize<BusinessSave>(bytes));
+            var again = new BusinessSave();
+            back.CaptureTo(again);
+            AssertSameBytes(bytes, SaveSerializer.Serialize(again), "The businesses restored from their save");
+            Assert(back[0].Owner == hall.Owner && back[0].ProfitDay == 4 && back[0].Account.TreasuryGold == 212 && back[0].Account.StockOf(ItemType.Ale) == 6,
+                "Its owner, its profit day, its till and its shelf come back.");
+            back.RestoreFrom(null);
+            Assert(back.Count == 1 && !back[0].IsOwned && back[0].Account.TreasuryGold == 0, "A save without the block loads every business afresh.");
+            var stray = new BusinessSave { Businesses = new[] { new Simpiens.Simulation.Places.BusinessState { Building = 200, Owner = hall.Owner } } };
+            back.RestoreFrom(stray);
+            Assert(!back[0].IsOwned, "A saved business whose building isn't one of the map's is dropped.");
+            TestLog.Log("[PASS] Businesses (Epic PLACES plan 3, B.1) restore their owners, profit days, tills and shelves, matched by building.");
         }
 
         // Epic 10 G4.6: the guild's group, its members' contracts in join order and the cooldowns come back exactly

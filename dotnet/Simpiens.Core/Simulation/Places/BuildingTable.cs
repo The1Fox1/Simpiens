@@ -52,7 +52,14 @@ namespace Simpiens.Simulation.Places
 
         public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey,
             params Simpiens.Simulation.Items.StationKind[] hosts)
+            : this(kind, word, title, description, size, walls, floor, artKey, isBusiness: false, hosts)
         {
+        }
+
+        public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey,
+            bool isBusiness, params Simpiens.Simulation.Items.StationKind[] hosts)
+        {
+            IsBusiness = isBusiness;
             _hosts = hosts ?? NoStations;
             Kind = kind;
             Word = word;
@@ -89,6 +96,12 @@ namespace Simpiens.Simulation.Places
 
         private readonly Simpiens.Simulation.Items.StationKind[] _hosts;
 
+        /// <summary>
+        /// Whether a building of this kind is a business (Epic PLACES plan 3, D13; the epic's "business"): a resident owns and runs it, its
+        /// stations, their staff, its venue and its own till and shelf (<see cref="BusinessService"/>).
+        /// </summary>
+        public bool IsBusiness { get; }
+
         /// <summary>Whether a building of this kind may hold a station of <paramref name="station"/>'s kind.</summary>
         public bool CanHost(Simpiens.Simulation.Items.StationKind station) => System.Array.IndexOf(_hosts, station) >= 0;
 
@@ -120,7 +133,7 @@ namespace Simpiens.Simulation.Places
                 new BuildingKindDefinition(BuildingKind.Barracks, "barracks", "Barracks", "The guild's bunks, one kept for each member.",
                     LotSize.Small, WallMaterial.Timber, FloorMaterial.Planks, "barracks"),
                 new BuildingKindDefinition(BuildingKind.TavernHall, "tavern hall", "Tavern Hall", "Where the outpost drinks, eats and plays dice of an evening.",
-                    LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", Simpiens.Simulation.Items.StationKind.Bar,
+                    LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", isBusiness: true, Simpiens.Simulation.Items.StationKind.Bar,
                     Simpiens.Simulation.Items.StationKind.Kitchen, Simpiens.Simulation.Items.StationKind.BrewBarrel),
             };
             int capacity = 0;
