@@ -109,6 +109,12 @@ namespace Simpiens.Simulation
         /// <summary>The loaded map's businesses (Epic PLACES plan 3): their owners, tills and shelves.</summary>
         public Simpiens.Simulation.Places.BusinessService Businesses => _businesses.Follow(_sectors?.Map);
 
+        /// <summary>
+        /// The businesses open with the session (Epic PLACES plan 3, B.2, D3): each draws its owner among the residents. The session host
+        /// calls it once its crawlers stand, after the ledger's baseline; a load restores its owners instead.
+        /// </summary>
+        public void OpenBusinesses() => Businesses.DrawOwners(this, Workshops, _worldRegistry?.ActiveEntities, Seed, _clock != null ? (uint)_clock.CurrentTick : 0u);
+
         private readonly Simpiens.Simulation.Creatures.CreatureService _creatures = new Simpiens.Simulation.Creatures.CreatureService();
 
         /// <summary>The lairs and their creatures (Epic 10 Part 3, K2), following the loaded map.</summary>
@@ -1081,6 +1087,9 @@ namespace Simpiens.Simulation
 
             // The stations nobody works: a brew barrel's batch ferments by itself (Epic PLACES plan 2, T.4, D5)
             Workshops.TickUnworked(this, currentTick);
+
+            // A business left to nobody finds its owner at 06:00 (Epic PLACES plan 3, B.2, D3)
+            if (currentTick > 0 && currentTick % DayClock.TicksPerDay == 0) Businesses.DrawOwners(this, Workshops, _worldRegistry?.ActiveEntities, Seed, (uint)currentTick);
 
             // Evaluate Hearth Dynamics, Proximity Bonding & Succession every 50 ticks
             if (currentTick % 50 == 0)

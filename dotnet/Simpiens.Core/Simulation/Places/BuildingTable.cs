@@ -52,14 +52,14 @@ namespace Simpiens.Simulation.Places
 
         public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey,
             params Simpiens.Simulation.Items.StationKind[] hosts)
-            : this(kind, word, title, description, size, walls, floor, artKey, isBusiness: false, hosts)
+            : this(kind, word, title, description, size, walls, floor, artKey, businessHours: 0, hosts)
         {
         }
 
         public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey,
-            bool isBusiness, params Simpiens.Simulation.Items.StationKind[] hosts)
+            byte businessHours, params Simpiens.Simulation.Items.StationKind[] hosts)
         {
-            IsBusiness = isBusiness;
+            BusinessHours = businessHours;
             _hosts = hosts ?? NoStations;
             Kind = kind;
             Word = word;
@@ -98,9 +98,15 @@ namespace Simpiens.Simulation.Places
 
         /// <summary>
         /// Whether a building of this kind is a business (Epic PLACES plan 3, D13; the epic's "business"): a resident owns and runs it, its
-        /// stations, their staff, its venue and its own till and shelf (<see cref="BusinessService"/>).
+        /// stations, their staff, its venue and its own till and shelf (<see cref="BusinessService"/>): a kind with business hours.
         /// </summary>
-        public bool IsBusiness { get; }
+        public bool IsBusiness => BusinessHours != 0;
+
+        /// <summary>
+        /// A business's hours (Epic PLACES plan 3, B.2, D3), a <see cref="Simpiens.Simulation.Workshops.ShiftBlocks"/> mask: its owner's
+        /// working block at the station that serves, and its staff's; none for a building that is no business.
+        /// </summary>
+        public byte BusinessHours { get; }
 
         /// <summary>Whether a building of this kind may hold a station of <paramref name="station"/>'s kind.</summary>
         public bool CanHost(Simpiens.Simulation.Items.StationKind station) => System.Array.IndexOf(_hosts, station) >= 0;
@@ -133,7 +139,7 @@ namespace Simpiens.Simulation.Places
                 new BuildingKindDefinition(BuildingKind.Barracks, "barracks", "Barracks", "The guild's bunks, one kept for each member.",
                     LotSize.Small, WallMaterial.Timber, FloorMaterial.Planks, "barracks"),
                 new BuildingKindDefinition(BuildingKind.TavernHall, "tavern hall", "Tavern Hall", "Where the outpost drinks, eats and plays dice of an evening.",
-                    LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", isBusiness: true, Simpiens.Simulation.Items.StationKind.Bar,
+                    LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", businessHours: Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift, Simpiens.Simulation.Items.StationKind.Bar,
                     Simpiens.Simulation.Items.StationKind.Kitchen, Simpiens.Simulation.Items.StationKind.BrewBarrel),
             };
             int capacity = 0;

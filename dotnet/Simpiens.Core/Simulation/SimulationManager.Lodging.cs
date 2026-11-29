@@ -159,6 +159,8 @@ namespace Simpiens.Simulation
         private int ReleaseFromOutpost(WorldEntity node)
         {
             var agent = node.Agent;
+            // Its business passes on before it lets go of its crew (Epic PLACES plan 3, B.2, D3)
+            Businesses.OwnerLeaving(this, Workshops, node.Id, _clock != null ? (uint)_clock.CurrentTick : 0u);
             int releasedClaims = _market.ReleaseClaimsForAgent(node.Id);
             _lodging.ReleaseAllForAgent(node.Id);
             _seating.ReleaseAllForAgent(node.Id);

@@ -220,6 +220,9 @@ namespace Simpiens.Core.Session
             // 5. The lairs (Epic 10 Part 3, K2.1): their packs from the seed, with ids of their own sequence
             _simulationManager?.PopulateLairs(_settings != null ? _settings.Seed : SimulationSettings.DefaultSeed);
 
+            // 6. The businesses (Epic PLACES plan 3, B.2): each draws its owner among the residents, who keeps its bar from tonight
+            _simulationManager?.OpenBusinesses();
+
             ScheduleFirstDrifter(map);
             SimLog.Bootstrap.ZLogInformation($"Session '{session.Id}' spawned: {_crawlers.Count} agents, map '{map.Name}', {builder.StallCount} stall(s), seeded gold {seededGold}g, {builder.SeedBounties.Count} seeded bounties");
             SessionChanged?.Invoke(session);

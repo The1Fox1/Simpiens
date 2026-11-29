@@ -1,9 +1,17 @@
 using System;
+using System.Collections.Generic;
+using Simpiens.Cognition;
+using Simpiens.Cognition.Contracts;
+using Simpiens.Cognition.Groups;
+using Simpiens.Cognition.Social;
 using Simpiens.Core.Session.Layouts;
 using Simpiens.Simulation;
 using Simpiens.Simulation.Economy;
 using Simpiens.Simulation.Items;
 using Simpiens.Simulation.Places;
+using Simpiens.Simulation.World;
+using Simpiens.Simulation.Workshops;
+using Simpiens.Testing.Environment;
 
 namespace Simpiens.Testing.Economy
 {
@@ -11,7 +19,10 @@ namespace Simpiens.Testing.Economy
     /// The businesses (Epic PLACES plan 3, B.1, D2): the building table names which kinds are businesses (the tavern hall alone); the
     /// service lays one record out per business building of the loaded map, unowned, its account empty and never the market's; on Floor
     /// 1 the hall's bar, kitchen and barrel and the tavern's venue are its own, and the forge and the hearth's venue no business's; its
-    /// owner is found by id; and the tills add up. Its block's round trip is SessionRestoreValidator's. Runs as a test (ValidatorTests).
+    /// owner is found by id; and the tills add up. Its block's round trip is SessionRestoreValidator's. The innkeeper (B.2, D3): the draw
+    /// among residents who could take it, leaning to the sociable and the loyal; the opening (the bar raised, kept by its owner as its own
+    /// hand on the business's hours, leading its crew); nobody hires an owner; the hand-over on leaving to the staff member it liked best,
+    /// and the business closed with nobody, until a morning's draw. Runs as a test (ValidatorTests).
     /// </summary>
     public class BusinessValidator
     {
@@ -20,7 +31,10 @@ namespace Simpiens.Testing.Economy
             TestLog.Log("[BusinessValidator] Beginning business validation...");
             ValidateTheTable();
             ValidateFloorOne();
-            TestLog.Log("<color=green>[BusinessValidator] ALL 2 TESTS PASSED SUCCESSFULLY!</color>");
+            ValidateTheDraw();
+            ValidateTheLean();
+            ValidateTheHandOver();
+            TestLog.Log("<color=green>[BusinessValidator] ALL 5 TESTS PASSED SUCCESSFULLY!</color>");
         }
 
         private void ValidateTheTable()
@@ -66,6 +80,130 @@ namespace Simpiens.Testing.Economy
             businesses.Reset();
             Assert(businesses.Count == 0 && businesses.Follow(map).Count == 1 && !businesses[0].IsOwned, "A reset forgets the businesses; following the map again lays them out afresh.");
             TestLog.Log("[PASS] Test 2: Floor 1's tavern hall is its one business, with its stations, its venue, its owner and its till.");
+        }
+
+        private static (SimulationManager Sim, WorldRegistry World, GroupRegistry Groups) Floor()
+        {
+            var map = Floor1Layout.Definition;
+            var world = new WorldRegistry();
+            var groups = new GroupRegistry();
+            var sectors = new SectorRegistry();
+            sectors.Load(map);
+            var sim = new SimulationManager(world, null, groupRegistry: groups, sectors: sectors, economyLedger: new EconomyLedger(), supplyService: new SupplyService());
+            sim.SetEconomy(EconomyTuning.Default);
+            var goods = new List<StallGood>(TradeStallData.GoodsCapacity);
+            EconomyTuning.Default.StallGoods(goods);
+            var stall = new TradeStallData(EntityId.Generate(), Vec2.Zero, 2000, 2f);
+            foreach (var good in goods) stall = stall.WithGood(good);
+            sim.RegisterTradeStall(stall);
+            return (sim, world, groups);
+        }
+
+        private static AgentState Resident(WorldRegistry world, SimulationManager sim, float sociability, float loyalty)
+        {
+            var crawler = HeadlessEntities.Crawler(world, sim, null, new Vec2(-4f, 13f)).Agent;
+            crawler.Personality = new AgentPersonality(0f, 0.1f, sociability, loyalty, 0.5f);
+            return crawler;
+        }
+
+        private void ValidateTheDraw()
+        {
+            var (sim, world, groups) = Floor();
+            var drifter = Resident(world, sim, 1f, 1f);
+            drifter.DepartsAtTick = 99999;
+            var downed = Resident(world, sim, 1f, 1f);
+            downed.IsDowned = true;
+            var resident = Resident(world, sim, 0f, 0f);
+            var businesses = sim.Businesses;
+            int bar = sim.Workshops.IndexOf(StationKind.Bar);
+            Assert(businesses.ServingStation(0) == bar && businesses.HoursOf(0) == ShiftBlocks.EveningShift, "The hall's bar serves it, on the evening's hours.");
+            Assert(!sim.Workshops[bar].Built, "Before its owner, the bar doesn't stand.");
+            sim.OpenBusinesses();
+            Assert(businesses[0].Owner == resident.AgentId, "The one resident who could take it owns it: no drifter, nobody downed.");
+            Assert(sim.Workshops[bar].Built, "The bar stands from the start.");
+            Assert(sim.Workshops.TryGetContract(resident.AgentId, out var own) && own.OwnHand && own.StationIndex == bar && own.Wage == 0 && own.Shifts == ShiftBlocks.EveningShift,
+                "Its owner keeps the bar as its own hand, at no wage, on the evening's hours.");
+            Assert(groups.TryGetGroup(sim.Workshops[bar].CrewGroupId, out var crew) && crew.LeaderId == resident.AgentId && resident.Memberships.Has(GroupType.Workshop),
+                "It leads the bar's crew.");
+            Assert(sim.Workshops.CanHire(sim, resident.AgentId, sim.Workshops.IndexOf(StationKind.Forge), 10, 0) == WorkshopRules.Check.AlreadyAnArtisan
+                || sim.Workshops.CanHire(sim, resident.AgentId, sim.Workshops.IndexOf(StationKind.Forge), 10, 0) == WorkshopRules.Check.NotBuilt, "The player can't hire an owner at a station.");
+            resident.Memory.SetAffinity(WorldRegistry.PlayerEntityId, new AffinityRecord(80, 80, 0, 0, 1, 0));
+            Assert(Simpiens.Simulation.Guild.GuildRules.CheckRecruit(sim.Guild, resident, 20, 0, EconomyTuning.Default.Guild, true, 2000) == Simpiens.Simulation.Guild.GuildRules.Check.WorksAStation,
+                "Nor can the guild sign it on.");
+            Assert(businesses.DrawOwners(sim, sim.Workshops, world.ActiveEntities, 1, 0) == 0 && businesses[0].Owner == resident.AgentId, "An owned business draws nobody.");
+            TestLog.Log("[PASS] Test 3: the draw among residents who could take it; the bar raised and kept by its owner on the evening's hours; nobody hires an owner.");
+        }
+
+        private void ValidateTheLean()
+        {
+            var (sim, world, _) = Floor();
+            var warm = new HashSet<EntityId>();
+            for (int i = 0; i < 6; i++)
+            {
+                warm.Add(Resident(world, sim, 1f, 1f).AgentId); // weight 1 + 2 + 1 = 4
+                Resident(world, sim, 0f, 0f); // weight 1
+            }
+            var businesses = sim.Businesses;
+            int draws = 400, warmDrawn = 0;
+            for (int d = 0; d < draws; d++)
+            {
+                uint tick = (uint)(d * DayClock.TicksPerDay);
+                Assert(businesses.DrawOwners(sim, sim.Workshops, world.ActiveEntities, 77, tick) == 1, $"Day {d} draws an owner.");
+                var owner = businesses[0].Owner;
+                if (warm.Contains(owner)) warmDrawn++;
+                businesses.OwnerLeaving(sim, sim.Workshops, owner, tick);
+                sim.Workshops.Forget(owner);
+                Assert(!businesses[0].IsOwned, "Left to nobody, the business closes.");
+            }
+            float share = warmDrawn / (float)draws; // 0.8 expected: 6 x 4 against 6 x 1
+            Assert(share > 0.72f && share < 0.88f, $"The draw leans to the sociable and the loyal ({share:P0} of draws, 80% expected).");
+            TestLog.Log($"[PASS] Test 4: the draw leans to the sociable and the loyal ({share:P0} of {draws} draws, 80% expected).");
+        }
+
+        private void ValidateTheHandOver()
+        {
+            var (sim, world, groups) = Floor();
+            var owner = Resident(world, sim, 1f, 1f);
+            sim.OpenBusinesses();
+            var businesses = sim.Businesses;
+            var workshops = sim.Workshops;
+            int bar = workshops.IndexOf(StationKind.Bar), kitchen = workshops.IndexOf(StationKind.Kitchen);
+            Assert(workshops.Build(sim, kitchen, 0) == WorkshopRules.Check.Ok, "The kitchen is built.");
+            var server = Resident(world, sim, 0.5f, 0.5f);
+            var cook = Resident(world, sim, 0.5f, 0.5f);
+            foreach (var hand in new[] { server, cook }) hand.Memory.SetAffinity(owner.AgentId, new AffinityRecord(60, 60, 0, 0, 1, 0));
+            Assert(workshops.Hire(sim, server.AgentId, bar, WorkshopService.AskingWage(sim, server), 0, employer: owner.AgentId) == WorkshopRules.Check.Ok
+                && workshops.Hire(sim, cook.AgentId, kitchen, WorkshopService.AskingWage(sim, cook), 0, employer: owner.AgentId) == WorkshopRules.Check.Ok, "A server and a cook are hired.");
+            owner.Memory.SetAffinity(server.AgentId, new AffinityRecord(10, 10, 0, 0, 1, 0));
+            owner.Memory.SetAffinity(cook.AgentId, new AffinityRecord(50, 40, 0, 0, 1, 0));
+            byte crew = workshops[bar].CrewGroupId;
+
+            businesses.OwnerLeaving(sim, workshops, owner.AgentId, 10);
+            groups.LeaveAllGroups(owner.AgentId);
+            workshops.Forget(owner.AgentId);
+            owner.HasLeft = true;
+            Assert(businesses[0].Owner == cook.AgentId, "The business passes to the staff member its owner liked best: the cook.");
+            Assert(workshops.TryGetContract(cook.AgentId, out var heirs) && heirs.OwnHand && heirs.Wage == 0 && heirs.StationIndex == kitchen, "The cook keeps its kitchen as its own hand, at no wage.");
+            Assert(workshops.TryGetContract(server.AgentId, out var servers) && servers.Employer == cook.AgentId && !servers.OwnHand, "The server works for the cook now.");
+            Assert(groups.TryGetGroup(crew, out var data) && data.LeaderId == cook.AgentId && workshops[bar].CrewGroupId == crew && workshops[kitchen].CrewGroupId == crew, "The cook leads the crew.");
+
+            businesses.OwnerLeaving(sim, workshops, cook.AgentId, 20);
+            groups.LeaveAllGroups(cook.AgentId);
+            workshops.Forget(cook.AgentId);
+            cook.HasLeft = true;
+            Assert(businesses[0].Owner == server.AgentId && workshops.TryGetContract(server.AgentId, out servers) && servers.OwnHand && servers.StationIndex == bar,
+                "Then to the server, who keeps the bar as its own hand.");
+
+            businesses.OwnerLeaving(sim, workshops, server.AgentId, 30);
+            groups.LeaveAllGroups(server.AgentId);
+            workshops.Forget(server.AgentId);
+            server.HasLeft = true;
+            Assert(!businesses[0].IsOwned && workshops[bar].CrewGroupId == 0 && workshops[kitchen].CrewGroupId == 0 && !groups.TryGetGroup(crew, out _),
+                "Left to nobody, the business closes, its crew disbanded.");
+            var next = Resident(world, sim, 0.5f, 0.5f);
+            Assert(businesses.DrawOwners(sim, workshops, world.ActiveEntities, 3, (uint)DayClock.TicksPerDay) == 1 && businesses[0].Owner == next.AgentId
+                && workshops.TryGetContract(next.AgentId, out var reopened) && reopened.OwnHand && reopened.StationIndex == bar, "The morning's draw finds its next owner, who keeps the bar.");
+            TestLog.Log("[PASS] Test 5: the hand-over to the staff member liked best, down the line; closed with nobody; reopened by a morning's draw.");
         }
 
         private static void Assert(bool condition, string message)

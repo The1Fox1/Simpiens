@@ -1,7 +1,13 @@
 using System;
+using System.Collections.Generic;
+using Simpiens.Cognition;
+using Simpiens.Diagnostics;
 using Simpiens.Simulation.Economy;
+using Simpiens.Simulation.Items;
 using Simpiens.Simulation.Persistence;
+using Simpiens.Simulation.Workshops;
 using Simpiens.Simulation.World;
+using ZLogger;
 
 namespace Simpiens.Simulation.Places
 {
@@ -80,6 +86,117 @@ namespace Simpiens.Simulation.Places
             if (crawlerId == default) return -1;
             for (int i = 0; i < _businesses.Length; i++) if (_businesses[i].Owner == crawlerId) return i;
             return -1;
+        }
+
+        /// <summary>The station that serves a business's venue (D6, D10: the tavern's bar), the first of its stations whose row serves; -1 for none.</summary>
+        public int ServingStation(int business)
+        {
+            if (_map == null || (uint)business >= (uint)_businesses.Length) return -1;
+            for (int s = 0; s < _map.Stations.Count; s++)
+                if (IndexOfStation(s) == business && StationTable.Get(_map.Stations[s].Kind).Work == StationWork.Serve) return s;
+            return -1;
+        }
+
+        /// <summary>A business's hours (D3), from its building's row.</summary>
+        public byte HoursOf(int business) => _map == null || (uint)business >= (uint)_businesses.Length ? (byte)0
+            : BuildingTable.Get(_map.Buildings[_businesses[business].Building].Kind).BusinessHours;
+
+        /// <summary>How much more likely a resident is drawn to own a business for its sociability and its loyalty (D3), each from 0 to 1.</summary>
+        public const float SociableLean = 2f, AgreeableLean = 1f;
+
+        /// <summary>
+        /// Draws an owner for every business nobody owns (Epic PLACES plan 3, B.2, D3), at the session's start and on a morning one stands
+        /// unowned: one resident among those who could take it (not a drifter, not downed, in no guild, working no station, owning no
+        /// business), weighted by 1 + its sociability and loyalty leaned (<see cref="SociableLean"/>, <see cref="AgreeableLean"/>), on its own
+        /// salt (<see cref="SimRandomSalt.Owner"/>, keyed by the business and the day), in the entities' order. The business opens for it
+        /// (<see cref="Open"/>). Returns how many opened.
+        /// </summary>
+        public int DrawOwners(IWorkshopHost host, WorkshopService workshops, IReadOnlyList<WorldEntity> entities, ulong seed, uint tick)
+        {
+            int opened = 0;
+            for (int b = 0; b < _businesses.Length; b++)
+            {
+                if (_businesses[b].IsOwned || entities == null) continue;
+                float total = 0f;
+                for (int i = 0; i < entities.Count; i++) if (CouldOwn(host, workshops, entities[i]?.Agent)) total += Weight(entities[i].Agent);
+                if (total <= 0f) continue;
+                var rng = SimRandom.For(seed, AccountId(_businesses[b].Building), DayClock.Day(tick), SimRandomSalt.Owner);
+                float pick = rng.NextFloat() * total;
+                AgentState chosen = null;
+                for (int i = 0; i < entities.Count; i++)
+                {
+                    var agent = entities[i]?.Agent;
+                    if (!CouldOwn(host, workshops, agent)) continue;
+                    chosen = agent;
+                    pick -= Weight(agent);
+                    if (pick < 0f) break;
+                }
+                if (chosen != null && Open(host, workshops, b, chosen.AgentId, tick)) opened++;
+            }
+            return opened;
+        }
+
+        private bool CouldOwn(IWorkshopHost host, WorkshopService workshops, AgentState agent) =>
+            agent != null && !agent.HasLeft && !agent.IsDrifter && !agent.IsDowned
+            && !(host?.Guild != null && host.Guild.IsMember(agent.AgentId)) && !agent.Memberships.Has(Simpiens.Cognition.Groups.GroupType.FactionGuild)
+            && !(workshops != null && workshops.IsArtisan(agent.AgentId)) && IndexOfOwner(agent.AgentId) < 0;
+
+        private static float Weight(AgentState agent) => 1f + SociableLean * agent.Personality.Sociability + AgreeableLean * agent.Personality.Loyalty;
+
+        /// <summary>
+        /// <paramref name="owner"/> takes the business (D3, D6): it is the owner; the station that serves stands (raised free with the
+        /// business's first owner); and the owner keeps it as its own hand, at no wage, on the business's hours, leading its crew.
+        /// Refused (the station has its crew, or the owner can't take work), nothing changes.
+        /// </summary>
+        public bool Open(IWorkshopHost host, WorkshopService workshops, int business, EntityId owner, uint tick)
+        {
+            if ((uint)business >= (uint)_businesses.Length || owner == default || _businesses[business].IsOwned) return false;
+            int station = ServingStation(business);
+            if (station >= 0 && workshops != null)
+            {
+                workshops.Raise(station);
+                if (workshops.Hire(host, owner, station, 0, tick, employer: owner) != WorkshopRules.Check.Ok) return false;
+                workshops.SetShifts(host, owner, HoursOf(business));
+            }
+            _businesses[business].Owner = owner;
+            SimLog.Economy.ZLogInformation($"{SimLog.Agent(owner)} owns the {BuildingTable.Get(_map.Buildings[_businesses[business].Building].Kind).Word} now");
+            return true;
+        }
+
+        /// <summary>
+        /// <paramref name="owner"/> leaves the outpost, by the Road Gate or by dying (D3): its business passes to the staff member it liked
+        /// best (warmth and trust; the first hired on a tie), who keeps its own station as its own hand, every other contract and the crew
+        /// following; with no staff the business closes, its crew disbanded, until the next morning's draw. Called before the owner lets
+        /// go of its groups and contracts.
+        /// </summary>
+        public void OwnerLeaving(IWorkshopHost host, WorkshopService workshops, EntityId owner, uint tick)
+        {
+            int b = IndexOfOwner(owner);
+            if (b < 0) return;
+            AgentState departing = null;
+            host?.TryGetCrawler(owner, out departing);
+            EntityId heir = default;
+            int best = int.MinValue;
+            if (workshops != null)
+            {
+                for (int i = 0; i < workshops.Artisans.Count; i++)
+                {
+                    var contract = workshops.Artisans[i];
+                    if (contract.ForPatron || contract.Employer != owner || contract.OwnHand) continue;
+                    var affinity = departing?.Memory != null ? departing.Memory.GetAffinity(contract.CrawlerId, tick) : default;
+                    int score = affinity.Warmth + affinity.Trust;
+                    if (score > best)
+                    {
+                        best = score;
+                        heir = contract.CrawlerId;
+                    }
+                }
+                workshops.HandOver(host, owner, heir);
+            }
+            _businesses[b].Owner = heir;
+            string word = BuildingTable.Get(_map.Buildings[_businesses[b].Building].Kind).Word;
+            if (heir != default) SimLog.Economy.ZLogInformation($"The {word} passed from {SimLog.Agent(owner)} to {SimLog.Agent(heir)}");
+            else SimLog.Economy.ZLogInformation($"The {word} closed: {SimLog.Agent(owner)} left it to nobody");
         }
 
         /// <summary>Gold in every business's till: the ledger's conservation counts it beside the stalls' treasuries (D4).</summary>

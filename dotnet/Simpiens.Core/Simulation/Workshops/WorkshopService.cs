@@ -255,6 +255,45 @@ namespace Simpiens.Simulation.Workshops
             return groups.CreateGroup(GroupType.Workshop, employerId, _map.Stations[index].Position, initialCohesion: 100);
         }
 
+        /// <summary>
+        /// A business's station stands from the start (Epic PLACES plan 3, B.2, D6: the tavern's bar, raised with the business's first
+        /// owner): built, at no cost and with no news. Nothing if it stands.
+        /// </summary>
+        internal void Raise(int index)
+        {
+            if ((uint)index < (uint)_stations.Length) _stations[index].Built = true;
+        }
+
+        /// <summary>
+        /// A business passes from <paramref name="from"/> to <paramref name="to"/> (B.2, D3): every contract <paramref name="from"/>
+        /// employed now names <paramref name="to"/>, whose own becomes its own hand at no wage, and its crew's leadership passes too.
+        /// With nobody to take it (<paramref name="to"/> default), its crew is disbanded and its stations have none. <paramref name="from"/>'s
+        /// own contract ends with it (<see cref="Forget"/>).
+        /// </summary>
+        internal void HandOver(IWorkshopHost host, EntityId from, EntityId to)
+        {
+            var groups = host?.Groups;
+            byte crew = 0;
+            for (int s = 0; s < _stations.Length && crew == 0; s++)
+            {
+                byte id = _stations[s].CrewGroupId;
+                if (id != 0 && groups != null && groups.TryGetGroup(id, out var data) && data.LeaderId == from) crew = id;
+            }
+            for (int i = 0; i < _artisans.Count; i++)
+            {
+                if (_artisans[i].ForPatron || _artisans[i].Employer != from || _artisans[i].CrawlerId == from) continue;
+                _artisans[i] = _artisans[i].WithEmployer(to);
+            }
+            if (groups == null || crew == 0) return;
+            if (to != default && groups.TransferLeadership(crew, to))
+            {
+                if (host.TryGetCrawler(to, out var heir) && heir != null) heir.Memberships = groups.GetMemberships(to);
+                return;
+            }
+            groups.DisbandGroup(crew);
+            for (int s = 0; s < _stations.Length; s++) if (_stations[s].CrewGroupId == crew) _stations[s].CrewGroupId = 0;
+        }
+
         /// <summary>The player lets an artisan go: it leaves its crew only, loses trust, and can't be hired again for a while.</summary>
         public WorkshopRules.Check Dismiss(IWorkshopHost host, EntityId crawlerId, uint tick)
         {

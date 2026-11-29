@@ -62,5 +62,9 @@ namespace Simpiens.Simulation.Workshops
         public ArtisanContract WithShifts(byte shifts) => new ArtisanContract(CrawlerId, StationIndex, Wage, JoinTick, UnpaidVisits, shifts, OnBreak, ShiftRunTicks, Employer);
         public ArtisanContract WithOnBreak(bool onBreak) => new ArtisanContract(CrawlerId, StationIndex, Wage, JoinTick, UnpaidVisits, Shifts, onBreak, onBreak ? (ushort)0 : ShiftRunTicks, Employer);
         public ArtisanContract WithShiftRun(ushort ticks) => new ArtisanContract(CrawlerId, StationIndex, Wage, JoinTick, UnpaidVisits, Shifts, OnBreak, ticks, Employer);
+
+        /// <summary>The contract under a new employer (a business handed over, Epic PLACES plan 3, B.2): its own hand, at no wage, if it is the heir itself.</summary>
+        public ArtisanContract WithEmployer(EntityId employer) => new ArtisanContract(CrawlerId, StationIndex, employer == CrawlerId ? (ushort)0 : Wage, JoinTick,
+            employer == CrawlerId ? (byte)0 : UnpaidVisits, Shifts, OnBreak, ShiftRunTicks, employer);
     }
 }
