@@ -16,21 +16,30 @@ namespace Simpiens.Presentation.Art
         Hand = 4,
     }
 
-    /// <summary>How an item looks: its shape, its primary and secondary colours, and how it is worn.</summary>
+    /// <summary>How an item looks: its shape, its primary and secondary colours, how it is worn, and how it is carried.</summary>
     public readonly struct ItemLook
     {
-        public ItemLook(string shape, Rgba32 primary, Rgba32 secondary, Worn worn = Worn.None)
+        public ItemLook(string shape, Rgba32 primary, Rgba32 secondary, Worn worn = Worn.None, string[] carried = null)
         {
             Shape = shape;
             Primary = primary;
             Secondary = secondary;
             Worn = worn;
+            _carried = carried;
         }
+
+        private readonly string[] _carried;
 
         public string Shape { get; }
         public Rgba32 Primary { get; }
         public Rgba32 Secondary { get; }
         public Worn Worn { get; }
+
+        /// <summary>
+        /// Its carried marker's 6x6 shape: a bundle by default (a load on the back), or the item itself in hand (Epic PLACES plan 3, L.1,
+        /// D12: a tankard or a bowl on its way to a table).
+        /// </summary>
+        public string[] Carried => _carried ?? ItemShapes.Bundle;
     }
 
     /// <summary>
@@ -86,8 +95,8 @@ namespace Simpiens.Presentation.Art
             ["alchemy-primer"] = new ItemLook(ItemShapes.Book, new Rgba32(110, 60, 140), new Rgba32(214, 178, 96)),
             ["medicine-primer"] = new ItemLook(ItemShapes.Book, new Rgba32(226, 222, 210), new Rgba32(200, 40, 40)),
             // The tavern's menu (Epic LIFE-1 plan 2, T.3): a pewter tankard under its foam, a wooden bowl of stew
-            ["ale"] = new ItemLook(ItemShapes.Mug, new Rgba32(150, 152, 160), new Rgba32(244, 232, 196)),
-            ["stew"] = new ItemLook(ItemShapes.Bowl, new Rgba32(150, 98, 58), new Rgba32(204, 120, 54)),
+            ["ale"] = new ItemLook(ItemShapes.Mug, new Rgba32(150, 152, 160), new Rgba32(244, 232, 196), carried: ItemShapes.MugInHand),
+            ["stew"] = new ItemLook(ItemShapes.Bowl, new Rgba32(150, 98, 58), new Rgba32(204, 120, 54), carried: ItemShapes.BowlInHand),
         };
 
         public static bool TryGet(string artKey, out ItemLook look) => _looks.TryGetValue(artKey ?? string.Empty, out look);

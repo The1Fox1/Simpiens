@@ -326,6 +326,28 @@ namespace Simpiens.Presentation.Art
         };
 
         /// <summary>A small bundle, in the carried item's colours: what a crawler shows it carries (V5).</summary>
+        /// <summary>A tankard in hand, foam on top and its handle to the right (Epic PLACES plan 3, L.1): ale on its way to a table.</summary>
+        public static string[] MugInHand { get; } =
+        {
+            "abbba.",
+            "12223.",
+            "122233",
+            "122233",
+            "12223.",
+            ".333..",
+        };
+
+        /// <summary>A bowl in hand, the stew heaped in it (L.1): a supper on its way to a table.</summary>
+        public static string[] BowlInHand { get; } =
+        {
+            "......",
+            ".bcbb.",
+            "bbbcbb",
+            "122223",
+            ".1223.",
+            "..33..",
+        };
+
         public static string[] Bundle { get; } =
         {
             ".1111.",
