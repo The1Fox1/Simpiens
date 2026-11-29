@@ -207,7 +207,9 @@ namespace Simpiens.Testing.Persistence
                 },
                 // The forge's artisan, unpaid once, on the day shift and off on a break (W1.2, W1.3), and a crawler who can't
                 // be hired again yet
-                Artisans = new[] { new Simpiens.Simulation.Workshops.ArtisanContract(C, 0, 6, 120u, 1, Simpiens.Simulation.Workshops.ShiftBlocks.DayShift, onBreak: true, shiftRunTicks: 1234) },
+                Artisans = new[] { new Simpiens.Simulation.Workshops.ArtisanContract(C, 0, 6, 120u, 1, Simpiens.Simulation.Workshops.ShiftBlocks.DayShift, onBreak: true, shiftRunTicks: 1234),
+                    // A business's server (Epic PLACES plan 3, S.1): its employer the tavern's owner
+                    new Simpiens.Simulation.Workshops.ArtisanContract(B, 3, 5, 300u, shifts: Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift, employer: A) },
                 Cooldowns = new[] { new IdTickRecord { Id = A, Tick = 4000u } },
                 // Two masterpieces (Epic 11, S8.1): one on the stall's shelf, one out in the world with its owners and a kill
                 Masterpieces = new[] { Masterpiece(1, ItemType.IronBlade, Simpiens.Simulation.Workshops.MasterpiecePlace.Shelf, owners: new EntityId[0]),
@@ -227,6 +229,8 @@ namespace Simpiens.Testing.Persistence
             Assert(workshops.TryGetContract(C, out var contract) && contract.Wage == 6 && contract.StationIndex == 0 && contract.UnpaidVisits == 1 && contract.JoinTick == 120u
                 && contract.Shifts == Simpiens.Simulation.Workshops.ShiftBlocks.DayShift && contract.OnBreak && contract.ShiftRunTicks == 1234
                 && workshops.ArtisanAt(0) == C && workshops.CooldownUntil(A) == 4000u, "The artisan's contract, its shifts and its break, and the cooldown come back.");
+            Assert(workshops.TryGetContract(B, out var server) && server.Employer == A && !server.ForPatron && workshops.TryGetContract(C, out var smith) && smith.ForPatron,
+                "A business's server comes back with its employer, the patron's artisan with none (Epic PLACES plan 3, S.1).");
 
             workshops.RestoreFrom(null);
             Assert(workshops.Count == map.Stations.Count && !workshops[0].Built && !workshops[1].Built && workshops.Artisans.Count == 0 && workshops.Masterpieces.Count == 0,

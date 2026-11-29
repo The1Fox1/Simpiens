@@ -47,8 +47,10 @@ namespace Simpiens.Simulation.Items
     /// </summary>
     public sealed class StationKindDefinition
     {
-        public StationKindDefinition(StationKind kind, string word, string title, string description, StationWork work, StationWorker worker, StationCost cost, string artKey)
+        public StationKindDefinition(StationKind kind, string word, string title, string description, StationWork work, StationWorker worker, StationCost cost, string artKey,
+            byte crew = 1)
         {
+            Crew = worker == StationWorker.Artisan ? crew : (byte)0;
             Kind = kind;
             Word = word;
             Title = title;
@@ -77,6 +79,12 @@ namespace Simpiens.Simulation.Items
         public StationWorker Worker { get; }
 
         public StationCost Cost { get; }
+
+        /// <summary>
+        /// How many hands it takes on their contracts (Epic PLACES plan 3, S.1, D7): one at a forge, two at the bar (its keeper and its
+        /// server); none where nobody works.
+        /// </summary>
+        public byte Crew { get; }
 
         /// <summary>Its art key's last part: the built station is drawn as "prop/" and this.</summary>
         public string ArtKey { get; }
@@ -107,7 +115,7 @@ namespace Simpiens.Simulation.Items
                 new StationKindDefinition(StationKind.DrillYard, "drill yard", "Drill Yard", "Where guild members drill in their free hours: no artisan, no orders.",
                     StationWork.Practise, StationWorker.None, StationCost.Yard, "drill-yard"),
                 new StationKindDefinition(StationKind.Bar, "bar", "Bar", "Ale, stew and dice for the evening, served by a keeper you hire on the hours you set.",
-                    StationWork.Serve, StationWorker.Artisan, StationCost.Bar, "bar"),
+                    StationWork.Serve, StationWorker.Artisan, StationCost.Bar, "bar", crew: 2),
                 new StationKindDefinition(StationKind.Kitchen, "kitchen", "Kitchen", "Rations and herbs into stew, cooked by a cook you hire.",
                     StationWork.Craft, StationWorker.Artisan, StationCost.Kitchen, "kitchen"),
                 new StationKindDefinition(StationKind.BrewBarrel, "brew barrel", "Brew Barrel", "Herbs into ale over a long ferment: nobody works it, you only order it.",

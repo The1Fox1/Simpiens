@@ -98,11 +98,12 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 
 ### S. Staff (2 days)
 **Complexity:** Possibly Complex: contracts with a crawler's business as employer.
-- [ ] **S.1 Contracts with an employer** (D7, as amended) [Possibly Complex: the artisan's contract gains its employer, its wages from the employer's account]
+- [x] **S.1 Contracts with an employer** (D7, as amended) [Possibly Complex: the artisan's contract gains its employer, its wages from the employer's account]
   - `ArtisanContract.Employer` (the patron, or a business's owner); the crew led by the employer; wages from the employer's account at the caravan's visit, trust and thoughts toward the employer; the bar's crew of two (`StationKindDefinition.Crew`).
   - **A crew's order with more than one hand** (P.1): the crew's directive stands while any of its hands is on shift, and binds only a hand on shift (`ComplyDirectiveGoal` and the directive's judging read the hand's own station order).
   - **Compliance:** a crew led by a crawler is judged by trust, as the patron's; it is never succeeded; its leader complies with its own order.
   - **The checks:** `BusinessStaffValidator` (pay from the till, quitting, the crew of two, one role); `WorkshopValidator`'s existing checks unchanged for the patron's crews.
+  - **Done:** `ArtisanContract.Employer` (default the patron; `ForPatron`, `EmployerId`, `OwnHand`); `StationKindDefinition.Crew` (the bar 2); `WorkshopService.Hire(..., employer)` and `CrewAt`. A crawler leads one group of a kind, so **a business's stations share one crew**, its owner's (`CrewFor`); an owner hired at its own station is that crew's leader already, at no wage, never paid, never quitting, and keeps leading when its contract ends. Wages from the employer's account (`IWorkshopHost.Businesses`, the till by the owner), trust, thoughts and the chronicle toward the employer; hiring judged by trust toward the employer. `GroupData.DirectiveBinds` (a crew's order binds only a hand on shift: the world state, `ComplyDirectiveGoal`, the directive's judging) and `IsEmployer` (a crew obeyed on trust, never succeeded); a leader's own order is `ComplianceUtility.OwnOrder`. The crews' orders are kept per crew in `TickShifts`. Golden 3/3 unchanged; core 388/388 (four tests sharing global state flaked under `-parallel collections` and pass alone).
 - [ ] **S.2 The innkeeper hires** (D7) [Possibly Complex: hiring read through the innkeeper's affinity]
   - A server at the start, a cook once the kitchen stands; the hiring rule; the stations' kept state read from the business's staff (D10).
   - **The checks:** `BusinessStaffValidator`; `VenueValidator`'s open-and-kept rule with business staff.

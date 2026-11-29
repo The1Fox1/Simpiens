@@ -75,6 +75,9 @@ namespace Simpiens.Core.Tests
         public void Businesses() => new Simpiens.Testing.Economy.BusinessValidator().RunAllValidationTests(); // Epic PLACES plan 3, B.1
 
         [Fact]
+        public void BusinessStaff() => new Simpiens.Testing.Economy.BusinessStaffValidator().RunAllValidationTests(); // Epic PLACES plan 3, S.1
+
+        [Fact]
         public void UnworkedStations() => new Simpiens.Testing.Economy.UnworkedStationValidator().RunAllValidationTests(); // Epic PLACES plan 2, T.4
 
         [Fact]

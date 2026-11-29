@@ -37,5 +37,18 @@ namespace Simpiens.Cognition.Groups
 
         /// <summary>Led by the player as patron (Epic 10 G4): the patron has no place on the roster, and nothing succeeds it.</summary>
         public bool IsPatronLed => LeaderId == Simpiens.Simulation.WorldRegistry.PlayerEntityId;
+
+        /// <summary>
+        /// Whether its standing directive binds a member now (Epic PLACES plan 3, S.1): any active directive does, except a station
+        /// crew's, which binds only a hand on shift (<paramref name="onShift"/>, its own station order): a crew of more than one keeps its
+        /// order while any hand works, and the hands off shift are free.
+        /// </summary>
+        public bool DirectiveBinds(uint tick, bool onShift) => ActiveDirective.IsActive(tick) && (Type != GroupType.Workshop || onShift);
+
+        /// <summary>
+        /// Whether it is obeyed on trust (Epic 10 G5, D8): a group the player leads as patron, and a station's crew whoever employs it
+        /// (Epic PLACES plan 3, S.1, D7). Neither is ever succeeded.
+        /// </summary>
+        public bool IsEmployer => IsPatronLed || Type == GroupType.Workshop;
     }
 }

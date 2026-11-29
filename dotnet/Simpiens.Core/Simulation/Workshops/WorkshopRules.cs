@@ -44,7 +44,7 @@ namespace Simpiens.Simulation.Workshops
             // Hiring (W1.2, Q3, D9)
             /// <summary>The station isn't built yet.</summary>
             NotBuilt = 5,
-            /// <summary>The station has its artisan: one per station (Q3).</summary>
+            /// <summary>The station has its crew: one artisan at most stations (Q3), two at the bar (Epic PLACES plan 3, S.1).</summary>
             Staffed = 6,
             /// <summary>No crawler with that id in the session.</summary>
             NoCrawler = 7,
@@ -113,20 +113,25 @@ namespace Simpiens.Simulation.Workshops
         /// <summary>
         /// Whether <paramref name="crawler"/> takes work at the station at <paramref name="index"/> for
         /// <paramref name="wage"/> now (Q3, D9). Checked in a fixed order, so a refusal names the first reason: the
-        /// station, who it is, its roles, its trust, its boldness, its cooldown, the wage.
+        /// station, who it is, its roles, its trust, its boldness, its cooldown, the wage. Its trust and warmth are toward the employer
+        /// (Epic PLACES plan 3, S.1, D7: the player when <paramref name="employer"/> is default, else a business's owner). An owner taking
+        /// its own station is its own hand, at no wage: only the station and its roles are checked.
         /// </summary>
-        public static Check CheckHire(WorkshopService workshops, GuildService guild, AgentState crawler, int index, ushort wage, uint tick, in WorkshopTuning tuning, in GuildTuning raises)
+        public static Check CheckHire(WorkshopService workshops, GuildService guild, AgentState crawler, int index, ushort wage, uint tick, in WorkshopTuning tuning, in GuildTuning raises,
+            EntityId employer = default)
         {
             if ((uint)index >= (uint)workshops.Count) return Check.NoStation;
             if (!workshops[index].Built) return Check.NotBuilt;
-            if (Simpiens.Simulation.Items.StationTable.Get(workshops[index].Kind).Worker != Simpiens.Simulation.Items.StationWorker.Artisan) return Check.NoArtisanHere;
-            if (workshops.ArtisanAt(index) != default) return Check.Staffed;
+            var row = Simpiens.Simulation.Items.StationTable.Get(workshops[index].Kind);
+            if (row.Worker != Simpiens.Simulation.Items.StationWorker.Artisan) return Check.NoArtisanHere;
+            if (workshops.CrewAt(index) >= row.Crew) return Check.Staffed;
             if (crawler == null || crawler.HasLeft) return Check.NoCrawler;
             if (crawler.IsDrifter) return Check.Drifter;
             if (crawler.IsDowned) return Check.Downed;
             if ((guild != null && guild.IsMember(crawler.AgentId)) || crawler.Memberships.Has(GroupType.FactionGuild)) return Check.GuildMember;
             if (workshops.IsArtisan(crawler.AgentId)) return Check.AlreadyAnArtisan;
-            var (trust, warmth) = GuildRules.Standing(crawler, tick);
+            if (employer != default && employer == crawler.AgentId) return Check.Ok; // its own hand (D7)
+            var (trust, warmth) = GuildRules.Standing(crawler, employer == default ? WorldRegistry.PlayerEntityId : employer, tick);
             if (trust < tuning.HireTrust || warmth < tuning.HireWarmth) return Check.NotYetTrusted;
             if (crawler.Personality.RiskTolerancePercent >= tuning.MaxRiskTolerancePercent) return Check.TooBold;
             if (workshops.CooldownUntil(crawler.AgentId) > tick) return Check.CoolingDown;

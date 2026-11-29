@@ -27,6 +27,9 @@ namespace Simpiens.Simulation.Workshops
         bool TryGetCrawler(EntityId crawlerId, out AgentState crawler);
         IGroupRegistry Groups { get; }
         Simpiens.Simulation.Guild.GuildService Guild { get; }
+
+        /// <summary>The businesses (Epic PLACES plan 3, S.1): a business's owner employs its staff, and its till pays them.</summary>
+        Simpiens.Simulation.Places.BusinessService Businesses { get; }
     }
 
     /// <summary>
@@ -113,6 +116,14 @@ namespace Simpiens.Simulation.Workshops
             return default;
         }
 
+        /// <summary>How many hands work the station at <paramref name="index"/> (Epic PLACES plan 3, S.1: two at the bar).</summary>
+        public int CrewAt(int index)
+        {
+            int count = 0;
+            for (int i = 0; i < _artisans.Count; i++) if (_artisans[i].StationIndex == index) count++;
+            return count;
+        }
+
         /// <summary>The tick before which <paramref name="crawlerId"/> can't be hired again (0 when it can).</summary>
         public uint CooldownUntil(EntityId crawlerId) => _cooldowns.TryGetValue(crawlerId, out uint until) ? until : 0;
 
@@ -178,21 +189,24 @@ namespace Simpiens.Simulation.Workshops
         public static ushort AskingWage(IWorkshopHost host, AgentState crawler) => WorkshopRules.AskingWage(crawler, Tuning(host), Raises(host));
 
         /// <summary>The rule's verdict on hiring <paramref name="crawlerId"/> at the station at <paramref name="index"/> for <paramref name="wage"/> now, without acting.</summary>
-        public WorkshopRules.Check CanHire(IWorkshopHost host, EntityId crawlerId, int index, ushort wage, uint tick)
+        public WorkshopRules.Check CanHire(IWorkshopHost host, EntityId crawlerId, int index, ushort wage, uint tick, EntityId employer = default)
         {
             host.TryGetCrawler(crawlerId, out var crawler);
-            return WorkshopRules.CheckHire(this, host.Guild, crawler, index, wage, tick, Tuning(host), Raises(host));
+            return WorkshopRules.CheckHire(this, host.Guild, crawler, index, wage, tick, Tuning(host), Raises(host), employer);
         }
 
         /// <summary>
         /// Hires <paramref name="crawlerId"/> to work the station at <paramref name="index"/> for <paramref name="wage"/>
-        /// a visit (D9, D11): it joins the station's crew, a Workshop group led by the patron and anchored at the station,
+        /// a visit (D9, D11): it joins the station's crew, a Workshop group led by its employer and anchored at the station,
         /// made with the station's first hire; it keeps its settlement; its contract starts. No fee changes hands.
-        /// Refused, it changes nothing.
+        /// Refused, it changes nothing. Its employer (Epic PLACES plan 3, S.1, D7) is the patron by default, or a business's
+        /// owner: every station of the business shares one crew, the owner's, and an owner hired at its own station is that
+        /// crew's leader already.
         /// </summary>
-        public WorkshopRules.Check Hire(IWorkshopHost host, EntityId crawlerId, int index, ushort wage, uint tick)
+        public WorkshopRules.Check Hire(IWorkshopHost host, EntityId crawlerId, int index, ushort wage, uint tick, EntityId employer = default)
         {
-            var check = CanHire(host, crawlerId, index, wage, tick);
+            if (employer == WorldRegistry.PlayerEntityId) employer = default;
+            var check = CanHire(host, crawlerId, index, wage, tick, employer);
             if (check != WorkshopRules.Check.Ok)
             {
                 SimLog.Economy.ZLogWarning($"Hire refused for {SimLog.Agent(crawlerId)} at station {index}: {check}");
@@ -203,22 +217,42 @@ namespace Simpiens.Simulation.Workshops
             ref var station = ref _stations[index];
             var place = _map.Stations[index];
             var groups = host.Groups;
+            var contract = new ArtisanContract(crawlerId, (byte)index, wage, tick, employer: employer);
             if (groups != null)
             {
-                if (station.CrewGroupId == 0 || !groups.TryGetGroup(station.CrewGroupId, out _))
-                {
-                    station.CrewGroupId = groups.CreateGroup(GroupType.Workshop, WorldRegistry.PlayerEntityId, place.Position, initialCohesion: 100);
-                }
-                if (station.CrewGroupId != 0) groups.AddMember(station.CrewGroupId, crawlerId, RoleRank.Follower, tuning.InitialAllegiance);
+                station.CrewGroupId = CrewFor(groups, index, contract.EmployerId);
+                bool leads = station.CrewGroupId != 0 && groups.TryGetGroup(station.CrewGroupId, out var crewData) && crewData.LeaderId == crawlerId;
+                if (station.CrewGroupId != 0 && !leads) groups.AddMember(station.CrewGroupId, crawlerId, RoleRank.Follower, tuning.InitialAllegiance);
                 crawler.Memberships = groups.GetMemberships(crawlerId);
+                if (!contract.ForPatron && host.TryGetCrawler(contract.Employer, out var owner) && owner != null) owner.Memberships = groups.GetMemberships(contract.Employer);
             }
-            _artisans.Add(new ArtisanContract(crawlerId, (byte)index, wage, tick));
+            _artisans.Add(contract);
             _cooldowns.Remove(crawlerId);
 
             SimLog.Economy.ZLogInformation($"{SimLog.Agent(crawlerId)} took up work at the {station.Kind} for {wage}g a visit");
-            host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanHired, crawlerId, WorldRegistry.PlayerEntityId,
+            host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanHired, crawlerId, contract.EmployerId,
                 host.GetSectorForPosition(place.Position), tick, ChronicleIntensity.Dramatic, wage));
             return WorkshopRules.Check.Ok;
+        }
+
+        /// <summary>
+        /// The crew a hand at the station at <paramref name="index"/> joins (D7): the station's own when its leader is the employer; for a
+        /// business's owner, the crew it leads at another of the business's stations; else a new one, led by the employer and anchored
+        /// at the station. A crawler leads one crew at most (one group per kind), so a business has one.
+        /// </summary>
+        private byte CrewFor(IGroupRegistry groups, int index, EntityId employerId)
+        {
+            byte own = _stations[index].CrewGroupId;
+            if (own != 0 && groups.TryGetGroup(own, out var ownData) && ownData.LeaderId == employerId) return own;
+            if (employerId != WorldRegistry.PlayerEntityId)
+            {
+                for (int i = 0; i < _stations.Length; i++)
+                {
+                    byte crew = _stations[i].CrewGroupId;
+                    if (crew != 0 && groups.TryGetGroup(crew, out var data) && data.LeaderId == employerId) return crew;
+                }
+            }
+            return groups.CreateGroup(GroupType.Workshop, employerId, _map.Stations[index].Position, initialCohesion: 100);
         }
 
         /// <summary>The player lets an artisan go: it leaves its crew only, loses trust, and can't be hired again for a while.</summary>
@@ -231,10 +265,10 @@ namespace Simpiens.Simulation.Workshops
             Leave(host, crawlerId, tick, tuning);
             if (host.TryGetCrawler(crawlerId, out var crawler))
             {
-                crawler.Memory?.RecordInteraction(WorldRegistry.PlayerEntityId, 0, tuning.DismissTrust, 0, 0, tick);
+                crawler.Memory?.RecordInteraction(contract.EmployerId, 0, tuning.DismissTrust, 0, 0, tick);
             }
             SimLog.Economy.ZLogInformation($"{SimLog.Agent(crawlerId)} was let go from the {_stations[contract.StationIndex].Kind}");
-            host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanDismissed, crawlerId, WorldRegistry.PlayerEntityId,
+            host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanDismissed, crawlerId, contract.EmployerId,
                 host.GetSectorForPosition(_map.Stations[contract.StationIndex].Position), tick, ChronicleIntensity.Notable, (byte)_stations[contract.StationIndex].Kind));
             return WorkshopRules.Check.Ok;
         }
@@ -261,33 +295,45 @@ namespace Simpiens.Simulation.Workshops
             if (_artisans.Count == 0 || host.ActiveStalls.Count == 0 || stall.StallEntityId != host.ActiveStalls[0].StallEntityId) return stall;
             var tuning = Tuning(host);
             var groups = host.Groups;
+            var businesses = host.Businesses;
             bool changed = false;
             for (int i = 0; i < _artisans.Count; i++)
             {
                 var contract = _artisans[i];
+                if (contract.OwnHand) continue; // an owner at its own station draws no wage (D7)
                 if (!host.TryGetCrawler(contract.CrawlerId, out var artisan)) continue;
                 byte crew = _stations[contract.StationIndex].CrewGroupId;
-                bool paid = stall.TreasuryGold >= contract.Wage && artisan.Inventory != null;
+                EntityId employer = contract.EmployerId;
+                // Its employer's account pays it (D7): the stall's treasury for the patron, a business's till for its owner
+                int business = contract.ForPatron || businesses == null ? -1 : businesses.IndexOfOwner(contract.Employer);
+                if (!contract.ForPatron && business < 0) continue; // an employer without its business: B.2's hand-over settles it
+                var account = business >= 0 ? businesses[business].Account : stall;
+                bool paid = account.TreasuryGold >= contract.Wage && artisan.Inventory != null;
                 if (paid)
                 {
-                    if (host.EconomyLedger != null) host.EconomyLedger.TryPayFromStall(stall.StallEntityId, ref stall, artisan.Inventory, contract.Wage, StallPayment.ArtisanWage);
+                    if (host.EconomyLedger != null) host.EconomyLedger.TryPayFromStall(account.StallEntityId, ref account, artisan.Inventory, contract.Wage, StallPayment.ArtisanWage);
                     else
                     {
-                        stall = stall.WithTreasury(stall.TreasuryGold - contract.Wage);
+                        account = account.WithTreasury(account.TreasuryGold - contract.Wage);
                         artisan.Inventory.AddGold(contract.Wage);
                     }
-                    changed = true;
+                    if (business >= 0) businesses.At(business).Account = account;
+                    else
+                    {
+                        stall = account;
+                        changed = true;
+                    }
                     // Paid below what it asks (Epic 11, S2.2, Q9, D8): taken as an unpaid wage's trust and warmth, no unpaid visit counted
                     ushort asking = WorkshopRules.AskingWage(artisan, tuning, Raises(host));
                     if (contract.Wage < asking)
                     {
-                        artisan.Memory?.RecordInteraction(WorldRegistry.PlayerEntityId, tuning.Unpaid.Warmth, tuning.Unpaid.Trust, 0, tuning.Unpaid.Respect, tick);
+                        artisan.Memory?.RecordInteraction(employer, tuning.Unpaid.Warmth, tuning.Unpaid.Trust, 0, tuning.Unpaid.Respect, tick);
                         artisan.Think(Simpiens.Simulation.Life.Thought.RaiseUnpaid, tick); // Epic LIFE-1, L1.2
                         SimLog.Economy.ZLogWarning($"{SimLog.Agent(contract.CrawlerId)} was paid {contract.Wage}g at the {_stations[contract.StationIndex].Kind}, below the {asking}g it asks");
                     }
                     else
                     {
-                        artisan.Memory?.RecordInteraction(WorldRegistry.PlayerEntityId, tuning.Paid.Warmth, tuning.Paid.Trust, 0, tuning.Paid.Respect, tick);
+                        artisan.Memory?.RecordInteraction(employer, tuning.Paid.Warmth, tuning.Paid.Trust, 0, tuning.Paid.Respect, tick);
                         artisan.Think(Simpiens.Simulation.Life.Thought.PaidInFull, tick); // Epic LIFE-1, L1.2
                         if (crew != 0) groups?.UpdateAllegiance(contract.CrawlerId, crew, tuning.PaidAllegiance);
                     }
@@ -295,12 +341,12 @@ namespace Simpiens.Simulation.Workshops
                 }
                 else
                 {
-                    artisan.Memory?.RecordInteraction(WorldRegistry.PlayerEntityId, tuning.Unpaid.Warmth, tuning.Unpaid.Trust, 0, tuning.Unpaid.Respect, tick);
+                    artisan.Memory?.RecordInteraction(employer, tuning.Unpaid.Warmth, tuning.Unpaid.Trust, 0, tuning.Unpaid.Respect, tick);
                     artisan.Think(Simpiens.Simulation.Life.Thought.WageUnpaid, tick); // Epic LIFE-1, L1.2
                     if (crew != 0) groups?.UpdateAllegiance(contract.CrawlerId, crew, tuning.UnpaidAllegiance);
                     _artisans[i] = contract.WithUnpaidVisits((byte)Math.Min(byte.MaxValue, contract.UnpaidVisits + 1));
-                    SimLog.Economy.ZLogWarning($"{SimLog.Agent(contract.CrawlerId)} went unpaid at the {_stations[contract.StationIndex].Kind} ({contract.Wage}g; the treasury holds {stall.TreasuryGold}g), {_artisans[i].UnpaidVisits} visit(s) in a row");
-                    host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanUnpaid, contract.CrawlerId, WorldRegistry.PlayerEntityId,
+                    SimLog.Economy.ZLogWarning($"{SimLog.Agent(contract.CrawlerId)} went unpaid at the {_stations[contract.StationIndex].Kind} ({contract.Wage}g; its employer's account holds {account.TreasuryGold}g), {_artisans[i].UnpaidVisits} visit(s) in a row");
+                    host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanUnpaid, contract.CrawlerId, employer,
                         host.GetSectorForPosition(_map.Stations[contract.StationIndex].Position), tick, ChronicleIntensity.Notable, (byte)_stations[contract.StationIndex].Kind));
                 }
                 if (groups != null) artisan.Memberships = groups.GetMemberships(contract.CrawlerId);
@@ -312,8 +358,8 @@ namespace Simpiens.Simulation.Workshops
             for (int i = 0; i < _artisans.Count; i++)
             {
                 var contract = _artisans[i];
-                if (!host.TryGetCrawler(contract.CrawlerId, out var artisan)) continue;
-                var (trust, _) = Simpiens.Simulation.Guild.GuildRules.Standing(artisan, tick);
+                if (contract.OwnHand || !host.TryGetCrawler(contract.CrawlerId, out var artisan)) continue;
+                var (trust, _) = Simpiens.Simulation.Guild.GuildRules.Standing(artisan, contract.EmployerId, tick);
                 if (trust < tuning.QuitTrust || contract.UnpaidVisits >= tuning.MaxUnpaidVisits) _quitting.Add(contract);
             }
             for (int i = 0; i < _quitting.Count; i++)
@@ -322,7 +368,7 @@ namespace Simpiens.Simulation.Workshops
                 var kind = _stations[contract.StationIndex].Kind;
                 Leave(host, contract.CrawlerId, tick, tuning);
                 SimLog.Economy.ZLogInformation($"{SimLog.Agent(contract.CrawlerId)} quit the {kind} ({contract.UnpaidVisits} unpaid visit(s) in a row)");
-                host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanQuit, contract.CrawlerId, WorldRegistry.PlayerEntityId,
+                host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanQuit, contract.CrawlerId, contract.EmployerId,
                     host.GetSectorForPosition(_map.Stations[contract.StationIndex].Position), tick, ChronicleIntensity.Dramatic, (byte)kind));
             }
             return stall;
@@ -338,7 +384,7 @@ namespace Simpiens.Simulation.Workshops
             var kind = _stations[contract.StationIndex].Kind;
             Leave(host, crawlerId, tick, Tuning(host));
             SimLog.Economy.ZLogInformation($"{SimLog.Agent(crawlerId)} walked out of the {kind}: it wouldn't work its shift");
-            host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanQuit, crawlerId, WorldRegistry.PlayerEntityId,
+            host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanQuit, crawlerId, contract.EmployerId,
                 host.GetSectorForPosition(_map.Stations[contract.StationIndex].Position), tick, ChronicleIntensity.Dramatic, (byte)kind));
         }
 
@@ -351,7 +397,8 @@ namespace Simpiens.Simulation.Workshops
             _artisans.RemoveAt(i);
             _cooldowns[crawlerId] = tick + tuning.RehireCooldownTicks;
             var groups = host.Groups;
-            if (groups != null && crew != 0)
+            // An owner leaving its own station keeps leading its crew (D7); its business's hand-over is B.2's
+            if (groups != null && crew != 0 && !(groups.TryGetGroup(crew, out var crewData) && crewData.LeaderId == crawlerId))
             {
                 groups.RemoveMember(crew, crawlerId);
                 if (host.TryGetCrawler(crawlerId, out var crawler)) crawler.Memberships = groups.GetMemberships(crawlerId);
@@ -447,16 +494,23 @@ namespace Simpiens.Simulation.Workshops
                         _artisans[i] = _artisans[i].WithShiftRun(0);
                     }
                 }
+            }
+
+            // Each crew's order (Epic PLACES plan 3, S.1): it stands while any of its hands is on shift, issued by its leader at the
+            // first such hand's station, and binds only the hands on shift (GroupData.DirectiveBinds); with none on shift there is none
+            for (int i = 0; i < _artisans.Count; i++)
+            {
                 var contract = _artisans[i];
                 byte crew = contract.StationIndex < _stations.Length ? _stations[contract.StationIndex].CrewGroupId : (byte)0;
-                if (crew == 0 || !groups.TryGetGroup(crew, out var group)) continue;
+                if (crew == 0 || FirstOfCrew(crew) != i || !groups.TryGetGroup(crew, out var group)) continue;
+                int working = OnShiftInCrew(crew, tick);
                 bool ordered = group.ActiveDirective.Type == DirectiveType.WorkStation;
-                if (IsOnShift(contract, tick))
+                if (working >= 0)
                 {
                     if (ordered && group.ActiveDirective.IsActive(tick)) continue;
-                    var place = _map.Stations[contract.StationIndex];
+                    var place = _map.Stations[_artisans[working].StationIndex];
                     uint blockEnd = tick - tick % ShiftBlocks.TicksEach + ShiftBlocks.TicksEach - 1;
-                    groups.SetDirective(crew, new GroupDirective(DirectiveType.WorkStation, crew, WorldRegistry.PlayerEntityId,
+                    groups.SetDirective(crew, new GroupDirective(DirectiveType.WorkStation, crew, group.LeaderId,
                         place.Position, default, tick, blockEnd, place.Radius));
                 }
                 else if (ordered)
@@ -464,6 +518,22 @@ namespace Simpiens.Simulation.Workshops
                     groups.ClearDirective(crew);
                 }
             }
+        }
+
+        /// <summary>The first contract (in hire order) whose station's crew is <paramref name="crew"/>.</summary>
+        private int FirstOfCrew(byte crew)
+        {
+            for (int i = 0; i < _artisans.Count; i++)
+                if (_artisans[i].StationIndex < _stations.Length && _stations[_artisans[i].StationIndex].CrewGroupId == crew) return i;
+            return -1;
+        }
+
+        /// <summary>The first of <paramref name="crew"/>'s hands on shift now, or -1.</summary>
+        private int OnShiftInCrew(byte crew, uint tick)
+        {
+            for (int i = 0; i < _artisans.Count; i++)
+                if (_artisans[i].StationIndex < _stations.Length && _stations[_artisans[i].StationIndex].CrewGroupId == crew && IsOnShift(_artisans[i], tick)) return i;
+            return -1;
         }
 
         /// <summary>
@@ -475,11 +545,11 @@ namespace Simpiens.Simulation.Workshops
         {
             var contract = _artisans[index];
             _artisans[index] = contract.WithOnBreak(true);
-            crawler.Memory?.RecordInteraction(WorldRegistry.PlayerEntityId, tuning.Break.Warmth, tuning.Break.Trust, 0, tuning.Break.Respect, tick);
+            if (!contract.OwnHand) crawler.Memory?.RecordInteraction(contract.EmployerId, tuning.Break.Warmth, tuning.Break.Trust, 0, tuning.Break.Respect, tick);
             crawler.TriggerTantrumVisual();
             var kind = _stations[contract.StationIndex].Kind;
             SimLog.Economy.ZLogInformation($"{SimLog.Agent(contract.CrawlerId)} broke down at the {kind}: overworked, {contract.ShiftRunTicks / DayClock.TicksPerHour} h on shift at energy {crawler.Energy:F0}");
-            host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanBrokeDown, contract.CrawlerId, WorldRegistry.PlayerEntityId,
+            host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.ArtisanBrokeDown, contract.CrawlerId, contract.EmployerId,
                 host.GetSectorForPosition(_map.Stations[contract.StationIndex].Position), tick, ChronicleIntensity.Dramatic, (byte)kind));
         }
 
