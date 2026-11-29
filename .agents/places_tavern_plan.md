@@ -142,9 +142,10 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - [x] **L.1 Standings, the job line and the carried tankard** (D12) [Possibly Complex: words and a carried marker]
   - **The checks:** `InspectorTests`, the dossier's tests; `ArtCompletenessTests` for the carried item.
   - **Done:** the words are the rows' (`BuildingKindDefinition.OwnerWord`, "innkeeper"; `StationKindDefinition.HandWord`, "server", "cook", "smith", "distiller"). `JobTexts.Of` ("Innkeeper of the Tavern Hall", "Server at the Tavern Hall", "Cook at the Tavern Hall") stands in for the standing in the dossier's description and the technique tree's line; `JobTexts.Line` adds the wage a closing on the dossier's groups line (the patron's artisans keep "Workshop: artisan"). The carried marker shows an order in a hand's hands (`WorldViewFrame.CarriedOf`, from `BusinessService.CarriedBy`; ale and stew have their carried art from `ItemArt`). `TavernJobsTests` (client, on the real outpost): the innkeeper's and the server's words, and a hand seen carrying an ale or a stew. Client tests run: 29/29 of the touched classes; the renders wait for M.1.
-- [ ] **L.2 The station window as the business's** (D6) [Possibly Complex: Gum]
+- [x] **L.2 The station window as the business's** (D6) [Possibly Complex: Gum]
   - Whose station, its staff and the shelf; no build, hire or order.
   - **The checks:** `StationModelTests`, the station window's tests; renders.
+  - **Done:** `StationModel.IsBusiness`; a business's station shows whose it is in its status ("The Tavern Hall's, its innkeeper Ama's"), and its staff (each with its word) and the business's shelf and till in its description; the build note says its owner builds it from its till; no candidates ("Its owner hires its staff."), no order ("Its owner keeps its shelf stocked."), and the window hides the hours and wage. No new Gum widget. `StationModelTests.ABusinesssStationIsItsOwners`; station model and window tests 10/10. The renders wait for M.1.
 
 ### D. The Definition of Done (1–2 days)
 **Complexity:** Possibly Complex: live scenarios with nothing injected.

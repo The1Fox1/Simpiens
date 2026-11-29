@@ -48,6 +48,35 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
+        public void ABusinesssStationIsItsOwners()
+        {
+            // Epic PLACES plan 3, L.2, D6: the tavern's stations are its innkeeper's, shown with their staff and the shelf, and offer the
+            // player nothing to build, hire or order; the forge stays the player's
+            using var sim = Outpost();
+            var model = new DashboardModel(DashboardContext.From(sim.Services));
+            var manager = (SimulationManager)sim.Simulation;
+            int bar = manager.Workshops.IndexOf(StationKind.Bar), kitchen = manager.Workshops.IndexOf(StationKind.Kitchen), forge = manager.Workshops.IndexOf(StationKind.Forge);
+            Step(sim, model, DayClock.TicksPerHour * 12); // noon to 18:00: the kitchen built, the server and the cook hired, a caravan come
+            model.OpenStation(bar);
+            var window = model.Stations;
+            string innkeeper = model.Dossier != null ? DashboardContext.From(sim.Services).FriendlyName(manager.Businesses[0].Owner, "") : "";
+            Assert.True(window.IsBusiness && window.Built, "The bar is a business's, standing.");
+            Assert.Contains("The Tavern Hall's, its innkeeper " + innkeeper, window.Status);
+            Assert.Contains(innkeeper + ", innkeeper", window.Description);
+            Assert.Contains("its till ", window.Description);
+            Assert.False(window.CanBuild);
+            Assert.False(window.CanOrder);
+            Assert.Empty(window.Candidates);
+            Assert.True(window.CandidatesNote == string.Empty || window.CandidatesNote == "Its owner hires its staff.", window.CandidatesNote);
+            model.OpenStation(kitchen);
+            Assert.True(model.Stations.IsBusiness && model.Stations.Built && !model.Stations.CanOrder, "The kitchen too, built by its innkeeper.");
+            Assert.Equal("Its owner keeps its shelf stocked.", model.Stations.OrderNote);
+            model.OpenStation(forge);
+            Assert.False(model.Stations.IsBusiness);
+            Assert.True(model.Stations.CanBuild || model.Stations.Built, "The forge stays the player's to build.");
+        }
+
+        [Fact]
         public void OneWindowAtATimeAndAClickOpensTheStationClicked()
         {
             using var sim = Outpost();

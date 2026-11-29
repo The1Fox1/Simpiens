@@ -132,6 +132,12 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>Whether it makes to order (its row's recipes): the tavern takes a keeper but no orders (Epic LIFE-1 plan 2, T.7).</summary>
         public bool TakesOrders { get; private set; } = true;
 
+        /// <summary>
+        /// A business's station (Epic PLACES plan 3, L.2, D6): its owner's to build, staff and order. The window shows whose it is, its
+        /// staff and its shelf in its description, and offers no build, hire, hours, wage or order.
+        /// </summary>
+        public bool IsBusiness { get; private set; }
+
         /// <summary>The drill yard's members who drilled today (Epic 11, S3.5): "Drilled today: Bram, Ione", or that nobody has.</summary>
         public string DrilledToday { get; private set; } = string.Empty;
 
@@ -200,6 +206,8 @@ namespace Simpiens.Presentation.Dashboard
             BuildNote = Built ? string.Empty
                 : build == WorkshopRules.Check.Ok ? Invariant($"The stall pays {cost}g and the {station} stands at once.")
                 : WorkshopRules.Describe(build, workshops, Index, tuning);
+            IsBusiness = workshops.IsBusinessStation(Index);
+            if (IsBusiness) DescribeBusiness(state, row, cost);
 
             RefreshRecipes(state.Kind);
             bool stocked = _context.TryGetStall(out var stall);
@@ -207,6 +215,49 @@ namespace Simpiens.Presentation.Dashboard
             RefreshArtisan(workshops, state, tuning);
             RefreshCandidates(workshops, host, tuning);
             RefreshOrder(state, station);
+            if (IsBusiness)
+            {
+                CanOrder = false; // its owner orders it (S.3)
+                if (Built && TakesOrders) OrderNote = HasOrder ? "Its owner keeps its shelf stocked." : "Its owner orders it.";
+            }
+        }
+
+        // A business's station in the window (L.2, D6): whose it is, its staff and the business's shelf and till, in its description
+        private void DescribeBusiness(StationState state, StationKindDefinition row, ushort cost)
+        {
+            var businesses = _context.Simulation?.Businesses;
+            int b = businesses != null ? businesses.IndexOfStation(Index) : -1;
+            if (b < 0) return;
+            var map = businesses.Map;
+            var building = Simpiens.Simulation.Places.BuildingTable.Get(map.Buildings[businesses[b].Building].Kind);
+            var owner = businesses[b].Owner;
+            string ownerName = owner != default ? _context.FriendlyName(owner, DossierModel.UnknownName) : string.Empty;
+            string whose = owner != default ? Invariant($"The {building.Title}'s, its {building.OwnerWord} {ownerName}'s") : Invariant($"The {building.Title}'s, closed until it has an owner");
+            Status = !Built ? Invariant($"Not yet built · its {building.OwnerWord} builds it for {cost}g from its till")
+                : TakesOrders ? Invariant($"{whose} · {state.Made} made") : whose;
+            BuildNote = Built ? string.Empty : Invariant($"The {building.Title}'s {building.OwnerWord} builds it from its till.");
+            var text = new System.Text.StringBuilder();
+            var workshops = Workshops;
+            for (int i = 0; i < workshops.Artisans.Count; i++)
+            {
+                var contract = workshops.Artisans[i];
+                if (contract.StationIndex != Index) continue;
+                if (text.Length > 0) text.Append(" · ");
+                string word = contract.OwnHand ? building.OwnerWord : row.HandWord;
+                text.Append(_context.FriendlyName(contract.CrawlerId, DossierModel.UnknownName)).Append(", ").Append(word);
+            }
+            string staff = text.Length > 0 ? text.ToString() : "Nobody works it yet: its owner hires its staff.";
+            var shelf = businesses[b].Account;
+            text.Clear();
+            for (int i = 0; i < TradeStallData.GoodsCapacity; i++)
+            {
+                var good = shelf.GoodAt(i);
+                if (good.Item == ItemType.None || good.Stock == 0) continue;
+                if (text.Length > 0) text.Append(", ");
+                text.Append(good.Stock.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(' ').Append(ItemTexts.Of(good.Item).MerchantName.ToLowerInvariant());
+            }
+            string stock = text.Length > 0 ? "On its shelf: " + text : "Its shelf is bare";
+            Description = Invariant($"{staff}\n{stock} · its till {shelf.TreasuryGold}g");
         }
 
         // --- The player's actions: typed commands, applied on the next tick ---
@@ -374,6 +425,11 @@ namespace Simpiens.Presentation.Dashboard
             if (Built && !TakesWork)
             {
                 CandidatesNote = Invariant($"No artisan: guild members drill here in their free hours, to Apprentice ({Simpiens.Simulation.Skills.SkillRules.YardCeiling}).");
+                return;
+            }
+            if (Built && IsBusiness)
+            {
+                CandidatesNote = "Its owner hires its staff.";
                 return;
             }
             if (!Built || HasArtisan || host == null) return;
