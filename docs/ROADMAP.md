@@ -347,6 +347,25 @@ Other review items still open:
 - **Determinism (§2.1 note):** #5 and #14 resolved 2026-10-10; **#6 resolved 2026-10-17 (Epic CORE C1): decisions land on a fixed tick, and `DeterminismScenario` passes alone as well.** Before that, #6 was partially resolved; the arrival tick of async cognition results is still timing-dependent (measured 2026-10-13: no divergence to t3,000 on this machine). **Measured 2026-10-15:** inside the full suite, `DeterminismScenario` diverged once in 3 runs (t1800). Run alone, it diverges at t100 in 5 of 5 runs, on both `c244b1c` and the §3.3 step 6 tree: a cold first run delays cognition results by a tick. The scenario's assertion is reliable only inside the full suite, after warm-up. Seen again 2026-10-15 (save/load): divergences in 3 full-suite runs, 2 of them on a busy machine; every rerun on a quiet machine was identical (see §1A.2 #6).
 - ~~**Single writer:** §1A.2 #15 (cognition writes plan/intent bookkeeping off-thread).~~ Resolved 2026-10-17 (Epic CORE C1).
 
+## 3B. Critical Future Work & Open Findings
+
+Work the producer has marked to be done eventually but not yet scheduled, and findings that have no owning plan. An epic or plan that takes an item up links it from here, and the item leaves this list when it is delivered.
+
+### Critical (the producer's marks)
+| Item | Why it matters | Source | Complexity |
+| :--- | :--- | :--- | :--- |
+| **Competing businesses price for themselves** (an economy feature) | Businesses compete for the same residents' gold, and a fixed price either loses money or never sells. The crawlers who run them must be able, in code, to set their own prices: competitive but profitable, and unable to cheat. They trade only through the ledger, mint no gold, read nothing a player couldn't, and stay within bounds a rule sets. **The producer, 2026-11-30:** "The ideal is that agents who run businesses will be smart enough and have the ability (in code) to modify their own prices to be competitive but profitable without letting them cheat. Mark this as a critically important economy feature we must eventually address." | Epic PLACES plan 3's F7 (the tavern's stew made at a loss at a fixed price) and F8 (its till near its reserve, its takings rare), [epics/epic-places.md](epics/epic-places.md) §7 | Very Complex (a pricing agent with its own model of demand and cost, held to rules, measured against the soak); to be split by its plan |
+
+### Ideas (the producer's, unscheduled)
+- **Debt and debt collection** (2026-11-30, at Epic PLACES plan 3's F9): owing and collecting, so that running short is a story rather than a dead end. A later economy epic, or the Prototype's balance pass.
+
+### Open findings with no owning plan
+| Finding | What it is | Source | Complexity |
+| :--- | :--- | :--- | :--- |
+| A walker jitters beside crawlers gossiping at the hearth | On one seed a resident walking to the stall oscillated between two points 0.2 apart beside two gossiping crawlers, 221 jitter anomalies in one run: the movement code's crowding | Epic PLACES F10 | Possibly Complex (locomotion) |
+| The crafting soak's unpaid-quit band | Proposed at 0.4 from 0.35 by exception after Floor 1's re-lay; still the producer's call | Epic PLACES F6 | Basic (a band) |
+| Economic balance as a whole | The producer, 2026-11-30: values may be tweaked as features disrupt the economy "until we get to the end of the Prototype where economic balance will be properly worked on" | Epic PLACES plan 3's F9 | Possibly Complex (measuring) |
+
 ### Milestone 1 closure sequence (approved 2026-10-09)
 
 Implementation plan: `.agents/milestone1_closure_plan.md` (completed and removed; `git show f679a0c:.agents/milestone1_closure_plan.md`).
