@@ -38,6 +38,15 @@ namespace Simpiens.Client.Tests
         [Fact]
         public void TheIsometricOutpostAtTick1500LooksAsRecorded() => Compare("render-iso-t1500", Outpost(15));
 
+        /// <summary>The outpost at night (Epic PLACES plan 4, N.1): at t6800, 22:11 on day 1, the world under the night's shade, its text over it.</summary>
+        [Fact]
+        public void TheIsometricOutpostAtNightLooksAsRecorded()
+        {
+            var game = Outpost(68);
+            Assert.Equal(1f, NightTint.DarknessAt(game.Session.Frames.Current.Tick));
+            Compare("render-iso-night-t6800", game);
+        }
+
         [Fact]
         public void AZoomedIsometricViewWithASelectionLooksAsRecorded()
         {

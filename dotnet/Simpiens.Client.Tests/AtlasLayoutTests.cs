@@ -17,7 +17,7 @@ namespace Simpiens.Client.Tests
             foreach (var sheet in SpriteSheets.All)
             {
                 var sprites = SpriteSheets.Contents(sheet);
-                int gutter = SpriteSheets.Smooth(sheet) ? 0 : 2;
+                int gutter = SpriteSheets.Gutter(sheet);
                 var layout = AtlasLayout.Pack(sprites, gutter, order);
                 Assert.InRange(layout.Width, 1, AtlasLayout.MaxTextureSize);
                 Assert.InRange(layout.Height, 1, AtlasLayout.MaxTextureSize);

@@ -219,6 +219,7 @@ namespace Simpiens.Presentation
             AddShots(viewSeconds);
 
             if (selection != null) AddSelection(selection, viewSeconds);
+            if (map != null && frame != null) AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
 
             if (cullTo.Projection != null) Items.Cull(cullTo);
             Items.Sort();
@@ -455,6 +456,26 @@ namespace Simpiens.Presentation
                 item.PivotY = 0.5f;
                 item.SnapToPixel = false;
             }
+        }
+
+        /// <summary>How far past the map's playable bounds the night's shade reaches, in world units: over the walls' rise at its edges.</summary>
+        public const float NightMargin = 8f;
+
+        private static readonly int ShadeSprite = Art.SpriteSheets.Night.IndexOf(Art.NightSprites.Shade);
+
+        /// <summary>
+        /// The night (Epic PLACES plan 4, N.1, D7): from the frame's tick, a shade of the night's colour laid on the floor over the whole
+        /// map and past its edges, under the floor transform as the fog's cloud is; drawn after the world and under the map's text.
+        /// Nothing by day, so a daytime picture is as before.
+        /// </summary>
+        private void AddNight(MapDefinition map, long tick)
+        {
+            var shade = NightTint.ShadeAt(tick);
+            if (shade.A == 0) return;
+            var bounds = map.PlayableBounds;
+            ref var item = ref Items.Add(_layers[(int)DrawRole.Night], DrawRole.Night, 0f, ShadeSprite, bounds.Center.X, bounds.Center.Y,
+                bounds.Width + 2f * NightMargin, bounds.Height + 2f * NightMargin, shade, 0f, DrawSheet.Night);
+            item.OnFloor = true;
         }
 
         /// <summary>Whether a label of the map in zone <paramref name="sectorId"/> already reads <paramref name="title"/>.</summary>
@@ -754,7 +775,7 @@ namespace Simpiens.Presentation
 
         private bool FloorBehind(MapTileLayer tiles, int x, int y, float depth) => tiles.IsFloor(x, y) && Projection.Depth(tiles.CellCentre(x, y)) < depth;
 
-        private readonly int[] _layers = new int[(int)DrawRole.FloorMark + 1]; // each role's layer, this build
+        private readonly int[] _layers = new int[(int)DrawRole.Light + 1]; // each role's layer, this build
 
         /// <summary>Adds <paramref name="piece"/> standing at <paramref name="at"/> as an item of <paramref name="role"/>, in the layer the projection gives that role.</summary>
         private ref DrawItem Add(DrawRole role, float depth, in ArtPiece piece, Vec2 at, Rgba32 tint, float rotation = 0f)
