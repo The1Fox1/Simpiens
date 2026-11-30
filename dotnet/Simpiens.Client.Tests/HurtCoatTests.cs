@@ -169,18 +169,18 @@ namespace Simpiens.Client.Tests
         public void AHurtCrawlerLooksAsRecorded()
         {
             const int Width = 800, Height = 600;
-            // At t2400 a crawler is hurt in the Sump on the default seed (t300 until Epic PLACES plan 2's M.3 re-laid the floor and moved the
-            // moment); on a whole second, so the coat is at its peak
-            var game = Offscreen.Start(new ClientOptions { View = ViewMode.Isometric, TicksPerUpdate = 100 }, frames: 24, width: Width, height: Height);
+            // At t11700 a crawler is hurt in a hazard on the default seed (t2400 until Epic PLACES plan 3's innkeeper moved the moment; t300
+            // until its plan 2's M.3 re-laid the floor); on a whole second, so the coat is at its peak
+            var game = Offscreen.Start(new ClientOptions { View = ViewMode.Isometric, TicksPerUpdate = 100 }, frames: 117, width: Width, height: Height);
             var frame = game.Session.Frames.Current;
             int hurt = -1;
             for (int i = 0; i < frame.Count && hurt < 0; i++) if ((frame[i].Flags & CrawlerFlags.Hurt) != 0) hurt = i;
-            Assert.True(hurt >= 0, "At t2400 a crawler is hurt.");
+            Assert.True(hurt >= 0, "At t11700 a crawler is hurt.");
             Assert.Equal(HurtCoat.Peak, HurtCoat.Strength(frame.Tick / 10f));
             var at = frame[hurt].Position;
             game.World.Rig.ZoomAt(at, 0.3f);
             game.World.Rig.Pan(at - game.World.Rig.Position);
-            RenderTests.CompareWithReference("render-iso-hurt-t2400-zoomed", FrameCapture.CaptureMap(game, Width, Height), Width, Height);
+            RenderTests.CompareWithReference("render-iso-hurt-t11700-zoomed", FrameCapture.CaptureMap(game, Width, Height), Width, Height);
         }
 
         private static void Stand(DrawList list, in ArtPiece piece, Rgba32 tint, bool silhouette)
