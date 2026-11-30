@@ -46,7 +46,7 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 
 ### E. Decor and a place's beauty (3 days)
 **Complexity:** Possibly Complex: a new table and placements, a computed value cognition reads, a saved command; each step at most Possibly Complex.
-- [ ] **E.1 The decor table** (D2) [Basic: a table and its validator, as the furniture table]
+- [x] **E.1 The decor table** (D2) [Basic: a table and its validator, as the furniture table]
   - `DecorKind`, `DecorTable`, its art rows and sprites (`DecorSprites`); "Adding a decor kind" in AGENTS.md.
   - **The checks:** `DecorValidator` (the table); `DecorNamesTests`; `ArtCompletenessTests`; the art pins after a look at the sheet.
 - [ ] **E.2 Decor slots and Floor 1's pieces** (D3) [Possibly Complex: map data on a shipped map]

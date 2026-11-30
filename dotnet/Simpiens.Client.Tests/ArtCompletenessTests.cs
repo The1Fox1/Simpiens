@@ -123,6 +123,7 @@ namespace Simpiens.Client.Tests
             used.Add(catalog.Id(ArtKeys.DecorSign)); // a building's sign (B.4)
             foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All)
                 if (row.Beds.Count == 0) used.Add(catalog.Id(ArtKeys.Furniture(row.ArtKey))); // furniture (F.5); a bunk is its bed's
+            foreach (var row in Simpiens.Simulation.Places.DecorTable.All) used.Add(catalog.Id(ArtKeys.Decor(row.ArtKey))); // decor (Epic PLACES plan 4, E.1)
             used.Add(catalog.Id(ArtKeys.PropStall));
             used.Add(catalog.Id(ArtKeys.PropCaravan)); // the caravan walking the map (Epic 10 Part 2, D70)
             used.Add(new EntityVisuals(catalog).Cairn); // a body (Epic 10 Part 3, K5.8b)
