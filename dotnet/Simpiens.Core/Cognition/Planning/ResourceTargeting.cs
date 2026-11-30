@@ -448,7 +448,7 @@ namespace Simpiens.Cognition.Planning
                 if (ItemCatalog.Is(kind, ItemCategory.Hazardous) && (!venture || stall.BuyPriceOf(kind) == 0)) continue;
                 room = economy.StallHasRoom(stall, kind);
             }
-            return room && !stall.InArrears && stall.TreasuryGold >= cheapest;
+            return room && stall.TreasuryGold >= cheapest; // a stall in arrears has room only for what the caravan exports (StallHasRoom)
         }
 
         /// <summary>
@@ -485,7 +485,6 @@ namespace Simpiens.Cognition.Planning
             if (context.Inventory == null) return ItemType.None;
             // Payable by the treasury, with room in the stall, at or above the agent's personal minimum sale price, and
             // not owed to a bounty
-            if (stall.InArrears) return ItemType.None; // a stall in arrears buys no salvage (review §3.3 D2)
             // The best-paid kind it will take. Kinds are tried in descending id and a later one wins only on a strictly
             // higher price, so at equal prices the higher id wins (glowstone, then herbs, then ore: the order before the
             // item catalog)

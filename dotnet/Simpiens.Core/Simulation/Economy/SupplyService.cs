@@ -374,8 +374,9 @@ namespace Simpiens.Simulation.Economy
 
         /// <summary>
         /// The outpost's running cost (review §3.3 D2), paid after the caravan's salvage purchase and before the restock.
-        /// A stall that can't pay in full pays what it has (no debt) and is in arrears: it buys no salvage, but still sells
-        /// rations, until a visit finds the upkeep paid in full.
+        /// A stall that can't pay in full pays what it has past its working capital (no debt) and is in arrears: it buys only the
+        /// salvage the next caravan will export, and still sells rations, until a visit finds the upkeep paid in full (softened at
+        /// Epic PLACES plan 3, F9: before, it bought no salvage, so a stall in arrears had nothing to export and never recovered).
         /// </summary>
         private TradeStallData PayUpkeep(TradeStallData stall, uint currentTick, ISupplyHost host)
         {
@@ -388,7 +389,10 @@ namespace Simpiens.Simulation.Economy
                 return stall;
             }
 
-            uint paid = stall.TreasuryGold < due ? stall.TreasuryGold : due;
+            // Paid from what the treasury holds past the working capital (Epic PLACES plan 3, F9): a poor stall keeps gold to buy the
+            // salvage the caravan will export, and the exports pay its upkeep back
+            uint payable = stall.TreasuryGold > _tuning.WorkingCapital ? stall.TreasuryGold - _tuning.WorkingCapital : 0u;
+            uint paid = payable < due ? payable : due;
             bool inArrears = paid < due;
             var updated = stall.WithTreasury(stall.TreasuryGold - paid).WithArrears(inArrears);
             host.UpdateStall(updated);
@@ -399,7 +403,7 @@ namespace Simpiens.Simulation.Economy
                 UpkeepShortCount++;
                 if (!stall.InArrears)
                 {
-                    SimLog.Supply.ZLogWarning($"{SimLog.Agent(stall.StallEntityId)} paid {paid}g of {due}g upkeep and is in arrears: it buys no salvage until the upkeep is paid");
+                    SimLog.Supply.ZLogWarning($"{SimLog.Agent(stall.StallEntityId)} paid {paid}g of {due}g upkeep and is in arrears: it buys only what the caravan exports until the upkeep is paid");
                     host.ChronicleService?.RecordEvent(new ChronicleEvent(
                         ChronicleEventType.UpkeepUnpaid,
                         stall.StallEntityId,

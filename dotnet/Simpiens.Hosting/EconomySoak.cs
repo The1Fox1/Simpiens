@@ -224,6 +224,8 @@ namespace Simpiens.Hosting
             public int Kills, HuntsPaid, Rescues, Deaths;
 
             /// <summary>The tavern profile's (Epic LIFE-1 plan 2, T.6): when it stood, what it served and took, the caravan's wholesale for its menu.</summary>
+            /// <summary>The working capital the session's upkeep leaves the stall: the generous profile's line for broke.</summary>
+            public uint WorkingCapital;
             public long TavernBuiltTick = -1;
             public int TavernServed;
             public uint TavernTakings, TavernWholesale;
@@ -307,7 +309,9 @@ namespace Simpiens.Hosting
                         if (last.StarvingEpisodes != 0) failures.Add($"tavern: {last.StarvingEpisodes} starving episodes (need 0)");
                         break;
                     case "generous":
-                        if (!(minTreasury == 0 || everInArrears)) failures.Add($"generous: the stall never went broke (lowest treasury {minTreasury}g)");
+                        // Broke is down to the working capital the upkeep leaves it, since Epic PLACES plan 3's F9: below it the stall keeps
+                        // its gold for salvage, not the outpost's running cost
+                        if (!(minTreasury <= WorkingCapital || everInArrears)) failures.Add($"generous: the stall never went broke (lowest treasury {minTreasury}g, its working capital {WorkingCapital}g)");
                         if (peakTrustUp < GenerousTrustUpPeakMin) failures.Add($"generous: trust rose for at most {peakTrustUp} crawlers (need {GenerousTrustUpPeakMin} at its peak)");
                         break;
                 }
@@ -399,7 +403,7 @@ namespace Simpiens.Hosting
             });
             sim.Respawn(OutpostSession.SessionId);
             var manager = sim.Simulation;
-            var result = new Result { Player = Resolve(profile, manager.Economy), Seed = seed };
+            var result = new Result { Player = Resolve(profile, manager.Economy), Seed = seed, WorkingCapital = manager.Economy.Supply.WorkingCapital };
 
             // The player's prices, as a typed command applied on the first tick
             if (result.Player.SendsCommand && manager.ActiveStalls.Count > 0)

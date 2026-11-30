@@ -58,7 +58,7 @@ namespace Simpiens.Testing.Economy
             var s = e.Supply;
             Assert(s.RestockIntervalTicks == DayClock.Hours(6) && s.RationStockCap == 50 && s.WholesaleRationCost == 2, "Caravan: every 6 game hours, cap 50, 2g wholesale.");
             Assert(s.OreQuota == 16 && s.HerbQuota == 12 && s.OreMarketPrice == 6 && s.HerbMarketPrice == 7, "Caravan market: 16 ore at 6g + 12 herbs at 7g a visit.");
-            Assert(s.UpkeepPerVisit == 80, "Upkeep 80g per visit (§3.3 tuning).");
+            Assert(s.UpkeepPerVisit == 50 && s.WorkingCapital == 80, "Upkeep 50g a visit, leaving 80g of working capital (§3.3 tuning; 80g with none until Epic PLACES plan 3's F9).");
             Assert(e.ComfortablePurse == 80, "Crawlers earn toward 80g (D25).");
             Assert(e.StallSalvageCapacity == 20, "The stall holds at most 20 of each salvage type.");
             var full = TestStalls.Stall(new EntityId(1u, 1u, 1u, 1u), Vec2.Zero, oreStock: 20, herbStock: 19);

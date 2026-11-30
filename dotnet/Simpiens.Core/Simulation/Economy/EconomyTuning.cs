@@ -210,10 +210,19 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Salvage units of each type the stall holds at most; full, it stops buying that type until the caravan comes.</summary>
         public ushort StallSalvageCapacity { get; private set; } = 20;
 
-        /// <summary>True when the stall has room for <paramref name="quantity"/> more units of a salvage type.</summary>
+        /// <summary>
+        /// True when the stall has room for <paramref name="quantity"/> more units of a salvage type. In arrears (Epic PLACES plan 3, the
+        /// producer's "Soften arrears", F9) it still buys, but only up to what the next caravan will export of it (the kind's keep and
+        /// its quota), so the exports pay its upkeep back; a kind the caravan doesn't export it doesn't buy in arrears. Until then a stall
+        /// in arrears bought nothing, and never recovered.
+        /// </summary>
         public bool StallHasRoom(in TradeStallData stall, ItemType item, int quantity = 1)
         {
-            return stall.StockOf(item) + quantity <= StallSalvageCapacity;
+            int after = stall.StockOf(item) + quantity;
+            if (after > StallSalvageCapacity) return false;
+            if (!stall.InArrears) return true;
+            var terms = Supply.Terms(item);
+            return terms.Role == CaravanRole.Exports && after <= terms.Keep + terms.Limit;
         }
 
         // Seeded bounty rewards

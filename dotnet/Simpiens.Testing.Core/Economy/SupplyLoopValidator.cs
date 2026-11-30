@@ -38,6 +38,7 @@ namespace Simpiens.Testing.Economy
             ValidateSupplyCaravan();
             ValidateCaravanSalvageQuota();
             ValidateOutpostUpkeep();
+            ValidateTheWorkingCapital();
             ValidateScoutBountyFulfilment();
             ValidateSalvageBountyPlan();
             ValidateWellFedAgentReachesGoap();
@@ -246,6 +247,33 @@ namespace Simpiens.Testing.Economy
             Assert(ledger.ValidateConservation(stall.TreasuryGold, 0, out disc), $"Ledger conservation holds after recovery (discrepancy {disc}).");
 
             TestLog.Log("[SupplyLoopValidator] Test 4c Passed: Upkeep is a named sink; a stall that can't pay goes into arrears and recovers.");
+        }
+
+        // ---------------------------------------------------------------------------------------------
+        // 4d. The working capital (Epic PLACES plan 3, the producer's "Soften arrears", F9): the upkeep is paid only from what the
+        // treasury holds past it, so a poor stall keeps gold to buy the salvage the caravan will export
+        // ---------------------------------------------------------------------------------------------
+        private void ValidateTheWorkingCapital()
+        {
+            var registry = new WorldRegistry();
+            var ledger = new EconomyLedger();
+            var tuning = TestSupply.Tuning(restockIntervalTicks: 20, rationStockCap: 50, wholesaleRationCost: 2,
+                oreQuota: 0, herbQuota: 0, oreMarketPrice: 0, herbMarketPrice: 0, upkeepPerVisit: 100).WithUpkeep(100, 40);
+            var supply = new SupplyService(tuning);
+            var sim = new SimulationManager(registry, null, economyLedger: ledger, supplyService: supply);
+            var stallId = NextGuid();
+            sim.RegisterTradeStall(TestStalls.Stall(stallId, Vec2.Zero, rationStock: 50, treasuryGold: 120));
+            ledger.RecordFaucet(120, "InitialSeed");
+
+            while (sim.CurrentTick < 20) sim.Tick();
+            Assert(sim.TryGetTradeStall(stallId, out var stall) && stall.TreasuryGold == 40 && stall.InArrears, $"It paid 80g of 100g, keeping its 40g working capital, and is in arrears (treasury {stall.TreasuryGold}).");
+            while (sim.CurrentTick < 40) sim.Tick();
+            Assert(sim.TryGetTradeStall(stallId, out stall) && stall.TreasuryGold == 40 && ledger.GetSinkTotal(SupplyService.UpkeepSinkName) == 80, "At its working capital it pays nothing more.");
+            Assert(ledger.ValidateConservation(stall.TreasuryGold, 0, out int disc), $"Ledger conservation holds (discrepancy {disc}).");
+            var defaults = SupplyTuning.Default;
+            Assert(defaults.UpkeepPerVisit == SupplyTuning.UpkeepDefault && defaults.WorkingCapital == SupplyTuning.WorkingCapitalDefault
+                && defaults.With(defaults.Terms(ItemType.Ration)).WorkingCapital == defaults.WorkingCapital, "The session's upkeep and working capital, kept by a copy with one item's terms changed.");
+            TestLog.Log("[SupplyLoopValidator] Test 4d Passed: the upkeep leaves the stall its working capital.");
         }
 
         // ---------------------------------------------------------------------------------------------

@@ -244,6 +244,9 @@ namespace Simpiens.Hosting
             }
         }
 
+        /// <summary>Sets a member's wage a visit, as the guild window does (a <c>SetWageCommand</c>).</summary>
+        public void SetWage(EntityId crawler, ushort wage) => _commands?.QueueInfluence(InfluenceEvent.CreateSetWage(SourceId, crawler, wage));
+
         /// <summary>Sends a price command, as the player's merchant terminal does.</summary>
         public void SetPrices(in UpdateStallPricesCommand prices) => _commands.QueueInfluence(InfluenceEvent.CreateUpdateStallPrices(SourceId, prices));
 

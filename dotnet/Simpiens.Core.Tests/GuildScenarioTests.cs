@@ -69,7 +69,7 @@ namespace Simpiens.Core.Tests
             Assert.True(failures.Count == 0, "The day failed:\n  " + string.Join("\n  ", failures));
         }
 
-        /// <summary>Recruited at fair prices, then the stall goes broke under generous prices: the member goes unpaid and quits within two visits, keeping its settlement; the chronicle tells it; the ledger balances.</summary>
+        /// <summary>Recruited at fair prices, then the stall can't pay under generous prices and the most a wage may be: the member goes unpaid and quits within two visits, keeping its settlement; the chronicle tells it; the ledger balances.</summary>
         [Fact]
         public void TheUnpaidQuit()
         {
@@ -86,8 +86,11 @@ namespace Simpiens.Core.Tests
             var member = guild.Members[0].CrawlerId;
             bool hadSettlement = groups.TryGetMembership(member, GroupType.Settlement, out var settlement);
 
-            // The soak's generous prices empty the treasury (economy model §7)
+            // The soak's generous prices drain the treasury (economy model §7), and the member's wage is raised to the most a wage may be:
+            // since Epic PLACES plan 3's F9 the upkeep leaves the stall its working capital, and generous prices alone left it enough
+            // for one member's ordinary wage
             player.SetPrices(EconomySoak.Resolve("generous", sim.Simulation.Economy).Prices);
+            player.SetWage(member, sim.Simulation.Economy.Guild.MaxWage);
             long unpaidAt = -1;
             for (long end = sim.Clock.CurrentTick + 2 * Day; guild.IsMember(member) && sim.Clock.CurrentTick < end;)
             {
