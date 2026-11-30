@@ -96,7 +96,7 @@ namespace Simpiens.Core.Tests
         /// Steadfast at t19116.
         /// Seed 1 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 3's moment no longer came.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(2); // 1 until re-picked at Epic PLACES plan 2's M.4: the re-laid floor moved its moment
+        private static readonly ulong Seed = ScenarioSeed.Or(5); // 2 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment; 1 until plan 2's M.4
 
         [Fact]
         public void TheOutpostRemembers()

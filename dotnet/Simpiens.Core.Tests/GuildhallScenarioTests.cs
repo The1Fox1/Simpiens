@@ -21,10 +21,13 @@ namespace Simpiens.Core.Tests
     {
         private const long Horizon = 6 * DayClock.TicksPerDay;
 
+        /// <summary>The seed: the default until a behaviour change moves it (re-picked through SIMPIENS_SCENARIO_SEED, Epic PLACES plan 3's M.1).</summary>
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // the default seed until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
+
         [Fact]
         public void TwoPartiesOutAtOnce()
         {
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(Seed);
             sim.Respawn(OutpostSession.SessionId);
             var player = new GuildPlayer(sim, targetSize: 8);
             player.SendExpeditions(Floor1Layout.DrownedGallerySectorId, Floor1Layout.GallerySeamYield, RetreatRule.Steady);

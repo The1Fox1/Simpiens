@@ -75,7 +75,7 @@ namespace Simpiens.Core.Tests
         /// Gate seed 3 since Epic LIFE-1's Recreate (plan 2, L2.6, `docs/life-model.md` §5.8): free time moved the outpost's history, and seed 8 drew a single hunter: a hunt paid on 21 of 23, three hunters joining on 3, 13, 14 and 18;
         /// on this one it is posted at t12979 and paid at t24240 to two.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(3);
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // 3 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
 
         [Fact]
         public void AHuntBountyClearsALair()

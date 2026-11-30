@@ -103,7 +103,7 @@ namespace Simpiens.Core.Tests
         /// outpost's history, and seed 12's moment no longer came.
         /// Seed 5 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 424242's moment no longer came.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(11); // 5 until re-picked at Epic PLACES plan 2's M.4: the re-laid floor moved its moment
+        private static readonly ulong Seed = ScenarioSeed.Or(6); // 11 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment; 5 until plan 2's M.4
 
         [Fact]
         public void AMasterpieceHasAMaker()

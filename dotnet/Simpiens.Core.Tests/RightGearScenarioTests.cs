@@ -28,13 +28,16 @@ namespace Simpiens.Core.Tests
         private const long Horizon = 9 * DayClock.TicksPerDay;
 
         /// <summary>The second part's seed, without the guild: the default until a behaviour change moves it (<see cref="ScenarioSeed"/>).</summary>
-        private static readonly ulong AloneSeed = ScenarioSeed.Or(424242);
+        private static readonly ulong AloneSeed = ScenarioSeed.Or(1); // 424242 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
+
+        /// <summary>The first part's seed, with the guild: the default until a behaviour change moves it (re-picked through SIMPIENS_SCENARIO_SEED, Epic PLACES plan 3's M.1).</summary>
+        private static readonly ulong GuildSeed = ScenarioSeed.Or(1); // the default seed until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
 
         [Fact]
         public void TheRightGearForTheRightHazard()
         {
             // With the guild: the harm by gear, tick by tick in the Gallery at work, and each trip's gear and haul
-            using (var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed))
+            using (var sim = LocalSimulation.Create(GuildSeed))
             {
                 sim.Respawn(OutpostSession.SessionId);
                 var forge = new WorkshopPlayer(sim, StationKind.Forge, ItemType.Respirator);

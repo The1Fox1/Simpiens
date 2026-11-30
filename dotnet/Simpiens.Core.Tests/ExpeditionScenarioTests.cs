@@ -92,10 +92,13 @@ namespace Simpiens.Core.Tests
         /// sends them whenever the seam is back; the haul is sold and the loop goes round again. Three game days on the
         /// 24-hour day (Epic 10 Part 2, T5): the guild fills on day 2 and the hauls come home at about t21050 and t27670.
         /// </summary>
+        /// <summary><c>TheGuildLoopPlaysThrough</c>'s seed: the default until a behaviour change moves it (re-picked through SIMPIENS_SCENARIO_SEED, Epic PLACES plan 3's M.1).</summary>
+        private static readonly ulong LoopSeed = ScenarioSeed.Or(1); // the default seed until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
+
         [Fact]
         public void TheGuildLoopPlaysThrough()
         {
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(LoopSeed);
             sim.Respawn(OutpostSession.SessionId);
             var player = new GuildPlayer(sim, targetSize: 4);
             player.SendExpeditions(Floor1Layout.DrownedGallerySectorId, Floor1Layout.GallerySeamYield, RetreatRule.Steady);

@@ -166,7 +166,7 @@ namespace Simpiens.Core.Tests
         /// outpost's history, and seed 15's moment no longer came.
         /// Seed 424242 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 20261009's moment no longer came.
         /// </summary>
-        private static readonly ulong ClearSeed = ScenarioSeed.Or(424242);
+        private static readonly ulong ClearSeed = ScenarioSeed.Or(7); // 424242 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
 
         [Fact]
         public void AnArmedPartyClearsANest()
@@ -190,7 +190,7 @@ namespace Simpiens.Core.Tests
         /// and on seed 6 nobody fell: a fallen member carried out alive on 12 of 23, this one's first standing at t21478.
         /// Seed 1 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 3's moment no longer came.
         /// </summary>
-        private static readonly ulong CarrySeed = ScenarioSeed.Or(2); // 1 until re-picked at Epic PLACES plan 2's M.4: the re-laid floor moved its moment
+        private static readonly ulong CarrySeed = ScenarioSeed.Or(5); // 2 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment; 1 until plan 2's M.4
 
         [Fact]
         public void AFriendCarriesTheFallenOut()
@@ -227,7 +227,7 @@ namespace Simpiens.Core.Tests
         /// Gate seed 9 since variety, curiosity, wants and mood's pull on leisure (Epic LIFE-1 plan 2, L2.7, W.1-W.4, L2.8) moved
         /// the outpost's history, and seed 6's moment no longer came.
         /// </summary>
-        private static readonly ulong DeathSeed = ScenarioSeed.Or(1); // with MoodFallsForAFriendsDeath's; 9 until re-picked at Epic PLACES plan 2's M.4: the re-laid floor moved its moment
+        private static readonly ulong DeathSeed = ScenarioSeed.Or(7); // with MoodFallsForAFriendsDeath's; 1 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment; 9 until plan 2's M.4
 
         [Fact]
         public void DeathHasItsCost()
