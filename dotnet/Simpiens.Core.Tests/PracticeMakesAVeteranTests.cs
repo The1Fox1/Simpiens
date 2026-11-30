@@ -124,7 +124,7 @@ namespace Simpiens.Core.Tests
         /// outpost's history, and seed 20261010's moment no longer came.
         /// Seed 2 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 1's moment no longer came.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(2);
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // 2 until re-picked at Epic PLACES plan 3's F9: the softened arrears moved its moment
 
         private const long Horizon = 7 * DayClock.TicksPerDay;
 
