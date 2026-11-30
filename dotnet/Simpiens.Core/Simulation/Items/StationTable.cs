@@ -9,25 +9,55 @@ namespace Simpiens.Simulation.Items
         Workshop = 0,
         /// <summary>The drill yard's (<c>WorkshopTuning.DrillYardCost</c>).</summary>
         Yard = 1,
-        /// <summary>The tavern's (<c>WorkshopTuning.TavernCost</c>, Epic LIFE-1 plan 2, T.3).</summary>
-        Tavern = 2,
+        /// <summary>The bar's (<c>WorkshopTuning.BarCost</c>; the tavern's, Epic LIFE-1 plan 2, T.3).</summary>
+        Bar = 2,
+        /// <summary>The brew barrel's (<c>WorkshopTuning.BarrelCost</c>, Epic PLACES plan 2, T.4).</summary>
+        Barrel = 3,
+        /// <summary>The kitchen's (<c>WorkshopTuning.KitchenCost</c>, Epic PLACES plan 2, T.5).</summary>
+        Kitchen = 4,
+    }
+
+    /// <summary>
+    /// What work a station is for (Epic PLACES plan 2, T.1, D2; the epic's A3 and F1): a station is a fixture where a crawler
+    /// works, and its kind says which work.
+    /// </summary>
+    public enum StationWork : byte
+    {
+        /// <summary>It makes things to order from its recipes (<see cref="RecipeBook"/>): the forge, the still.</summary>
+        Craft = 1,
+        /// <summary>It keeps a venue open while it is kept (the bar): no recipes, no orders.</summary>
+        Serve = 2,
+        /// <summary>Guild members practise there in their free hours (the drill yard): no recipes, no worker.</summary>
+        Practise = 3,
+    }
+
+    /// <summary>Who works a station (Epic PLACES plan 2, T.1, D2).</summary>
+    public enum StationWorker : byte
+    {
+        /// <summary>Nobody is hired: the drill yard, or a craft station that works by itself (the brew barrel, D5).</summary>
+        None = 0,
+        /// <summary>An artisan the player hires, on the shifts the player sets.</summary>
+        Artisan = 1,
     }
 
     /// <summary>
     /// One station kind's row (Epic LIFE-1 plan 2, T.1, D17; the epic's A4, "every new system is a table"): its words, what it
-    /// is for, whether an artisan works it, whether it has recipes, its build cost's line, and its art key (the kind's name in
-    /// kebab case, as an item's). Code asks the row, never the kind.
+    /// is for, the work it does and who does it (Epic PLACES plan 2, D2), its build cost's line, and its art key (the kind's
+    /// name in kebab case, as an item's). Code asks the row, never the kind.
     /// </summary>
     public sealed class StationKindDefinition
     {
-        public StationKindDefinition(StationKind kind, string word, string title, string description, bool takesArtisan, bool hasRecipes, StationCost cost, string artKey)
+        public StationKindDefinition(StationKind kind, string word, string title, string description, StationWork work, StationWorker worker, StationCost cost, string artKey,
+            byte crew = 1, string handWord = null)
         {
+            HandWord = handWord ?? string.Empty;
+            Crew = worker == StationWorker.Artisan ? crew : (byte)0;
             Kind = kind;
             Word = word;
             Title = title;
             Description = description;
-            TakesArtisan = takesArtisan;
-            HasRecipes = hasRecipes;
+            Work = work;
+            Worker = worker;
             Cost = cost;
             ArtKey = artKey;
         }
@@ -43,13 +73,22 @@ namespace Simpiens.Simulation.Items
         /// <summary>What it is for, in a line for the station window.</summary>
         public string Description { get; }
 
-        /// <summary>Whether an artisan is hired to work it (the drill yard has none).</summary>
-        public bool TakesArtisan { get; }
+        /// <summary>What work it is for: craft (to order, from recipes), serve or practise.</summary>
+        public StationWork Work { get; }
 
-        /// <summary>Whether it makes things to order (<see cref="RecipeBook"/>).</summary>
-        public bool HasRecipes { get; }
+        /// <summary>Who works it: an artisan the player hires, or nobody.</summary>
+        public StationWorker Worker { get; }
 
         public StationCost Cost { get; }
+
+        /// <summary>
+        /// How many hands it takes on their contracts (Epic PLACES plan 3, S.1, D7): one at a forge, two at the bar (its keeper and its
+        /// server); none where nobody works.
+        /// </summary>
+        public byte Crew { get; }
+
+        /// <summary>A hand at it in the player's words (Epic PLACES plan 3, L.1, D12): "server", "cook"; empty where nobody works.</summary>
+        public string HandWord { get; }
 
         /// <summary>Its art key's last part: the built station is drawn as "prop/" and this.</summary>
         public string ArtKey { get; }
@@ -65,7 +104,7 @@ namespace Simpiens.Simulation.Items
     public static class StationTable
     {
         private static readonly StationKindDefinition Unknown = new StationKindDefinition(StationKind.None, "station", "Station", "A station worked by an artisan you hire.",
-            takesArtisan: true, hasRecipes: true, StationCost.Workshop, "station-plot");
+            StationWork.Craft, StationWorker.Artisan, StationCost.Workshop, "station-plot");
 
         private static readonly StationKindDefinition[] ById = Build();
 
@@ -74,13 +113,17 @@ namespace Simpiens.Simulation.Items
             var rows = new[]
             {
                 new StationKindDefinition(StationKind.Forge, "forge", "Forge", "Iron ore into tools and gear, worked by an artisan you hire.",
-                    takesArtisan: true, hasRecipes: true, StationCost.Workshop, "forge"),
+                    StationWork.Craft, StationWorker.Artisan, StationCost.Workshop, "forge", handWord: "smith"),
                 new StationKindDefinition(StationKind.Still, "still", "Alchemy Still", "Herbs into draughts, worked by an artisan you hire.",
-                    takesArtisan: true, hasRecipes: true, StationCost.Workshop, "still"),
+                    StationWork.Craft, StationWorker.Artisan, StationCost.Workshop, "still", handWord: "distiller"),
                 new StationKindDefinition(StationKind.DrillYard, "drill yard", "Drill Yard", "Where guild members drill in their free hours: no artisan, no orders.",
-                    takesArtisan: false, hasRecipes: false, StationCost.Yard, "drill-yard"),
-                new StationKindDefinition(StationKind.Tavern, "tavern", "Tavern", "Ale, stew and dice for the evening, kept by a keeper you hire on the hours you set.",
-                    takesArtisan: true, hasRecipes: false, StationCost.Tavern, "tavern"),
+                    StationWork.Practise, StationWorker.None, StationCost.Yard, "drill-yard"),
+                new StationKindDefinition(StationKind.Bar, "bar", "Bar", "Ale, stew and dice for the evening, served by a keeper you hire on the hours you set.",
+                    StationWork.Serve, StationWorker.Artisan, StationCost.Bar, "bar", crew: 2, handWord: "server"),
+                new StationKindDefinition(StationKind.Kitchen, "kitchen", "Kitchen", "Rations and herbs into stew, cooked by a cook you hire.",
+                    StationWork.Craft, StationWorker.Artisan, StationCost.Kitchen, "kitchen", handWord: "cook"),
+                new StationKindDefinition(StationKind.BrewBarrel, "brew barrel", "Brew Barrel", "Herbs into ale over a long ferment: nobody works it, you only order it.",
+                    StationWork.Craft, StationWorker.None, StationCost.Barrel, "brew-barrel"),
             };
             int capacity = 0;
             foreach (var row in rows) capacity = Math.Max(capacity, (int)row.Kind + 1);

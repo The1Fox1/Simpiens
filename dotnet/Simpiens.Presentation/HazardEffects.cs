@@ -57,7 +57,7 @@ namespace Simpiens.Presentation
             {
                 var sector = map.Sectors[s];
                 if (!sector.Hazard.IsHazardous) continue;
-                var bounds = sector.Bounds;
+                var bounds = sector.Bounds; // one rectangle: a zone of several is never a hazard (Epic PLACES plan 2, M.2)
                 float width = bounds.Width - 2f * WallClearance, height = bounds.Height - 2f * WallClearance;
                 if (width <= 0f || height <= 0f) continue;
                 int columns = (int)(width / Spacing) + 1, rows = (int)(height / Spacing) + 1;

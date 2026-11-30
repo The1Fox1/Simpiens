@@ -35,6 +35,7 @@ namespace Simpiens.Presentation.Dashboard
         private readonly MoodTracker _moods;
         private CrawlerLook _describedLook;
         private CrawlerStanding _describedStanding;
+        private string _describedJob = string.Empty;
         private Mood _moodShown;
         private int _healthShown = -1;
         private string _reasonShown = string.Empty;
@@ -545,14 +546,17 @@ namespace Simpiens.Presentation.Dashboard
             HasPortrait = look.IsComplete;
             Portrait = PortraitKey.Of(id, agent, _moods, _context.Clock?.CurrentTick ?? 0);
             Mood = Portrait.Mood;
-            if (!look.Equals(_describedLook) || standing != _describedStanding || Description.Length == 0)
+            string job = JobTexts.Of(_context.Simulation, id); // a business's job in place of its standing (Epic PLACES plan 3, L.1, D12)
+            if (!look.Equals(_describedLook) || standing != _describedStanding || job != _describedJob || Description.Length == 0)
             {
                 _describedLook = look;
                 _describedStanding = standing;
+                _describedJob = job;
+                string who = job.Length > 0 ? job : StandingText(standing);
                 var lineage = LookCatalog.Lineage(look.Lineage);
                 Description = HasPortrait
-                    ? $"{lineage?.Name ?? "Unknown"}, {LookCatalog.Option(LookGene.Build, look.Build)?.Name ?? "unknown"} build. {StandingText(standing)}."
-                    : StandingText(standing) + ".";
+                    ? $"{lineage?.Name ?? "Unknown"}, {LookCatalog.Option(LookGene.Build, look.Build)?.Name ?? "unknown"} build. {who}."
+                    : who + ".";
             }
             int health = (int)System.MathF.Round(agent.Health);
             if (Mood != _moodShown || health != _healthShown || MoodLine.Length == 0 || Mind.ReasonInLine != _reasonShown)

@@ -136,7 +136,7 @@ namespace Simpiens.Core.Tests
         /// Epic 11's teachers (S3.6, measured on S3's final build): cleared on 6 of the 23, the bows never in reach on all six;
         /// on this one, the earliest, the first crossbow is made at t32227 and the party clears the hollow at t43542.
         /// </summary>
-        private const ulong Seed = 13;
+        private static readonly ulong Seed = ScenarioSeed.Or(5); // 13 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
 
         [Fact]
         public void ArchersHoldTheLine()

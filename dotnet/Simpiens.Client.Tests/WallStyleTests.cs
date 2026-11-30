@@ -22,9 +22,11 @@ namespace Simpiens.Client.Tests
 
         // A wall's sprites by its material (Epic PLACES plan 1, B.3): Floor 1's bunkhouse is timber
         private static int Sprite(string name) => SpriteSheets.World.IndexOf(BuildingSprites.All.First(s => s.Name == name));
-        private static int Standing(byte material) => material == (byte)Simpiens.Simulation.Places.WallMaterial.Timber ? Sprite(BuildingSprites.IsoTimberWall) : SpriteSheets.World.IndexOf(IsometricSprites.Wall);
-        private static int Stub(byte material) => material == (byte)Simpiens.Simulation.Places.WallMaterial.Timber ? Sprite(BuildingSprites.IsoTimberWallLow) : SpriteSheets.World.IndexOf(IsometricSprites.LowWall);
-        private static int FromAbove(byte material) => material == (byte)Simpiens.Simulation.Places.WallMaterial.Timber ? Sprite(BuildingSprites.TimberWall) : SpriteSheets.World.IndexOf(ProceduralSprites.WallSprite);
+        // A lot's foundations (Floor 1's since Epic PLACES plan 2, M.3) are a low course in every style: standing and stub alike
+        private const byte Timber = (byte)Simpiens.Simulation.Places.WallMaterial.Timber, Foundations = (byte)Simpiens.Simulation.Places.WallMaterial.Foundations;
+        private static int Standing(byte material) => material == Timber ? Sprite(BuildingSprites.IsoTimberWall) : material == Foundations ? Sprite(BuildingSprites.IsoFoundations) : SpriteSheets.World.IndexOf(IsometricSprites.Wall);
+        private static int Stub(byte material) => material == Timber ? Sprite(BuildingSprites.IsoTimberWallLow) : material == Foundations ? Sprite(BuildingSprites.IsoFoundations) : SpriteSheets.World.IndexOf(IsometricSprites.LowWall);
+        private static int FromAbove(byte material) => material == Timber ? Sprite(BuildingSprites.TimberWall) : material == Foundations ? Sprite(BuildingSprites.Foundations) : SpriteSheets.World.IndexOf(ProceduralSprites.WallSprite);
 
         private static (int Full, int Low) Walls(WorldScene scene)
         {

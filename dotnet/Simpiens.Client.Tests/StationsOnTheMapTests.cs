@@ -42,7 +42,9 @@ namespace Simpiens.Client.Tests
             var scene = new WorldScene { Mode = Mode(mode) };
             var frames = TestFrames.Of(sim);
             Assert.Equal(workshops.Count, frames.Current.StationCount);
-            Assert.True(Enumerable.Range(0, frames.Current.StationCount).All(i => !frames.Current.Station(i).Built), "Nothing is built at the start.");
+            // At the start only the tavern's bar stands, raised with its innkeeper (Epic PLACES plan 3, B.2); every other station is a plot
+            int bar = workshops.IndexOf(StationKind.Bar);
+            Assert.True(Enumerable.Range(0, frames.Current.StationCount).All(i => frames.Current.Station(i).Built == (i == bar)), "Nothing but the tavern's bar is built at the start.");
 
             scene.Build(map, frames, 0f);
             var plot = StationItem(scene, forge);

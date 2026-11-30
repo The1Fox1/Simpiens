@@ -84,6 +84,20 @@ namespace Simpiens.Simulation.World
             return this;
         }
 
+        /// <summary>
+        /// A zone of several rectangles (Epic PLACES plan 2, M.2, D10; the epic's F5): <paramref name="parts"/> meet on wall centre lines,
+        /// none overlapping another, each touching another along an edge; the first is its main part. Built, it must start charted and
+        /// be no hazard: the fog and the hazards' effects are drawn a rectangle a zone.
+        /// </summary>
+        public MapDefinitionBuilder Sector(byte id, string name, string description, RectF[] parts, Vec2 anchor = default, float anchorRadius = 0f, bool startsExplored = true, SectorHazard hazard = default, bool facility = false)
+        {
+            if (parts == null || parts.Length == 0) throw new ArgumentException("A zone needs at least one rectangle.", nameof(parts));
+            _sectors.Add(parts.Length == 1
+                ? new SectorDefinition(id, name, description, parts[0], anchor, anchorRadius, startsExplored, hazard, facility)
+                : new SectorDefinition(id, name, description, parts, anchor, anchorRadius, startsExplored, hazard, facility));
+            return this;
+        }
+
         public MapDefinitionBuilder Node(string key, Vec2 position, ItemType item, int yield, uint regrowTicks)
         {
             _nodes.Add(new ResourceNodeDefinition(key, position, item, yield, regrowTicks));
@@ -180,6 +194,7 @@ namespace Simpiens.Simulation.World
                 byte id = _sectors[i].Id;
                 if (id == _fallback.Id) throw new InvalidOperationException($"Map '{_name}': sector id {id} is reserved for the fallback sector.");
                 if (!ids.Add(id)) throw new InvalidOperationException($"Map '{_name}': duplicate sector id {id}.");
+                RequireParts(_sectors[i]);
             }
 
             var keys = new HashSet<string>();
@@ -234,7 +249,7 @@ namespace Simpiens.Simulation.World
                 if (v.Hours == 0) throw new InvalidOperationException($"Map '{_name}': venue '{v.Key}' is never open.");
                 if (v.Station != null && !_stations.Exists(s => s.Key == v.Station)) throw new InvalidOperationException($"Map '{_name}': venue '{v.Key}' needs station '{v.Station}', which the map hasn't.");
                 byte sector = 0;
-                foreach (var s in _sectors) if (s.Bounds.Contains(v.Position)) { sector = s.Id; break; }
+                foreach (var s in _sectors) if (s.InParts(v.Position)) { sector = s.Id; break; }
                 if (sector == 0) throw new InvalidOperationException($"Map '{_name}': venue '{v.Key}' lies in no sector.");
                 venues[i] = new VenueDefinition(v.Key, sector, v.Position, v.Radius, v.Seats, v.Hours, v.Activities, v.Access, v.Station, v.SeatedOn);
             }
@@ -242,6 +257,16 @@ namespace Simpiens.Simulation.World
             var walls = new List<WallRect>(_walls);
             var buildings = BuildBuildings(keys, walls);
             var furniture = BuildFurniture(keys, walls, buildings);
+            // A station inside a building is one its kind hosts (Epic PLACES plan 2, T.3, D8); outside every building it stands open-air
+            for (int i = 0; i < _stations.Count; i++)
+            {
+                for (int b = 0; b < buildings.Length; b++)
+                {
+                    if (!buildings[b].Contains(_stations[i].Position)) continue;
+                    if (!Simpiens.Simulation.Places.BuildingTable.Get(buildings[b].Kind).CanHost(_stations[i].Kind))
+                        throw new InvalidOperationException($"Map '{_name}': station '{_stations[i].Key}' stands in building '{buildings[b].Key}', which doesn't host a {_stations[i].Kind}.");
+                }
+            }
 
             return new MapDefinition(
                 _name,
@@ -273,7 +298,7 @@ namespace Simpiens.Simulation.World
                 RequireInside(position, key);
                 if (Simpiens.Simulation.Places.FurnitureTable.Get(kind) == null) throw new InvalidOperationException($"Map '{_name}': furniture '{key}' is of kind {kind}, which has no row.");
                 byte sector = 0;
-                foreach (var s in _sectors) if (s.Bounds.Contains(position)) { sector = s.Id; break; }
+                foreach (var s in _sectors) if (s.InParts(position)) { sector = s.Id; break; }
                 if (sector == 0) throw new InvalidOperationException($"Map '{_name}': furniture '{key}' lies in no zone.");
                 int building = -1;
                 for (int b = 0; b < buildings.Length; b++) if (buildings[b].Contains(position)) { building = b; break; }
@@ -315,11 +340,12 @@ namespace Simpiens.Simulation.World
                 byte sector = 0;
                 foreach (var s in _sectors)
                 {
-                    if (footprint.XMin >= s.Bounds.XMin && footprint.XMax <= s.Bounds.XMax && footprint.YMin >= s.Bounds.YMin && footprint.YMax <= s.Bounds.YMax)
+                    for (int part = 0; part < s.PartCount && sector == 0; part++) // wholly inside one of its rectangles (D10)
                     {
-                        sector = s.Id;
-                        break;
+                        var r = s.Part(part);
+                        if (footprint.XMin >= r.XMin && footprint.XMax <= r.XMax && footprint.YMin >= r.YMin && footprint.YMax <= r.YMax) sector = s.Id;
                     }
+                    if (sector != 0) break;
                 }
                 if (sector == 0) throw new InvalidOperationException($"Map '{_name}': building '{key}' doesn't lie wholly inside one zone.");
 
@@ -342,7 +368,7 @@ namespace Simpiens.Simulation.World
                 }
 
                 int added = WriteBuildingWalls(footprint, doors, walls);
-                buildings[i] = new BuildingDefinition(key, kind, sector, footprint, (Vec2[])doors.Clone(), SignBeside(footprint, doors[0]), added);
+                buildings[i] = new BuildingDefinition(key, kind, sector, footprint, (Vec2[])doors.Clone(), SignBeside(footprint, doors[0], i), added);
             }
             return buildings;
         }
@@ -439,16 +465,37 @@ namespace Simpiens.Simulation.World
         /// Where a building's sign stands (D10): outside its main door's wall, a cell out, a cell past the door's post toward the
         /// edge's middle. A post outside, not a plaque on the wall: the isometric cutaway lowers front walls.
         /// </summary>
-        private static Vec2 SignBeside(RectF footprint, Vec2 door)
+        private Vec2 SignBeside(RectF footprint, Vec2 door, int building)
+        {
+            // Past the post toward the edge's middle; past the other post when that spot is in another building (Epic PLACES plan 2, M.3:
+            // the bunkhouse and the square's lot stand side by side)
+            var sign = SignBeside(footprint, door, towardMiddle: true);
+            return InAnotherBuilding(sign, building) ? SignBeside(footprint, door, towardMiddle: false) : sign;
+        }
+
+        private bool InAnotherBuilding(Vec2 point, int building)
+        {
+            for (int j = 0; j < _buildings.Count; j++)
+            {
+                if (j == building) continue;
+                var other = _buildings[j].Footprint;
+                if (point.X >= other.XMin && point.X <= other.XMax && point.Y >= other.YMin && point.Y <= other.YMax) return true;
+            }
+            return false;
+        }
+
+        private static Vec2 SignBeside(RectF footprint, Vec2 door, bool towardMiddle)
         {
             float offset = BuildingDefinition.DoorSpan * 0.5f + 1f;
             int edge = EdgeOf(footprint, door);
             if (edge <= 1)
             {
-                float x = door.X <= footprint.Center.X ? door.X + offset : door.X - offset;
+                bool east = (door.X <= footprint.Center.X) == towardMiddle;
+                float x = east ? door.X + offset : door.X - offset;
                 return new Vec2(SimMath.Clamp(x, footprint.XMin + 1f, footprint.XMax - 1f), door.Y + (edge == 0 ? -1f : 1f));
             }
-            float y = door.Y <= footprint.Center.Y ? door.Y + offset : door.Y - offset;
+            bool north = (door.Y <= footprint.Center.Y) == towardMiddle;
+            float y = north ? door.Y + offset : door.Y - offset;
             return new Vec2(door.X + (edge == 2 ? -1f : 1f), SimMath.Clamp(y, footprint.YMin + 1f, footprint.YMax - 1f));
         }
 
@@ -458,6 +505,31 @@ namespace Simpiens.Simulation.World
         {
             float f = v - SimMath.Floor(v);
             return SimMath.Abs(f - 0.5f) < 0.01f ? 0.5f : 0f;
+        }
+
+        /// <summary>A zone of several rectangles (D10): none overlapping another, each touching another along an edge, charted from the start, no hazard.</summary>
+        private void RequireParts(in SectorDefinition sector)
+        {
+            int count = sector.PartCount;
+            if (count < 2) return;
+            if (!sector.StartsExplored || sector.Hazard.IsHazardous)
+                throw new InvalidOperationException($"Map '{_name}': zone '{sector.Name}', of {count} rectangles, must start charted and be no hazard (the fog and the hazards are drawn a rectangle a zone).");
+            for (int a = 0; a < count; a++)
+            {
+                var r = sector.Part(a);
+                bool touches = false;
+                for (int b = 0; b < count; b++)
+                {
+                    if (a == b) continue;
+                    var o = sector.Part(b);
+                    if (r.XMin < o.XMax && o.XMin < r.XMax && r.YMin < o.YMax && o.YMin < r.YMax)
+                        throw new InvalidOperationException($"Map '{_name}': zone '{sector.Name}' has rectangles that overlap.");
+                    bool sideBySide = (r.XMax == o.XMin || o.XMax == r.XMin) && SimMath.Min(r.YMax, o.YMax) > SimMath.Max(r.YMin, o.YMin);
+                    bool stacked = (r.YMax == o.YMin || o.YMax == r.YMin) && SimMath.Min(r.XMax, o.XMax) > SimMath.Max(r.XMin, o.XMin);
+                    touches |= sideBySide || stacked;
+                }
+                if (!touches) throw new InvalidOperationException($"Map '{_name}': zone '{sector.Name}' has a rectangle that touches none of its others.");
+            }
         }
 
         private void RequireKey(HashSet<string> keys, string key)

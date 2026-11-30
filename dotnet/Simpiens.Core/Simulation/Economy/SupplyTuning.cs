@@ -29,10 +29,18 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Supplies: the station that must stand for the caravan to bring it (the tavern's menu, Epic LIFE-1 plan 2, T.3); none for always.</summary>
         public readonly Simpiens.Simulation.Items.StationKind ForStation;
 
+        /// <summary>
+        /// Supplies: the station whose work replaces the caravan's (Epic PLACES plan 2, T.6, D7: ale while no barrel works, stew while no
+        /// kitchen has its cook); none for never. The caravan's wholesale is the fallback.
+        /// </summary>
+        public readonly Simpiens.Simulation.Items.StationKind ReplacedBy;
+
         public CaravanTerms(ItemType item, CaravanRole role, ushort limit, ushort price, string flowName = null, ushort keep = 0,
-            Simpiens.Simulation.Items.StationKind forStation = Simpiens.Simulation.Items.StationKind.None)
+            Simpiens.Simulation.Items.StationKind forStation = Simpiens.Simulation.Items.StationKind.None,
+            Simpiens.Simulation.Items.StationKind replacedBy = Simpiens.Simulation.Items.StationKind.None)
         {
             ForStation = forStation;
+            ReplacedBy = replacedBy;
             Item = item;
             Role = role;
             Limit = limit;
@@ -43,8 +51,9 @@ namespace Simpiens.Simulation.Economy
 
         public static CaravanTerms Exports(ItemType item, ushort quota, ushort marketPrice, ushort keep = 0) => new CaravanTerms(item, CaravanRole.Exports, quota, marketPrice, keep: keep);
         public static CaravanTerms Supplies(ItemType item, ushort stockCap, ushort wholesaleCost, string flowName,
-            Simpiens.Simulation.Items.StationKind forStation = Simpiens.Simulation.Items.StationKind.None)
-            => new CaravanTerms(item, CaravanRole.Supplies, stockCap, wholesaleCost, flowName, forStation: forStation);
+            Simpiens.Simulation.Items.StationKind forStation = Simpiens.Simulation.Items.StationKind.None,
+            Simpiens.Simulation.Items.StationKind replacedBy = Simpiens.Simulation.Items.StationKind.None)
+            => new CaravanTerms(item, CaravanRole.Supplies, stockCap, wholesaleCost, flowName, forStation: forStation, replacedBy: replacedBy);
     }
 
     /// <summary>
@@ -63,6 +72,12 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Gold the stall pays per visit to keep the outpost running; leaves the economy as "OutpostUpkeep".</summary>
         public readonly ushort UpkeepPerVisit;
 
+        /// <summary>
+        /// The working capital the upkeep leaves the stall (Epic PLACES plan 3, the producer's "Soften arrears", 2026-11-30): it pays its
+        /// upkeep only from what its treasury holds past this, so a poor stall still has gold to buy the salvage the caravan will export.
+        /// </summary>
+        public readonly ushort WorkingCapital;
+
         private readonly CaravanTerms[] _items;
 
         public SupplyTuning(uint restockIntervalTicks, ushort upkeepPerVisit = 0, params CaravanTerms[] items)
@@ -79,18 +94,30 @@ namespace Simpiens.Simulation.Economy
         /// <summary>The caravan's terms for an item (role None when it doesn't trade it).</summary>
         public CaravanTerms Terms(ItemType item) => _items != null ? _items[(byte)item] : default;
 
+        private SupplyTuning(in SupplyTuning from, ushort upkeepPerVisit, ushort workingCapital, CaravanTerms[] items)
+        {
+            RestockIntervalTicks = from.RestockIntervalTicks;
+            UpkeepPerVisit = upkeepPerVisit;
+            WorkingCapital = workingCapital;
+            _items = items;
+        }
+
         /// <summary>A copy with one item's terms set (role None stops the caravan trading it).</summary>
         public SupplyTuning With(in CaravanTerms terms)
         {
-            var copy = new SupplyTuning(RestockIntervalTicks, UpkeepPerVisit);
-            if (_items != null) System.Array.Copy(_items, copy._items, _items.Length);
-            copy._items[(byte)terms.Item] = terms;
-            return copy;
+            var items = new CaravanTerms[ItemCatalog.Capacity];
+            if (_items != null) System.Array.Copy(_items, items, _items.Length);
+            items[(byte)terms.Item] = terms;
+            return new SupplyTuning(this, UpkeepPerVisit, WorkingCapital, items);
         }
+
+        /// <summary>A copy with its upkeep a visit and the working capital the upkeep leaves the stall.</summary>
+        public SupplyTuning WithUpkeep(ushort upkeepPerVisit, ushort workingCapital) => new SupplyTuning(this, upkeepPerVisit, workingCapital, _items);
 
         /// <summary>
         /// The caravan on the 24-hour day (Epic 10 Part 2, milestone T): every 6 game hours, at 12:00, 18:00, 00:00 and 06:00
-        /// (T4.1, D24), with 80g of upkeep a visit (§3.3 D2). Salvage (T4.2b, D29): it pays about 20% above the stall's prices
+        /// (T4.1, D24), with 50g of upkeep a visit that leaves the stall 80g of working capital (§3.3 D2; 80g with none until Epic PLACES
+        /// plan 3's F9). Salvage (T4.2b, D29): it pays about 20% above the stall's prices
         /// (ore 5g, herbs 6g) and takes lots of 16 ore and 12 herbs, so the stall can keep buying what a day's work brings in
         /// (ore, harvested more, filled the stall at 12). Glowstone, the reward for danger, keeps Part 1's price.
         /// </summary>
@@ -119,8 +146,16 @@ namespace Simpiens.Simulation.Economy
             CaravanTerms.Supplies(ItemType.AlchemyPrimer, stockCap: 1, wholesaleCost: 2, SupplyService.ManualSinkName),
             CaravanTerms.Supplies(ItemType.MedicinePrimer, stockCap: 1, wholesaleCost: 2, SupplyService.ManualSinkName),
             // The tavern's menu (Epic LIFE-1 plan 2, T.3, D19): a visit's ale and stew, only while a tavern stands
-            CaravanTerms.Supplies(ItemType.Ale, stockCap: 12, wholesaleCost: 2, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Tavern),
-            CaravanTerms.Supplies(ItemType.Stew, stockCap: 8, wholesaleCost: 4, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Tavern));
+            CaravanTerms.Supplies(ItemType.Ale, stockCap: 12, wholesaleCost: 2, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar,
+                replacedBy: Simpiens.Simulation.Items.StationKind.BrewBarrel), // the barrel's ale replaces it (Epic PLACES plan 2, T.6)
+            CaravanTerms.Supplies(ItemType.Stew, stockCap: 8, wholesaleCost: 4, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar,
+                replacedBy: Simpiens.Simulation.Items.StationKind.Kitchen)) // and the kitchen's stew
+            // The producer's "Soften arrears. Reduce the rent for the player" (Epic PLACES plan 3, 2026-11-30): the upkeep a visit (80g
+            // until then) and the working capital it leaves the stall
+            .WithUpkeep(UpkeepDefault, WorkingCapitalDefault);
+
+        /// <summary>The upkeep a visit and the working capital it leaves the stall, by default (Epic PLACES plan 3, F9).</summary>
+        public const ushort UpkeepDefault = 50, WorkingCapitalDefault = 80;
 
         /// <summary>The most gold the caravan can pay a stall for its exports in one visit.</summary>
         public uint MaxSalvagePaymentPerVisit

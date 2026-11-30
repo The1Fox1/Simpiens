@@ -41,7 +41,7 @@ namespace Simpiens.Presentation.Art
                 // Standing on the bottom of its canvas, centred: its lowest opaque row is the canvas's bottom edge
                 _world.Add(new PixelSprite(MapName(item.ArtKey), MapSize, MapSize, SpriteKit.Place(outlined, ow, oh, MapSize, MapSize, (MapSize - ow) / 2, MapSize - 1 - LowestOpaqueRow(outlined, ow, oh))));
 
-                var bundle = SpriteKit.Paint(ItemShapes.Bundle, primary, secondary, out int bw, out int bh);
+                var bundle = SpriteKit.Paint(look.Carried, primary, secondary, out int bw, out int bh); // a bundle, or the item in hand (Epic PLACES plan 3, L.1)
                 _world.Add(new PixelSprite(CarriedName(item.ArtKey), CarriedSize, CarriedSize, SpriteKit.Outlined(bundle, bw, bh, SpriteKit.Outline, out _, out _)));
                 _keys.Add(item.ArtKey);
             }

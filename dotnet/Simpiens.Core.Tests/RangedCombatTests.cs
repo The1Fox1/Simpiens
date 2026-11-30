@@ -31,13 +31,15 @@ namespace Simpiens.Core.Tests
             var creature = sim.Simulation.Creatures.Creatures.First(c => c.IsAlive && !c.Definition.IsRanged && !c.Definition.IsBoss); // a biter of the vermin, as before the Old Stair (K10.1b)
             int life = archer.Inventory.GetEquipped(EquipmentSlot.Weapon).Durability;
 
-            // By hand: the creature in the Overgrowth by its west wall (x = 8), the archer 3 units off across the wall
-            int shots = Shoot(sim, node, creature, new Vec2(9.5f, 12f), new Vec2(6.5f, 12f));
+            // By hand: the creature in the Overgrowth by its west wall, the archer 3 units off across the wall (the wall read from the map: x 10
+            // since Epic PLACES plan 2's M.3)
+            float wall = sim.Host.Current.Map.Sectors.First(s => s.Id == Floor1Layout.OvergrowthSectorId).Bounds.XMin;
+            int shots = Shoot(sim, node, creature, new Vec2(wall + 1.5f, 12f), new Vec2(wall - 1.5f, 12f));
             Assert.Equal(0, shots); // walled off
             Assert.Equal(life, archer.Inventory.GetEquipped(EquipmentSlot.Weapon).Durability);
 
             // The same 3 units, the same side of the wall: a shot, and the crossbow wears for it, hit or miss
-            shots = Shoot(sim, node, creature, new Vec2(9.5f, 12f), new Vec2(12.5f, 12f));
+            shots = Shoot(sim, node, creature, new Vec2(wall + 1.5f, 12f), new Vec2(wall + 4.5f, 12f));
             Assert.Equal(1, shots);
             Assert.Equal(life - 1, archer.Inventory.GetEquipped(EquipmentSlot.Weapon).Durability);
 

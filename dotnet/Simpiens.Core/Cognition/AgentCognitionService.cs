@@ -163,7 +163,7 @@ namespace Simpiens.Cognition
         {
             var membership = agent.Memberships.DirectiveMembership(snapshot, tick);
             if (!membership.HasGroup || membership.Role == RoleRank.Leader) return;
-            if (!snapshot.TryGetGroup(membership.GroupId, out var groupData) || !groupData.ActiveDirective.IsActive(tick)) return;
+            if (!snapshot.TryGetGroup(membership.GroupId, out var groupData) || !groupData.DirectiveBinds(tick, agent.Station.IsActive)) return;
             if (groupData.ActiveDirective.IssuedTick == agent.LastEvaluatedDirectiveTick) return;
 
             agent.LastEvaluatedDirectiveTick = groupData.ActiveDirective.IssuedTick;

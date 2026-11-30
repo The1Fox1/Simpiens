@@ -39,7 +39,7 @@ namespace Simpiens.Testing.World
                 foreach (var lair in map.Lairs) Assert(!LairReach.Holds(lair, venue.Position), $"{venue.Key}: outside {lair.Key}'s reach.");
                 foreach (var seat in venue.Seats)
                 {
-                    Assert(sector.Bounds.Contains(seat), $"{venue.Key}: its seat {seat} inside {sector.Name}.");
+                    Assert(sector.InParts(seat), $"{venue.Key}: its seat {seat} inside {sector.Name}.");
                     foreach (var lair in map.Lairs) Assert(!LairReach.Holds(lair, seat), $"{venue.Key}: its seat {seat} outside {lair.Key}'s reach.");
                 }
             }
@@ -65,8 +65,10 @@ namespace Simpiens.Testing.World
                 && Find(map, Floor1Layout.HearthVenue).Offers(Activity.Fireside) && Find(map, Floor1Layout.YardVenue).Offers(Activity.Spar), "Each offers its own.");
             Assert(Find(map, Floor1Layout.YardVenue).Access == VenueAccess.GuildMembers, "The yard is the guild's members'.");
             var tavern = Find(map, Floor1Layout.TavernVenue);
-            Assert(tavern.Offers(Activity.Ale) && tavern.Offers(Activity.Supper) && tavern.Offers(Activity.Dice) && tavern.Station == Floor1Layout.Tavern
-                && tavern.SectorId == Floor1Layout.TavernSectorId && tavern.Seats.Count == 8, "The tavern: ale, supper and dice at eight seats, at its counter, in its room (T.4).");
+            Assert(tavern.Offers(Activity.Ale) && tavern.Offers(Activity.Supper) && tavern.Offers(Activity.Dice) && tavern.Station == Floor1Layout.Bar
+                && tavern.SectorId == Floor1Layout.SquareSectorId && tavern.Seats.Count == 8, "The tavern: ale, supper and dice at eight seats, at its bar, in the square (T.4).");
+            Assert(map.TryGetBuilding(Floor1Layout.TavernHall, out var hall) && hall.Contains(tavern.Position), "In the tavern hall (Epic PLACES plan 2, M.3).");
+            for (int s = 0; s < tavern.Seats.Count; s++) Assert(hall.Contains(tavern.Seats[s]), $"Its seat {s} inside the hall.");
         }
 
         private void ValidateSeatsOnFurniture()
@@ -133,7 +135,7 @@ namespace Simpiens.Testing.World
             }
             Assert(VenueRules.OpenMask(null, 0, 0UL) == 0u, "No map, no venues.");
             int tavern = Index(map, Floor1Layout.TavernVenue), counter = -1;
-            for (int s = 0; s < map.Stations.Count; s++) if (map.Stations[s].Key == Floor1Layout.Tavern) counter = s;
+            for (int s = 0; s < map.Stations.Count; s++) if (map.Stations[s].Key == Floor1Layout.Bar) counter = s;
             Assert((VenueRules.OpenMask(map, 0, 0UL, 0UL) & (1u << tavern)) == 0, "No tavern standing: shut.");
             Assert((VenueRules.OpenMask(map, 0, 1UL << counter, 0UL) & (1u << tavern)) == 0, "Standing but not kept: shut.");
             Assert((VenueRules.OpenMask(map, 0, 1UL << counter, 1UL << counter) & (1u << tavern)) != 0, "Standing and kept: open.");

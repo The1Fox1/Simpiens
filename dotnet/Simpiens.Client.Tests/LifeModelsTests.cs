@@ -147,18 +147,19 @@ namespace Simpiens.Client.Tests
         }
 
         /// <summary>
-        /// The outpost's pulse (Epic LIFE-1 plan 3, V.2, D38), on the real outpost: at 09:00 most residents are at work and none
-        /// asleep; at 03:00 most are asleep; its words count them.
+        /// The outpost's pulse (Epic LIFE-1 plan 3, V.2, D38), on the real outpost: at 08:00 most residents are at work and none
+        /// asleep; at 03:00 most are asleep; its words count them. (At 09:00 until Epic PLACES plan 2's M.4: on the re-laid floor
+        /// the first sales of the day fall at 09:00 on this seed, half at work, and from 06:30 to 08:30 nine to twelve of twelve.)
         /// </summary>
         [Fact]
         public void TheOutpostsPulseTurnsWithTheDay()
         {
             using var sim = Simpiens.Hosting.LocalSimulation.Create(Simpiens.Simulation.SimulationSettings.DefaultSeed);
             sim.Respawn(Simpiens.Core.Session.OutpostSession.SessionId);
-            for (int t = 0; t < 3 * DayClock.TicksPerHour; t++) sim.Step(1); // 09:00 on day 1, a tick at a time as cognition lands
+            for (int t = 0; t < 2 * DayClock.TicksPerHour; t++) sim.Step(1); // 08:00 on day 1, a tick at a time as cognition lands
             var morning = OutpostPulse.Of(sim.Registry.ActiveEntities);
-            Assert.True(morning.Residents >= 10 && morning.Asleep == 0 && morning.Working * 2 > morning.Residents, $"09:00: {morning.Words} of {morning.Residents}");
-            for (int t = 0; t < 18 * DayClock.TicksPerHour; t++) sim.Step(1); // 03:00 on day 2
+            Assert.True(morning.Residents >= 10 && morning.Asleep == 0 && morning.Working * 2 > morning.Residents, $"08:00: {morning.Words} of {morning.Residents}");
+            for (int t = 0; t < 19 * DayClock.TicksPerHour; t++) sim.Step(1); // 03:00 on day 2
             var night = OutpostPulse.Of(sim.Registry.ActiveEntities);
             Assert.True(night.Asleep * 2 > night.Residents, $"03:00: {night.Words}");
             Assert.Equal($"{night.Asleep} asleep · {night.Working} at work · {night.Leisure} at leisure", night.Words);

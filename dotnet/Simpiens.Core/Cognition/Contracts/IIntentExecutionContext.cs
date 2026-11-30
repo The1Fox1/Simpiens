@@ -122,6 +122,9 @@ namespace Simpiens.Cognition.Contracts
         /// <summary>Tells the simulation an item was served at a venue, at its price (Epic LIFE-1 plan 2, T.5: the tavern's takings, observed).</summary>
         void RecordServed(EntityId crawler, Simpiens.Simulation.Economy.ItemType item, uint price) { }
 
+        /// <summary>The businesses (Epic PLACES plan 3, B.4): a business's venue serves from its shelf into its till; none by default.</summary>
+        Simpiens.Simulation.Places.BusinessService Businesses => null;
+
         bool TryGetBounty(ushort bountyId, out BountyContract bounty);
         void UpdateBounty(BountyContract bounty);
 

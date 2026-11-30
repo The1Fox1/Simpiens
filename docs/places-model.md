@@ -17,55 +17,54 @@ What each word means in the code and in the player's words. "Zone" is the player
 | **Venue** | What a place offers for free time: its activities, seats, hours and who may come. It may belong to a building (the tavern hall's evening), to a zone (the Garden's walk, the hearth's fireside) or to a yard | A building (the Garden's walk needs no walls); a station | `VenueDefinition` |
 | **Business** | A building whose venue and stations a staff keeps: the tavern is its hall, its bar, kitchen and barrel, its venue, its keeper and cook, its hours and menu | One station | Today `StationKind.Tavern` with its venue and keeper; a building kind from plan 2 |
 
-## 2. What a station is today, and who reads its kind (G.1, the epic's F1)
+## 2. What a station is, and who reads its kind (plan 1's G.1; revised in plan 2's T.1)
 
-**The table** (`StationTable`, `Simulation/Items/`): a row per `StationKind` (never reused: stations are saved by kind), with its word, title, description, whether an artisan works it, whether it has recipes, its cost line and its art key. Four kinds: **Forge** (1) and **Still** (2) are stations in the epic's sense, an artisan making to order. **DrillYard** (3) is a yard: no artisan, no recipes, practice for whoever drills there. **Tavern** (4) is a business: its row stands for the counter, the keeper's shift and the menu all at once. That conflation is the epic's F1; plan 2 (PL3) revises the table so a kind says what work it does (craft, serve, practise), who works it and which building kinds host it.
+**The table** (`StationTable`, `Simulation/Items/`) has a row per `StationKind`. Kinds are never reused, since stations are saved by kind. Each row holds the kind's word, title and description; **the work it does** (`StationWork`: Craft, to order from recipes; Serve, keeping a venue open; Practise, guild members drilling); **who does it** (`StationWorker`: an artisan the player hires on shifts, or nobody); its cost line; and its art key. The two columns replaced `TakesArtisan` and `HasRecipes` (plan 2's D2, the epic's F1).
 
-Every production reader of a station's kind or key, at plan 1's start, and what plan 2 does to it:
+| Kind | Work | Worker | Cost | Where on Floor 1 |
+| :--- | :--- | :--- | ---: | :--- |
+| Forge (1) | Craft | an artisan | 300g | the workshop row, open-air |
+| Still (2) | Craft | an artisan | 300g | the workshop row, open-air |
+| DrillYard (3) | Practise | nobody | 200g | the guildhall, open-air |
+| Bar (4, the tavern until plan 2) | Serve | an artisan (the keeper) | 200g | the tavern hall |
+| Kitchen (5) | Craft | an artisan (the cook) | 150g | the tavern hall |
+| BrewBarrel (6) | Craft | nobody: its batch ferments by itself | 100g | the tavern hall |
 
-| Reader | What it reads | Plan 2 |
-| :--- | :--- | :--- |
-| `StationTable`, `StationKind` | The rows | Columns for the work (craft, serve, practise), who works it (an artisan's skill, a keeper, a member at drill) and the building kinds that host it; `Tavern` (4) becomes the bar, its id kept; the drill yard's row becomes the training dummy's, or retires for it (plan 2 decides) |
-| `RecipeBook` | Recipes by station kind (the forge's, the still's) | The cooking station's and the brew barrel's recipes (stew, ale), the epic's Q4 |
-| `Floor1Layout` | The four sites (forge, still, drill yard, tavern counter) | The bar, cooking station and brew barrel in the tavern hall; the dummies in the yard |
-| `MapDefinitionBuilder` | Refuses a station of kind None; a venue's station key must exist | A station stands in a building or open-air in a zone, of a kind the building hosts |
-| `VenueDefinition.Station`, `VenueRules.OpenMask`, `Wanting` | A venue opens while its station stands and, if an artisan works it, is kept | A building's venue opens while the building stands and its service station is staffed: the venue names its building |
-| `WorkshopRules` | `TakesArtisan` (hiring), `StationName` | Who works it, from the new column |
-| `WorkshopService` | Work while ordered or with no recipes; `IndexOf(kind)` | Serving is a station's work with no order; finding a station by kind becomes finding it by building and kind |
-| `WorkStationIntentHandler` | Makes when the row has recipes | The work column: craft, serve or practise |
-| `Drill` (cognition) | The drill yard by kind, built | Practise stations by the row's work |
-| `SupplyService`, `SupplyTuning` (`CaravanTerms.ForStation`), `ISupplyHost.StationStands` | The tavern's menu supplied while a tavern stands | The bar's menu; wholesale as the fallback while the kitchen and barrel aren't staffed (Q4) |
-| `WorkshopTuning.CostOf` | The row's cost line | New rows bring their cost lines |
-| `SkillTable`, `SkillWork.Make`, `ItemCatalog`'s primers | Smithing at the forge, Alchemy at the still | Unchanged; cooking and brewing as skills are plan 2's question (a new skill changes every seed's draw) |
-| `SharedWorldSnapshot.IsStationBuilt`, `SimulationManager` | Which stations stand | Unchanged |
-| `TavernPlayer`, `GuildPlayer`, `EconomySoak` (Hosting) | Build the tavern, the drill yard, a forge or still by kind; find the tavern's index | The tavern player builds the hall on its lot and hires its keeper and cook |
-| `StationModel` (the station window), `ArtKeys` (`prop/` and the row's art key) | The row's words and art key | New rows bring their words and art |
+**Who reads the columns:**
+- **The work-station handler** makes when the work is Craft.
+- **The workshops** keep an artisan on shift without an order unless its station crafts, and work every built craft station with no worker once a tick (`TickUnworked`).
+- **Hiring** is only where an artisan works (`WorkshopRules`).
+- **A venue** opens when kept, unless nobody works its station (`VenueRules`).
+- **`Drill`** finds practice by the row's work, not the kind.
+- **The station window** offers hiring where an artisan works, and orders where the station crafts.
 
-## 3. The map's walkable ground (measured 2026-11-25, Epic PLACES plan 1, P.1)
+A building kind lists the station kinds it hosts (`BuildingKindDefinition.Hosts`, plan 2's D8); a station outside every building stands open-air.
 
-The baseline for every step that changes walls or furniture: `MapMeasureTests.MeasureTheMap` (explicit, on `MapMeasure` in `Simpiens.Testing.Core/World`), on Floor 1 at `main`'s `4134c53`. The walk is from the hub's target point to each zone's, along the static grid as A* walks it: eight ways, never cutting a corner, a diagonal √2.
+**Still to come:** a building's venue naming its building rather than its station; training dummies for the drill yard (plan 3); cooking and brewing as skills (LIFE-3).
 
-**Floor 1:** 1,790 walkable cells in 15 zones (and the fallback). Its cells are one unit; a wall is written inflated by a pawn's radius (0.25), so a solid one unit wide blocks the cells either side of it as well.
+## 3. The map's walkable ground (measured 2026-11-25 at plan 1's P.1; re-measured on the re-laid floor 2026-11-27, plan 2's M.3)
 
-| Zone | Walkable cells | Walk from the hub |
-| :--- | ---: | ---: |
-| Outpost Hub | 156 | 0.0 |
-| Bunkhouse | 64 | 11.2 |
-| The Tavern | 148 | 12.0 |
-| Ore Quarry | 152 | 16.8 |
-| Herb Grove | 152 | 16.8 |
-| Road Gate | 64 | 17.2 |
-| Workshop Row | 63 | 23.2 |
-| Overgrowth | 144 | 24.5 |
-| Deep Seam | 148 | 25.1 |
-| Glow Caves | 144 | 25.3 |
-| Garden | 144 | 25.7 |
-| The Sump | 148 | 25.9 |
-| The Old Stair | 144 | 30.7 |
-| Guildhall | 59 | 33.5 |
-| The Drowned Gallery | 60 | 34.9 |
+The baseline for every step that changes walls or furniture is `MapMeasureTests.MeasureTheMap` (explicit, on `MapMeasure` in `Simpiens.Testing.Core/World`). The walk runs from the measured zone's travel point to each zone's, along the static grid as A* walks it: eight ways, never cutting a corner, a diagonal counting √2. A zone of several rectangles is counted over its parts.
 
-**Doors** (walkable cell pairs across the shared edge): 4 each, the hub to the Bunkhouse, the Tavern, the Ore Quarry and the Herb Grove; the Bunkhouse to the Road Gate; the Garden to the Tavern; the Ore Quarry to the Deep Seam and the Sump; the Herb Grove to the Overgrowth and the Glow Caves; the Deep Seam to the Old Stair; the Road Gate to the Workshop Row; the Sump to the Drowned Gallery. The Workshop Row to the Guildhall is 3: the guildhall is six units deep, so its one door is narrower than the others.
+**Floor 1 since plan 2:** 1,772 walkable cells in 13 zones (and the fallback). Its cells are one unit, and a wall is written inflated by a pawn's radius (0.25), so a solid one unit wide blocks the cells either side of it as well. Before plan 2 it had 15 zones, with walks from the hub's centre.
+
+| Zone | Cells, plan 1 | Cells now | Walk, plan 1 | Walk now | Why it moved |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| Outpost Square | 156 + 148 + 64 | 418 | 0.0 | 0.0 | the hub, the tavern's room and the bunkhouse's room, one zone; the hall, the bunkhouse and the lot stand in it |
+| Ore Quarry | 152 | 112 | 16.8 | 16.8 | four units narrower: the square took them |
+| Herb Grove | 152 | 152 | 16.8 | 18.8 | the square's travel point is two units west of the hub's centre |
+| Road Gate | 64 | 64 | 17.2 | 18.1 | |
+| Deep Seam | 148 | 128 | 25.1 | 23.5 | two units narrower; its travel target anchored where it was |
+| Workshop Row | 63 | 64 | 23.2 | 24.1 | |
+| Overgrowth | 144 | 124 | 24.5 | 26.9 | two units narrower; its travel target anchored where it was |
+| Glow Caves | 144 | 144 | 25.3 | 27.3 | the travel point |
+| Garden | 144 | 112 | 25.7 | 26.3 | 14 × 11, off-centre over the square's north-east, reached from the square |
+| The Sump | 148 | 128 | 25.9 | 26.7 | two units narrower |
+| The Old Stair | 144 | 144 | 30.7 | 28.7 | |
+| Guildhall | 59 | 122 | 33.5 | 36.7 | 12 deep; its barracks a building in its south-east corner |
+| The Drowned Gallery | 60 | 60 | 34.9 | 35.2 | |
+
+**Doors:** all twelve between zones are 4 walkable cells wide, the guildhall's included; it was 3. The square opens onto the Ore Quarry, the Herb Grove, the Road Gate and the Garden. The buildings' doors (the hall's, the bunkhouse's) join a building to its zone.
 
 ## 4. Buildings and lots (Epic PLACES plan 1, B.1)
 
@@ -73,6 +72,9 @@ The baseline for every step that changes walls or furniture: `MapMeasureTests.Me
 - **Its walls are written once,** in `Build()` after every other wall: a unit cell at a time along its four edges, less its doors' gaps and any cell a wall already covers, merged into runs. A building standing on a zone's walls and doors adds none and leaves the nav grid as it was; against one wall of its zone, it adds the other three sides. `WallCellsAdded` says how many it added.
 - **The builder refuses** a building in no zone or across two, overlapping another (sharing a wall is allowed), with no door, a door off its edges, on or crowding a corner, or overlapping another door, a kind too big for its lot, a footprint off whole units, or a kind with no row.
 - **Where am I?** `MapDefinition.BuildingAt(position)`: the index of the building whose inside (within its walls' faces, not on them nor in a doorway) holds the point, or -1.
+- **Its sign** stands past the main door's post toward the edge's middle. It goes past the other post when that spot falls in another building (plan 2's M.3: the bunkhouse stands against the square's lot).
+- **Stations it hosts** (plan 2's D8): a row lists them; the builder refuses a station inside a building that doesn't host its kind. The tavern hall (3) hosts the bar, the kitchen and the brew barrel.
+- **Its zone may be several rectangles** (plan 2's D10): `SectorDefinition`'s parts, `InParts`, `Bounds` their box, the travel target the main part's centre (or its anchor). A building lies inside one part. A zone of several starts charted and is no hazard, since the fog and the hazards' effects draw a rectangle a zone.
 - **The building table** (`Simulation/Places/BuildingTable`): a row per `BuildingKind` (never reused; None is the empty lot) with its words, the lot it needs, its walls and floor (`WallMaterial`, `FloorMaterial`) and its art key. Lots by their footprint's area: small under 64, medium under 128, large from 128 (`BuildingTable.SizeOf`). Code asks the row (`BuildingNamesTests`).
 - **On the map's wall grid** (B.2): a footprint's edges and its doors lie where the map's walls do (`MapDefinition.WallAlignment`, `AlignmentOf`): whole units on Floor 1, half units in y on the Dev Map. The tile layer reads the same alignment (`MapTileLayer.CellOrigin`), so a building's wall is drawn one cell thick.
 - **Its look** (B.3, B.4): each tile has a material (`MapTile.Material`). A wall on a building's edge takes the building's walls: timber, or foundations for a lot, a low course of stone. A floor inside it, or across its doorway, takes its floor: planks, or bare ground for a lot. A zone's walls stay stone and its floor flagstone. The art keys go by material (`ArtKeys.TileWallOf`, `TileWallLowOf`, `TileFloorOf`, from `BuildingSprites`, in both view modes). The sign is a post (`decor/sign`) standing outside the main door, a cell out. The building's name (`LabelKind.Building`) is a size under its zone's, hidden with it or where it would overlap. It isn't drawn when the zone already bears the name.
@@ -106,3 +108,38 @@ A map should read as grown, not drawn from above. The producer chose the outpost
 - **Judged on a drawing:** a map change goes to the producer as a drawing before it is built, with the walks it changes against §3's baseline.
 
 **The limit today:** a zone is one rectangle (the epic's F5), so a zone's edge can jog only once a zone can be made of several rectangles. Plan 2's draft proposes how far its map pass goes.
+
+**Applied in plan 2** (M.1, M.3): the square takes its room from its neighbours rather than pushing them out, so no room moved. Its three rectangles jog on both sides. No two buildings share a size (13 × 10, 11 × 6, 6 × 6, 10 × 7), each leans on a different pair of walls, and each door sits off-centre. The tables and the Garden's plots are offset. The first try moved the whole west block, and every walk there grew by about 10; a measure of the walks belongs beside every drawing.
+
+## 8. The tavern hall's stations, and plan 2's gate (2026-11-27)
+- **The kitchen** (a cook, 14:00 to 22:00 by the tavern player) makes stew, two from a ration and a herb in an hour. **The brew barrel**, worked by nobody, takes two herbs as its batch starts and ferments eight game hours into four ale.
+- **Keep-stocked orders** (`WorkshopRules.KeepStocked`) never run out. No make starts while the stall holds the good's keep level (`WorkshopRules.KeepLevel`): the caravan's limit for it (ale 12, stew 8), else `WorkshopTuning.KeepStockedLevel`, 8. The stall's stock has no cap of its own.
+- **The caravan's wholesale is the fallback:** ale while no barrel stands, stew while no kitchen has a cook hired (`CaravanTerms.ReplacedBy`, `ISupplyHost.StationWorks`).
+- **On seed 5** (`ATavernMakesItsSupper`): the bar on day 1; the keeper, the kitchen and the cook on day 2; the barrel early on day 3. By day 4 the kitchen had made 3 batches (6 stew) and the barrel 4 (16 ale); the tavern's wholesale stopped once both worked (56g then and at the end).
+- **The gate:**
+  - **The tests:** core 386/386 with golden 3/3 and the gate seeds' day on all 23; client 570/570 in the pinned image.
+  - **The soak:** 21/21 on the default seeds. The tavern profile's wholesale was 24g where its kitchen and barrel stood by day 3, against 56-60g.
+  - **The crafting band:** a quit for pay on 16 of seeds 1-40 (13 before), the band proposed at 0.4 (the epic's F6).
+  - **The day** (`MeasureACrawlersDay`, no player, 23 gate seeds): work 8.0 h, hands-on 3.0, leisure 0.9, rest 7.5, a sleep 7.9 h, each within 0.2 h of plan 1's gate.
+  - **Cost** (`PopulationScalingProbe` beside `main` at `13795a6`): 16 crawlers 18.8-20.4k ticks a second against 17.3-17.6k; 24 crawlers 15.6-17.5k against 14.8-15.0k; 48 crawlers 6.2k against 5.8-5.9k. After a warm-up, 12 crawlers ran 25.0-37.5k against 24.0-37.0k; the probe's first case carries the JIT's warm-up.
+
+## 9. Businesses, and plan 3's gate (Epic PLACES plan 3, 2026-11-29 to 2026-11-30)
+**A business** is a building kind with business hours (`BuildingKindDefinition.BusinessHours`): a resident owns it and runs its stations, its venue and its own till and shelf. The tavern hall is the first: its hours 18:00 to 02:00, its owner an innkeeper.
+
+| Part | How it works | Where |
+| :--- | :--- | :--- |
+| The record | One per business building: its owner, its account (the stall's record, never the market's), the day it last took its takings; saved in its own block, format 16 | `BusinessState`, `BusinessService`, `BusinessSave` |
+| Its owner | Drawn among residents who could take it at the start and at 06:00 when unowned, weighted 1 + 2 × sociability + loyalty; keeps the serving station as its own hand on the hours; leaving or dying, hands the business to the staff member it liked best, or it closes | `DrawOwners`, `Open`, `OwnerLeaving` |
+| Its till | Seeded once with 400g (`BusinessSeed`); pays its staff at closing; the owner takes what's past a 90g reserve, saving toward its next build | `BusinessTuning`, `TakeProfit` |
+| Its shelf | What its venue serves and its stations make, at the session's terms (ale 4g, stew 10g); the stall trades neither; the caravan tops up what it sells; the owner buys its stations' inputs from the stall when its makers' hours begin (14:00) | `LayOutShelf`, `BuyInputs`, `SupplyService.RestockBusinesses` |
+| Its staff | The workshops' artisans with the owner as employer, one crew: the bar's two (the innkeeper and a server), the kitchen's cook; hired once an hour by who likes the owner best, at their asking wage | `ArtisanContract.Employer`, `HireStaff`, `StaffHours` |
+| Its stations | Built from the till when it holds the price and the reserve (into `BusinessConstruction`), ordered to keep the shelf stocked; the player can't build, hire or order there | `Invest`, `WorkshopRules.Check.Business` |
+| Service | A patron orders as it sits and waits (20 game minutes, then "Waited and nobody served me"); the oldest order goes to a hand on shift at the bar, the server first; the hand carries the item from the shelf to the seat, where the patron pays the till and its spell begins | `TableOrder`, `ServeOrder`, `ServeIntent` |
+
+**Plan 3's gate (C.1):**
+- **The tests:** core 390/390 run (39 explicit not run), golden 3/3 re-recorded twice (the tavern, then the softened arrears, each in its own commit), the gate seeds' day on all 23; client 572/572 in the pinned image, the renders and picture pins re-recorded there.
+- **The soak:** 21 of 21 within their bands. The `tavern` profile opens on night one (first kept about t5,200), about 23 hours over three days, 7–9 served a seed.
+- **The live scenarios with no player, seed 5:** `AnInnkeepersEvening` (open at 18:14 on night one, a server hired at 12:00, 15 served for 96g, 33g of wages from the till, the takings taken twice); `ATavernMakesItsSupper` (the kitchen at 07:00 and the barrel at 08:00, 3 stew makes and 5 ale batches, 9 ales and 10 suppers in the evening); `AnEveningAtTheTavern` (plan 2's checks at the tables and the door).
+- **The day** (`MeasureACrawlersDay`, 23 seeds), against plan 2's gate: asleep at 02:00 82% (91%), work 7.0 h (7.8 h), goals not found 416 a resident-day (594), flips 17 (31), pairs met a day 66 (66). The tavern and its staff keep the evening to 02:00.
+- **Cost:** `PopulationScalingProbe` beside the branch's start (plan 2's close-out), two runs each in a quiet sitting: 12 crawlers 18.3k ticks/s (16.4k), 16 crawlers 15.3k (19.7k; the start itself measured 21.2k and 18.2k), 24 crawlers 15.1k (16.1k), 48 crawlers 5.94k (6.08k). At 48, the stress point, 2% slower: a business's tick, its orders and its hands' serving cost little.
+- **The economy's change:** the stall's arrears softened and its upkeep lowered at the producer's word (F9; [`docs/economy-model.md`](economy-model.md), §5 and its last section).

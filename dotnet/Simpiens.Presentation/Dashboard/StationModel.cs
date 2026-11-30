@@ -32,8 +32,11 @@ namespace Simpiens.Presentation.Dashboard
         public string Icon { get; internal set; }
         /// <summary>"3 iron ore · 2 h of work".</summary>
         public string Recipe { get; internal set; } = string.Empty;
-        /// <summary>How many the next order asks for.</summary>
+        /// <summary>How many the next order asks for; <see cref="StationModel.KeepStockedStep"/> keeps it stocked (Epic PLACES plan 2, D6).</summary>
         public int PendingCount { get; set; } = 1;
+
+        /// <summary>The count as the stepper shows it: a number, or "keep" for a keep-stocked order.</summary>
+        public string CountText => PendingCount >= StationModel.KeepStockedStep ? "keep" : PendingCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Worn pieces of it waiting on the stall's shelf for the forge to mend (Epic 10 Part 2, W4, D58).</summary>
         public int Worn { get; internal set; }
@@ -49,6 +52,9 @@ namespace Simpiens.Presentation.Dashboard
     {
         public const int MaxCandidates = 3;
         public const int MaxOrder = 20;
+
+        /// <summary>The stepper's step past <see cref="MaxOrder"/>: keep it stocked (Epic PLACES plan 2, T.5, D6).</summary>
+        public const int KeepStockedStep = MaxOrder + 1;
         private const string Source = "Player";
 
         private readonly DashboardContext _context;
@@ -126,6 +132,12 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>Whether it makes to order (its row's recipes): the tavern takes a keeper but no orders (Epic LIFE-1 plan 2, T.7).</summary>
         public bool TakesOrders { get; private set; } = true;
 
+        /// <summary>
+        /// A business's station (Epic PLACES plan 3, L.2, D6): its owner's to build, staff and order. The window shows whose it is, its
+        /// staff and its shelf in its description, and offers no build, hire, hours, wage or order.
+        /// </summary>
+        public bool IsBusiness { get; private set; }
+
         /// <summary>The drill yard's members who drilled today (Epic 11, S3.5): "Drilled today: Bram, Ione", or that nobody has.</summary>
         public string DrilledToday { get; private set; } = string.Empty;
 
@@ -180,8 +192,8 @@ namespace Simpiens.Presentation.Dashboard
             Title = "The " + row.Title;
             Description = row.Description;
             Built = state.Built;
-            TakesWork = row.TakesArtisan;
-            TakesOrders = row.HasRecipes;
+            TakesWork = row.Worker == StationWorker.Artisan;
+            TakesOrders = row.Work == StationWork.Craft;
             ushort cost = tuning.CostOf(state.Kind);
             DrilledToday = TakesWork ? string.Empty : DrilledTodayText();
             Status = !Built ? Invariant($"An empty plot · {cost}g to build")
@@ -194,6 +206,8 @@ namespace Simpiens.Presentation.Dashboard
             BuildNote = Built ? string.Empty
                 : build == WorkshopRules.Check.Ok ? Invariant($"The stall pays {cost}g and the {station} stands at once.")
                 : WorkshopRules.Describe(build, workshops, Index, tuning);
+            IsBusiness = workshops.IsBusinessStation(Index);
+            if (IsBusiness) DescribeBusiness(state, row, cost);
 
             RefreshRecipes(state.Kind);
             bool stocked = _context.TryGetStall(out var stall);
@@ -201,6 +215,49 @@ namespace Simpiens.Presentation.Dashboard
             RefreshArtisan(workshops, state, tuning);
             RefreshCandidates(workshops, host, tuning);
             RefreshOrder(state, station);
+            if (IsBusiness)
+            {
+                CanOrder = false; // its owner orders it (S.3)
+                if (Built && TakesOrders) OrderNote = HasOrder ? "Its owner keeps its shelf stocked." : "Its owner orders it.";
+            }
+        }
+
+        // A business's station in the window (L.2, D6): whose it is, its staff and the business's shelf and till, in its description
+        private void DescribeBusiness(StationState state, StationKindDefinition row, ushort cost)
+        {
+            var businesses = _context.Simulation?.Businesses;
+            int b = businesses != null ? businesses.IndexOfStation(Index) : -1;
+            if (b < 0) return;
+            var map = businesses.Map;
+            var building = Simpiens.Simulation.Places.BuildingTable.Get(map.Buildings[businesses[b].Building].Kind);
+            var owner = businesses[b].Owner;
+            string ownerName = owner != default ? _context.FriendlyName(owner, DossierModel.UnknownName) : string.Empty;
+            string whose = owner != default ? Invariant($"The {building.Title}'s, its {building.OwnerWord} {ownerName}'s") : Invariant($"The {building.Title}'s, closed until it has an owner");
+            Status = !Built ? Invariant($"Not yet built · its {building.OwnerWord} builds it for {cost}g from its till")
+                : TakesOrders ? Invariant($"{whose} · {state.Made} made") : whose;
+            BuildNote = Built ? string.Empty : Invariant($"The {building.Title}'s {building.OwnerWord} builds it from its till.");
+            var text = new System.Text.StringBuilder();
+            var workshops = Workshops;
+            for (int i = 0; i < workshops.Artisans.Count; i++)
+            {
+                var contract = workshops.Artisans[i];
+                if (contract.StationIndex != Index) continue;
+                if (text.Length > 0) text.Append(" · ");
+                string word = contract.OwnHand ? building.OwnerWord : row.HandWord;
+                text.Append(_context.FriendlyName(contract.CrawlerId, DossierModel.UnknownName)).Append(", ").Append(word);
+            }
+            string staff = text.Length > 0 ? text.ToString() : "Nobody works it yet: its owner hires its staff.";
+            var shelf = businesses[b].Account;
+            text.Clear();
+            for (int i = 0; i < TradeStallData.GoodsCapacity; i++)
+            {
+                var good = shelf.GoodAt(i);
+                if (good.Item == ItemType.None || good.Stock == 0) continue;
+                if (text.Length > 0) text.Append(", ");
+                text.Append(good.Stock.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(' ').Append(ItemTexts.Of(good.Item).MerchantName.ToLowerInvariant());
+            }
+            string stock = text.Length > 0 ? "On its shelf: " + text : "Its shelf is bare";
+            Description = Invariant($"{staff}\n{stock} · its till {shelf.TreasuryGold}g");
         }
 
         // --- The player's actions: typed commands, applied on the next tick ---
@@ -252,12 +309,12 @@ namespace Simpiens.Presentation.Dashboard
 
         public void LessCount(int recipe)
         {
-            if ((uint)recipe < (uint)_recipes.Count) _recipes[recipe].PendingCount = SimMath.Clamp(_recipes[recipe].PendingCount - 1, 1, MaxOrder);
+            if ((uint)recipe < (uint)_recipes.Count) _recipes[recipe].PendingCount = SimMath.Clamp(_recipes[recipe].PendingCount - 1, 1, KeepStockedStep);
         }
 
         public void MoreCount(int recipe)
         {
-            if ((uint)recipe < (uint)_recipes.Count) _recipes[recipe].PendingCount = SimMath.Clamp(_recipes[recipe].PendingCount + 1, 1, MaxOrder);
+            if ((uint)recipe < (uint)_recipes.Count) _recipes[recipe].PendingCount = SimMath.Clamp(_recipes[recipe].PendingCount + 1, 1, KeepStockedStep);
         }
 
         /// <summary>An order for the recipe's pending count, replacing the station's order (D32).</summary>
@@ -265,8 +322,9 @@ namespace Simpiens.Presentation.Dashboard
         {
             if (!CanOrder || (uint)recipe >= (uint)_recipes.Count) return;
             var row = _recipes[recipe];
-            _context.Intervention.QueueInfluence(InfluenceEvent.CreateOrderStation(Source, (byte)Index, row.Item, (ushort)row.PendingCount));
-            Feedback = new Feedback(Invariant($"Ordered {row.PendingCount} × {row.Name.ToLowerInvariant()}."), FeedbackTone.Ok);
+            bool keep = row.PendingCount >= KeepStockedStep;
+            _context.Intervention.QueueInfluence(InfluenceEvent.CreateOrderStation(Source, (byte)Index, row.Item, keep ? WorkshopRules.KeepStocked : (ushort)row.PendingCount));
+            Feedback = new Feedback(keep ? Invariant($"The {row.Name.ToLowerInvariant()} will be kept stocked.") : Invariant($"Ordered {row.PendingCount} × {row.Name.ToLowerInvariant()}."), FeedbackTone.Ok);
         }
 
         /// <summary>Mend: an order to repair every worn piece of the recipe's item waiting on the shelf (W4, D59).</summary>
@@ -369,6 +427,11 @@ namespace Simpiens.Presentation.Dashboard
                 CandidatesNote = Invariant($"No artisan: guild members drill here in their free hours, to Apprentice ({Simpiens.Simulation.Skills.SkillRules.YardCeiling}).");
                 return;
             }
+            if (Built && IsBusiness)
+            {
+                CandidatesNote = "Its owner hires its staff.";
+                return;
+            }
             if (!Built || HasArtisan || host == null) return;
             _willing.Clear();
             var entities = _context.Registry?.ActiveEntities;
@@ -441,8 +504,14 @@ namespace Simpiens.Presentation.Dashboard
             int work = recipe != null ? Crafting.WorkTicks(recipe, state.Repair) : 0;
             int percent = work > 0 && state.InputsTaken ? state.Progress * 100 / work : 0;
             string doing = state.Repair ? "Mending" : "Making"; // a repair (W4, D59)
-            OrderText = state.Remaining > 0 ? Invariant($"{doing} {made}: {state.Remaining} to go · {percent}%") : Invariant($"{doing} {made}: done");
+            bool keep = state.Remaining == WorkshopRules.KeepStocked;
+            OrderText = keep ? Invariant($"Keeping {made} stocked · {percent}%")
+                : state.Remaining > 0 ? Invariant($"{doing} {made}: {state.Remaining} to go · {percent}%") : Invariant($"{doing} {made}: done");
+            int level = WorkshopRules.KeepLevel(_context.Simulation?.Economy, state.Order);
+            bool worked = StationTable.Get(state.Kind).Worker == StationWorker.Artisan;
             if (state.HeldOutput > 0) OrderNote = Invariant($"A finished {made} waits for room in the stall.");
+            else if (keep && !state.InputsTaken && _context.TryGetStall(out var shelf) && shelf.StockOf(state.Order) >= level) OrderNote = Invariant($"The stall holds {level}: more when some sell.");
+            else if (!worked) { if (!state.InputsTaken && recipe != null && LacksInputs(recipe, state.Repair, out string waiting)) OrderNote = waiting; }
             else if (!HasArtisan) OrderNote = Invariant($"Nobody works the {station}: hire an artisan.");
             else if (ArtisanOnBreak) OrderNote = Invariant($"{ArtisanName} is on a break.");
             else if (Shifts == 0) OrderNote = Invariant($"{ArtisanName} has no shifts: give it a block.");

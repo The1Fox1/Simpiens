@@ -37,6 +37,7 @@ namespace Simpiens.Testing.Persistence
             ValidateGroupsRoundTrip();
             ValidateGuildRoundTrips();
             ValidateWorkshopsRoundTrip();
+            ValidateBusinessesRoundTrip();
             ValidateCreaturesRoundTrip();
             ValidatePilesRoundTrip();
             ValidateChronicleRoundTrips();
@@ -45,7 +46,7 @@ namespace Simpiens.Testing.Persistence
             ValidateClockAndIdsResume();
             ValidateBountyIdsResume();
 
-            TestLog.Log("<color=green>[SessionRestoreValidator] ALL 11 TESTS PASSED SUCCESSFULLY!</color>");
+            TestLog.Log("<color=green>[SessionRestoreValidator] ALL 12 TESTS PASSED SUCCESSFULLY!</color>");
         }
 
         private void ValidateMemoryRoundTrips()
@@ -146,6 +147,33 @@ namespace Simpiens.Testing.Persistence
             TestLog.Log("[PASS] Test 3: a group registry restores group ids, leaders, rosters, directives and memberships.");
         }
 
+        // Epic PLACES plan 3, B.1: a business's owner, profit day, till and shelf come back; a save without the block, or a building not the map's, loads them afresh
+        private void ValidateBusinessesRoundTrip()
+        {
+            var map = Simpiens.Core.Session.Layouts.Floor1Layout.Definition;
+            var businesses = new Simpiens.Simulation.Places.BusinessService().Follow(map);
+            ref var hall = ref businesses.At(0);
+            hall.Owner = new EntityId(3u, 0u, 0u, 9u);
+            hall.ProfitDay = 4;
+            hall.Account = hall.Account.WithTreasury(212).WithGood(new StallGood(ItemType.Ale, StallRole.Sells, 12, 6));
+            var save = new BusinessSave();
+            businesses.CaptureTo(save);
+            var bytes = SaveSerializer.Serialize(save);
+            var back = new Simpiens.Simulation.Places.BusinessService().Follow(map);
+            back.RestoreFrom(SaveSerializer.Deserialize<BusinessSave>(bytes));
+            var again = new BusinessSave();
+            back.CaptureTo(again);
+            AssertSameBytes(bytes, SaveSerializer.Serialize(again), "The businesses restored from their save");
+            Assert(back[0].Owner == hall.Owner && back[0].ProfitDay == 4 && back[0].Account.TreasuryGold == 212 && back[0].Account.StockOf(ItemType.Ale) == 6,
+                "Its owner, its profit day, its till and its shelf come back.");
+            back.RestoreFrom(null);
+            Assert(back.Count == 1 && !back[0].IsOwned && back[0].Account.TreasuryGold == 0, "A save without the block loads every business afresh.");
+            var stray = new BusinessSave { Businesses = new[] { new Simpiens.Simulation.Places.BusinessState { Building = 200, Owner = hall.Owner } } };
+            back.RestoreFrom(stray);
+            Assert(!back[0].IsOwned, "A saved business whose building isn't one of the map's is dropped.");
+            TestLog.Log("[PASS] Businesses (Epic PLACES plan 3, B.1) restore their owners, profit days, tills and shelves, matched by building.");
+        }
+
         // Epic 10 G4.6: the guild's group, its members' contracts in join order and the cooldowns come back exactly
         private void ValidateWorkshopsRoundTrip()
         {
@@ -168,11 +196,20 @@ namespace Simpiens.Testing.Persistence
                     // The guildhall's drill yard, built (Epic 11, S3.4): no order, no artisan
                     new Simpiens.Simulation.Workshops.StationState { Kind = Simpiens.Simulation.Items.StationKind.DrillYard, Built = true },
                     // The tavern, built (Epic LIFE-1 plan 2, T.4): no recipes, kept by a keeper on its shifts
-                    new Simpiens.Simulation.Workshops.StationState { Kind = Simpiens.Simulation.Items.StationKind.Tavern, Built = true }
+                    new Simpiens.Simulation.Workshops.StationState { Kind = Simpiens.Simulation.Items.StationKind.Bar, Built = true },
+                    // The tavern hall's kitchen, unbuilt, and its brew barrel mid-batch on a keep-stocked order (Epic PLACES plan 2, T.4, T.5)
+                    Simpiens.Simulation.Workshops.StationState.Unbuilt(Simpiens.Simulation.Items.StationKind.Kitchen),
+                    new Simpiens.Simulation.Workshops.StationState
+                    {
+                        Kind = Simpiens.Simulation.Items.StationKind.BrewBarrel, Built = true, Order = ItemType.Ale, Remaining = Simpiens.Simulation.Workshops.WorkshopRules.KeepStocked,
+                        Progress = 1500, InputsTaken = true, Made = 3
+                    }
                 },
                 // The forge's artisan, unpaid once, on the day shift and off on a break (W1.2, W1.3), and a crawler who can't
                 // be hired again yet
-                Artisans = new[] { new Simpiens.Simulation.Workshops.ArtisanContract(C, 0, 6, 120u, 1, Simpiens.Simulation.Workshops.ShiftBlocks.DayShift, onBreak: true, shiftRunTicks: 1234) },
+                Artisans = new[] { new Simpiens.Simulation.Workshops.ArtisanContract(C, 0, 6, 120u, 1, Simpiens.Simulation.Workshops.ShiftBlocks.DayShift, onBreak: true, shiftRunTicks: 1234),
+                    // A business's server (Epic PLACES plan 3, S.1): its employer the tavern's owner
+                    new Simpiens.Simulation.Workshops.ArtisanContract(B, 3, 5, 300u, shifts: Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift, employer: A) },
                 Cooldowns = new[] { new IdTickRecord { Id = A, Tick = 4000u } },
                 // Two masterpieces (Epic 11, S8.1): one on the stall's shelf, one out in the world with its owners and a kill
                 Masterpieces = new[] { Masterpiece(1, ItemType.IronBlade, Simpiens.Simulation.Workshops.MasterpiecePlace.Shelf, owners: new EntityId[0]),
@@ -192,6 +229,8 @@ namespace Simpiens.Testing.Persistence
             Assert(workshops.TryGetContract(C, out var contract) && contract.Wage == 6 && contract.StationIndex == 0 && contract.UnpaidVisits == 1 && contract.JoinTick == 120u
                 && contract.Shifts == Simpiens.Simulation.Workshops.ShiftBlocks.DayShift && contract.OnBreak && contract.ShiftRunTicks == 1234
                 && workshops.ArtisanAt(0) == C && workshops.CooldownUntil(A) == 4000u, "The artisan's contract, its shifts and its break, and the cooldown come back.");
+            Assert(workshops.TryGetContract(B, out var server) && server.Employer == A && !server.ForPatron && workshops.TryGetContract(C, out var smith) && smith.ForPatron,
+                "A business's server comes back with its employer, the patron's artisan with none (Epic PLACES plan 3, S.1).");
 
             workshops.RestoreFrom(null);
             Assert(workshops.Count == map.Stations.Count && !workshops[0].Built && !workshops[1].Built && workshops.Artisans.Count == 0 && workshops.Masterpieces.Count == 0,

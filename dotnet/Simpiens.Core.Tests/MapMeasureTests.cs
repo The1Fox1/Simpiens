@@ -13,7 +13,7 @@ namespace Simpiens.Core.Tests
         [Fact(Explicit = true)]
         public void MeasureTheMap()
         {
-            var report = MapMeasure.Measure(Floor1Layout.Definition, Floor1Layout.HubSectorId);
+            var report = MapMeasure.Measure(Floor1Layout.Definition, Floor1Layout.SquareSectorId);
             TestContext.Current.TestOutputHelper?.WriteLine(report.ToString());
         }
 
@@ -21,7 +21,7 @@ namespace Simpiens.Core.Tests
         [Fact]
         public void EveryZoneIsWalkedToFromTheHub()
         {
-            var report = MapMeasure.Measure(Floor1Layout.Definition, Floor1Layout.HubSectorId);
+            var report = MapMeasure.Measure(Floor1Layout.Definition, Floor1Layout.SquareSectorId);
             foreach (var zone in report.Zones)
                 if (zone.Id != 0) Assert.True(zone.Walk >= 0f, $"{zone.Name} can be walked to from the hub.");
         }

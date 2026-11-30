@@ -28,13 +28,16 @@ namespace Simpiens.Core.Tests
         private const long Horizon = 9 * DayClock.TicksPerDay;
 
         /// <summary>The second part's seed, without the guild: the default until a behaviour change moves it (<see cref="ScenarioSeed"/>).</summary>
-        private static readonly ulong AloneSeed = ScenarioSeed.Or(424242);
+        private static readonly ulong AloneSeed = ScenarioSeed.Or(1); // 424242 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
+
+        /// <summary>The first part's seed, with the guild: the default until a behaviour change moves it (re-picked through SIMPIENS_SCENARIO_SEED, Epic PLACES plan 3's M.1).</summary>
+        private static readonly ulong GuildSeed = ScenarioSeed.Or(1); // the default seed until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
 
         [Fact]
         public void TheRightGearForTheRightHazard()
         {
             // With the guild: the harm by gear, tick by tick in the Gallery at work, and each trip's gear and haul
-            using (var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed))
+            using (var sim = LocalSimulation.Create(GuildSeed))
             {
                 sim.Respawn(OutpostSession.SessionId);
                 var forge = new WorkshopPlayer(sim, StationKind.Forge, ItemType.Respirator);
@@ -91,7 +94,10 @@ namespace Simpiens.Core.Tests
                 var inGear = trips.Where(t => t.Respirators < 4).ToList(); // members in hazard gear: the forge's respirators weren't enough yet
                 var inRespirators = trips.Where(t => t.Respirators == 4).ToList();
                 Assert.True(inGear.Count > 0 && inRespirators.Count > 0, "A trip with members in hazard gear, and one all in respirators.");
-                Assert.True(inRespirators.Min(t => t.Haul) >= inGear.Max(t => t.Haul) && inRespirators.All(t => !t.Back), "In respirators the party brought home as much.");
+                // In respirators the party brings home the seam's full yield, and none turns back. Compared with the seam, not with the
+                // trips in gear: a party's haul counts every glowstone in its packs, and a member may pick one up in the Sump on the way
+                // (on the re-laid floor of Epic PLACES plan 2's M.3 the first trip in gear brought 5 on every seed)
+                Assert.True(inRespirators.All(t => t.Haul >= Floor1Layout.GallerySeamYield && !t.Back), "In respirators the party brought home the seam's yield, every trip.");
                 Assert.Equal(0, watch.ConservationViolations);
                 var failures = watch.DayFailures();
                 Assert.True(failures.Count == 0, "The days failed:\n  " + string.Join("\n  ", failures));

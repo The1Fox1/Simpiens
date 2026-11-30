@@ -198,8 +198,10 @@ namespace Simpiens.Client.Tests
         // Sump (80 floor tiles) and a block of rock beside it, 32 by 6; Epic 10 Part 2 (W0.4) turned that rock into the
         // workshop row and the guildhall; Epic 10 Part 3 (K10.1b) added the Old Stair west of the Deep Seam (170 floor tiles, 38 of
         // wall) and the solid rock below it, 16 by 30 (527 rock tiles); Epic LIFE-1 plan 2 (T.2) grew the floor 12 units north: the
-        // Garden a room further on (170 floor tiles more), the rock beside it, 48 by 12 (650 rock tiles more), and their walls
-        internal const int PinnedFloor = 2094, PinnedRock = 1177, PinnedWalls = 425;
+        // Garden a room further on (170 floor tiles more), the rock beside it, 48 by 12 (650 rock tiles more), and their walls; Epic PLACES
+        // plan 2 (M.3) re-laid it round the outpost square: the guildhall 12 deep (the floor 6 units further south, the rock under the
+        // workshop row and the Gallery), the square's buildings' walls, the Garden moved off-centre, and the rooms the square narrowed
+        internal const int PinnedFloor = 2117, PinnedRock = 1550, PinnedWalls = 475;
     }
 
     public class TopDownProjectionTests

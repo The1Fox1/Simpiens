@@ -42,7 +42,7 @@ namespace Simpiens.Client.Tests
         public void AZoomedIsometricViewWithASelectionLooksAsRecorded()
         {
             var game = Outpost(3);
-            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
             var crawler = game.Session.Simulation.Registry.ActiveEntities.Where(e => e.Type == EntityType.Pawn).OrderBy(e => (e.Position - hub).SqrMagnitude).First();
             game.Session.Selection.SelectCrawler(crawler.Id, follow: false);
             game.World.Rig.ZoomAt(hub, 0.3f);

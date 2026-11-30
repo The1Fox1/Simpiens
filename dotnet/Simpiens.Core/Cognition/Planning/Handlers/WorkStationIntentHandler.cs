@@ -32,11 +32,18 @@ namespace Simpiens.Cognition.Planning.Handlers
                 if ((order.Position - node.Position).SqrMagnitude > reach) return IntentResult.PathBlocked;
             }
 
+            // An order to serve at the tables (Epic PLACES plan 3, V.2): at the bar it decides afresh, to serve
+            if (agent != null && order.Serve.IsActive && state.ElapsedTime > 0f)
+            {
+                agent.VisualState = AgentVisualState.Idle;
+                return IntentResult.Success;
+            }
+
             if (agent != null)
             {
                 // The harvest's swing reads as the hammer's; a keeper at a station with no recipes (the tavern's counter) stands
                 var stations = context.Map?.Stations;
-                bool makes = stations == null || (uint)work.StationIndex >= (uint)stations.Count || Simpiens.Simulation.Items.StationTable.Get(stations[work.StationIndex].Kind).HasRecipes;
+                bool makes = stations == null || (uint)work.StationIndex >= (uint)stations.Count || Simpiens.Simulation.Items.StationTable.Get(stations[work.StationIndex].Kind).Work == Simpiens.Simulation.Items.StationWork.Craft;
                 agent.VisualState = makes ? AgentVisualState.Harvesting : AgentVisualState.Idle;
                 agent.WorkedStation = true;
             }

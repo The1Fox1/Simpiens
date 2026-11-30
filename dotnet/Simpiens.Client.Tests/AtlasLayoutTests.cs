@@ -82,7 +82,7 @@ namespace Simpiens.Client.Tests
             var game = Offscreen.Start(new ClientOptions { View = mode == "top-down" ? ViewMode.TopDown : ViewMode.Isometric, TicksPerUpdate = 100 }, frames: 3);
             if (zoom != 1f)
             {
-                var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+                var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
                 game.World.Rig.ZoomAt(hub, zoom);
             }
             var packed = FrameCapture.CaptureMap(game, Width, Height);

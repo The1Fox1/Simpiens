@@ -398,7 +398,7 @@ namespace Simpiens.Client.Ui
             bool orders = _model.TakesWork && _model.TakesOrders;
             for (int i = 0; i < _orderParts.Count; i++) if (_orderParts[i].Visible != orders) _orderParts[i].Visible = orders;
             _artisanCard.Visible = _model.HasArtisan;
-            _shifts.Visible = _model.HasArtisan;
+            _shifts.Visible = _model.HasArtisan && !_model.IsBusiness; // a business's hours and wages are its owner's (Epic PLACES plan 3, L.2)
             _candidates.Visible = !_model.HasArtisan;
             if (_model.HasArtisan)
             {
@@ -444,7 +444,7 @@ namespace Simpiens.Client.Ui
                 UiParts.SetIcon(row.Icon, _icons, recipes[i].Icon);
                 UiParts.SetText(row.Name, recipes[i].Name);
                 UiParts.SetText(row.Recipe, recipes[i].Recipe);
-                UiParts.SetText(row.Count, Invariant($"{recipes[i].PendingCount}"));
+                UiParts.SetText(row.Count, recipes[i].CountText);
                 row.Order.IsEnabled = _model.CanOrder;
                 bool mend = recipes[i].Worn > 0;
                 row.Mend.IsVisible = mend;

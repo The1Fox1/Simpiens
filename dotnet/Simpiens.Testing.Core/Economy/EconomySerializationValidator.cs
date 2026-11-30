@@ -40,6 +40,7 @@ namespace Simpiens.Testing.Economy
             AssertSize<HuntRecord>(80); // Epic 11, S7.1 (format 13): its quarry, a named creature (S7.4, D34); 64 before
             AssertSize<Simpiens.Simulation.Life.CrawlerLife>(Simpiens.Simulation.Life.CrawlerLife.Size); // Epic LIFE-1, L0.8 (format 15): 512 bytes, room for the life core's fields
             AssertSize<Simpiens.Simulation.Life.ThoughtSlot>(8);
+            AssertSize<Simpiens.Simulation.Places.BusinessState>(380); // Epic PLACES plan 3, B.1 (format 16): its building, its owner, its account (the stall's record) and its profit day
             AssertSize<Simpiens.Simulation.Workshops.MasterpieceRecord>(132); // Epic 11, S8.1 (format 14): a masterpiece's provenance, its ids on 4-byte boundaries
             TestLog.Log("[PASS] Test 1: ItemInstance, BountyContract and TradeStallData keep their saved sizes (16, 64, 136 bytes).");
         }

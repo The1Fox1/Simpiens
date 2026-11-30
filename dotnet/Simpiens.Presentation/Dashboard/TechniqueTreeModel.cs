@@ -408,7 +408,9 @@ namespace Simpiens.Presentation.Dashboard
 
         private string StandingOf(Simpiens.Cognition.AgentState agent, ISimulationManager sim, uint tick)
         {
+            string job = JobTexts.Of(sim, CrawlerId); // a business's job (Epic PLACES plan 3, L.1, D12)
             string who = sim != null && sim.Guild.TryGetContract(CrawlerId, out _) ? "Guild member"
+                : job.Length > 0 ? job
                 : sim?.Workshops != null && sim.Workshops.IsArtisan(CrawlerId) ? "Artisan"
                 : DossierModel.StandingText(WorldViewFrame.StandingOf(agent));
             if (!IsOurs) return who + " · only your guild members and artisans take a patron's gold";

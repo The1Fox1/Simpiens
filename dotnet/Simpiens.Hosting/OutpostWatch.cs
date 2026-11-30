@@ -62,6 +62,12 @@ namespace Simpiens.Hosting
             /// <summary>It had a day off in the run (Epic LIFE-1 plan 3, R.8): the day doesn't ask it for a harvest to sell.</summary>
             public bool HadRestDay;
 
+            /// <summary>
+            /// It worked a shift at its station, on shift within its reach (Epic PLACES plan 3, S.2): a business's staff work their shifts,
+            /// their routine's working block, and the day doesn't ask them for a harvest to sell either.
+            /// </summary>
+            public bool WorkedAShift;
+
             /// <summary>Danger (Epic 10 G2): the lowest health seen, and whether it came back to full after being hurt.</summary>
             public float LowestHealth = 100f;
             public bool HurtThenRecovered;
@@ -314,6 +320,7 @@ namespace Simpiens.Hosting
                 c.ObserveHealth(c.State.Health);
                 if (c.State.VisualState == Simpiens.Entities.AgentVisualState.Sleeping) c.SleptInABunk = true;
                 if (c.State.IntentionAt((uint)tick) == Simpiens.Simulation.Life.DayIntention.Rest) c.HadRestDay = true;
+                if (!c.WorkedAShift && c.State.Station.IsActive && (c.State.Position - c.State.Station.Position).SqrMagnitude <= c.State.Station.Radius * c.State.Station.Radius) c.WorkedAShift = true;
                 float hunger = c.State.Hunger;
                 if (hunger > c.PeakHunger) c.PeakHunger = hunger;
                 if (hunger >= StarvingHunger)
@@ -337,7 +344,7 @@ namespace Simpiens.Hosting
                 uint stallGold = 0;
                 var stalls = sim.ActiveStalls;
                 for (int i = 0; i < stalls.Count; i++) stallGold += stalls[i].TreasuryGold;
-                if (!sim.EconomyLedger.ValidateConservation(stallGold, agentGold, out int discrepancy))
+                if (!sim.EconomyLedger.ValidateConservation(stallGold, agentGold, sim.Businesses?.TotalTill ?? 0, out int discrepancy)) // the tills among the holders (Epic PLACES plan 3, B.3)
                 {
                     ConservationViolations++;
                     if (SimMath.Abs(discrepancy) > SimMath.Abs(WorstDiscrepancy)) WorstDiscrepancy = discrepancy;
@@ -488,7 +495,7 @@ namespace Simpiens.Hosting
             // The living residents (Epic 10 Part 3, K5): a death is counted apart, and TheCarefulLoseFew bands it
             var living = Crawlers.Where(c => !c.Died).ToList();
             if (living.Count == 0) { failures.Add("no crawlers"); return failures; }
-            var noCycle = living.Where(c => c.State.Activity.Cycles == 0 && !c.HadRestDay).Select(c => c.Name).ToList(); // a day off asks for no work (plan 3's R.8)
+            var noCycle = living.Where(c => c.State.Activity.Cycles == 0 && !c.HadRestDay && !c.WorkedAShift).Select(c => c.Name).ToList(); // a day off asks for no work (plan 3's R.8), nor does a shift worked (Epic PLACES plan 3, S.2)
             int sleepers = living.Count(c => c.SleptInABunk || c.State.Activity.BunkSleeps > 0);
             int eaters = living.Count(c => c.State.Activity.Meals > 0);
             int gatherings = living.Sum(c => c.State.Activity.HearthGatherings);

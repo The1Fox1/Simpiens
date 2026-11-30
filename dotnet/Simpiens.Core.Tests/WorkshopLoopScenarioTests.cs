@@ -33,7 +33,7 @@ namespace Simpiens.Core.Tests
     /// </summary>
     public class WorkshopLoopScenarioTests
     {
-        private const ulong Seed = 18;
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // 62 until re-picked at Epic PLACES plan 3's M.1, with the guild sized to six and the arrears softened (F9); 18 until plan 2's M.4
         private const long Horizon = 7 * DayClock.TicksPerDay;
 
         /// <summary>
@@ -122,7 +122,7 @@ namespace Simpiens.Core.Tests
             Need(forge.Hired.Count > 0 && still.Hired.Count > 0, "Both were staffed.");
             Need(workshops[forgeAt].Made > 0 && workshops[stillAt].Made > 0, "Both made their goods.");
             Need(respiratorsOnATrip > 0, "The Gallery's party worked in the forge's respirators.");
-            Need(guild.Members.Count == 8 && bothOut >= 0, "Eight members; both parties out at once.");
+            Need(guild.Members.Count == GuildSize && bothOut >= 0, $"{GuildSize} members; both parties out at once.");
             Need(hauls[0].Any(h => h > 0) && hauls[1].Any(h => h > 0), "Both came home with hauls from trips they were out on together.");
             Need(MadeGoodsBought(sim) > 0, "Residents bought what the stations made.");
             Need(unpaidQuits == 0, $"Nobody quit for want of pay ({unpaidQuits} did)."); // a single unpaid visit is a warning (Epic 10 Part 3, F3's option A)
@@ -184,11 +184,17 @@ namespace Simpiens.Core.Tests
             Assert.Equal(0, watch.IntentFaults);
         }
 
+        /// <summary>
+        /// The guild's target (Epic PLACES plan 3, M.1): six, eight until the innkeeper's tavern. Its three hands and the forge's and the
+        /// still's artisans leave seven of the twelve residents free to join (one role at a time), and eight was never reached.
+        /// </summary>
+        private const int GuildSize = 6;
+
         private static (WorkshopPlayer Forge, WorkshopPlayer Still, GuildPlayer Guild) Players(LocalSimulation sim)
         {
             var forge = new WorkshopPlayer(sim, StationKind.Forge, ItemType.Respirator);
             var still = new WorkshopPlayer(sim, StationKind.Still, ItemType.HealingDraught);
-            var player = new GuildPlayer(sim, targetSize: 8, reserve: 200);
+            var player = new GuildPlayer(sim, targetSize: GuildSize, reserve: 200);
             player.SendExpeditions(Floor1Layout.DrownedGallerySectorId, Floor1Layout.GallerySeamYield, RetreatRule.Steady);
             player.SendSecondParty(Floor1Layout.GlowCavesSectorId, 3, RetreatRule.Steady, together: true);
             return (forge, still, player);

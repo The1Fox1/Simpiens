@@ -88,9 +88,11 @@ namespace Simpiens.Hosting
         /// which seeds quit moves with any change of the creatures' timing. 0.35 since Epic LIFE-1 plan 3's R.10, by exception:
         /// with nights, routines and days off residents work and sell less (work 8.3 to about 7.4 hours a resident-day over six
         /// days), the generous players' treasury runs dry at a visit more often, and a quit for pay came on 13 of seeds 1-40
-        /// (the epic's F20).
+        /// (the epic's F20). 0.4 since Epic PLACES plan 2's C.1, by exception: on the re-laid floor (the square, its walks moved by up to
+        /// 3 units, the stall beside the quarry's door) a quit for pay came on 16 of seeds 1-40, with goods on 35 (Epic PLACES' F6, the
+        /// producer's call).
         /// </summary>
-        public const float CraftingUnpaidQuitShare = 0.35f;
+        public const float CraftingUnpaidQuitShare = 0.4f;
 
         /// <summary>
         /// The hunting profile (Epic 10 Part 3, K11.2): fair prices, the forge making blades and ring coats and the still
@@ -107,7 +109,6 @@ namespace Simpiens.Hosting
         /// players' reserve so building it never empties the stall. Its band asks for the tavern built and kept, the stall
         /// solvent, trust as the fair player's and nobody starving; its takings are read, not banded (finding F18).
         /// </summary>
-        public const uint TavernReserve = 150;
         public const int TavernTrustUpMin = 8;
         public const uint HuntingTreasuryMin = 0;
         public const uint HuntingTreasuryMax = 1200;
@@ -223,6 +224,8 @@ namespace Simpiens.Hosting
             public int Kills, HuntsPaid, Rescues, Deaths;
 
             /// <summary>The tavern profile's (Epic LIFE-1 plan 2, T.6): when it stood, what it served and took, the caravan's wholesale for its menu.</summary>
+            /// <summary>The working capital the session's upkeep leaves the stall: the generous profile's line for broke.</summary>
+            public uint WorkingCapital;
             public long TavernBuiltTick = -1;
             public int TavernServed;
             public uint TavernTakings, TavernWholesale;
@@ -306,7 +309,9 @@ namespace Simpiens.Hosting
                         if (last.StarvingEpisodes != 0) failures.Add($"tavern: {last.StarvingEpisodes} starving episodes (need 0)");
                         break;
                     case "generous":
-                        if (!(minTreasury == 0 || everInArrears)) failures.Add($"generous: the stall never went broke (lowest treasury {minTreasury}g)");
+                        // Broke is down to the working capital the upkeep leaves it, since Epic PLACES plan 3's F9: below it the stall keeps
+                        // its gold for salvage, not the outpost's running cost
+                        if (!(minTreasury <= WorkingCapital || everInArrears)) failures.Add($"generous: the stall never went broke (lowest treasury {minTreasury}g, its working capital {WorkingCapital}g)");
                         if (peakTrustUp < GenerousTrustUpPeakMin) failures.Add($"generous: trust rose for at most {peakTrustUp} crawlers (need {GenerousTrustUpPeakMin} at its peak)");
                         break;
                 }
@@ -375,8 +380,8 @@ namespace Simpiens.Hosting
                 guildPlayer.SendExpeditions(Floor1Layout.DrownedGallerySectorId, Floor1Layout.GallerySeamYield);
                 guildPlayer.SendSecondParty(Floor1Layout.GlowCavesSectorId, 3, together: true);
             }
-            // The tavern profile's player (Epic LIFE-1 plan 2, T.6): the tavern built and kept, the fair player's prices
-            if (profile == "tavern") new TavernPlayer(sim, reserve: TavernReserve);
+            // The tavern profile has no player since Epic PLACES plan 3 (D1, D14): the innkeeper's tavern is every session's; the profile
+            // keeps its checks on it
             // The hunting profile's players (Epic 10 Part 3, K11.2): every fighting player at once, each keeping a reserve
             if (profile == "hunting")
             {
@@ -398,7 +403,7 @@ namespace Simpiens.Hosting
             });
             sim.Respawn(OutpostSession.SessionId);
             var manager = sim.Simulation;
-            var result = new Result { Player = Resolve(profile, manager.Economy), Seed = seed };
+            var result = new Result { Player = Resolve(profile, manager.Economy), Seed = seed, WorkingCapital = manager.Economy.Supply.WorkingCapital };
 
             // The player's prices, as a typed command applied on the first tick
             if (result.Player.SendsCommand && manager.ActiveStalls.Count > 0)
@@ -413,7 +418,7 @@ namespace Simpiens.Hosting
             // The profile's scripted players, acting only through commands
             GuildPlayer guildPlayer = AttachPlayers(sim, result.Player.Name);
             if (result.Player.Name == "tavern") manager.Served += (crawler, item, price) => { result.TavernServed++; result.TavernTakings += price; };
-            int tavernIndex = manager.Workshops != null ? manager.Workshops.IndexOf(StationKind.Tavern) : -1;
+            int tavernIndex = manager.Workshops != null ? manager.Workshops.IndexOf(StationKind.Bar) : -1;
             int guildSize = result.Player.Name == "crafting" ? CraftingGuildSize : GuildProfileSize;
             var told = new List<Simpiens.Narrative.ChronicleEvent>(16);
             int huntsOpen = 0;
@@ -462,7 +467,7 @@ namespace Simpiens.Hosting
                         starvingNow.Remove(state.AgentId);
                     }
                 }
-                if (manager.EconomyLedger != null && !manager.EconomyLedger.ValidateConservation(stallGold, crawlerGold, out int discrepancy))
+                if (manager.EconomyLedger != null && !manager.EconomyLedger.ValidateConservation(stallGold, crawlerGold, manager.Businesses?.TotalTill ?? 0, out int discrepancy))
                 {
                     result.ConservationViolations++;
                     if (Math.Abs(discrepancy) > Math.Abs(result.WorstDiscrepancy)) result.WorstDiscrepancy = discrepancy;
@@ -553,7 +558,7 @@ namespace Simpiens.Hosting
             result.Artisans = workshops?.Artisans.Count ?? 0;
             if (result.Player.Name == "tavern" && workshops != null)
             {
-                int tavern = workshops.IndexOf(StationKind.Tavern);
+                int tavern = workshops.IndexOf(StationKind.Bar);
                 result.TavernBuiltTick = tavern >= 0 && workshops[tavern].Built ? 1 : -1;
                 result.TavernWholesale = (uint)(manager.EconomyLedger?.GetSinkTotal(SupplyService.TavernSinkName) ?? 0);
             }

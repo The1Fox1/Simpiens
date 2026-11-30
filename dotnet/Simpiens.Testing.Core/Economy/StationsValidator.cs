@@ -33,11 +33,22 @@ namespace Simpiens.Testing.Economy
                     && (row.Word + row.Title + row.Description).All(c => c < 256), $"{kind}: words, in Latin-1.");
                 Assert(row.ArtKey == Kebab(kind.ToString()), $"{kind}: its art key is its name in kebab case ({row.ArtKey}).");
                 bool recipes = RecipeBook.All.Any(r => r.Station == kind);
-                Assert(row.HasRecipes == recipes, $"{kind}: recipes in its row exactly when the book has some ({row.HasRecipes}, {recipes}).");
-                Assert(!row.HasRecipes || row.TakesArtisan, $"{kind}: what makes to order has an artisan.");
+                Assert(Enum.IsDefined(typeof(StationWork), row.Work) && Enum.IsDefined(typeof(StationWorker), row.Worker), $"{kind}: a work and a worker.");
+                Assert((row.Work == StationWork.Craft) == recipes, $"{kind}: it crafts exactly when the book has recipes for it ({row.Work}, {recipes}).");
+                Assert(row.Work != StationWork.Serve || row.Worker == StationWorker.Artisan, $"{kind}: what serves has someone to serve.");
+                Assert(row.Work != StationWork.Practise || row.Worker == StationWorker.None, $"{kind}: where members practise, nobody is hired.");
             }
             Assert(StationTable.All.Count == Enum.GetValues(typeof(StationKind)).Length - 1, "No row without a kind.");
-            Assert(!StationTable.Get(StationKind.DrillYard).TakesArtisan && StationTable.Get(StationKind.DrillYard).Cost == StationCost.Yard, "The drill yard: no artisan, its own price.");
+            Assert(StationTable.Get(StationKind.DrillYard).Work == StationWork.Practise && StationTable.Get(StationKind.DrillYard).Worker == StationWorker.None
+                && StationTable.Get(StationKind.DrillYard).Cost == StationCost.Yard, "The drill yard: practice, nobody hired, its own price.");
+            // The tavern hall's stations (Epic PLACES plan 2, T.2, T.4, T.5): the bar serves with a keeper; the kitchen crafts with a cook; the barrel crafts with nobody
+            Assert(StationTable.Get(StationKind.Bar).Work == StationWork.Serve && StationTable.Get(StationKind.Kitchen).Worker == StationWorker.Artisan
+                && StationTable.Get(StationKind.BrewBarrel).Worker == StationWorker.None, "The bar serves; the kitchen has its cook; the barrel nobody.");
+            var stew = RecipeBook.For(ItemType.Stew);
+            Assert(stew != null && stew.Station == StationKind.Kitchen && stew.OutputCount == 2 && stew.InputCount == 2
+                && stew.GetInput(0).Item == ItemType.Ration && stew.GetInput(1).Item == ItemType.MedicinalHerb, "The kitchen's stew: two from a ration and a herb.");
+            Assert(Simpiens.Simulation.Places.BuildingTable.Get(Simpiens.Simulation.Places.BuildingKind.TavernHall).CanHost(StationKind.Kitchen)
+                && Simpiens.Simulation.Places.BuildingTable.Get(Simpiens.Simulation.Places.BuildingKind.TavernHall).CanHost(StationKind.BrewBarrel), "The tavern hall hosts the kitchen and the barrel.");
         }
 
         private void ValidateWhatReadsThem()
@@ -46,7 +57,14 @@ namespace Simpiens.Testing.Economy
             foreach (var row in StationTable.All)
             {
                 Assert(WorkshopRules.StationName(row.Kind) == row.Word, $"{row.Kind}: the rules' word is its row's.");
-                ushort expected = row.Cost == StationCost.Yard ? tuning.DrillYardCost : row.Cost == StationCost.Tavern ? tuning.TavernCost : tuning.ConstructionCost;
+                ushort expected = row.Cost switch
+                {
+                    StationCost.Yard => tuning.DrillYardCost,
+                    StationCost.Bar => tuning.BarCost,
+                    StationCost.Barrel => tuning.BarrelCost,
+                    StationCost.Kitchen => tuning.KitchenCost,
+                    _ => tuning.ConstructionCost,
+                };
                 Assert(tuning.CostOf(row.Kind) == expected, $"{row.Kind}: costs its line ({tuning.CostOf(row.Kind)}g).");
             }
         }

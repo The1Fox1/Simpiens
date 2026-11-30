@@ -166,6 +166,7 @@ namespace Simpiens.Testing.Economy
             public int GetSectorForPosition(Vec2 position) => 0;
             public IGroupRegistry Groups => null;
             public Simpiens.Simulation.Guild.GuildService Guild => null;
+            public Simpiens.Simulation.Places.BusinessService Businesses => null;
 
             public bool TryGetCrawler(EntityId crawlerId, out Simpiens.Cognition.AgentState crawler)
             {

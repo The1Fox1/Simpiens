@@ -222,6 +222,13 @@ namespace Simpiens.Presentation.Dashboard
 
         // --- What the dossier shows about the selected crawler ---
 
+        // A crew's line: a business's job with its wage (Epic PLACES plan 3, L.1), or the patron's artisan
+        private string JobOrArtisan(EntityId crawlerId)
+        {
+            string job = JobTexts.Line(_context.Simulation, crawlerId);
+            return job.Length > 0 ? job : "Workshop: artisan";
+        }
+
         /// <summary>"Settlement: led by Mara · Guild: member, 5g a visit", or "No groups".</summary>
         public string GroupsOf(EntityId crawlerId)
         {
@@ -240,7 +247,7 @@ namespace Simpiens.Presentation.Dashboard
                         : $"Settlement: led by {_context.FriendlyName(group.LeaderId, DossierModel.UnknownName)}",
                     GroupType.FactionGuild => _context.Simulation.Guild.TryGetContract(crawlerId, out var contract)
                         ? Invariant($"Guild: member, {contract.Wage}g a visit") : "Guild: member",
-                    GroupType.Workshop => "Workshop: artisan",
+                    GroupType.Workshop => JobOrArtisan(crawlerId),
                     _ => "Party",
                 });
             }

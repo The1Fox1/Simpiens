@@ -186,7 +186,8 @@ namespace Simpiens.Presentation
         /// chronicle <paramref name="events"/> at <paramref name="tick"/>.
         /// </summary>
         public void Capture(IReadOnlyList<WorldEntity> entities, ISectorRegistry sectors, long tick, uint epoch, IReadOnlyList<ChronicleEvent> events = null, IReadOnlyList<TradeStallData> stalls = null, WorkshopService workshops = null,
-            in CaravanState caravan = default, IReadOnlyList<Simpiens.Simulation.Combat.ShotRecord> shots = null, Simpiens.Simulation.World.WorldFlags flags = default)
+            in CaravanState caravan = default, IReadOnlyList<Simpiens.Simulation.Combat.ShotRecord> shots = null, Simpiens.Simulation.World.WorldFlags flags = default,
+            Simpiens.Simulation.Places.BusinessService businesses = null)
         {
             Caravan = caravan;
             WorldFlags = flags;
@@ -240,7 +241,7 @@ namespace Simpiens.Presentation
                     Flags = agent != null ? FlagsOf(agent) : CrawlerFlags.None,
                     SectorId = agent != null && sectors != null ? sectors.GetSectorAt(entity.Position).Id : -1,
                     Worn = agent?.Inventory != null ? WornLook.Of(agent.Inventory) : default,
-                    Carried = agent?.Inventory != null ? agent.Inventory.FirstHeld(ItemCategory.Resource) : ItemType.None,
+                    Carried = agent == null ? ItemType.None : CarriedOf(agent, businesses),
                     Look = agent != null ? agent.Look : default,
                     Scars = agent != null ? Simpiens.Presentation.Art.People.ScarMarks.Of(agent.Traits) : default,
                     Standing = agent != null ? StandingOf(agent) : CrawlerStanding.Resident,
@@ -304,6 +305,17 @@ namespace Simpiens.Presentation
                     Lit = state.Built && state.InputsTaken,
                 };
             }
+        }
+
+        /// <summary>
+        /// What a crawler carries for the carried marker: an order it carries to a business's table (Epic PLACES plan 3, L.1, D12: a
+        /// tankard or a bowl), else the first resource in its pack.
+        /// </summary>
+        public static ItemType CarriedOf(AgentState agent, Simpiens.Simulation.Places.BusinessService businesses)
+        {
+            var serving = businesses != null ? businesses.CarriedBy(agent.AgentId) : ItemType.None;
+            if (serving != ItemType.None) return serving;
+            return agent.Inventory != null ? agent.Inventory.FirstHeld(ItemCategory.Resource) : ItemType.None;
         }
 
         /// <summary>A crawler's standing: a member of a guild (the player's, in the live outpost), a drifter, or a resident.</summary>
@@ -464,7 +476,7 @@ namespace Simpiens.Presentation
             var route = sectors?.Map?.CaravanRoute;
             uint interval = caravanInterval != 0 ? caravanInterval : _simulation?.Economy != null ? _simulation.Economy.Supply.RestockIntervalTicks : 0u;
             var caravan = route != null ? Simpiens.Simulation.Economy.Caravan.At(tick, interval, route) : default;
-            _current.Capture(entities, sectors, tick, _epoch, events, stalls, workshops, caravan, _simulation?.Creatures?.ShotsThisTick, _simulation?.WorldFlags ?? default);
+            _current.Capture(entities, sectors, tick, _epoch, events, stalls, workshops, caravan, _simulation?.Creatures?.ShotsThisTick, _simulation?.WorldFlags ?? default, _simulation?.Businesses);
         }
 
         /// <summary>The events the chronicle recorded since the last capture, oldest first (it holds the newest first).</summary>

@@ -290,7 +290,7 @@ namespace Simpiens.Cognition.Planning
                 if (lastVisit != oldest) continue;
                 if (pick-- > 0) continue;
 
-                var bounds = sector.Bounds;
+                var bounds = sector.Part(0); // its main rectangle (Epic PLACES plan 2, M.2): a zone's box may hold rock
                 float jitterX = SimMath.Max(0f, bounds.Width * 0.5f - 2f);
                 float jitterY = SimMath.Max(0f, bounds.Height * 0.5f - 2f);
                 float fx = ((h >> 8) % 1000u) / 1000f * 2f - 1f;
@@ -338,14 +338,23 @@ namespace Simpiens.Cognition.Planning
             };
 
             var pathResponse = await pathfinder.CalculatePathAsync(request, context.Snapshot);
-            // Judged along the way, not only where it ends: not through a charted lair's reach it wouldn't enter (K10.6, D70)
-            if (pathResponse != null && pathResponse.IsValid && Vitality.WouldWalk(context, pathResponse))
+            // Judged along the way, not only where it ends: not through a charted lair's reach it wouldn't enter (K10.6, D70); and a path
+            // cut short, which ends where its search gave up, not somewhere this crawler wouldn't go alone (Epic PLACES plan 2, M.3: on the
+            // re-laid floor a long way round from the quarry gave up in the Drowned Gallery)
+            if (pathResponse != null && pathResponse.IsValid && Vitality.WouldWalk(context, pathResponse) && !EndsWhereItWouldNotGo(context, pathResponse, destination))
             {
                 return new WanderIntent(context.AgentId, pathResponse);
             }
 
             pathResponse?.ReturnToPool();
             return new IdleIntent(context.AgentId, duration: 1.0f);
+        }
+
+        private static bool EndsWhereItWouldNotGo(in AgentContext context, PathResponse path, Vec2 destination)
+        {
+            if (path.Length <= 0) return false;
+            var end = path.Waypoints[path.Length - 1];
+            return Vec2.Distance(end, destination) > HarvestReach && !Vitality.WouldEnterAt(context, end);
         }
 
         /// <summary>
@@ -439,7 +448,7 @@ namespace Simpiens.Cognition.Planning
                 if (ItemCatalog.Is(kind, ItemCategory.Hazardous) && (!venture || stall.BuyPriceOf(kind) == 0)) continue;
                 room = economy.StallHasRoom(stall, kind);
             }
-            return room && !stall.InArrears && stall.TreasuryGold >= cheapest;
+            return room && stall.TreasuryGold >= cheapest; // a stall in arrears has room only for what the caravan exports (StallHasRoom)
         }
 
         /// <summary>
@@ -476,7 +485,6 @@ namespace Simpiens.Cognition.Planning
             if (context.Inventory == null) return ItemType.None;
             // Payable by the treasury, with room in the stall, at or above the agent's personal minimum sale price, and
             // not owed to a bounty
-            if (stall.InArrears) return ItemType.None; // a stall in arrears buys no salvage (review §3.3 D2)
             // The best-paid kind it will take. Kinds are tried in descending id and a later one wins only on a strictly
             // higher price, so at equal prices the higher id wins (glowstone, then herbs, then ore: the order before the
             // item catalog)

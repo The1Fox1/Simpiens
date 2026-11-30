@@ -223,6 +223,44 @@ namespace Simpiens.Simulation.Economy
                 stall = host.PayWages(stall, currentTick);
                 RestockSupplies(stall, currentTick, host, food: false);
             }
+            RestockBusinesses(host);
+        }
+
+        /// <summary>
+        /// After the stalls, the caravan supplies each open business's shelf (Epic PLACES plan 3, B.4, D5: plan 2's D7 moved from the
+        /// stall to the business): every good it supplies that the shelf sells, for a station that stands and while nothing replaces it,
+        /// topped up to its cap at the wholesale price, paid from the till as far as it pays, under the good's ledger flow.
+        /// </summary>
+        private void RestockBusinesses(ISupplyHost host)
+        {
+            var businesses = host.Businesses;
+            if (businesses == null) return;
+            var all = ItemCatalog.All;
+            for (int b = 0; b < businesses.Count; b++)
+            {
+                if (!businesses[b].IsOwned) continue;
+                var account = businesses[b].Account;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    var item = all[i].Id;
+                    var terms = _tuning.Terms(item);
+                    // What it sells (its menu); what its stations make from it buys from the stall at its opening
+                    if (terms.Role != CaravanRole.Supplies || account.SellPriceOf(item) == 0 || terms.Limit == 0) continue;
+                    if (terms.ForStation != StationKind.None && !host.StationStands(terms.ForStation)) continue;
+                    if (terms.ReplacedBy != StationKind.None && host.StationWorks(terms.ReplacedBy)) continue;
+                    int stock = account.StockOf(item);
+                    if (stock >= terms.Limit) continue;
+                    uint missing = (uint)(terms.Limit - stock);
+                    uint affordable = terms.Price > 0 ? account.TreasuryGold / terms.Price : missing;
+                    uint units = missing < affordable ? missing : affordable;
+                    if (units == 0) continue;
+                    uint cost = units * terms.Price;
+                    account = account.WithTreasury(account.TreasuryGold - cost).WithStock(item, (ushort)(stock + units));
+                    if (cost > 0) host.EconomyLedger?.RecordSink(cost, terms.FlowName);
+                    SimLog.Supply.ZLogInformation($"Supply caravan brought business {b} {units} {ItemCatalog.NameOf(item)} for {cost}g from its till (stock {stock + units}, till now {account.TreasuryGold}g)");
+                }
+                businesses.At(b).Account = account;
+            }
         }
 
         private TradeStallData RestockSupplies(TradeStallData stall, uint currentTick, ISupplyHost host, bool food)
@@ -234,6 +272,7 @@ namespace Simpiens.Simulation.Economy
                 var terms = _tuning.Terms(item);
                 if (terms.Role != CaravanRole.Supplies || ItemCatalog.Is(item, ItemCategory.Food) != food || !stall.Trades(item)) continue;
                 if (terms.ForStation != StationKind.None && !host.StationStands(terms.ForStation)) continue; // the tavern's menu, for a tavern (T.3)
+                if (terms.ReplacedBy != StationKind.None && host.StationWorks(terms.ReplacedBy)) continue; // made in-house (Epic PLACES plan 2, T.6, D7)
                 stall = food ? RestockFood(stall, item, terms, currentTick, host) : RestockGoods(stall, item, terms, host);
             }
             return stall;
@@ -335,8 +374,9 @@ namespace Simpiens.Simulation.Economy
 
         /// <summary>
         /// The outpost's running cost (review §3.3 D2), paid after the caravan's salvage purchase and before the restock.
-        /// A stall that can't pay in full pays what it has (no debt) and is in arrears: it buys no salvage, but still sells
-        /// rations, until a visit finds the upkeep paid in full.
+        /// A stall that can't pay in full pays what it has past its working capital (no debt) and is in arrears: it buys only the
+        /// salvage the next caravan will export, and still sells rations, until a visit finds the upkeep paid in full (softened at
+        /// Epic PLACES plan 3, F9: before, it bought no salvage, so a stall in arrears had nothing to export and never recovered).
         /// </summary>
         private TradeStallData PayUpkeep(TradeStallData stall, uint currentTick, ISupplyHost host)
         {
@@ -349,7 +389,10 @@ namespace Simpiens.Simulation.Economy
                 return stall;
             }
 
-            uint paid = stall.TreasuryGold < due ? stall.TreasuryGold : due;
+            // Paid from what the treasury holds past the working capital (Epic PLACES plan 3, F9): a poor stall keeps gold to buy the
+            // salvage the caravan will export, and the exports pay its upkeep back
+            uint payable = stall.TreasuryGold > _tuning.WorkingCapital ? stall.TreasuryGold - _tuning.WorkingCapital : 0u;
+            uint paid = payable < due ? payable : due;
             bool inArrears = paid < due;
             var updated = stall.WithTreasury(stall.TreasuryGold - paid).WithArrears(inArrears);
             host.UpdateStall(updated);
@@ -360,7 +403,7 @@ namespace Simpiens.Simulation.Economy
                 UpkeepShortCount++;
                 if (!stall.InArrears)
                 {
-                    SimLog.Supply.ZLogWarning($"{SimLog.Agent(stall.StallEntityId)} paid {paid}g of {due}g upkeep and is in arrears: it buys no salvage until the upkeep is paid");
+                    SimLog.Supply.ZLogWarning($"{SimLog.Agent(stall.StallEntityId)} paid {paid}g of {due}g upkeep and is in arrears: it buys only what the caravan exports until the upkeep is paid");
                     host.ChronicleService?.RecordEvent(new ChronicleEvent(
                         ChronicleEventType.UpkeepUnpaid,
                         stall.StallEntityId,

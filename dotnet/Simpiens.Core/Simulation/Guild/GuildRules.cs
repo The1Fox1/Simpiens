@@ -123,10 +123,13 @@ namespace Simpiens.Simulation.Guild
             captainLevel <= 0 ? line : (float)(line * Simpiens.Simulation.Skills.SkillRules.SteadyFactor(captainLevel));
 
         /// <summary>The crawler's trust and warmth toward the player now.</summary>
-        public static (int Trust, int Warmth) Standing(AgentState crawler, uint tick)
+        public static (int Trust, int Warmth) Standing(AgentState crawler, uint tick) => Standing(crawler, WorldRegistry.PlayerEntityId, tick);
+
+        /// <summary><paramref name="crawler"/>'s trust and warmth toward <paramref name="toward"/> (an employer: the player, or a business's owner, Epic PLACES plan 3, S.1).</summary>
+        public static (int Trust, int Warmth) Standing(AgentState crawler, EntityId toward, uint tick)
         {
             if (crawler?.Memory == null) return (0, 0);
-            var affinity = crawler.Memory.GetAffinity(WorldRegistry.PlayerEntityId, tick);
+            var affinity = crawler.Memory.GetAffinity(toward, tick);
             return (affinity.Trust, affinity.Warmth);
         }
 

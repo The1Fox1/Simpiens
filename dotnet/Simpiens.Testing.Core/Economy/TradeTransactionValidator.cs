@@ -560,7 +560,10 @@ namespace Simpiens.Testing.Economy
             TestLog.Log("[TradeTransactionValidator] Test 13 Passed: A stall at its salvage capacity refuses a sale.");
         }
 
-        /// <summary>A stall in arrears (review §3.3 D2) refuses salvage but still sells rations.</summary>
+        /// <summary>
+        /// A stall in arrears (review §3.3 D2; softened at Epic PLACES plan 3, F9) still sells rations, and buys salvage only up to what the
+        /// next caravan will export of it (the kind's keep and quota: 16 ore), so the exports pay its upkeep back.
+        /// </summary>
         private void ValidateStallInArrearsBuysNoSalvageButSellsRations()
         {
             var registry = new WorldRegistry();
@@ -568,33 +571,36 @@ namespace Simpiens.Testing.Economy
             var simManager = new SimulationManager(registry, null, clock);
 
             var stallId = EntityId.Generate();
-            simManager.RegisterTradeStall(TestStalls.Stall(stallId, Vec2.Zero, rationSellPrice: 15, rationStock: 10, oreBuyPrice: 20, treasuryGold: 0, inArrears: true));
+            simManager.RegisterTradeStall(TestStalls.Stall(stallId, Vec2.Zero, rationSellPrice: 15, rationStock: 10, oreBuyPrice: 20, treasuryGold: 100, inArrears: true));
 
             var goCrawler = HeadlessEntities.Crawler(null, simManager, clock, new Vec2(0f, 0.5f), id: EntityId.Generate(), name: "[Test_Arrears]", register: false);
             var node = goCrawler.Node;
             var agent = goCrawler.Agent;
             agent.Inventory.Gold = 30;
-            agent.Inventory.TryAddItem(new ItemInstance(ItemType.IronOre, 1, EconomyTuning.Default.BaseValue(ItemType.IronOre)), out _);
+            agent.Inventory.TryAddItem(new ItemInstance(ItemType.IronOre, 2, EconomyTuning.Default.BaseValue(ItemType.IronOre)), out _);
             registry.Register(node);
 
-            simManager.RunToCompletion(node, new ActiveIntentState
-            {
-                Intent = new TradeIntent(node.Id, stallId, TradeActionType.SellItem, ItemType.IronOre, quantity: 1),
-                LastSampledPosition = node.Position
-            });
-            Assert(agent.Inventory.HasItem(ItemType.IronOre, 1) && agent.Inventory.Gold == 30, "A stall in arrears bought no salvage.");
+            ActiveIntentState Sell() => new ActiveIntentState { Intent = new TradeIntent(node.Id, stallId, TradeActionType.SellItem, ItemType.IronOre, quantity: 1), LastSampledPosition = node.Position };
+            simManager.RunToCompletion(node, Sell());
+            simManager.TryGetTradeStall(stallId, out var stall);
+            Assert(agent.Inventory.HasItem(ItemType.IronOre, 1) && agent.Inventory.Gold == 50 && stall.StockOf(ItemType.IronOre) == 1, "A stall in arrears still buys the salvage the caravan will export.");
+
+            int upTo = EconomyTuning.Default.Supply.Terms(ItemType.IronOre).Keep + EconomyTuning.Default.Supply.Terms(ItemType.IronOre).Limit;
+            simManager.UpdateStall(stall.WithStock(ItemType.IronOre, (ushort)upTo));
+            simManager.RunToCompletion(node, Sell());
+            Assert(agent.Inventory.HasItem(ItemType.IronOre, 1) && agent.Inventory.Gold == 50, $"Holding what the next caravan will export ({upTo} ore), it buys no more in arrears.");
 
             simManager.RunToCompletion(node, new ActiveIntentState
             {
                 Intent = new TradeIntent(node.Id, stallId, TradeActionType.BuyItem, ItemType.Ration, quantity: 1),
                 LastSampledPosition = node.Position
             });
-            simManager.TryGetTradeStall(stallId, out var stall);
-            Assert(agent.Inventory.HasItem(ItemType.Ration, 1) && agent.Inventory.Gold == 15 && stall.TreasuryGold == 15, $"A stall in arrears still sold a ration (treasury {stall.TreasuryGold}).");
+            simManager.TryGetTradeStall(stallId, out stall);
+            Assert(agent.Inventory.HasItem(ItemType.Ration, 1) && agent.Inventory.Gold == 35, $"A stall in arrears still sold a ration (treasury {stall.TreasuryGold}).");
             Assert(stall.InArrears, "Selling rations doesn't clear arrears; only a full upkeep payment does.");
 
             HeadlessEntities.Remove(registry, goCrawler);
-            TestLog.Log("[TradeTransactionValidator] Test 14 Passed: A stall in arrears buys no salvage but sells rations.");
+            TestLog.Log("[TradeTransactionValidator] Test 14 Passed: A stall in arrears buys only what the caravan will export, and sells rations.");
         }
 
         private void AssertDeltaEquals(in TrustDelta actual, in TrustDelta expected, string what)

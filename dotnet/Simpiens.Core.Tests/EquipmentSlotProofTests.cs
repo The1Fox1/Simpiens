@@ -50,7 +50,7 @@ namespace Simpiens.Core.Tests
         public void ABoldResidentBuysBootsForItsBareFeet()
         {
             using var extended = TestCatalogs.FeetAndBoots();
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(ScenarioSeed.Or(1)); // the default seed until re-picked at Epic PLACES plan 2's M.4: the re-laid floor moved its moment
             sim.Host.Respawn(new OutpostSession(OutpostSession.DefaultCrawlerCount, WithBoots()));
             Assert.Equal(4, sim.Simulation.ActiveStalls[0].SellStockOf(TestCatalogs.Boots));
 

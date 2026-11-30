@@ -57,7 +57,11 @@ namespace Simpiens.Presentation.Art
         public const string PropDrillYard = "prop/drill-yard";
 
         /// <summary>The tavern (Epic LIFE-1 plan 2, T.3): its counter, tankards and a barrel.</summary>
-        public const string PropTavern = "prop/tavern";
+        public const string PropBar = "prop/bar";
+        /// <summary>The brew barrel (Epic PLACES plan 2, T.4; drawn at V.1).</summary>
+        public const string PropBrewBarrel = "prop/brew-barrel";
+        /// <summary>The kitchen (Epic PLACES plan 2, T.5; drawn at V.1).</summary>
+        public const string PropKitchen = "prop/kitchen";
 
         /// <summary>A station's art: its own once built, the plot before.</summary>
         public static string Station(StationKind kind, bool built) => !built ? PropStationPlot : (int)kind < StationKeys.Length && StationKeys[(int)kind] != null ? StationKeys[(int)kind] : PropStationPlot;

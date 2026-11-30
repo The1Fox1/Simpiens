@@ -48,6 +48,35 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
+        public void ABusinesssStationIsItsOwners()
+        {
+            // Epic PLACES plan 3, L.2, D6: the tavern's stations are its innkeeper's, shown with their staff and the shelf, and offer the
+            // player nothing to build, hire or order; the forge stays the player's
+            using var sim = Outpost();
+            var model = new DashboardModel(DashboardContext.From(sim.Services));
+            var manager = (SimulationManager)sim.Simulation;
+            int bar = manager.Workshops.IndexOf(StationKind.Bar), kitchen = manager.Workshops.IndexOf(StationKind.Kitchen), forge = manager.Workshops.IndexOf(StationKind.Forge);
+            Step(sim, model, DayClock.TicksPerHour * 12); // noon to 18:00: the kitchen built, the server and the cook hired, a caravan come
+            model.OpenStation(bar);
+            var window = model.Stations;
+            string innkeeper = model.Dossier != null ? DashboardContext.From(sim.Services).FriendlyName(manager.Businesses[0].Owner, "") : "";
+            Assert.True(window.IsBusiness && window.Built, "The bar is a business's, standing.");
+            Assert.Contains("The Tavern Hall's, its innkeeper " + innkeeper, window.Status);
+            Assert.Contains(innkeeper + ", innkeeper", window.Description);
+            Assert.Contains("its till ", window.Description);
+            Assert.False(window.CanBuild);
+            Assert.False(window.CanOrder);
+            Assert.Empty(window.Candidates);
+            Assert.True(window.CandidatesNote == string.Empty || window.CandidatesNote == "Its owner hires its staff.", window.CandidatesNote);
+            model.OpenStation(kitchen);
+            Assert.True(model.Stations.IsBusiness && model.Stations.Built && !model.Stations.CanOrder, "The kitchen too, built by its innkeeper.");
+            Assert.Equal("Its owner keeps its shelf stocked.", model.Stations.OrderNote);
+            model.OpenStation(forge);
+            Assert.False(model.Stations.IsBusiness);
+            Assert.True(model.Stations.CanBuild || model.Stations.Built, "The forge stays the player's to build.");
+        }
+
+        [Fact]
         public void OneWindowAtATimeAndAClickOpensTheStationClicked()
         {
             using var sim = Outpost();
@@ -148,6 +177,33 @@ namespace Simpiens.Client.Tests
             Step(sim, dashboard);
             Assert.False(workshops.IsArtisan(smith.AgentId), "Dismiss's command let it go.");
             Assert.False(station.HasArtisan);
+        }
+
+        [Fact]
+        public void TheCountStepsPastItsMostToKeepItStocked()
+        {
+            // Epic PLACES plan 2, T.5, D6: the stepper's step past the most is a keep-stocked order, which never runs out
+            using var sim = Outpost();
+            var dashboard = new DashboardModel(DashboardContext.From(sim.Services));
+            var workshops = sim.Simulation.Workshops;
+            int forge = workshops.IndexOf(StationKind.Forge);
+            dashboard.OpenStation(forge);
+            var station = dashboard.Stations;
+            station.Build();
+            Step(sim, dashboard);
+            var pickaxe = station.Recipes[0];
+            for (int i = 0; i < StationModel.MaxOrder; i++) station.MoreCount(0);
+            Assert.Equal("keep", pickaxe.CountText);
+            station.MoreCount(0);
+            Assert.Equal(StationModel.KeepStockedStep, pickaxe.PendingCount); // no further
+            station.LessCount(0);
+            Assert.Equal("20", pickaxe.CountText);
+            station.MoreCount(0);
+            station.Order(0);
+            Step(sim, dashboard);
+            Assert.True(workshops[forge].HasOrder && workshops[forge].Remaining == WorkshopRules.KeepStocked);
+            Assert.Equal("Keeping pickaxe stocked · 0%", station.OrderText);
+            Assert.Equal("Nobody works the forge: hire an artisan.", station.OrderNote);
         }
 
         [Fact]

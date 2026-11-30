@@ -30,7 +30,7 @@ namespace Simpiens.Core.Tests
         /// came on 21 of the 23 gate seeds, two draws in three after one were rest days, and the whole moment came on 18 (the days held
         /// on 17). On this one, the earliest, a resident paid a hunt's share on day 2 rests on day 3 and works on day 4.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(20261010);
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // 20261010 until re-picked at Epic PLACES plan 3's F9: the softened arrears moved its moment
 
         private const int Days = 10;
 

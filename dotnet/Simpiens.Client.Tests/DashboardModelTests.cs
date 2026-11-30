@@ -192,7 +192,7 @@ namespace Simpiens.Client.Tests
             // Scout offers exactly the uncharted rooms
             model.Bounties.SetType(BountyType.ScoutSector);
             Assert.Equal(new[] { (int)Floor1Layout.DeepSeamSectorId, Floor1Layout.OvergrowthSectorId, Floor1Layout.OldStairSectorId }, model.Bounties.SectorChoiceIds.OrderBy(i => i).ToArray());
-            Assert.False(model.Bounties.SelectSector(Floor1Layout.HubSectorId), "A charted room is not offered to scout.");
+            Assert.False(model.Bounties.SelectSector(Floor1Layout.SquareSectorId), "A charted room is not offered to scout.");
             Assert.Equal("Uncharted", model.Bounties.SectorState);
 
             // Gather offers every sector but the player's own facilities (Epic 10 Part 2, D7), marking the uncharted ones
@@ -204,7 +204,7 @@ namespace Simpiens.Client.Tests
             Assert.EndsWith(BountyBoardModel.AwaitsChartSuffix, model.Bounties.SectorChoiceLabels[deep]);
 
             // A reward above the treasury is refused before anything is queued
-            model.Bounties.SelectSector(Floor1Layout.HubSectorId);
+            model.Bounties.SelectSector(Floor1Layout.SquareSectorId);
             model.Bounties.Reward = 50;
             model.Bounties.Post();
             Assert.Equal(FeedbackTone.Error, model.Bounties.Feedback.Tone);

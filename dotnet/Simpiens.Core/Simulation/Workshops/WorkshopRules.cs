@@ -13,6 +13,23 @@ namespace Simpiens.Simulation.Workshops
     /// </summary>
     public static class WorkshopRules
     {
+        /// <summary>
+        /// An order that never runs out (Epic PLACES plan 2, T.5, D6): the station makes while it has the inputs, and a finished make
+        /// waits for room in the stall's stock, so it stops while the stall is full and starts again when it sells.
+        /// </summary>
+        public const ushort KeepStocked = ushort.MaxValue;
+
+        /// <summary>
+        /// The stock of <paramref name="item"/> a keep-stocked order keeps on the stall's shelf (D6): the caravan's limit for it when
+        /// the caravan brings it (ale 12, stew 8), else the session's <see cref="WorkshopTuning.KeepStockedLevel"/>. A make starts
+        /// only while the stall holds less.
+        /// </summary>
+        public static int KeepLevel(EconomyTuning economy, ItemType item)
+        {
+            int limit = economy != null ? economy.Supply.Terms(item).Limit : 0;
+            return limit > 0 ? limit : (economy?.Workshops ?? WorkshopTuning.Default).KeepStockedLevel;
+        }
+
         public enum Check : byte
         {
             Ok = 0,
@@ -27,7 +44,7 @@ namespace Simpiens.Simulation.Workshops
             // Hiring (W1.2, Q3, D9)
             /// <summary>The station isn't built yet.</summary>
             NotBuilt = 5,
-            /// <summary>The station has its artisan: one per station (Q3).</summary>
+            /// <summary>The station has its crew: one artisan at most stations (Q3), two at the bar (Epic PLACES plan 3, S.1).</summary>
             Staffed = 6,
             /// <summary>No crawler with that id in the session.</summary>
             NoCrawler = 7,
@@ -65,13 +82,18 @@ namespace Simpiens.Simulation.Workshops
 
             // The drill yard (Epic 11, S3.4, D10)
             /// <summary>The yard has no artisan: guild members drill there on their own.</summary>
-            NoArtisanHere = 22
+            NoArtisanHere = 22,
+
+            // A business (Epic PLACES plan 3, S.3, D6, D7)
+            /// <summary>A business's station, or one of its staff: its owner builds, staffs and orders it, not the player; and an owner hires only at its own business.</summary>
+            Business = 23
         }
 
         /// <summary>Whether the station at <paramref name="index"/> can be built now (D10): it exists, stands unbuilt, and the stall can pay. Checked in that order.</summary>
         public static Check CheckBuild(WorkshopService workshops, int index, bool hasStall, uint treasury, in WorkshopTuning tuning)
         {
             if ((uint)index >= (uint)workshops.Count) return Check.NoStation;
+            if (workshops.IsBusinessStation(index)) return Check.Business; // its owner builds it (S.3, D6)
             if (workshops[index].Built) return Check.AlreadyBuilt;
             if (!hasStall) return Check.NoStall;
             if (treasury < tuning.CostOf(workshops[index].Kind)) return Check.CannotPay;
@@ -96,20 +118,27 @@ namespace Simpiens.Simulation.Workshops
         /// <summary>
         /// Whether <paramref name="crawler"/> takes work at the station at <paramref name="index"/> for
         /// <paramref name="wage"/> now (Q3, D9). Checked in a fixed order, so a refusal names the first reason: the
-        /// station, who it is, its roles, its trust, its boldness, its cooldown, the wage.
+        /// station, who it is, its roles, its trust, its boldness, its cooldown, the wage. Its trust and warmth are toward the employer
+        /// (Epic PLACES plan 3, S.1, D7: the player when <paramref name="employer"/> is default, else a business's owner). An owner taking
+        /// its own station is its own hand, at no wage: only the station and its roles are checked. A business's station takes only its
+        /// owner's hires (<paramref name="businessOwner"/>), and an owner hires only at its business (S.3).
         /// </summary>
-        public static Check CheckHire(WorkshopService workshops, GuildService guild, AgentState crawler, int index, ushort wage, uint tick, in WorkshopTuning tuning, in GuildTuning raises)
+        public static Check CheckHire(WorkshopService workshops, GuildService guild, AgentState crawler, int index, ushort wage, uint tick, in WorkshopTuning tuning, in GuildTuning raises,
+            EntityId employer = default, EntityId businessOwner = default)
         {
             if ((uint)index >= (uint)workshops.Count) return Check.NoStation;
+            if (workshops.IsBusinessStation(index) ? employer == default || employer != businessOwner : employer != default) return Check.Business;
             if (!workshops[index].Built) return Check.NotBuilt;
-            if (!Simpiens.Simulation.Items.StationTable.Get(workshops[index].Kind).TakesArtisan) return Check.NoArtisanHere;
-            if (workshops.ArtisanAt(index) != default) return Check.Staffed;
+            var row = Simpiens.Simulation.Items.StationTable.Get(workshops[index].Kind);
+            if (row.Worker != Simpiens.Simulation.Items.StationWorker.Artisan) return Check.NoArtisanHere;
+            if (workshops.CrewAt(index) >= row.Crew) return Check.Staffed;
             if (crawler == null || crawler.HasLeft) return Check.NoCrawler;
             if (crawler.IsDrifter) return Check.Drifter;
             if (crawler.IsDowned) return Check.Downed;
             if ((guild != null && guild.IsMember(crawler.AgentId)) || crawler.Memberships.Has(GroupType.FactionGuild)) return Check.GuildMember;
             if (workshops.IsArtisan(crawler.AgentId)) return Check.AlreadyAnArtisan;
-            var (trust, warmth) = GuildRules.Standing(crawler, tick);
+            if (employer != default && employer == crawler.AgentId) return Check.Ok; // its own hand (D7)
+            var (trust, warmth) = GuildRules.Standing(crawler, employer == default ? WorldRegistry.PlayerEntityId : employer, tick);
             if (trust < tuning.HireTrust || warmth < tuning.HireWarmth) return Check.NotYetTrusted;
             if (crawler.Personality.RiskTolerancePercent >= tuning.MaxRiskTolerancePercent) return Check.TooBold;
             if (workshops.CooldownUntil(crawler.AgentId) > tick) return Check.CoolingDown;
@@ -120,12 +149,14 @@ namespace Simpiens.Simulation.Workshops
 
         public static Check CheckSetWage(WorkshopService workshops, EntityId crawlerId, ushort wage, in WorkshopTuning tuning)
         {
-            if (!workshops.IsArtisan(crawlerId)) return Check.NotAnArtisan;
+            if (!workshops.TryGetContract(crawlerId, out var contract)) return Check.NotAnArtisan;
+            if (!contract.ForPatron) return Check.Business; // a business's staff are its owner's (S.3)
             if (wage == 0 || wage > tuning.MaxWage) return Check.WageOutOfRange;
             return Check.Ok;
         }
 
-        public static Check CheckDismiss(WorkshopService workshops, EntityId crawlerId) => workshops.IsArtisan(crawlerId) ? Check.Ok : Check.NotAnArtisan;
+        public static Check CheckDismiss(WorkshopService workshops, EntityId crawlerId) =>
+            !workshops.TryGetContract(crawlerId, out var contract) ? Check.NotAnArtisan : contract.ForPatron ? Check.Ok : Check.Business;
 
         /// <summary>
         /// Whether the station at <paramref name="index"/> takes an order for <paramref name="count"/> of
@@ -135,6 +166,7 @@ namespace Simpiens.Simulation.Workshops
         public static Check CheckOrder(WorkshopService workshops, int index, ItemType item, ushort count, bool repair = false)
         {
             if ((uint)index >= (uint)workshops.Count) return Check.NoStation;
+            if (workshops.IsBusinessStation(index)) return Check.Business; // its owner orders it (S.3, D6)
             var station = workshops[index];
             if (!station.Built) return Check.NotBuilt;
             if (station.HeldOutput > 0) return Check.HoldingOutput;
@@ -148,7 +180,8 @@ namespace Simpiens.Simulation.Workshops
         /// <summary>Whether an artisan's shifts can be <paramref name="shifts"/> (D12): it works a station, and the mask names only the day's blocks.</summary>
         public static Check CheckSetShifts(WorkshopService workshops, EntityId crawlerId, byte shifts)
         {
-            if (!workshops.IsArtisan(crawlerId)) return Check.NotAnArtisan;
+            if (!workshops.TryGetContract(crawlerId, out var contract)) return Check.NotAnArtisan;
+            if (!contract.ForPatron) return Check.Business; // a business's staff keep its hours (S.3)
             if ((shifts & ~ShiftBlocks.All) != 0) return Check.NoSuchBlock;
             return Check.Ok;
         }
@@ -169,7 +202,8 @@ namespace Simpiens.Simulation.Workshops
                 case Check.CannotPay: return $"The stall can't pay the {((uint)index < (uint)workshops.Count ? tuning.CostOf(workshops[index].Kind) : tuning.ConstructionCost)}g to build the {station}.";
                 case Check.NoArtisanHere: return $"The {station} takes no artisan: guild members drill there on their own.";
                 case Check.NotBuilt: return $"Build the {station} first.";
-                case Check.Staffed: return $"The {station} has its artisan: one to a station.";
+                case Check.Staffed: return $"The {station} has its crew.";
+                case Check.Business: return $"The {station} is a business's: its owner builds, staffs and orders it.";
                 case Check.NoCrawler: return "There is no such crawler here.";
                 case Check.Drifter: return $"{name} is passing through: drifters don't take work.";
                 case Check.Downed: return $"{name} is downed; ask again once it's back on its feet.";

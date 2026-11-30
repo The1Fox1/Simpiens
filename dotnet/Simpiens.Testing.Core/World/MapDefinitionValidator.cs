@@ -30,8 +30,41 @@ namespace Simpiens.Testing.World
             ValidateFloor1Layout();
             ValidateFloor1LiveUse();
             ValidateDevMapLayout();
+            ValidateZonesOfSeveralRectangles();
 
-            TestLog.Log("<color=green>[MapDefinitionValidator] ALL 9 TESTS PASSED SUCCESSFULLY!</color>");
+            TestLog.Log("<color=green>[MapDefinitionValidator] ALL 10 TESTS PASSED SUCCESSFULLY!</color>");
+        }
+
+        /// <summary>
+        /// A zone of several rectangles (Epic PLACES plan 2, M.2, D10; the epic's F5): an L of two parts holds what is in either part and
+        /// not its notch, its box is round both, its travel target is its main part's centre; a building stands inside one part; the
+        /// builder refuses parts that overlap or don't touch, and a zone of several that starts uncharted or is a hazard.
+        /// </summary>
+        private void ValidateZonesOfSeveralRectangles()
+        {
+            var main = new RectF(-10f, -10f, 20f, 10f); // the L's foot, along the bottom
+            var arm = new RectF(-10f, 0f, 10f, 10f);    // its upright, on the west
+            MapDefinitionBuilder Map(params RectF[] parts) => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "An L-shaped zone.", parts);
+            var l = Map(main, arm).Build().Sectors[0];
+            Assert(l.PartCount == 2 && l.InParts(new Vec2(5f, -5f)) && l.InParts(new Vec2(-5f, 5f)) && !l.InParts(new Vec2(5f, 5f)) && !l.Contains(new Vec2(5f, 5f)),
+                "The L holds its foot and its upright, not its notch.");
+            Assert(l.Bounds.XMin == -10f && l.Bounds.YMin == -10f && l.Bounds.Width == 20f && l.Bounds.Height == 20f && l.TargetPoint == main.Center, "Its box is round both; its travel target is its main part's centre.");
+            var one = Map(main).Build().Sectors[0];
+            Assert(one.PartCount == 1 && one.Part(0).Equals(main) && one.Bounds.Equals(main), "A zone of one rectangle is as before.");
+            Assert(Map(main, arm).Building("hut", Simpiens.Simulation.Places.BuildingKind.Barracks, new RectF(-8f, 2f, 6f, 6f), new Vec2(-5f, 2f)).Build().Buildings.Count == 1,
+                "A building stands inside one of its parts.");
+            ExpectRefused(() => Map(main, new RectF(-10f, -5f, 10f, 15f)).Build(), "parts that overlap");
+            ExpectRefused(() => Map(main, new RectF(-10f, 5f, 10f, 5f)).Build(), "a part that touches none of the others");
+            ExpectRefused(() => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Uncharted.", new[] { main, arm }, startsExplored: false).Build(), "a zone of several, uncharted");
+            ExpectRefused(() => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Foul.", new[] { main, arm }, hazard: new SectorHazard(HazardKind.FoulAir, 1f)).Build(), "a zone of several, a hazard");
+            TestLog.Log("[PASS] Test 10: A zone of several rectangles holds its parts and not its notch; a building stands in one part; overlapping, unconnected, uncharted or hazardous parts are refused.");
+        }
+
+        private static void ExpectRefused(System.Func<MapDefinition> build, string what)
+        {
+            try { build(); }
+            catch (InvalidOperationException) { return; }
+            throw new InvalidOperationException($"[MapDefinitionValidator] FAILED: the builder took {what}.");
         }
 
         private void ValidateBuilderInvariants()
@@ -174,7 +207,7 @@ namespace Simpiens.Testing.World
         {
             var def = Floor1Layout.Definition;
             var grid = Rasterized(def);
-            Assert(def.TryGetSector(Floor1Layout.HubSectorId, out var hub), "Floor1 has a Hub sector.");
+            Assert(def.TryGetSector(Floor1Layout.SquareSectorId, out var hub), "Floor1 has a Hub sector.");
             Assert(grid.TryGetRegion(hub.TargetPoint, out int hubRegion), "Hub centre is walkable.");
 
             // (a) one connected floor, (c) every walkable cell belongs to a real sector
@@ -197,7 +230,7 @@ namespace Simpiens.Testing.World
                 Assert(sectorCells[sector.Id] > 0, $"(a) Sector {sector.Name} has no walkable cells.");
                 for (int j = i + 1; j < def.Sectors.Count; j++)
                 {
-                    Assert(!sector.Bounds.Overlaps(def.Sectors[j].Bounds), $"(c) Sectors {sector.Name} and {def.Sectors[j].Name} overlap.");
+                    Assert(!PartsOverlap(sector, def.Sectors[j]), $"(c) Sectors {sector.Name} and {def.Sectors[j].Name} overlap.");
                 }
             }
 
@@ -229,13 +262,15 @@ namespace Simpiens.Testing.World
             {
                 for (int j = i + 1; j < def.Sectors.Count; j++)
                 {
-                    int width = DoorWidth(grid, def.Sectors[i].Bounds, def.Sectors[j].Bounds);
+                    int width = DoorWidth(grid, def.Sectors[i], def.Sectors[j]);
                     if (width == 0) continue;
                     Assert(width >= 3, $"(d) Door between {def.Sectors[i].Name} and {def.Sectors[j].Name} is only {width} cells wide.");
                     doors++;
                 }
             }
-            Assert(doors == Floor1Layout.Doors.Count, $"(d) Expected {Floor1Layout.Doors.Count} doorways, found {doors}.");
+            int buildingDoors = 0; // the buildings' main doors join a building to its zone, not two zones (Epic PLACES plan 2, M.3)
+            for (int i = 0; i < Floor1Layout.Doors.Count; i++) if (IsBuildingDoor(def, Floor1Layout.Doors[i])) buildingDoors++;
+            Assert(buildingDoors == 2 && doors == Floor1Layout.Doors.Count - buildingDoors, $"(d) Expected {Floor1Layout.Doors.Count - buildingDoors} doorways between zones, found {doors}.");
 
             // The hazard sectors (Epic 10 G2) are dead ends, each opening onto its work room only, and only they hurt. The
             // Drowned Gallery (G5, D11) lies beyond the Sump, through it alone
@@ -249,11 +284,11 @@ namespace Simpiens.Testing.World
                 var s = def.Sectors[i];
                 bool hazard = s.Id == Floor1Layout.SumpSectorId || s.Id == Floor1Layout.GlowCavesSectorId || s.Id == Floor1Layout.DrownedGallerySectorId;
                 Assert(s.Hazard.IsHazardous == hazard, $"(h) {s.Name} {(hazard ? "must" : "must not")} be hazardous.");
-                if (s.Id != Floor1Layout.OreQuarrySectorId && s.Id != Floor1Layout.SumpSectorId && s.Id != Floor1Layout.DrownedGallerySectorId) Assert(DoorWidth(grid, sump.Bounds, s.Bounds) == 0, $"(h) The Sump must open only onto the Ore Quarry and the Drowned Gallery, not {s.Name}.");
-                if (s.Id != Floor1Layout.HerbGroveSectorId && s.Id != Floor1Layout.GlowCavesSectorId) Assert(DoorWidth(grid, caves.Bounds, s.Bounds) == 0, $"(h) The Glow Caves must open only onto the Herb Grove, not {s.Name}.");
-                if (s.Id != Floor1Layout.SumpSectorId && s.Id != Floor1Layout.DrownedGallerySectorId) Assert(DoorWidth(grid, gallery.Bounds, s.Bounds) == 0, $"(h) The Drowned Gallery must open only onto the Sump, not {s.Name}.");
+                if (s.Id != Floor1Layout.OreQuarrySectorId && s.Id != Floor1Layout.SumpSectorId && s.Id != Floor1Layout.DrownedGallerySectorId) Assert(DoorWidth(grid, sump, s) == 0, $"(h) The Sump must open only onto the Ore Quarry and the Drowned Gallery, not {s.Name}.");
+                if (s.Id != Floor1Layout.HerbGroveSectorId && s.Id != Floor1Layout.GlowCavesSectorId) Assert(DoorWidth(grid, caves, s) == 0, $"(h) The Glow Caves must open only onto the Herb Grove, not {s.Name}.");
+                if (s.Id != Floor1Layout.SumpSectorId && s.Id != Floor1Layout.DrownedGallerySectorId) Assert(DoorWidth(grid, gallery, s) == 0, $"(h) The Drowned Gallery must open only onto the Sump, not {s.Name}.");
             }
-            Assert(DoorWidth(grid, sump.Bounds, quarry.Bounds) >= 3 && DoorWidth(grid, caves.Bounds, grove.Bounds) >= 3 && DoorWidth(grid, gallery.Bounds, sump.Bounds) >= 3, "(h) Each hazard sector has its door.");
+            Assert(DoorWidth(grid, sump, quarry) >= 3 && DoorWidth(grid, caves, grove) >= 3 && DoorWidth(grid, gallery, sump) >= 3, "(h) Each hazard sector has its door.");
 
             // (g) The Drowned Gallery (D11): charted, too dangerous to go alone where the Sump and the Glow Caves are not, even
             // with gear's halving; its one rich glowstone seam is the only node in it
@@ -272,7 +307,7 @@ namespace Simpiens.Testing.World
             def.TryGetSector(Floor1Layout.GardenSectorId, out var garden);
             def.TryGetSector(Floor1Layout.DeepSeamSectorId, out var seam);
             def.TryGetSector(Floor1Layout.OvergrowthSectorId, out var overgrowth);
-            Assert(DoorWidth(grid, seam.Bounds, garden.Bounds) == 0 && DoorWidth(grid, garden.Bounds, overgrowth.Bounds) == 0, "(d) The Garden must not open onto a frontier sector.");
+            Assert(DoorWidth(grid, seam, garden) == 0 && DoorWidth(grid, garden, overgrowth) == 0, "(d) The Garden must not open onto a frontier sector.");
             Assert(!seam.StartsExplored && !overgrowth.StartsExplored && garden.StartsExplored && hub.StartsExplored, "Frontier sectors start shrouded; near sectors explored.");
 
             // (i) The workshop row and the guildhall (Epic 10 Part 2, D4): safe and charted, the only facilities (D7: nobody
@@ -282,36 +317,40 @@ namespace Simpiens.Testing.World
             def.TryGetSector(Floor1Layout.GuildhallSectorId, out var guildhall);
             def.TryGetSector(Floor1Layout.RoadGateSectorId, out var gate);
             Assert(workshops.StartsExplored && guildhall.StartsExplored && !workshops.Hazard.IsHazardous && !guildhall.Hazard.IsHazardous, "(i) The workshop row and the guildhall are charted and safe.");
-            Assert(DoorWidth(grid, gate.Bounds, workshops.Bounds) >= 3 && DoorWidth(grid, workshops.Bounds, guildhall.Bounds) >= 3, "(i) The workshop row opens onto the Road Gate and the guildhall.");
+            Assert(DoorWidth(grid, gate, workshops) >= 3 && DoorWidth(grid, workshops, guildhall) >= 3, "(i) The workshop row opens onto the Road Gate and the guildhall.");
             for (int i = 0; i < def.Sectors.Count; i++)
             {
                 var s = def.Sectors[i];
-                bool facility = s.Id == Floor1Layout.WorkshopRowSectorId || s.Id == Floor1Layout.GuildhallSectorId || s.Id == Floor1Layout.TavernSectorId;
+                bool facility = s.Id == Floor1Layout.WorkshopRowSectorId || s.Id == Floor1Layout.GuildhallSectorId;
                 Assert(s.Facility == facility, $"(i) {s.Name} {(facility ? "must" : "must not")} be a facility.");
-                if (!facility) Assert(DoorWidth(grid, guildhall.Bounds, s.Bounds) == 0, $"(i) The guildhall must open only onto the workshop row, not {s.Name}.");
+                if (!facility) Assert(DoorWidth(grid, guildhall, s) == 0, $"(i) The guildhall must open only onto the workshop row, not {s.Name}.");
             }
-            // (t) The tavern's room (Epic LIFE-1 plan 2, T.2, D16): off the hub, charted and safe, a facility; the Garden moved
-            // north of it opens onto it alone
-            Assert(def.TryGetSector(Floor1Layout.TavernSectorId, out var tavern) && tavern.StartsExplored && !tavern.Hazard.IsHazardous, "(t) The tavern is charted and safe.");
-            Assert(DoorWidth(grid, hub.Bounds, tavern.Bounds) >= 3 && DoorWidth(grid, tavern.Bounds, garden.Bounds) >= 3, "(t) The tavern opens onto the hub and the Garden.");
+            // (t) The square (Epic PLACES plan 2, M.3, D11): three rectangles, charted and safe; the tavern hall stands in it; the Garden
+            // opens onto it alone
+            Assert(hub.PartCount == 3 && hub.StartsExplored && !hub.Hazard.IsHazardous, "(t) The square: three rectangles, charted and safe.");
+            Assert(def.TryGetBuilding(Floor1Layout.TavernHall, out var hall) && hall.SectorId == Floor1Layout.SquareSectorId, "(t) The tavern hall stands in the square.");
+            Assert(DoorWidth(grid, hub, garden) >= 3, "(t) The square opens onto the Garden.");
             for (int i = 0; i < def.Sectors.Count; i++)
             {
                 var s = def.Sectors[i];
-                if (s.Id == Floor1Layout.TavernSectorId || s.Id == Floor1Layout.GardenSectorId) continue;
-                Assert(DoorWidth(grid, garden.Bounds, s.Bounds) == 0, $"(t) The Garden opens onto the tavern alone, not {s.Name}.");
+                if (s.Id == Floor1Layout.SquareSectorId || s.Id == Floor1Layout.GardenSectorId) continue;
+                Assert(DoorWidth(grid, garden, s) == 0, $"(t) The Garden opens onto the square alone, not {s.Name}.");
             }
             var kinds = new HashSet<StationKind>();
             for (int i = 0; i < def.Stations.Count; i++)
             {
                 var station = def.Stations[i];
                 // The workshop row's stations; the drill yard in the guildhall (Epic 11, S3.4, D10)
-                int home = station.Kind == StationKind.DrillYard ? Floor1Layout.GuildhallSectorId : station.Kind == StationKind.Tavern ? Floor1Layout.TavernSectorId : Floor1Layout.WorkshopRowSectorId;
+                bool inHall = station.Kind == StationKind.Bar || station.Kind == StationKind.Kitchen || station.Kind == StationKind.BrewBarrel;
+                int home = station.Kind == StationKind.DrillYard ? Floor1Layout.GuildhallSectorId : inHall ? Floor1Layout.SquareSectorId : Floor1Layout.WorkshopRowSectorId;
+                Assert(!inHall || hall.Contains(station.Position), $"(i) Station '{station.Key}' stands in the tavern hall.");
                 Assert(def.FindSector(station.Position).Id == home, $"(i) Station '{station.Key}' stands in sector {home}.");
                 Assert(grid.TryGetRegion(station.Position, out int r) && r == hubRegion, $"(i) Station '{station.Key}' at {station.Position} is reachable from the Hub.");
                 Assert(station.Radius > 0f && kinds.Add(station.Kind), $"(i) Station '{station.Key}': a radius, and the only {station.Kind}.");
             }
-            Assert(kinds.Contains(StationKind.Forge) && kinds.Contains(StationKind.Still) && kinds.Contains(StationKind.DrillYard) && kinds.Contains(StationKind.Tavern) && def.Stations.Count == 4,
-                "(i) Floor 1 has a forge and a still (Q2), the guildhall's drill yard (Epic 11, S3.4) and the tavern's counter (Epic LIFE-1 plan 2, T.4).");
+            Assert(kinds.Contains(StationKind.Forge) && kinds.Contains(StationKind.Still) && kinds.Contains(StationKind.DrillYard) && kinds.Contains(StationKind.Bar)
+                && kinds.Contains(StationKind.Kitchen) && kinds.Contains(StationKind.BrewBarrel) && def.Stations.Count == 6,
+                "(i) Floor 1 has a forge and a still (Q2), the guildhall's drill yard (Epic 11, S3.4), and the tavern hall's bar, kitchen and barrel (Epic PLACES plan 2).");
 
             // (e) building twice gives identical walkability and region labels
             var again = Rasterized(def);
@@ -356,13 +395,13 @@ namespace Simpiens.Testing.World
                 Assert(grid.WorldToCell(door, out int dx, out int dy) && grid.IsCellWalkable(dx, dy), $"Door {i} at {door} is open.");
                 bool joinsX = def.FindSector(door + Vec2.Left).Id != def.FindSector(door + Vec2.Right).Id;
                 bool joinsY = def.FindSector(door + Vec2.Down).Id != def.FindSector(door + Vec2.Up).Id;
-                Assert(joinsX || joinsY, $"Door {i} at {door} joins two sectors.");
+                Assert(joinsX || joinsY || IsBuildingDoor(def, door), $"Door {i} at {door} joins two sectors, or a building to its zone.");
             }
 
             int spawns = CountPois(def, PoiKind.SpawnPoint, Floor1Layout.RoadGateSectorId, grid);
             Assert(spawns == Floor1Layout.SpawnPointCount, $"Floor1 has {Floor1Layout.SpawnPointCount} spawn points in the Road Gate (found {spawns}).");
-            int bunks = CountBeds(def, guild: false, Floor1Layout.BunkhouseSectorId, grid); // bunks are furniture (Epic PLACES plan 1, F.2)
-            Assert(bunks == Floor1Layout.BunkCount, $"Floor1 has {Floor1Layout.BunkCount} bunks in the Bunkhouse (found {bunks}).");
+            int bunks = CountBeds(def, guild: false, Floor1Layout.SquareSectorId, grid); // bunks are furniture (Epic PLACES plan 1, F.2), in the square's bunkhouse (plan 2, M.3)
+            Assert(bunks == Floor1Layout.BunkCount, $"Floor1 has {Floor1Layout.BunkCount} bunks in the bunkhouse (found {bunks}).");
             // A sleeper holds its bunk about 8 hours of the 24-hour day (Epic 10 Part 2, T2.3, D21): a bunk per resident
             Assert(bunks >= Simpiens.Core.Session.OutpostSession.DefaultCrawlerCount,
                 $"Floor1 has a bunk per resident ({bunks} for {Simpiens.Core.Session.OutpostSession.DefaultCrawlerCount}).");
@@ -371,7 +410,7 @@ namespace Simpiens.Testing.World
             Assert(barracks == Floor1Layout.GuildBunkCount && barracks >= Simpiens.Simulation.Economy.GuildTuning.Default.MaxMembers,
                 $"Floor1 has {Floor1Layout.GuildBunkCount} bunks in the guildhall's barracks, one per member (found {barracks}).");
 
-            Assert(def.TryGetPoi(Floor1Layout.Hearth, out var hearth) && def.FindSector(hearth.Position).Id == Floor1Layout.HubSectorId, "The hearth is in the Hub.");
+            Assert(def.TryGetPoi(Floor1Layout.Hearth, out var hearth) && def.FindSector(hearth.Position).Id == Floor1Layout.SquareSectorId, "The hearth is in the Hub.");
             Assert(def.TryGetPoi(Floor1Layout.Stall, out var stall), "Floor1 has the stall.");
             float keepOut = HearthGatherRing + DoorApron;
             for (int i = 0; i < Floor1Layout.Doors.Count; i++)
@@ -386,7 +425,8 @@ namespace Simpiens.Testing.World
             for (int i = 0; i < Floor1Layout.Doors.Count; i++)
             {
                 var door = Floor1Layout.Doors[i];
-                if (def.FindSector(door + new Vec2(-1f, -1f)).Id == Floor1Layout.HubSectorId || def.FindSector(door + new Vec2(1f, 1f)).Id == Floor1Layout.HubSectorId)
+                if (IsBuildingDoor(def, door)) continue; // a building's door, inside the square
+                if (def.FindSector(door + new Vec2(-1f, -1f)).Id == Floor1Layout.SquareSectorId || def.FindSector(door + new Vec2(1f, 1f)).Id == Floor1Layout.SquareSectorId)
                 {
                     hubDoors.Add(door);
                 }
@@ -404,13 +444,15 @@ namespace Simpiens.Testing.World
                 }
             }
 
-            var laneFrom = Floor1Layout.Doors[6];   // Bunkhouse - Road Gate
-            var laneTo = Floor1Layout.HubBunkhouseDoor;
+            // No through-route crosses a bunkhouse now (Epic PLACES plan 2, M.3): its bunks keep clear of the way in from its door
+            var door5 = Floor1Layout.HubBunkhouseDoor;
+            var laneFrom = door5 + new Vec2(-3f, -1f);
+            var laneTo = door5 + new Vec2(3f, -1f); // the strip inside the door, post to post
             for (int i = 0; i < def.Beds.Count; i++)
             {
                 var p = def.Beds[i];
                 float d = DistanceToSegment(p.Position, laneFrom, laneTo);
-                Assert(p.Guild || d >= LaneClearance, $"Bunk '{p.Key}' at {p.Position} sits {d:F1} from the gate-to-hub lane (needs {LaneClearance}).");
+                Assert(p.Guild || d >= LaneClearance, $"Bunk '{p.Key}' at {p.Position} sits {d:F1} from the way in from the bunkhouse's door (needs {LaneClearance}).");
                 // On the 24-hour day a sleeper lies in its bunk for hours, and paths don't see pawns: a bunk against the north
                 // wall blocks the walkable strip there, the way to the hub door (Epic 10 Part 2, T4.2: it walled a crawler in)
                 Assert(grid.WorldToCell(p.Position, out int bx, out int by) && grid.IsCellWalkable(bx, by + 1),
@@ -510,6 +552,30 @@ namespace Simpiens.Testing.World
         }
 
         /// <summary>Walkable cell pairs straddling the shared edge of two sectors (0 when they don't touch or no door).</summary>
+        /// <summary>The door width between two zones, summed over their rectangles (Epic PLACES plan 2, M.2: a zone may have several).</summary>
+        private static int DoorWidth(StaticNavGrid grid, in SectorDefinition a, in SectorDefinition b)
+        {
+            int width = 0;
+            for (int i = 0; i < a.PartCount; i++)
+                for (int j = 0; j < b.PartCount; j++) width += DoorWidth(grid, a.Part(i), b.Part(j));
+            return width;
+        }
+
+        private static bool PartsOverlap(in SectorDefinition a, in SectorDefinition b)
+        {
+            for (int i = 0; i < a.PartCount; i++)
+                for (int j = 0; j < b.PartCount; j++) if (a.Part(i).Overlaps(b.Part(j))) return true;
+            return false;
+        }
+
+        /// <summary>Whether a door lies on a building's edge: the building's main door, joining it to its zone.</summary>
+        private static bool IsBuildingDoor(MapDefinition def, Vec2 door)
+        {
+            for (int b = 0; b < def.Buildings.Count; b++)
+                for (int d = 0; d < def.Buildings[b].Doors.Count; d++) if (def.Buildings[b].Doors[d] == door) return true;
+            return false;
+        }
+
         private static int DoorWidth(StaticNavGrid grid, RectF a, RectF b)
         {
             int width = 0;

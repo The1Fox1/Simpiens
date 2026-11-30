@@ -19,10 +19,13 @@ namespace Simpiens.Core.Tests
     /// </summary>
     public class PracticeAndRepairScenarioTests
     {
+        /// <summary>The scenarios' seeds: the default until a behaviour change moves it (re-picked through SIMPIENS_SCENARIO_SEED, Epic PLACES plan 3's M.1).</summary>
+        private static readonly ulong PracticeSeed = ScenarioSeed.Or(1), MendSeed = ScenarioSeed.Or(1); // the default seed until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
+
         [Fact]
         public void PracticeMakesBetterGear()
         {
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(PracticeSeed);
             sim.Respawn(OutpostSession.SessionId);
             var forgePlayer = new WorkshopPlayer(sim, StationKind.Forge, ItemType.ToolPickaxe);
             var watch = new OutpostWatch(sim);
@@ -61,7 +64,7 @@ namespace Simpiens.Core.Tests
         [Fact]
         public void TheForgeMendsWornGear()
         {
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(MendSeed);
             sim.Respawn(OutpostSession.SessionId);
             var forgePlayer = new WorkshopPlayer(sim, StationKind.Forge, ItemType.Respirator);
             var guild = new GuildPlayer(sim, targetSize: 4);

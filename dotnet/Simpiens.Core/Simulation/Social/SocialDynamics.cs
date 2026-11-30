@@ -279,7 +279,7 @@ namespace Simpiens.Simulation.Social
             for (byte g = 1; g <= Simpiens.Simulation.GroupRegistry.MaxGroups; g++)
             {
                 if (!_groupRegistry.TryGetGroup(g, out var groupData)) continue;
-                if (groupData.IsPatronLed) continue; // the player leads it: nothing succeeds a patron (Epic 10 G4)
+                if (groupData.IsEmployer) continue; // nothing succeeds a patron (Epic 10 G4), nor a business's owner at its crew (Epic PLACES plan 3, S.1)
 
                 if (SuccessionEngine.IsLeaderIncapacitatedOrDiscredited(groupData.LeaderId, g, _worldRegistry, _groupRegistry, currentTick))
                 {

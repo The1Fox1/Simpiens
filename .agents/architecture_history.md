@@ -1997,3 +1997,65 @@ As development expanded across multiple concurrent sessions (UI redesign, test h
 - **A lesson:** after G.3, the step commits' "golden unchanged" came from `golden check --no-build` against an unbuilt Host. The full core suite's `GoldenWorldHashTests` caught the first F.6, which moved golden by claiming the stall's browsing spots, and it was narrowed to seats on furniture. Build the solution before a golden check.
 - **Found at the close-out (F5):** a zone is one rectangle (`SectorDefinition.Bounds`), and Floor 1 is a grid of identical rooms, so P3's jogged edges need zones made of several rectangles. Plan 2's draft proposes how far its map pass goes.
 - **The plan** (`.agents/places_buildings_plan.md`) is deleted. Its decisions are in the epic's §0, its numbers in `docs/places-model.md` §3–§6, its findings in the epic's §7 (F4, F5). Merged into `main` as PR #30 the same day, at the producer's "PR, merge then draft plan 2".
+
+## 2026-11-27: Epic PLACES' plan 2 drafted, and under way with the producer away
+- **The word:** the producer: "PR, merge then draft plan 2"; plan 1 merged as PR #30. Then, going away: "Once Plan 2 is drafted you will proceed with development and attempt to finish it."
+- **The plan** (`.agents/places_stations_plan.md`, on `feat/places-stations` from `main` at `13795a6`):
+  - PL3: the station table says its work (craft, serve, practise) and its worker (an artisan, or nobody); the tavern station becomes the bar, keeping its id; a kitchen with a cook; a brew barrel that works by itself on the main thread; keep-stocked orders; the caravan's ale and stew as the fallback; building kinds hosting stations, and the tavern hall's row.
+  - PL4: zones of several rectangles (F5); Floor 1 re-laid as B under P3 (the square with the hall, the bunkhouse and an empty lot; the west block moved west by 8 and the space shared out unevenly; the guildhall deepened, with the barracks a building); every scenario's seed re-picked once.
+  - Very Complex as a whole, split so that no step is.
+- **Its departures from the epic** (defaults by exception):
+  - The build command for a lot, a building's saved state and the save's raise wait for the first kind built on a lot (D1). Building on a lot places the kind's furniture, and a blocking table appearing at runtime would change the nav grid that cognition's pathfinding reads off the main thread. The tavern hall stands from the start, as the bunkhouse does, and the player builds and staffs its stations. The epic's gate reads "staffed", not "built on a lot".
+  - Training dummies go to plan 3. Cooking and brewing as skills go to LIFE-3.
+- **The producer's stops** become pages for their return: the map drawing (M.1) and the hall's look (V.2). The merge waits for their word.
+
+## 2026-11-27: Epic PLACES' plan 2 closed out, the producer away
+- **The word:** the producer, going away: "Once Plan 2 is drafted you will proceed with development and attempt to finish it." It was drafted and finished the same day on `feat/places-stations`. Its PR waits for their word.
+- **What it delivered:**
+  - **Stations:** a station kind says its work (craft, serve, practise) and its worker (an artisan, or nobody); the tavern station is the bar (its id kept).
+  - **The hall's stations:** a kitchen with a cook; a brew barrel that works by itself on the main thread; keep-stocked orders capped at a keep level; the caravan's ale and stew as the fallback.
+  - **Buildings host stations:** the tavern hall hosts the bar, the kitchen and the barrel.
+  - **The map:** zones of several rectangles (F5 resolved); Floor 1 re-laid round the outpost square (B under P3); the guildhall 12 deep, with the barracks a building; the hall's stations drawn.
+  - **The tests:** DoDs `ATavernMakesItsSupper` and `AnEveningAtTheTavern` by the hall's door; golden re-recorded once; thirteen scenarios re-picked once.
+- **Decided by measurement and by what the map showed** (all in the epic's §0, plan 2's D1–D16):
+  - The build command for a lot, a building's saved state and the save's raise wait for the first kind built on a lot (D1). A blocking table placed at runtime would change the nav grid cognition reads off the main thread, so the hall stands from the start, and the save format stays 15.
+  - D6: a keep-stocked order needed a keep level, since the stall's stock has no cap.
+  - D7: a hired cook replaces the wholesale, not one at the stove.
+  - D11: the square takes its room from its neighbours. The draft moved the west block west by 8, and every west walk grew by about 10; as built, no room moved and the walks stay within about 3 units.
+  - D15: crawlers know the outpost's beds on arrival. In its own building beside the yard nobody passed the bunkhouse's bunks, and on 11 of 23 gate seeds nobody slept.
+  - D16: a cut-short path is refused where its walker wouldn't go. A path search that gave up ended a bold crawler in the Drowned Gallery.
+- **Tests that changed their claim, each said in its commit:**
+  - The right-gear scenario judges trips in respirators against the seam's yield; a party's haul counts a glowstone picked up in the Sump.
+  - The pulse is checked at 08:00, and the hurt crawler's render at t2400: the moments moved.
+- **Open:** the crafting soak's unpaid-quit band, proposed at 0.4 from 0.35 by exception (F6), is the producer's call. So is their look at the square and the hall ([the page](https://claude.ai/artifact/1bbs7GjJmssHWidMs64gnL)).
+- **The plan** (`.agents/places_stations_plan.md`) is deleted: its decisions are in the epic's §0, its numbers in `docs/places-model.md` §2, §3 and §8, its findings in the epic's §7.
+
+## 2026-11-28: Epic PLACES' plan 3 drafted: the innkeeper's tavern
+- **The word:** the producer ran plan 2's build: "I ran the sim and noticed that no one entered the tavern but also realized we have no tavern owner and no tavern server." In a plain run the tavern never opens. Its hall stands, but its bar waits for the player to build it and hire a keeper, and every test where it worked used the scripted tavern player; plan 2's report didn't say so.
+- **Asked and answered** (P4, P5 in the epic): who owns the tavern ("A resident innkeeper owns it", over the player's tavern staffed from day 1 or opened by the player) and how patrons are served ("A server brings orders", over patrons fetching at the bar).
+- **The plan** (`.agents/places_tavern_plan.md`, on `feat/places-stations`, after plan 2):
+  - a business record per business building (owner, till, shelf, staff, hours), saved in its own block, format 16;
+  - an innkeeper drawn among residents at the start;
+  - a till in the ledger, the tavern's own shelf supplied by the caravan and the stall;
+  - staff the innkeeper hires (a server, a cook);
+  - the innkeeper building the kitchen and barrel from its till;
+  - orders and a server's `ServeIntent` carrying them to the stools;
+  - the player's tavern and `TavernPlayer` retired;
+  - the base session running a tavern from night one, so golden is re-recorded and the scenarios re-picked once and the soak re-measured.
+  - Very Complex as a whole, split so that no step is. One PR for plans 2 and 3; the look and the gate become plan 4.
+- **Waits for:** the producer's go.
+
+## 2026-11-30: Epic PLACES' plan 3 closed out: the innkeeper's tavern
+- **The word:** "Proceed with plan 3" (2026-11-29), with "once done with plan 3 write up plan 4"; at F9, "Soften arrears. Reduce the rent for the player ... it's okay for us to tweak any values until we get to the end of the Prototype where economic balance will be properly worked on. ... Debt and debt collection would be a nice mechanic to introduce eventually." (2026-11-30).
+- **Delivered** (the epic's §0, plan 3 D1–D15): a business record (format 16) per business building, its account the stall's own record held apart from the market; an innkeeper drawn at the start and handed on; the till with its seed, reserve and takings in the ledger; the tavern's own shelf; staff as the workshops' artisans naming their employer, one crew per business, paid at closing; the innkeeper building the kitchen and barrel from its till; ordering, a server's `ServeIntent` and payment on delivery; the player's words; `TavernPlayer` retired.
+- **Decided as built, against the draft:**
+  - Reuse over new: the account is a `TradeStallData` and the staff are artisans, which halved the new mechanism (amended at the start).
+  - A crawler leads one group of a kind, so a business has one crew; a crew's order binds only its hands on shift (`GroupData.DirectiveBinds`), or two hands on different shifts set and cleared each other's.
+  - The serve assignment rides on the station order (`ServeOrder`), so cognition needed no new context field or planner fact.
+  - Pay at closing, the approved S.1's own words: paid at every caravan visit a part-time server cost what the tavern took.
+  - The till's seed 400g (its fit-out), its reserve 90g, inputs bought at 14:00 (the caravan's visit at 18:00 took the herbs first), herbs at the stall's buy price, a business's builds in their own sink: each found by measuring or by a scenario, and said in its commit.
+  - V.2 and V.3, and D.1–D.3, in single commits: the server's walk ends in the hand-over, and the scripted player's retirement ran through all three scenarios.
+- **The economy's change (F9):** the guild-heavy runs fell into the stall's arrears spiral (no salvage bought in arrears, the upkeep taking its last gold); at the producer's word the upkeep is 50g, paid only past an 80g working capital, and a stall in arrears buys what the caravan will export. Golden re-recorded a second time for it; the workshop loop's guild is six since.
+- **Open:** F7 and F8 (the tavern's money) for the Prototype's balance pass; F10 (a walker's jitter by the hearth) unowned; the crafting soak's band F6 still the producer's call.
+- **The plan** (`.agents/places_tavern_plan.md`) is deleted: its decisions are in the epic's §0, its numbers in `docs/places-model.md` §9 and `docs/economy-model.md`, its findings in the epic's §7. Plan 4 (`.agents/places_look_plan.md`) is drafted.
+

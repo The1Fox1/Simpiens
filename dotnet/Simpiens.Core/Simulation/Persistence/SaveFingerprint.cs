@@ -78,6 +78,7 @@ namespace Simpiens.Simulation.Persistence
             Mix(ref h, sector.Id);
             Mix(ref h, sector.Name);
             Mix(ref h, sector.Bounds);
+            for (int part = 1; part < sector.PartCount; part++) Mix(ref h, sector.Part(part)); // a zone of several rectangles (Epic PLACES plan 2, M.2)
             Mix(ref h, sector.Anchor);
             Mix(ref h, sector.AnchorRadius);
             Mix(ref h, sector.StartsExplored ? 1 : 0);

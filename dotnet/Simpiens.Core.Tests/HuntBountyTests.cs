@@ -386,7 +386,7 @@ namespace Simpiens.Core.Tests
             uint stalls = 0, agents = 0;
             foreach (var stall in sim.Simulation.ActiveStalls) stalls += stall.TreasuryGold;
             foreach (var crawler in sim.Host.CrawlerStates) agents += (uint)crawler.Inventory.Gold;
-            return sim.Simulation.EconomyLedger.ValidateConservation(stalls, agents, out _);
+            return sim.Simulation.EconomyLedger.ValidateConservation(stalls, agents, sim.Simulation.Businesses.TotalTill, out _);
         }
 
         /// <summary>

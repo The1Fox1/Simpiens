@@ -177,8 +177,9 @@ namespace Simpiens.Simulation.Economy
             for (var primer = ItemType.MeleePrimer; primer <= ItemType.MedicinePrimer; primer++) items[(int)primer] = new ItemTerms(30, StallRole.Sells, 25, 0);
             // The tavern's menu (Epic LIFE-1 plan 2, T.3, D19): on the stall's shelf, served at the tavern; an ale 4g, a stew supper
             // 10g against a ration's 15g; none until the caravan brings them for a tavern that stands
-            items[(int)ItemType.Ale] = new ItemTerms(3, StallRole.Sells, 4, 0);
-            items[(int)ItemType.Stew] = new ItemTerms(6, StallRole.Sells, 10, 0);
+            // Served at a business's tables, at these prices (Epic PLACES plan 3, B.4, D5, D11): the stall trades neither
+            items[(int)ItemType.Ale] = new ItemTerms(3, StallRole.None, 4, 0);
+            items[(int)ItemType.Stew] = new ItemTerms(6, StallRole.None, 10, 0);
             return items;
         }
 
@@ -209,10 +210,19 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Salvage units of each type the stall holds at most; full, it stops buying that type until the caravan comes.</summary>
         public ushort StallSalvageCapacity { get; private set; } = 20;
 
-        /// <summary>True when the stall has room for <paramref name="quantity"/> more units of a salvage type.</summary>
+        /// <summary>
+        /// True when the stall has room for <paramref name="quantity"/> more units of a salvage type. In arrears (Epic PLACES plan 3, the
+        /// producer's "Soften arrears", F9) it still buys, but only up to what the next caravan will export of it (the kind's keep and
+        /// its quota), so the exports pay its upkeep back; a kind the caravan doesn't export it doesn't buy in arrears. Until then a stall
+        /// in arrears bought nothing, and never recovered.
+        /// </summary>
         public bool StallHasRoom(in TradeStallData stall, ItemType item, int quantity = 1)
         {
-            return stall.StockOf(item) + quantity <= StallSalvageCapacity;
+            int after = stall.StockOf(item) + quantity;
+            if (after > StallSalvageCapacity) return false;
+            if (!stall.InArrears) return true;
+            var terms = Supply.Terms(item);
+            return terms.Role == CaravanRole.Exports && after <= terms.Keep + terms.Limit;
         }
 
         // Seeded bounty rewards
@@ -232,6 +242,9 @@ namespace Simpiens.Simulation.Economy
 
         /// <summary>The stations and their artisans (Epic 10 Part 2).</summary>
         public WorkshopTuning Workshops { get; private set; } = WorkshopTuning.Default;
+
+        /// <summary>The businesses: the till's seed and the owner's reserve (Epic PLACES plan 3, B.3, D4).</summary>
+        public BusinessTuning Business { get; private set; } = BusinessTuning.Default;
 
         /// <summary>
         /// The purse a crawler earns toward: below it, it works for gold (EarnIncomeGoal). 80g, a day's needs and a margin
@@ -294,6 +307,13 @@ namespace Simpiens.Simulation.Economy
         {
             var copy = Copy();
             copy.Workshops = workshops;
+            return copy;
+        }
+
+        public EconomyTuning WithBusiness(in BusinessTuning business)
+        {
+            var copy = Copy();
+            copy.Business = business;
             return copy;
         }
 

@@ -31,7 +31,7 @@ namespace Simpiens.Core.Tests
         /// two days or more on 22, and a day off came after a windfall on 9; every beat with the days held on 6 (1, 7, 8, 12, 15 and
         /// 17). On this one, the first, the day off comes on day 4.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(1);
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // 2 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment; 1 until plan 2's M.4
 
         private const int Days = 8;
 
@@ -93,7 +93,7 @@ namespace Simpiens.Core.Tests
 
         private static void Players(LocalSimulation sim)
         {
-            new TavernPlayer(sim, reserve: EconomySoak.TavernReserve);
+            // The tavern is its innkeeper's since Epic PLACES plan 3 (D1): no tavern player
             new WorkshopPlayer(sim, StationKind.Forge, ItemType.IronBlade);
             new HuntPlayer(sim, CreatureKind.None);
             new GuildPlayer(sim, targetSize: 4).SendExpeditions(Floor1Layout.DrownedGallerySectorId, Floor1Layout.GallerySeamYield, RetreatRule.Steady);

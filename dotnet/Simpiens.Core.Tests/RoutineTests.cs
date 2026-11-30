@@ -75,7 +75,7 @@ namespace Simpiens.Core.Tests
             Assert.False(Vitality.WouldEnterAt(resting, sump), "Nor into the Sump.");
             Assert.True(Vitality.WouldEnterAt(resting, sump, restDay: false), "But a friend fallen there is still within reach (rescue judges it as a working day).");
             Assert.False(Hunting.IsHunter(resting), "Nor does it hunt.");
-            Assert.True(Vitality.WouldEnterAt(resting, sim.Host.Current.Map.Sectors.First(s => s.Id == Floor1Layout.HubSectorId).Bounds.Center), "The hub is safe.");
+            Assert.True(Vitality.WouldEnterAt(resting, sim.Host.Current.Map.Sectors.First(s => s.Id == Floor1Layout.SquareSectorId).Bounds.Center), "The hub is safe.");
         }
     }
 }

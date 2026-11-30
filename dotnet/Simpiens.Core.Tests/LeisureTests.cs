@@ -65,7 +65,7 @@ namespace Simpiens.Core.Tests
             var friend = sim.Host.CrawlerStates.First(c => !c.IsDrifter && c != crawler);
             crawler.Memory.SetAffinity(friend.AgentId, new AffinityRecord(40, 40, 0, 0, 1, (uint)sim.Clock.CurrentTick));
             float alone = Leisure.Score(Context(sim, crawler), garden, Activity.Walk, out _);
-            friend.Position = new Vec2(-3f, 25f);
+            friend.Position = sim.Host.Current.Map.Venues[garden].Position; // in the Garden, at its venue's centre (the Garden moved in Epic PLACES plan 2's M.3)
             sim.Step(1);
             crawler.Position = new Vec2(4f, 17f);
             float withFriend = Leisure.Score(Context(sim, crawler), garden, Activity.Walk, out _);

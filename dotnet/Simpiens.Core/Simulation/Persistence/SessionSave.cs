@@ -31,6 +31,9 @@ namespace Simpiens.Simulation.Persistence
 
         /// <summary>The stations: built or not, their orders and makes in progress (Epic 10 Part 2).</summary>
         public WorkshopSave Workshops { get; set; }
+
+        /// <summary>The businesses: their owners, tills and shelves (Epic PLACES plan 3, B.1; format 16).</summary>
+        public BusinessSave Businesses { get; set; }
     }
 
     /// <summary>

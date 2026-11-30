@@ -64,7 +64,11 @@ namespace Simpiens.Simulation.Items
             new Recipe(ItemType.Crossbow, StationKind.Forge, workTicks: (ushort)DayClock.Hours(2), new RecipeInput(ItemType.IronOre, 2), new RecipeInput(ItemType.Hide, 1)) { Challenge = 6 },
             // Armour from creatures' materials (Epic 10 Part 3, K4.4)
             new Recipe(ItemType.LeatherJerkin, StationKind.Forge, workTicks: (ushort)DayClock.Hours(2), new RecipeInput(ItemType.Hide, 2)) { Challenge = 4 },
-            new Recipe(ItemType.ChitinPlate, StationKind.Forge, workTicks: (ushort)DayClock.Hours(3), new RecipeInput(ItemType.Chitin, 2), new RecipeInput(ItemType.IronOre, 1)) { Challenge = 7 }
+            new Recipe(ItemType.ChitinPlate, StationKind.Forge, workTicks: (ushort)DayClock.Hours(3), new RecipeInput(ItemType.Chitin, 2), new RecipeInput(ItemType.IronOre, 1)) { Challenge = 7 },
+            // The tavern's stew (Epic PLACES plan 2, T.5, D4): two from a ration and a herb, an hour at the kitchen
+            new Recipe(ItemType.Stew, 2, StationKind.Kitchen, workTicks: (ushort)DayClock.Hours(1), new RecipeInput(ItemType.Ration, 1), new RecipeInput(ItemType.MedicinalHerb, 1)) { Challenge = 3 },
+            // The tavern's ale (Epic PLACES plan 2, T.4, D5): a batch of four from two herbs, eight game hours' ferment with nobody at the barrel
+            new Recipe(ItemType.Ale, 4, StationKind.BrewBarrel, workTicks: (ushort)DayClock.Hours(8), new RecipeInput(ItemType.MedicinalHerb, 2)) { Challenge = 2 }
         };
 
         /// <summary>

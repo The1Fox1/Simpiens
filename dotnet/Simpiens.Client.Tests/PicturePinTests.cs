@@ -38,7 +38,7 @@ namespace Simpiens.Client.Tests
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.TopDown, TicksPerUpdate = 100 }, frames: 3);
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == Simpiens.Simulation.Spatial.EntityType.Pawn);
             game.Session.Selection.SelectCrawler(crawler.Id, follow: false);
-            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
             game.World.Rig.ZoomAt(hub, 0.4f);
             game.World.Rig.Pan(new Vec2(2f, -3f));
             AssertPinned(game, PinnedSelectedZoomed);
@@ -57,7 +57,7 @@ namespace Simpiens.Client.Tests
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.Isometric, TicksPerUpdate = 100 }, frames: 3);
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == Simpiens.Simulation.Spatial.EntityType.Pawn);
             game.Session.Selection.SelectCrawler(crawler.Id, follow: false);
-            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Hub").Position;
+            var hub = game.Session.Simulation.Host.Current.Map.Labels.First(l => l.Text == "Outpost Square").Position;
             game.World.Rig.ZoomAt(hub, 0.4f);
             game.World.Rig.Pan(new Vec2(2f, -3f));
             AssertPinned(game, PinnedIsometricSelectedZoomed);
@@ -190,12 +190,17 @@ namespace Simpiens.Client.Tests
         // unchanged everywhere (the zone's name already reads "Bunkhouse", so the building isn't named twice).
         // Epic PLACES plan 1 F.5 (2026-11-26): the tavern's two tables and eight stools are drawn, so every view showing them moved
         // its items, with the render references after a look; labels unchanged.
-        private static readonly (ulong, ulong) PinnedTick0 = (6299842098349117911UL, 26935273446057295UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (8822001192766914090UL, 26935273446057295UL);
+        // Epic PLACES plan 2 M.3 (2026-11-27): Floor 1 re-laid round the outpost square (the tavern hall, the bunkhouse and a lot in it,
+        // the guildhall deeper, the floor 6 units further south), so every view moved its items and its labels ("Outpost Square"),
+        // with the render references after a look.
+        // Epic PLACES plan 3 M.1 (2026-11-30): the tavern's bar stands from the start, kept by its innkeeper, and its staff and
+        // patrons move with it, so the whole-floor views and the zoomed isometric one moved their items; labels unchanged.
+        private static readonly (ulong, ulong) PinnedTick0 = (10429567654697726110UL, 839995223107325015UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (568353109529040469UL, 839995223107325015UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (3053929934408661765UL, 12464834543357701047UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (14445118147981684460UL, 329636905728478964UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (12791425635283458034UL, 6934753541016256865UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (15844467530152629305UL, 17703223923498051003UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (3502238956715584371UL, 13331721856882663340UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (17843512431690318602UL, 11183433071597199368UL);
     }
 }

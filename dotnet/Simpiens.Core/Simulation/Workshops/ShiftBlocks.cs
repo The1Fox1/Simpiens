@@ -25,6 +25,12 @@ namespace Simpiens.Simulation.Workshops
         /// <summary>Whether <paramref name="shifts"/> includes the block <paramref name="tick"/> falls in.</summary>
         public static bool Covers(byte shifts, long tick) => (shifts & (1 << At(tick))) != 0;
 
+        /// <summary>
+        /// <paramref name="shifts"/> one block earlier, round the day (Epic PLACES plan 3, S.2): a business's cook works the hours before
+        /// and into its evening (the evening's 18:00–02:00 becomes 14:00–22:00, plan 2's D13).
+        /// </summary>
+        public static byte Earlier(byte shifts) => (byte)(((shifts >> 1) | ((shifts & 1) << (Count - 1))) & All);
+
         /// <summary>The hour of day block <paramref name="block"/> starts at: 6, 10, 14, 18, 22 or 2.</summary>
         public static int StartHour(int block) => (6 + block * HoursEach) % DayClock.HoursPerDay;
 

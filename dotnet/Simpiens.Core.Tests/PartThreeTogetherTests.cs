@@ -53,7 +53,7 @@ namespace Simpiens.Core.Tests
         /// Bleeding, seed 1 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 3's moment no longer came.
         /// Mid-fight, seed 424242 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and the default seed (20261009)'s moment no longer came.
         /// </summary>
-        private static readonly ulong TogetherSeed = ScenarioSeed.Or(8), BleedingSeed = ScenarioSeed.Or(1), MidFightSeed = ScenarioSeed.Or(424242);
+        private static readonly ulong TogetherSeed = ScenarioSeed.Or(18), BleedingSeed = ScenarioSeed.Or(5), MidFightSeed = ScenarioSeed.Or(424242); // 14 and 2 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment; 8 and 1 until plan 2's M.4
 
         /// <summary>The default seed (measured with K11.1a: see the epic's K11 entry).</summary>
         [Fact]

@@ -34,6 +34,9 @@ namespace Simpiens.Simulation
         /// <summary>The loaded map's stations (Epic 10 Part 2): built or not, their orders and makes.</summary>
         Simpiens.Simulation.Workshops.WorkshopService Workshops { get; }
 
+        /// <summary>The businesses: their owners, tills and shelves (Epic PLACES plan 3).</summary>
+        Simpiens.Simulation.Places.BusinessService Businesses { get; }
+
         /// <summary>The lairs and their creatures (Epic 10 Part 3, K2).</summary>
         Simpiens.Simulation.Creatures.CreatureService Creatures { get; }
 
@@ -57,6 +60,9 @@ namespace Simpiens.Simulation
 
         /// <summary>Fills the map's lairs on the session's seed (K2.1).</summary>
         void PopulateLairs(ulong seed);
+
+        /// <summary>The businesses open with the session (Epic PLACES plan 3, B.2): each draws its owner among the residents.</summary>
+        void OpenBusinesses();
 
         /// <summary>The creatures' phase, after the crawlers' runtime (seam A4).</summary>
         void TickCreatures(uint tick);

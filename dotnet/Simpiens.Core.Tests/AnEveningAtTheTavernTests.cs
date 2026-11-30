@@ -17,9 +17,8 @@ using Xunit;
 namespace Simpiens.Core.Tests
 {
     /// <summary>
-    /// Epic LIFE-1 plan 2's Definition of Done, live on the real outpost with nothing injected (the tavern player acts only
-    /// through commands): three game days, since the tavern is first kept on the second (a resident must trust the patron
-    /// enough to keep it).
+    /// Epic LIFE-1 plan 2's Definition of Done, live on the real outpost with nothing injected and, since Epic PLACES plan 3 (D.3), no
+    /// player: the tavern is its innkeeper's from night one. Three game days.
     /// <list type="bullet">
     /// <item><b><c>AnEveningAtTheTavern</c></b> (L2, D24): the tavern built and kept; it serves on two days at least; half the
     /// residents spend an hour or more at a venue other than the hearth; the days hold (nobody starves; the ledger balances,
@@ -35,7 +34,7 @@ namespace Simpiens.Core.Tests
         internal sealed class Run
         {
             public OutpostWatch Watch;
-            public TavernPlayer Player;
+            public int Served, Ales, Suppers;
             public long BuiltTick = -1, KeptTick = -1;
             public readonly HashSet<int> ServedDays = new HashSet<int>();
             public int Residents, AtVenuesAnHour;
@@ -45,20 +44,27 @@ namespace Simpiens.Core.Tests
             // At its tables (Epic PLACES plan 1, D.1): crawler-ticks seated at the tavern, and of those off a stool or sharing one;
             // ticks a crawler stood in a table
             public int SeatedTicks, OffStool, SharedSeat, InTable;
+            // By the hall's door (Epic PLACES plan 2, D.3): a crawler stepping from outside the tavern hall into it, and of those any
+            // that came in anywhere but its doorway
+            public int HallEntries, EntriesAwayFromTheDoor;
 
             public override string ToString() =>
-                $"built t{BuiltTick}, kept t{KeptTick}, served {Player.Served} ({Player.Ales} ales, {Player.Suppers} suppers) for {Takings}g ({EveningTakings}g in the evening) on days [{string.Join(",", ServedDays.OrderBy(d => d))}]; "
+                $"built t{BuiltTick}, kept t{KeptTick}, served {Served} ({Ales} ales, {Suppers} suppers) for {Takings}g ({EveningTakings}g in the evening) on days [{string.Join(",", ServedDays.OrderBy(d => d))}]; "
                 + $"{AtVenuesAnHour} of {Residents} an hour at a venue, {VenueHoursPerResidentDay:F2} h a resident-day; wants arisen {WantsArisen}, come true {WantsFulfilled}, missed {WantsMissed}; "
-                + $"wholesale {Wholesale}g, artisans' wages {ArtisanWages}g; seated at the tables {SeatedTicks} crawler-ticks (off a stool {OffStool}, sharing one {SharedSeat}), in a table {InTable}";
+                + $"wholesale {Wholesale}g, artisans' wages {ArtisanWages}g; seated at the tables {SeatedTicks} crawler-ticks (off a stool {OffStool}, sharing one {SharedSeat}), in a table {InTable}; "
+                + $"into the hall {HallEntries} times, {EntriesAwayFromTheDoor} not by its door";
         }
 
         internal static Run Play(ulong seed, long horizon, out LocalSimulation keep)
         {
             var sim = LocalSimulation.Create(seed);
             sim.Respawn(OutpostSession.SessionId);
-            var run = new Run { Player = new TavernPlayer(sim, reserve: EconomySoak.TavernReserve), Watch = new OutpostWatch(sim) };
+            var run = new Run { Watch = new OutpostWatch(sim) };
             sim.Simulation.Served += (crawler, item, price) =>
             {
+                run.Served++;
+                if (item == ItemType.Ale) run.Ales++;
+                else if (item == ItemType.Stew) run.Suppers++;
                 run.ServedDays.Add((int)DayClock.Day(sim.Clock.CurrentTick));
                 run.Takings += price;
                 int hour = DayClock.HourOfDay(sim.Clock.CurrentTick);
@@ -68,6 +74,9 @@ namespace Simpiens.Core.Tests
             int hearth = map.Venues.ToList().FindIndex(v => v.Key == Floor1Layout.HearthVenue);
             int tavernVenue = map.Venues.ToList().FindIndex(v => v.Key == Floor1Layout.TavernVenue);
             var seated = new List<Vec2>();
+            map.TryGetBuilding(Floor1Layout.TavernHall, out var hall);
+            int hallIndex = map.Buildings.ToList().FindIndex(b => b.Key == Floor1Layout.TavernHall);
+            var lastPlace = new Dictionary<EntityId, (int Building, Vec2 At)>();
             var atVenues = new Dictionary<EntityId, long>();
             var wantsHeld = new Dictionary<EntityId, ushort[]>();
             var fulfilledThoughts = WantTable.All.Select(w => w.Fulfilled).ToHashSet();
@@ -76,7 +85,7 @@ namespace Simpiens.Core.Tests
             {
                 run.Watch.Run(1);
                 long now = sim.Clock.CurrentTick;
-                int tavern = sim.Simulation.Workshops.IndexOf(StationKind.Tavern);
+                int tavern = sim.Simulation.Workshops.IndexOf(StationKind.Bar);
                 if (run.BuiltTick < 0 && sim.Simulation.Workshops[tavern].Built) run.BuiltTick = now;
                 if (run.KeptTick < 0 && (sim.Simulation.Workshops.KeptMask((Simpiens.Simulation.Workshops.IWorkshopHost)sim.Simulation, (uint)now) & (1UL << tavern)) != 0) run.KeptTick = now;
                 seated.Clear();
@@ -92,6 +101,14 @@ namespace Simpiens.Core.Tests
                         seated.Add(crawler.Position);
                     }
                     if (WallRasterizer.CircleOverlapsFurniture(map, crawler.Position, 0.1f) >= 0) run.InTable++;
+                    // Into the hall by its door (D.3): where it stood the tick before it was first inside
+                    int building = map.BuildingAt(crawler.Position);
+                    if (lastPlace.TryGetValue(crawler.AgentId, out var before) && before.Building != hallIndex && building == hallIndex)
+                    {
+                        run.HallEntries++;
+                        if (Vec2.Distance(before.At, hall.Doors[0]) > Simpiens.Simulation.World.BuildingDefinition.DoorSpan) run.EntriesAwayFromTheDoor++;
+                    }
+                    lastPlace[crawler.AgentId] = (building, crawler.Position);
                     if (crawler.IsDrifter) continue;
                     if (crawler.CurrentIntent is RecreateIntent recreate && recreate.Begun && recreate.VenueIndex != hearth)
                         atVenues[crawler.AgentId] = (atVenues.TryGetValue(crawler.AgentId, out long n) ? n : 0) + 1;
@@ -131,23 +148,24 @@ namespace Simpiens.Core.Tests
             using (sim)
             {
                 TestContext.Current.TestOutputHelper?.WriteLine($"{run}\n{run.Watch.Report()}");
-                Assert.True(run.BuiltTick >= 0 && run.KeptTick >= 0, "The tavern was built and kept.");
-                Assert.True(run.ServedDays.Count >= 2 && run.Player.Served >= 3, $"It served on two days at least ({run}).");
-                Assert.Equal(run.Player.Takings, run.Takings);
+                Assert.True(run.BuiltTick >= 0 && run.KeptTick >= 0, "The tavern stood and was kept.");
+                Assert.True(run.ServedDays.Count >= 2 && run.Served >= 3, $"It served on two days at least ({run}).");
                 Assert.True(run.EveningTakings * 2 >= run.Takings, $"Most of its takings came in the evening, 18:00 to 02:00 (plan 3's D.2: {run.EveningTakings}g of {run.Takings}g).");
                 Assert.True(run.AtVenuesAnHour * 2 >= run.Residents, $"Half the residents spent an hour at a venue other than the hearth ({run.AtVenuesAnHour} of {run.Residents}).");
-                Assert.True(run.Wholesale > 0 && run.ArtisanWages > 0, "The caravan's wholesale for the menu and the keeper's wage are in the ledger.");
+                Assert.True(run.Wholesale > 0 && run.ArtisanWages > 0, "The caravan's wholesale for the menu and its staff's wages are in the ledger.");
                 // At its tables (Epic PLACES plan 1, D.1): crawlers sat on its stools, each on its own, and walked round its tables
                 Assert.True(run.SeatedTicks >= DayClock.TicksPerHour, $"Crawlers sat at the tavern's tables an hour at least ({run.SeatedTicks} crawler-ticks).");
                 Assert.True(run.OffStool == 0 && run.SharedSeat == 0, $"Every crawler seated at the tables sat on its own stool (off a stool {run.OffStool}, sharing one {run.SharedSeat}).");
                 Assert.Equal(0, run.InTable);
+                // By the hall's door (Epic PLACES plan 2, D.3): residents walk into the tavern hall, every one through its doorway
+                Assert.True(run.HallEntries >= 3 && run.EntriesAwayFromTheDoor == 0, $"Crawlers walked into the hall by its door ({run.HallEntries} times, {run.EntriesAwayFromTheDoor} elsewhere).");
                 Assert.Equal(0, run.Watch.ConservationViolations);
                 Assert.Equal(0, run.Watch.IntentFaults);
                 var failures = run.Watch.DayFailures();
                 Assert.True(failures.Count == 0, "The days failed:\n  " + string.Join("\n  ", failures));
 
                 // A save now loads with the tavern standing and its keeper's contract
-                int tavern = sim.Simulation.Workshops.IndexOf(StationKind.Tavern);
+                int tavern = sim.Simulation.Workshops.IndexOf(StationKind.Bar);
                 var keeper = sim.Simulation.Workshops.ArtisanAt(tavern);
                 byte[] saved = SaveSerializer.Serialize(sim.Host.Capture());
                 using var loaded = LocalSimulation.Create(Seed);
@@ -171,7 +189,7 @@ namespace Simpiens.Core.Tests
             }
         }
 
-        /// <summary>The measurement behind the seed: every gate seed's three days with the tavern player (explicit).</summary>
+        /// <summary>The measurement behind the seed: every gate seed's three days with the innkeeper's tavern (explicit).</summary>
         [Fact(Explicit = true)]
         public void MeasureTheTavernOnTheGateSeeds()
         {

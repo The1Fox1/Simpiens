@@ -11,6 +11,8 @@ namespace Simpiens.Simulation.Places
         None = 0,
         Bunkhouse = 1,
         Barracks = 2,
+        /// <summary>The tavern hall (Epic PLACES plan 2, T.3, D9): it hosts the bar, the kitchen and the brew barrel.</summary>
+        TavernHall = 3,
     }
 
     /// <summary>How big a building's lot is, from its footprint's area (D2): a kind stands only on a lot at least its row's size.</summary>
@@ -41,12 +43,25 @@ namespace Simpiens.Simulation.Places
 
     /// <summary>
     /// One building kind's row (Epic PLACES, plan 1's D4; the epic's "every new system is a table"): its words, what it is for, the
-    /// lot it needs, its walls and floor, and its art key (the kind's name in kebab case). Code asks the row, never the kind.
+    /// lot it needs, its walls and floor, its art key (the kind's name in kebab case), and the station kinds it hosts (plan 2's
+    /// D8). Code asks the row, never the kind.
     /// </summary>
     public sealed class BuildingKindDefinition
     {
-        public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey)
+        private static readonly Simpiens.Simulation.Items.StationKind[] NoStations = new Simpiens.Simulation.Items.StationKind[0];
+
+        public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey,
+            params Simpiens.Simulation.Items.StationKind[] hosts)
+            : this(kind, word, title, description, size, walls, floor, artKey, businessHours: 0, ownerWord: null, hosts)
         {
+        }
+
+        public BuildingKindDefinition(BuildingKind kind, string word, string title, string description, LotSize size, WallMaterial walls, FloorMaterial floor, string artKey,
+            byte businessHours, string ownerWord, params Simpiens.Simulation.Items.StationKind[] hosts)
+        {
+            BusinessHours = businessHours;
+            OwnerWord = ownerWord ?? string.Empty;
+            _hosts = hosts ?? NoStations;
             Kind = kind;
             Word = word;
             Title = title;
@@ -77,6 +92,29 @@ namespace Simpiens.Simulation.Places
         /// <summary>Its art key's last part.</summary>
         public string ArtKey { get; }
 
+        /// <summary>The station kinds a building of this kind may hold (Epic PLACES plan 2, D8); a station outside every building stands open-air in its zone.</summary>
+        public System.Collections.Generic.IReadOnlyList<Simpiens.Simulation.Items.StationKind> Hosts => _hosts;
+
+        private readonly Simpiens.Simulation.Items.StationKind[] _hosts;
+
+        /// <summary>
+        /// Whether a building of this kind is a business (Epic PLACES plan 3, D13; the epic's "business"): a resident owns and runs it, its
+        /// stations, their staff, its venue and its own till and shelf (<see cref="BusinessService"/>): a kind with business hours.
+        /// </summary>
+        public bool IsBusiness => BusinessHours != 0;
+
+        /// <summary>
+        /// A business's hours (Epic PLACES plan 3, B.2, D3), a <see cref="Simpiens.Simulation.Workshops.ShiftBlocks"/> mask: its owner's
+        /// working block at the station that serves, and its staff's; none for a building that is no business.
+        /// </summary>
+        public byte BusinessHours { get; }
+
+        /// <summary>A business's owner in the player's words (Epic PLACES plan 3, L.1, D12): "innkeeper"; empty for a building that is no business.</summary>
+        public string OwnerWord { get; }
+
+        /// <summary>Whether a building of this kind may hold a station of <paramref name="station"/>'s kind.</summary>
+        public bool CanHost(Simpiens.Simulation.Items.StationKind station) => System.Array.IndexOf(_hosts, station) >= 0;
+
         public override string ToString() => Kind.ToString();
     }
 
@@ -104,6 +142,9 @@ namespace Simpiens.Simulation.Places
                     LotSize.Medium, WallMaterial.Timber, FloorMaterial.Planks, "bunkhouse"),
                 new BuildingKindDefinition(BuildingKind.Barracks, "barracks", "Barracks", "The guild's bunks, one kept for each member.",
                     LotSize.Small, WallMaterial.Timber, FloorMaterial.Planks, "barracks"),
+                new BuildingKindDefinition(BuildingKind.TavernHall, "tavern hall", "Tavern Hall", "Where the outpost drinks, eats and plays dice of an evening.",
+                    LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", businessHours: Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift, ownerWord: "innkeeper", Simpiens.Simulation.Items.StationKind.Bar,
+                    Simpiens.Simulation.Items.StationKind.Kitchen, Simpiens.Simulation.Items.StationKind.BrewBarrel),
             };
             int capacity = 0;
             foreach (var row in rows) capacity = Math.Max(capacity, (int)row.Kind + 1);

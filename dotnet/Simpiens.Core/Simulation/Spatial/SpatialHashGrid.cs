@@ -47,6 +47,9 @@ namespace Simpiens.Simulation.Spatial
         /// <summary>Which of the map's venues are open (bit i = venue i, Epic LIFE-1 plan 2, L2.3), published in every following snapshot. Main thread only.</summary>
         void SetOpenVenues(uint mask) { }
 
+        /// <summary>The businesses (Epic PLACES plan 3, B.4), their accounts copied into every following snapshot as they are then. Main thread only.</summary>
+        void SetBusinesses(Simpiens.Simulation.Places.BusinessService businesses) { }
+
         /// <summary>The items on the ground (Epic 10 Part 3, K4.3b), copied into every following snapshot as they are then. Main thread only.</summary>
         void SetPiles(IReadOnlyList<Simpiens.Simulation.Loot.LootPile> piles);
 
@@ -102,6 +105,9 @@ namespace Simpiens.Simulation.Spatial
 
         private uint _openVenues;
         public void SetOpenVenues(uint mask) => _openVenues = mask;
+
+        private Simpiens.Simulation.Places.BusinessService _businesses;
+        public void SetBusinesses(Simpiens.Simulation.Places.BusinessService businesses) => _businesses = businesses;
 
         private IReadOnlyList<Simpiens.Simulation.Loot.LootPile> _piles;
         public void SetPiles(IReadOnlyList<Simpiens.Simulation.Loot.LootPile> piles) => _piles = piles;
@@ -235,6 +241,7 @@ namespace Simpiens.Simulation.Spatial
             _currentTickSnapshot.SetNamedLairs(_namedLairLow, _namedLairHigh); // Epic 11, S7.2
             _currentTickSnapshot.SetBuiltStations(_builtStations); // Epic 11, S3.4
             _currentTickSnapshot.SetOpenVenues(_openVenues); // Epic LIFE-1 plan 2, L2.3
+            _currentTickSnapshot.SetBusinesses(_businesses); // copied now, on the main thread (Epic PLACES plan 3, B.4)
             _currentTickSnapshot.SetPiles(_piles); // copied now, on the main thread (K4.3b)
             _currentTickSnapshot.SetHunts(_hunts); // K6.2
             _currentTickSnapshot.SetOccupiedBunks(_occupiedBunks);

@@ -31,7 +31,7 @@ namespace Simpiens.Simulation.World
             {
                 if (map.Stations[s].Key != venue.Station) continue;
                 if ((builtStations & (1UL << s)) == 0) return false;
-                return !Simpiens.Simulation.Items.StationTable.Get(map.Stations[s].Kind).TakesArtisan || (keptStations & (1UL << s)) != 0;
+                return Simpiens.Simulation.Items.StationTable.Get(map.Stations[s].Kind).Worker == Simpiens.Simulation.Items.StationWorker.None || (keptStations & (1UL << s)) != 0;
             }
             return false;
         }

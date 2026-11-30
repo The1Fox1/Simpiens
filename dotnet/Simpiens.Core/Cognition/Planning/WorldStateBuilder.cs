@@ -197,7 +197,7 @@ namespace Simpiens.Cognition.Planning
 
                 if (context.Snapshot != null && context.Snapshot.TryGetGroup(context.DirectiveMembership.GroupId, out var groupData))
                 {
-                    if (groupData.ActiveDirective.IsActive(context.CurrentTick))
+                    if (groupData.DirectiveBinds(context.CurrentTick, context.Station.IsActive))
                     {
                         hasActiveDirective = true;
                         float radius = groupData.ActiveDirective.TargetRadius > 0.1f ? groupData.ActiveDirective.TargetRadius : 2.5f;

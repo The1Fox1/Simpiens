@@ -157,7 +157,7 @@ namespace Simpiens.Core.Tests
         /// </summary>
         /// <summary>The gear scenario's seed: the default until a deliberate behaviour change moves it (re-picked with <see cref="ScenarioSeed"/>).</summary>
         // Seed 20261009 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 424242's moment no longer came.
-        private static readonly ulong GearSeed = ScenarioSeed.Or(20261009);
+        private static readonly ulong GearSeed = ScenarioSeed.Or(1); // 20261009 until re-picked at Epic PLACES plan 2's M.4: the re-laid floor moved its moment
 
         [Fact]
         public void TheGearedTakeLessDamageInTheSameSector()

@@ -133,7 +133,7 @@ namespace Simpiens.Client.Tests
             ui.Ticks(200);
             uint stallGold = (uint)sim.ActiveStalls.Sum(s => s.TreasuryGold);
             uint crawlerGold = (uint)game.Session.Simulation.Registry.ActiveEntities.Where(e => e.Agent != null).Sum(e => e.Agent.Inventory?.Gold ?? 0);
-            Assert.True(sim.EconomyLedger.ValidateConservation(stallGold, crawlerGold, out var why), "Ledger conserved after the switch back: " + why);
+            Assert.True(sim.EconomyLedger.ValidateConservation(stallGold, crawlerGold, sim.Businesses.TotalTill, out var why), "Ledger conserved after the switch back, the tavern's till among the holders: " + why);
         }
 
         /// <summary>What Unity's scenario compared between a fresh outpost and one switched away and back.</summary>

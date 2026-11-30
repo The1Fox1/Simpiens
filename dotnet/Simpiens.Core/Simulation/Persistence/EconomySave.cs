@@ -56,6 +56,8 @@ namespace Simpiens.Simulation.Persistence
         public uint ShareGold;
         public uint ArtisanWages;    // artisans' wages (Epic 10 Part 2, format 10)
         public uint ArtisanWageGold;
+        public uint OwnerProfits;    // a business's owner taking its takings from the till (Epic PLACES plan 3, B.3, format 16)
+        public uint OwnerProfitGold;
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -53,6 +53,14 @@ namespace Simpiens.Core.Session
         private readonly record struct CrawlerEntry(AgentRuntime Runtime, AgentState State, string Name, string Label);
         private readonly List<CrawlerEntry> _crawlers = new List<CrawlerEntry>(1000);
 
+        /// <summary>
+        /// The residents' beds of the loaded map, as every crawler knows them on arrival (Epic PLACES plan 2, M.3, D15): a crawler plans
+        /// its sleep only to a bunk it remembers, and once the bunkhouse stood beside the square, not on the way from the gate, nobody
+        /// passed its bunks to see them. Its kept bunk a member knows from its contract.
+        /// </summary>
+        private readonly List<(EntityId Id, Vec2 Position)> _residentsBeds = new List<(EntityId, Vec2)>(16);
+        private readonly List<Simpiens.Cognition.Memory.SpatialMemoryRecord> _bedsKnown = new List<Simpiens.Cognition.Memory.SpatialMemoryRecord>(16);
+
         private readonly List<ISessionDefinition> _sessions = new List<ISessionDefinition>(2);
         private readonly ISessionDefinition _defaultSession;
         private ISessionDefinition _current;
@@ -212,6 +220,9 @@ namespace Simpiens.Core.Session
             // 5. The lairs (Epic 10 Part 3, K2.1): their packs from the seed, with ids of their own sequence
             _simulationManager?.PopulateLairs(_settings != null ? _settings.Seed : SimulationSettings.DefaultSeed);
 
+            // 6. The businesses (Epic PLACES plan 3, B.2): each draws its owner among the residents, who keeps its bar from tonight
+            _simulationManager?.OpenBusinesses();
+
             ScheduleFirstDrifter(map);
             SimLog.Bootstrap.ZLogInformation($"Session '{session.Id}' spawned: {_crawlers.Count} agents, map '{map.Name}', {builder.StallCount} stall(s), seeded gold {seededGold}g, {builder.SeedBounties.Count} seeded bounties");
             SessionChanged?.Invoke(session);
@@ -249,6 +260,7 @@ namespace Simpiens.Core.Session
 
             // 1. Static geography: partition, walls, sectors
             var map = session.Map;
+            _residentsBeds.Clear();
             _world = _worldMap.Load(map);
             MapLoaded?.Invoke(map);
 
@@ -264,7 +276,9 @@ namespace Simpiens.Core.Session
                 var poi = map.Pois[p];
                 if (poi.Kind == PoiKind.Bunk || poi.Kind == PoiKind.GuildBunk)
                 {
-                    _world.RegisterEntity(poi.Key, SpawnBunk(poi.Position, poi.Kind == PoiKind.GuildBunk));
+                    var bunk = SpawnBunk(poi.Position, poi.Kind == PoiKind.GuildBunk);
+                    _world.RegisterEntity(poi.Key, bunk);
+                    if (poi.Kind == PoiKind.Bunk) _residentsBeds.Add((bunk, poi.Position));
                     continue;
                 }
                 if (poi.Kind != PoiKind.Hearth) continue;
@@ -275,7 +289,9 @@ namespace Simpiens.Core.Session
             for (int b = map.FirstFurnitureBed; b < map.Beds.Count; b++)
             {
                 var bed = map.Beds[b];
-                _world.RegisterEntity(bed.Key, SpawnBunk(bed.Position, bed.Guild));
+                var bunk = SpawnBunk(bed.Position, bed.Guild);
+                _world.RegisterEntity(bed.Key, bunk);
+                if (!bed.Guild) _residentsBeds.Add((bunk, bed.Position));
             }
             return map;
         }
@@ -493,6 +509,7 @@ namespace Simpiens.Core.Session
         private AgentRuntime SpawnCrawler(Vec2 position, EntityId id, string name, string label)
         {
             var state = new AgentState(id);
+            KnowTheBeds(state);
             var entity = new WorldEntity(id, EntityType.Pawn, position, CrawlerRadius, baseSpeed: CrawlerSpeed, agent: state, name: name);
             _registry?.Register(entity);
             SimLog.RegisterAgentName(id, label);
@@ -501,6 +518,17 @@ namespace Simpiens.Core.Session
             _crawlers.Add(new CrawlerEntry(runtime, state, name, label));
             CrawlerSpawned?.Invoke(runtime, entity, name);
             return runtime;
+        }
+
+        // A crawler arrives knowing where the residents' beds are, seen now (D15); a load then puts back what it remembered
+        private void KnowTheBeds(AgentState state)
+        {
+            if (state.Memory == null || _residentsBeds.Count == 0) return;
+            uint now = _clock != null ? (uint)_clock.CurrentTick : 0u;
+            _bedsKnown.Clear();
+            for (int i = 0; i < _residentsBeds.Count; i++)
+                _bedsKnown.Add(new Simpiens.Cognition.Memory.SpatialMemoryRecord(_residentsBeds[i].Id, EntityType.Bunk, GridPoint.RoundToInt(_residentsBeds[i].Position), now));
+            state.Memory.ReceiveSurvey(_bedsKnown);
         }
 
         /// <summary>

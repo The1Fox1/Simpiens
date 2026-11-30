@@ -33,6 +33,23 @@ namespace Simpiens.Cognition.Planning.Actions
         public override async ValueTask<AgentIntent> CreateIntentAsync(AgentContext context, CancellationToken ct = default)
         {
             var station = context.Station;
+            // A hand at a business's bar with an order to serve (Epic PLACES plan 3, V.2, D9): at the bar, or with the item in hand, it
+            // serves, on a path to the patron's seat; else it goes to the bar first, as to its work
+            var serve = station.Serve;
+            if (serve.IsActive && (serve.Carried || station.AtStation(context.Position)))
+            {
+                PathResponse toSeat = null;
+                if (_pathfinder != null && context.Snapshot != null)
+                {
+                    toSeat = await _pathfinder.CalculatePathAsync(new PathRequest { StartPosition = context.Position, TargetPosition = serve.To, RequesterId = context.AgentId }, context.Snapshot);
+                    if (!ResourceTargeting.IsReachable(toSeat, serve.To))
+                    {
+                        toSeat?.ReturnToPool();
+                        toSeat = null;
+                    }
+                }
+                return new ServeIntent(context.AgentId, serve.OrderId, toSeat);
+            }
             if (_pathfinder == null || context.Snapshot == null || (station.Position - context.Position).SqrMagnitude <= station.Radius * station.Radius)
             {
                 return CreateIntent(context);

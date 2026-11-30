@@ -104,6 +104,17 @@ namespace Simpiens.Simulation
         /// <summary>The loaded map's stations (Epic 10 Part 2): built or not, their orders and makes.</summary>
         public Simpiens.Simulation.Workshops.WorkshopService Workshops => _workshops.Follow(_sectors?.Map);
 
+        private readonly Simpiens.Simulation.Places.BusinessService _businesses = new Simpiens.Simulation.Places.BusinessService();
+
+        /// <summary>The loaded map's businesses (Epic PLACES plan 3): their owners, tills and shelves.</summary>
+        public Simpiens.Simulation.Places.BusinessService Businesses => _businesses.Follow(_sectors?.Map);
+
+        /// <summary>
+        /// The businesses open with the session (Epic PLACES plan 3, B.2, D3): each draws its owner among the residents. The session host
+        /// calls it once its crawlers stand, after the ledger's baseline; a load restores its owners instead.
+        /// </summary>
+        public void OpenBusinesses() => Businesses.DrawOwners(this, Workshops, _worldRegistry?.ActiveEntities, Seed, _clock != null ? (uint)_clock.CurrentTick : 0u);
+
         private readonly Simpiens.Simulation.Creatures.CreatureService _creatures = new Simpiens.Simulation.Creatures.CreatureService();
 
         /// <summary>The lairs and their creatures (Epic 10 Part 3, K2), following the loaded map.</summary>
@@ -625,6 +636,18 @@ namespace Simpiens.Simulation
             for (int i = 0; i < workshops.Count; i++) if (workshops[i].Kind == kind && workshops[i].Built) return true;
             return false;
         }
+
+        bool ISupplyHost.StationWorks(Simpiens.Simulation.Items.StationKind kind)
+        {
+            var workshops = Workshops;
+            bool artisan = Simpiens.Simulation.Items.StationTable.Get(kind).Worker == Simpiens.Simulation.Items.StationWorker.Artisan;
+            for (int i = 0; i < workshops.Count; i++)
+            {
+                if (workshops[i].Kind != kind || !workshops[i].Built) continue;
+                if (!artisan || workshops.ArtisanAt(i) != default) return true;
+            }
+            return false;
+        }
         /// <summary>The outpost's masterpieces (Epic 11, S8.3), the workshops': the door the sale, the guild's gift and the piles share.</summary>
         public Simpiens.Simulation.Workshops.MasterpieceService Masterpieces => Workshops.Masterpieces;
 
@@ -1062,6 +1085,15 @@ namespace Simpiens.Simulation
             // The stations' crews: each one's order follows its artisan's shift (Epic 10 Part 2, W1.3)
             Workshops.TickShifts(this, currentTick);
 
+            // The stations nobody works: a brew barrel's batch ferments by itself (Epic PLACES plan 2, T.4, D5)
+            Workshops.TickUnworked(this, currentTick);
+
+            // A business left to nobody finds its owner at 06:00 (Epic PLACES plan 3, B.2, D3)
+            if (currentTick > 0 && currentTick % DayClock.TicksPerDay == 0) Businesses.DrawOwners(this, Workshops, _worldRegistry?.ActiveEntities, Seed, (uint)currentTick);
+
+            // At the end of a business's hours its owner takes the day's takings past the reserve (B.3, D4)
+            Businesses.Tick(this, Workshops, _worldRegistry?.ActiveEntities, (uint)currentTick);
+
             // Evaluate Hearth Dynamics, Proximity Bonding & Succession every 50 ticks
             if (currentTick % 50 == 0)
             {
@@ -1083,6 +1115,7 @@ namespace Simpiens.Simulation
                 _spatialPartition.SetBuiltStations(built); // the stations standing: a drill yard (Epic 11, S3.4)
                 _spatialPartition.SetOpenVenues(Simpiens.Simulation.World.VenueRules.OpenMask(Map, currentTick, built, Workshops.KeptMask(this, (uint)currentTick))); // the venues open (Epic LIFE-1 plan 2, L2.3, T.4)
                 _spatialPartition.SetPiles(Piles.Piles); // the items on the ground (K4.3b)
+                _spatialPartition.SetBusinesses(Businesses); // the businesses' shelves (Epic PLACES plan 3, B.4)
                 _spatialPartition.SetHunts(_market.Hunts); // the hunts' parties (K6.2)
                 ValidateBunkOccupancy();
                 _spatialPartition.SetOccupiedBunks(_lodging.OccupiedBunks);
