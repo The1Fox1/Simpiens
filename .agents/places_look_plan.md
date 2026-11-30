@@ -67,7 +67,7 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - [x] **N.1 The night's tint** (D7) [Possibly Complex: the renderer, renders]
   - The tint by the hour from the frames' tick; the dusk and the dawn.
   - **The checks:** `NightTintTests` (the tint by the hour, none at noon); a night render; the existing renders unchanged by day. Delivered: the shade and the glow in a sheet of their own (`DrawSheet.Night`, smooth, in clear gutters), since a second sprite in the fog's sheet moved its cloud's linear sampling; one render already taken at dusk (`render-outpost-expedition`) moved with the night, re-recorded with the night's own.
-- [ ] **N.2 Lamps' light** (D7) [Possibly Complex: the renderer]
+- [x] **N.2 Lamps' light** (D7) [Possibly Complex: the renderer]
   - Lights from the decor in place, the hearth and the bar.
   - **The checks:** a render of the tavern at night; the picture pins.
 - [ ] **N.3 The look at a decorated room at night** [Possibly Complex: a page of captures; the producer's stop]

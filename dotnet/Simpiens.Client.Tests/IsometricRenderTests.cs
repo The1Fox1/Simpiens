@@ -47,6 +47,17 @@ namespace Simpiens.Client.Tests
             Compare("render-iso-night-t6800", game);
         }
 
+        /// <summary>The tavern hall at night, close up (Epic PLACES plan 4, N.2): its lantern by the door, the bar's lamp and the hearth glowing through the night's shade.</summary>
+        [Fact]
+        public void TheTavernHallAtNightLooksAsRecorded()
+        {
+            var game = Outpost(68);
+            var tavern = Floor1Layout.TavernHallFootprint.Center;
+            game.World.Rig.ZoomAt(tavern, 0.45f);
+            game.World.Rig.Pan(tavern - game.World.Rig.Position);
+            Compare("render-iso-tavern-night-t6800", game);
+        }
+
         [Fact]
         public void AZoomedIsometricViewWithASelectionLooksAsRecorded()
         {

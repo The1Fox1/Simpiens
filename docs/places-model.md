@@ -155,4 +155,6 @@ A map should read as grown, not drawn from above. The producer chose the outpost
 | The player decorates | A piece bought for a free slot it fits, paid from the stall's treasury into the `Decor` sink (torch 15g to trophy 60g), or taken out with no refund; refused, nothing changes. Saved in its own block (format 17); the frames carry it to the scene | `PlaceDecorCommand`, `TakeOutDecorCommand`, `DecorRules`, `DecorTuning`, `DecorSave` |
 | Its weight on leisure | A venue's score × (1 + 0.25 × its place's beauty / 10): a room at 10 draws a quarter more, at -10 a quarter less | `LifeTuning.BeautyWeight`, `Leisure.Score` |
 
+**The night** (N.1–N.2, presentation only, from the frames' tick): no shade by day; dusk deepens it from 18:00 to 21:00; night holds to 05:00; dawn lifts it by 06:00 (`NightTint`, a deep blue at 0.55 at its deepest). Under it each light glows: a lantern 3 units, a torch 4, the hearth's fire 4.5, the bar's lamp 3 (`DecorTable`'s light, `NightLights`).
+
 The scene draws a standing piece as a prop sorted by depth, and a rug from above at its footprint under the floor transform (`DrawItem.OnFloor`), as the fog's cloud is.

@@ -219,7 +219,11 @@ namespace Simpiens.Presentation
             AddShots(viewSeconds);
 
             if (selection != null) AddSelection(selection, viewSeconds);
-            if (map != null && frame != null) AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
+            if (map != null && frame != null)
+            {
+                AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
+                AddLights(map, frame, viewSeconds); // and its lights (N.2)
+            }
 
             if (cullTo.Projection != null) Items.Cull(cullTo);
             Items.Sort();
@@ -475,6 +479,46 @@ namespace Simpiens.Presentation
             var bounds = map.PlayableBounds;
             ref var item = ref Items.Add(_layers[(int)DrawRole.Night], DrawRole.Night, 0f, ShadeSprite, bounds.Center.X, bounds.Center.Y,
                 bounds.Width + 2f * NightMargin, bounds.Height + 2f * NightMargin, shade, 0f, DrawSheet.Night);
+            item.OnFloor = true;
+        }
+
+        private static readonly int GlowSprite = Art.SpriteSheets.Night.IndexOf(Art.NightSprites.Glow);
+
+        /// <summary>
+        /// The lights at night (Epic PLACES plan 4, N.2, D7): over the night's shade, a warm glow round each light, as deep as the night: the
+        /// decor in place that gives light (its row's reach and colour), the hearth's fire and each built station's lamp
+        /// (<see cref="NightLights"/>: art data by art key). A light in an uncharted sector is hidden with what stands there.
+        /// </summary>
+        private void AddLights(MapDefinition map, WorldViewFrame frame, float viewSeconds)
+        {
+            float darkness = NightTint.DarknessAt(frame.Tick);
+            if (darkness <= 0f) return;
+            var slots = map.DecorSlots;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var row = Simpiens.Simulation.Places.DecorTable.Get(frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece);
+                if (row != null && row.Lights) AddGlow(slots[i].Position, row.LightRadius, Rgba32.From(row.LightColour), darkness, viewSeconds);
+            }
+            for (int i = 0; i < frame.Count; i++)
+            {
+                ref readonly var entity = ref frame[i];
+                if (entity.Type == EntityType.Anchor && NightLights.TryOf(ArtKeys.PropHearth, out float radius, out var colour)) AddGlow(entity.Position, radius, colour, darkness, viewSeconds);
+            }
+            for (int i = 0; i < frame.StationCount; i++)
+            {
+                ref readonly var station = ref frame.Station(i);
+                if (station.Built && NightLights.TryOf(ArtKeys.Station(station.Kind, built: true), out float radius, out var colour)) AddGlow(station.Position, radius, colour, darkness, viewSeconds);
+            }
+        }
+
+        /// <summary>A glow of <paramref name="colour"/> reaching <paramref name="radius"/> round <paramref name="at"/>, laid on the floor, as deep as the night.</summary>
+        private void AddGlow(Vec2 at, float radius, Rgba32 colour, float darkness, float viewSeconds)
+        {
+            float shown = Fog.Visibility(at, viewSeconds);
+            if (shown <= 0f) return;
+            byte alpha = (byte)SimMath.RoundToInt(darkness * NightLights.GlowAlpha * shown * 255f);
+            ref var item = ref Items.Add(_layers[(int)DrawRole.Light], DrawRole.Light, 0f, GlowSprite, at.X, at.Y, 2f * radius, 2f * radius,
+                new Rgba32(colour.R, colour.G, colour.B, alpha), 0f, DrawSheet.Night);
             item.OnFloor = true;
         }
 
