@@ -115,6 +115,11 @@ namespace Simpiens.Simulation
         /// </summary>
         public void OpenBusinesses() => Businesses.DrawOwners(this, Workshops, _worldRegistry?.ActiveEntities, Seed, _clock != null ? (uint)_clock.CurrentTick : 0u);
 
+        private readonly Simpiens.Simulation.Places.DecorService _decor = new Simpiens.Simulation.Places.DecorService();
+
+        /// <summary>The loaded map's decor in place and each building's beauty from it (Epic PLACES plan 4, E.3).</summary>
+        public Simpiens.Simulation.Places.DecorService Decor => _decor.Follow(_sectors?.Map);
+
         private readonly Simpiens.Simulation.Creatures.CreatureService _creatures = new Simpiens.Simulation.Creatures.CreatureService();
 
         /// <summary>The lairs and their creatures (Epic 10 Part 3, K2), following the loaded map.</summary>
@@ -1116,6 +1121,7 @@ namespace Simpiens.Simulation
                 _spatialPartition.SetOpenVenues(Simpiens.Simulation.World.VenueRules.OpenMask(Map, currentTick, built, Workshops.KeptMask(this, (uint)currentTick))); // the venues open (Epic LIFE-1 plan 2, L2.3, T.4)
                 _spatialPartition.SetPiles(Piles.Piles); // the items on the ground (K4.3b)
                 _spatialPartition.SetBusinesses(Businesses); // the businesses' shelves (Epic PLACES plan 3, B.4)
+                _spatialPartition.SetBeauty(Decor.Beauties); // each building's beauty (Epic PLACES plan 4, E.3)
                 _spatialPartition.SetHunts(_market.Hunts); // the hunts' parties (K6.2)
                 ValidateBunkOccupancy();
                 _spatialPartition.SetOccupiedBunks(_lodging.OccupiedBunks);

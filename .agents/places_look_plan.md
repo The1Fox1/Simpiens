@@ -52,7 +52,7 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - [x] **E.2 Decor slots and Floor 1's pieces** (D3) [Possibly Complex: map data on a shipped map]
   - The building row's slot count; `MapDefinitionBuilder.DecorSlot`; Floor 1's slots and its first pieces, laid out without perfect geometry (P3).
   - **The checks:** `DecorValidator` (slots inside their building, on a wall or the floor, none in a door's way); the walks unchanged (`MapMeasureTests`); the map's fingerprint moves only if a slot is map data the save holds (it isn't).
-- [ ] **E.3 A place's beauty** (D4) [Possibly Complex: a computed value in the snapshot]
+- [x] **E.3 A place's beauty** (D4) [Possibly Complex: a computed value in the snapshot]
   - `PlaceRules.Beauty`; the snapshot's beauty by building.
   - **The checks:** `PlaceBeautyValidator` (a bare hall, a furnished one, a decorated one; within bounds; a zone's 0).
 - [ ] **E.4 Its thought and its weight on leisure** (D5) [Possibly Complex: cognition reads it; the base session changes]

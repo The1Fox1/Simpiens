@@ -50,6 +50,9 @@ namespace Simpiens.Simulation.Spatial
         /// <summary>The businesses (Epic PLACES plan 3, B.4), their accounts copied into every following snapshot as they are then. Main thread only.</summary>
         void SetBusinesses(Simpiens.Simulation.Places.BusinessService businesses) { }
 
+        /// <summary>Each building's beauty (Epic PLACES plan 4, E.3), a place per building, copied into every following snapshot as it is then. Main thread only.</summary>
+        void SetBeauty(System.ReadOnlySpan<sbyte> beauty) { }
+
         /// <summary>The items on the ground (Epic 10 Part 3, K4.3b), copied into every following snapshot as they are then. Main thread only.</summary>
         void SetPiles(IReadOnlyList<Simpiens.Simulation.Loot.LootPile> piles);
 
@@ -108,6 +111,13 @@ namespace Simpiens.Simulation.Spatial
 
         private Simpiens.Simulation.Places.BusinessService _businesses;
         public void SetBusinesses(Simpiens.Simulation.Places.BusinessService businesses) => _businesses = businesses;
+
+        private readonly sbyte[] _beauty = new sbyte[Simpiens.Simulation.World.MapDefinition.MaxBuildings];
+        public void SetBeauty(System.ReadOnlySpan<sbyte> beauty)
+        {
+            System.Array.Clear(_beauty);
+            beauty.Slice(0, SimMath.Min(beauty.Length, _beauty.Length)).CopyTo(_beauty);
+        }
 
         private IReadOnlyList<Simpiens.Simulation.Loot.LootPile> _piles;
         public void SetPiles(IReadOnlyList<Simpiens.Simulation.Loot.LootPile> piles) => _piles = piles;
@@ -242,6 +252,7 @@ namespace Simpiens.Simulation.Spatial
             _currentTickSnapshot.SetBuiltStations(_builtStations); // Epic 11, S3.4
             _currentTickSnapshot.SetOpenVenues(_openVenues); // Epic LIFE-1 plan 2, L2.3
             _currentTickSnapshot.SetBusinesses(_businesses); // copied now, on the main thread (Epic PLACES plan 3, B.4)
+            _currentTickSnapshot.SetBeauty(_beauty); // Epic PLACES plan 4, E.3
             _currentTickSnapshot.SetPiles(_piles); // copied now, on the main thread (K4.3b)
             _currentTickSnapshot.SetHunts(_hunts); // K6.2
             _currentTickSnapshot.SetOccupiedBunks(_occupiedBunks);
