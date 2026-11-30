@@ -195,12 +195,14 @@ namespace Simpiens.Client.Tests
         // with the render references after a look.
         // Epic PLACES plan 3 M.1 (2026-11-30): the tavern's bar stands from the start, kept by its innkeeper, and its staff and
         // patrons move with it, so the whole-floor views and the zoomed isometric one moved their items; labels unchanged.
-        private static readonly (ulong, ulong) PinnedTick0 = (10429567654697726110UL, 839995223107325015UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (568353109529040469UL, 839995223107325015UL);
+        // Epic PLACES plan 4 E.2 (2026-11-30): Floor 1's first decor (lanterns, a rug on the tavern's floor, banners) is drawn, so every
+        // view showing it moved its items, with the render references after a look; labels unchanged.
+        private static readonly (ulong, ulong) PinnedTick0 = (9480304817654977466UL, 839995223107325015UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (10455415092426495085UL, 839995223107325015UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (14445118147981684460UL, 329636905728478964UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (8540491522100588083UL, 329636905728478964UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (3502238956715584371UL, 13331721856882663340UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (17843512431690318602UL, 11183433071597199368UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (3354473855343164005UL, 13331721856882663340UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (14136045669266824234UL, 11183433071597199368UL);
     }
 }
