@@ -1,0 +1,128 @@
+# Epic PLACES plan 4: The look and the gate
+
+This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-11-30 at the producer's "once done with plan 3 write up plan 4", after plan 3 closed out. It is the epic's last plan: PL5 (decor and the look of a place), PL6 (what the player reads) and PLG (the gate), with the training dummies plan 2 moved here.
+- **The design** is the epic, [`docs/epics/epic-places.md`](../docs/epics/epic-places.md): its vocabulary (decor: "an object that only looks"), A4–A6, Q5 and Q6, its F3 (a night with no darkness), and plans 1–3's decisions.
+- **This plan's decisions** (D1–D12) are defaults: the producer answers by exception. One question is new (D6: may a business decorate from its till?).
+- **Complexity:** Very Complex as a whole: a new table with placements, a computed place value cognition reads, a player's command with saved state and the save's raise, a presentation-only night with lights, a new station kind with cognition's drill moved onto it, a Gum window, and the epic's gate. It is split below so that every step is Basic or Possibly Complex; none needs supervision.
+- **Branch:** `feat/places-look`, from `main` once plans 2 and 3 have merged. One PR.
+- **Estimate:** 8–11 agent days: decor and beauty 3, the night 1–2, the dummies 1, the player's words 2, the DoD, the re-picks and the gate 2–3.
+- **The producer's stops:** the go on this plan; the look at a decorated room at night (N.3); the play session at the gate (G.3); the merge.
+- **The checks:**
+  - golden unchanged through every step that only adds mechanism the base session doesn't use; decor placed on Floor 1 from the start changes the base session (beauty weighs leisure), so golden is re-recorded once, at M.1, with every scenario re-picked once;
+  - the save's round trip for the decor bought (format 17);
+  - `APleasantRoom` live on the real outpost; `PlacesTogether` at the gate; the soak's bands re-measured, the producer's by exception.
+
+## 0. What plans 1–3 hand over
+- **Buildings and furniture** (plan 1): buildings in zones on the map's wall grid, their doors and signs; furniture by key, with beauty and comfort columns nothing reads yet (`FurnitureTable`, -10 to 10).
+- **Stations** (plan 2): the station table's work (craft, serve, practise) and worker; the tavern hall's bar, kitchen and self-working brew barrel; zones of several rectangles; Floor 1 re-laid round the Outpost Square. The drill yard is still a station kind standing for a yard (the epic's F1).
+- **The innkeeper's tavern** (plan 3): a business (`BusinessService`) with its own till and shelf, its innkeeper drawn at the start, its server and cook hired, its kitchen and barrel built from its till, orders served at the tables; format 16.
+- **The economy** since plan 3's F9: the stall's upkeep is 50g a visit, paid only past an 80g working capital, and a stall in arrears buys what the caravan will export. The producer, 2026-11-30: "it's okay for us to tweak any values until we get to the end of the Prototype where economic balance will be properly worked on."
+- **Findings carried:** F7, the hall's makes at today's prices (stew loses a gold a make); F8, the business runs thin (the till near its reserve, takings rare); both for the Prototype's balance pass unless the producer says otherwise. F10, a walker's jitter beside crawlers gossiping at the hearth: unowned; G.2 watches for it on the gate seeds.
+
+## 1. Decisions proposed (defaults; the producer answers by exception)
+- **D1. What plan 4 delivers.** PL5 (decor, a place's beauty, its thought and its weight on leisure, the player's decor, the night and lamps' light), the training dummies, PL6 (a crawler's place in words, the floor list's buildings, the building window) and PLG (`PlacesTogether`, the gate seeds, the soak's bands, cost by population). **The save's raise:** 16 to 17, for the decor bought.
+- **D2. Decor is a table** (`DecorTable`, `Simulation/Places/`): its word and title, its footprint in world units, its beauty (-10 to 10), its light (none, or a radius and a warm colour), where it may stand (on the floor, on a wall, in a corner) and its art key. Lantern, torch, banner, rug, plant, trophy. Decor never blocks: nothing walkable changes. A new kind is a row (AGENTS.md "Adding a decor kind").
+- **D3. Decor stands in slots.** A building kind's row names how many decor slots it has, and the map places them (`MapDefinitionBuilder.DecorSlot`, wall or floor, inside the building); a slot holds one decor kind that fits it. Floor 1's buildings start with a few pieces in place (a lantern by the tavern's door, a rug under its tables), so the base session has a beauty from the start.
+- **D4. A place's beauty** is computed, never saved: the beauty of the furniture and decor inside a building, over its floor area, held within -10 and 10 (`PlaceRules.Beauty`, pure on the map and the decor in place; RimWorld's impressiveness, smaller). A venue's place is the building its centre stands in, else its zone (a zone's beauty is 0 until decor reaches zones). The snapshot carries each building's beauty, so cognition reads the same number.
+- **D5. Looks reach crawlers through the life core** (the epic's A6, Q6):
+  - **A thought** after a spell at a venue in a pleasant place (beauty 3 or more): "A pleasant room", +2 for 6 hours; in a dreary one (-3 or less): "A dreary room", -1 for 6 hours. Rows in `ThoughtTable`, thought where the spell ends.
+  - **A weight on leisure:** a venue's score is multiplied by `1 + LifeTuning.BeautyWeight × beauty / 10` (0.25 by default: a room at beauty 10 draws a quarter more). Read in `Leisure.Score`, through the motive model's tuning; no goal reads a building's kind.
+- **D6. The player decorates** (Q5): from the building window, the player buys a decor kind for a free slot of any building, paid from the stall's treasury into a `Decor` sink, and may take one out (no refund). The decor bought is saved in its own block (format 17). **Question (new):** may a business decorate itself from its till? *Default: no* (the player's patronage is how a tavern grows pleasant; a business's own taste is later work).
+- **D7. The night** (the epic's F3): presentation only. A tint over the floor by the hour (`OutpostClock`, already the header's): dusk from 18:00, night from 21:00 to 05:00, dawn by 06:00; under it each light (a lantern, a torch, the hearth, the bar's lamp) brightens a disc round it. Drawn by the client's renderer through the stock effect, as the silhouette is; the frames carry nothing new (lights come from the map and the decor in place, which the frames already reach). Renders are taken at noon, so only the night's own renders and pins move.
+- **D8. Training dummies** (the epic's A3, plan 2's D1): a station kind of the practise kind (`StationKind.TrainingDummy`, nobody works it), several in the guildhall's yard. The drill yard keeps its id (stations are saved by kind) as the yard's practice ground; a guild member drills at a free dummy, one to a dummy, and the yard's venue seats become the dummies' places. What drilling teaches doesn't change (Epic 11's S3.4: to Apprentice).
+- **D9. A crawler's place in words** (PL6): "At the Tavern Hall" (inside a building), "In the Outpost Square" (in a zone), on every card and in the dossier, beside its doing; from the map, never kept (`PlaceTexts`).
+- **D10. The floor list** (the dashboard's THE FLOOR) shows each zone's buildings under it, with who owns a business; a click finds the building on the map.
+- **D11. The building window:** a building's kind and words, its owner and staff if a business, its stations (a click opens the station window), its beauty with its reason ("Two lanterns, a rug: pleasant"), and its decor slots with the player's buy and take-out. A Gum window, one open at a time, as the station window.
+- **D12. The gate** (PLG): `PlacesTogether` on one seed, with nothing injected but a scripted decorating player acting through commands: the tavern hall staffed by its innkeeper, server and cook, decorated, cooking and serving, its guests thinking "A pleasant room", the yard's dummies drilled; saved mid-evening and played on. Then every test, golden, the gate seeds' day, the client's tests in the pinned image, the soak's bands (every profile; F6, F7 and F8 with them) and cost at 12, 24 and 48 crawlers beside the branch's start.
+
+## 2. The milestones, phased
+
+### P. The hand-over (half a day)
+**Complexity:** Basic.
+- [ ] **P.1 The hand-over checked** [Basic: docs]
+  - §0 against `main` after plans 2 and 3's merge; any difference a finding (the epic's §7).
+
+### E. Decor and a place's beauty (3 days)
+**Complexity:** Possibly Complex: a new table and placements, a computed value cognition reads, a saved command; each step at most Possibly Complex.
+- [ ] **E.1 The decor table** (D2) [Basic: a table and its validator, as the furniture table]
+  - `DecorKind`, `DecorTable`, its art rows and sprites (`DecorSprites`); "Adding a decor kind" in AGENTS.md.
+  - **The checks:** `DecorValidator` (the table); `DecorNamesTests`; `ArtCompletenessTests`; the art pins after a look at the sheet.
+- [ ] **E.2 Decor slots and Floor 1's pieces** (D3) [Possibly Complex: map data on a shipped map]
+  - The building row's slot count; `MapDefinitionBuilder.DecorSlot`; Floor 1's slots and its first pieces, laid out without perfect geometry (P3).
+  - **The checks:** `DecorValidator` (slots inside their building, on a wall or the floor, none in a door's way); the walks unchanged (`MapMeasureTests`); the map's fingerprint moves only if a slot is map data the save holds (it isn't).
+- [ ] **E.3 A place's beauty** (D4) [Possibly Complex: a computed value in the snapshot]
+  - `PlaceRules.Beauty`; the snapshot's beauty by building.
+  - **The checks:** `PlaceBeautyValidator` (a bare hall, a furnished one, a decorated one; within bounds; a zone's 0).
+- [ ] **E.4 Its thought and its weight on leisure** (D5) [Possibly Complex: cognition reads it; the base session changes]
+  - Two thoughts; `LifeTuning.BeautyWeight`; `Leisure.Score`.
+  - **The checks:** `ThoughtsValidator`, `ThoughtNamesTests`; `LeisureValidator` (a pleasant venue scores higher, a dreary one lower, a neutral one the same). Golden moves from here: re-recorded once at M.1.
+- [ ] **E.5 The player decorates** (D6) [Possibly Complex: a command, saved state, the format's raise]
+  - `BuyDecorCommand`, `RemoveDecorCommand`, decided by `DecorRules`; the `Decor` sink; the decor bought in its own save block (format 17).
+  - **The checks:** `DecorRulesValidator` (refusals: no slot, a kind that doesn't fit, the stall short); the round trip in `SessionRestoreValidator`; the ledger balances.
+
+### N. The night (1–2 days)
+**Complexity:** Possibly Complex: the client.
+- [ ] **N.1 The night's tint** (D7) [Possibly Complex: the renderer, renders]
+  - The tint by the hour from the frames' tick; the dusk and the dawn.
+  - **The checks:** `NightTintTests` (the tint by the hour, none at noon); a night render; the existing renders unchanged at noon.
+- [ ] **N.2 Lamps' light** (D7) [Possibly Complex: the renderer]
+  - Lights from the decor in place, the hearth and the bar.
+  - **The checks:** a render of the tavern at night; the picture pins.
+- [ ] **N.3 The look at a decorated room at night** [Possibly Complex: a page of captures; the producer's stop]
+  - The tavern hall bare and decorated, at noon and at night, captured from the running client and published.
+
+### Y. The yard's dummies (1 day)
+**Complexity:** Possibly Complex: a station kind and cognition's drill.
+- [ ] **Y.1 Training dummies** (D8) [Possibly Complex: a station kind on a shipped map]
+  - `StationKind.TrainingDummy` and its row (practise, nobody), its sprite, its places in the guildhall's yard.
+  - **The checks:** `StationsValidator`; `ArtCompletenessTests`; the art pins.
+- [ ] **Y.2 Drilling at a dummy** (D8) [Possibly Complex: cognition]
+  - `Drill` targets a free dummy, one crawler a dummy; the yard's practice unchanged.
+  - **The checks:** `DrillValidator`'s rewrite (a free dummy chosen, a taken one passed over); `PracticeValidator`'s yard case unchanged.
+
+### W. What the player reads (2 days)
+**Complexity:** Possibly Complex: Gum.
+- [ ] **W.1 A crawler's place in words** (D9) [Possibly Complex: words on cards and in the dossier]
+  - `PlaceTexts`; the cards and the dossier.
+  - **The checks:** presentation tests; renders.
+- [ ] **W.2 The floor list's buildings** (D10) [Possibly Complex: Gum]
+  - **The checks:** `FloorListTests`; renders.
+- [ ] **W.3 The building window** (D11) [Possibly Complex: a Gum window]
+  - Its model (`BuildingModel`) and window; the buy and take-out leave as typed commands.
+  - **The checks:** `BuildingModelTests`, `BuildingWindowTests`; renders.
+
+### D. The Definition of Done (1–2 days)
+**Complexity:** Possibly Complex: live scenarios with nothing injected.
+- [ ] **D.1 `APleasantRoom`** [Possibly Complex: a live scenario on two runs]
+  - On one seed, a decorated tavern hall (the scripted decorating player's buys, through commands) draws more evening hours than the bare hall on the same seed, and its guests think "A pleasant room".
+- [ ] **D.2 `TheYardIsDrilled`** [Possibly Complex: a live scenario]
+  - Guild members drill at the yard's dummies, one to a dummy, and reach their practice as before.
+
+### M. Re-recorded and re-picked (1 day)
+**Complexity:** Possibly Complex: a behaviour change; re-picks.
+- [ ] **M.1 Golden, the scenarios, the art and the renders** [Possibly Complex]
+  - Golden re-recorded once, in its own commit; every scenario whose moment moved re-picked once, in its own commit; the art pins, the renders and the picture pins in the pinned image, in their own commit.
+
+### G. The gate and the epic's close-out (2 days)
+**Complexity:** Possibly Complex: measuring.
+- [ ] **G.1 `PlacesTogether`** (D12) [Possibly Complex: a live scenario and a save]
+- [ ] **G.2 The gate** [Possibly Complex: measuring]
+  - **The tests:** every test, golden, the gate seeds' day, the client's tests in the pinned image.
+  - **The soak:** every profile's band on the final build; F6 (the crafting band), F7 (the hall's makes) and F8 (the business's money) measured with them; the bands the producer's, by exception, and values tweaked where a feature disrupts the economy (the producer's word, 2026-11-30).
+  - **Cost:** `PopulationScalingProbe` at 12, 24 and 48 crawlers beside the branch's start.
+- [ ] **G.3 The producer's play session** [the producer's stop]
+- [ ] **G.4 The epic's close-out** [Basic: written from lists this plan holds]
+  - **The docs, in order:** the roadmap first (Epic PLACES to COMPLETED at the producer's word); the epic's status, §0 (D1–D12), §4 and §7; `docs/places-model.md` (decor, beauty, the night); `AGENTS.md` ("Adding a decor kind", the yard's dummies, the building window); the focus file and `.agents/architecture_history.md`.
+  - **Delete this plan.**
+  - **Open the PR** into `main` at the producer's word.
+
+## 3. Risks
+- **Beauty becomes a number nobody notices** (the epic's risk): it is felt as a thought with a reason the dossier shows, and measured: `APleasantRoom` must show more evenings in a decorated hall.
+- **Leisure tilts toward one place.** A pleasant tavern may draw every evening from the hearth and the garden. The weight is small (D5), and the gate's day measures the venues' share against plan 3's.
+- **The night hides what the player reads.** The tint stays light enough that crawlers and labels read; the labels and the dashboard are drawn over it, untinted.
+- **The yard's dummies change drilling's walks.** One crawler a dummy may leave a member waiting; the scenario watches that the yard's practice holds.
+- **The base session changes from E.4.** Golden is red from E.4 to M.1; each step says so, and the full suites are run at each step on the rest.
+
+## 4. What this plan leaves
+- **Later:** a business's own taste in decor (D6's question), decor in zones (the square's lanterns), a full furniture editor (the map designer), a building built on a lot by the player (plan 2's D1), a second business and the player trading with businesses (plan 3's D15).
+- **For LIFE-2:** places with character for talk, gifts and bonds (the epic's Q8).
