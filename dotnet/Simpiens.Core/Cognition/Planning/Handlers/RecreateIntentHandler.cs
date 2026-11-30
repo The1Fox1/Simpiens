@@ -79,6 +79,10 @@ namespace Simpiens.Cognition.Planning.Handlers
 
             if (state.ElapsedTime < row.Minutes * DayClock.TicksPerMinute * context.FixedTickDeltaTime) return IntentResult.InProgress;
             if (row.Thought != Thought.None) agent.Think(row.Thought, context.CurrentTick);
+            // Where it spent it (Epic PLACES plan 4, E.4, D5): a pleasant room or a dreary one, by its place's beauty
+            int beauty = context.Decor?.VenueBeauty(recreate.VenueIndex) ?? 0;
+            if (beauty >= Simpiens.Simulation.Places.PlaceRules.Pleasant) agent.Think(Thought.APleasantRoom, context.CurrentTick);
+            else if (beauty <= Simpiens.Simulation.Places.PlaceRules.Dreary) agent.Think(Thought.ADrearyRoom, context.CurrentTick);
             agent.Spent((int)row.Group, recreate.VenueIndex, Leisure.TirePerSpell); // its group tired, its venue tried (L2.7)
             agent.FulfilWants(row.Id, recreate.VenueIndex, context.CurrentTick); // the wants it answers come true (W.3)
             agent.VisualState = AgentVisualState.Idle;

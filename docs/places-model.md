@@ -143,3 +143,15 @@ A map should read as grown, not drawn from above. The producer chose the outpost
 - **The day** (`MeasureACrawlersDay`, 23 seeds), against plan 2's gate: asleep at 02:00 82% (91%), work 7.0 h (7.8 h), goals not found 416 a resident-day (594), flips 17 (31), pairs met a day 66 (66). The tavern and its staff keep the evening to 02:00.
 - **Cost:** `PopulationScalingProbe` beside the branch's start (plan 2's close-out), two runs each in a quiet sitting: 12 crawlers 18.3k ticks/s (16.4k), 16 crawlers 15.3k (19.7k; the start itself measured 21.2k and 18.2k), 24 crawlers 15.1k (16.1k), 48 crawlers 5.94k (6.08k). At 48, the stress point, 2% slower: a business's tick, its orders and its hands' serving cost little.
 - **The economy's change:** the stall's arrears softened and its upkeep lowered at the producer's word (F9; [`docs/economy-model.md`](economy-model.md), §5 and its last section).
+
+## 10. Decor and a place's beauty (Epic PLACES plan 4, E.1–E.4, 2026-11-30)
+| Piece | What it is | Code |
+| :--- | :--- | :--- |
+| Decor | A kind of piece that makes a place pleasant: lantern (beauty 2, light 3 units), torch (1, light 4), banner (3), rug (3, lies flat), potted plant (2), trophy (4); its footprint and where it may stand (floor, wall, corner). Never blocks | `DecorKind`, `DecorTable` |
+| A slot | Where one piece may stand inside a building: on a wall (within 1.2 of one edge's centre line), in a corner (of two) or on the floor (of none); turned on a west or east wall; never in a door's way (3 units), on a table or on another slot, with room for every kind that fits it. A building kind's row names how many (bunkhouse 3, barracks 2, tavern hall 6, a lot none) | `DecorSlotDefinition`, `MapDefinitionBuilder.DecorSlot` |
+| The decor in place | The piece in each slot, starting with the map's (Floor 1: the tavern hall's lantern by its door, rug between its tables and banner, three slots empty; the bunkhouse's lantern, two empty; the barracks' banner, one empty) | `DecorService` (`SimulationManager.Decor`) |
+| A place's beauty | The beauty of the furniture and decor inside a building × 30 over its floor area, rounded half away from zero, within -10..10; computed, never saved; carried by the snapshot. A venue's place is the building its centre stands in, a zone's 0. Floor 1 from the start: the tavern hall 2, the bunkhouse 1, the barracks 1, the lot 0 | `PlaceRules`, `SharedWorldSnapshot.BeautyOf`, `VenueBeauty` |
+| Its thought | A spell ended at a venue in a place of beauty 3 or more: "A pleasant room" (+2, 6 hours); -3 or less: "A dreary room" (-1, 6 hours) | `Thought.APleasantRoom`, `ADrearyRoom`, `RecreateIntentHandler` |
+| Its weight on leisure | A venue's score × (1 + 0.25 × its place's beauty / 10): a room at 10 draws a quarter more, at -10 a quarter less | `LifeTuning.BeautyWeight`, `Leisure.Score` |
+
+The scene draws a standing piece as a prop sorted by depth, and a rug from above at its footprint under the floor transform (`DrawItem.OnFloor`), as the fog's cloud is.

@@ -55,7 +55,7 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - [x] **E.3 A place's beauty** (D4) [Possibly Complex: a computed value in the snapshot]
   - `PlaceRules.Beauty`; the snapshot's beauty by building.
   - **The checks:** `PlaceBeautyValidator` (a bare hall, a furnished one, a decorated one; within bounds; a zone's 0).
-- [ ] **E.4 Its thought and its weight on leisure** (D5) [Possibly Complex: cognition reads it; the base session changes]
+- [x] **E.4 Its thought and its weight on leisure** (D5) [Possibly Complex: cognition reads it; the base session changes]
   - Two thoughts; `LifeTuning.BeautyWeight`; `Leisure.Score`.
   - **The checks:** `ThoughtsValidator`, `ThoughtNamesTests`; `LeisureValidator` (a pleasant venue scores higher, a dreary one lower, a neutral one the same). Golden moves from here: re-recorded once at M.1.
 - [ ] **E.5 The player decorates** (D6) [Possibly Complex: a command, saved state, the format's raise]

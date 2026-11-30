@@ -149,6 +149,47 @@ namespace Simpiens.Core.Tests
         }
 
         [Fact]
+        public void APleasantPlaceDrawsMoreADrearyOneLess()
+        {
+            // A hall with a walk inside it and one in the open, the crawler as far from each (Epic PLACES plan 4, E.4, D5)
+            var b = new Simpiens.Simulation.World.MapDefinitionBuilder("Yard", new RectF(-30f, -30f, 60f, 60f));
+            b.Sector(1, "Yard", "", new RectF(-20f, -20f, 40f, 40f));
+            b.Building("hall", Simpiens.Simulation.Places.BuildingKind.Bunkhouse, new RectF(-6f, -4f, 12f, 8f), new Vec2(0f, -4f));
+            b.Venue("inside", new Vec2(0f, 0f), 2f, new[] { new Vec2(1f, 0f) }, new[] { Activity.Walk });
+            b.Venue("outside", new Vec2(0f, 12f), 2f, new[] { new Vec2(1f, 12f) }, new[] { Activity.Walk });
+            var map = b.Build();
+            var snapshot = new SharedWorldSnapshot(60, 60, 1f, 4, _ => { });
+            snapshot.SetMap(map);
+            snapshot.SetOpenVenues(0b11u);
+            snapshot.SetExploredSectors(ulong.MaxValue);
+            snapshot.SetEconomy(Simpiens.Simulation.Economy.EconomyTuning.Default);
+
+            using var sim = Outpost();
+            var crawler = Resident(sim);
+            crawler.Personality = new AgentPersonality(0f, 0f, 0f, 0f, 0f);
+            crawler.Position = new Vec2(1f, 6f);
+            float Inside() => Leisure.Score(crawler.CreateContext(snapshot, 1u), 0, Activity.Walk, out _);
+            float outside = Leisure.Score(crawler.CreateContext(snapshot, 1u), 1, Activity.Walk, out _);
+            Assert.True(outside > 0f);
+
+            Assert.Equal(outside, Inside(), 5); // a neutral place, beauty 0: the same
+            var beauty = new sbyte[Simpiens.Simulation.World.MapDefinition.MaxBuildings];
+            beauty[0] = 10;
+            snapshot.SetBeauty(beauty);
+            Assert.Equal(1.25f, Inside() / outside, 3); // a room at beauty 10 draws a quarter more (BeautyWeight 0.25)
+            beauty[0] = 4;
+            snapshot.SetBeauty(beauty);
+            Assert.Equal(1.1f, Inside() / outside, 3); // a pleasant one, 4: a tenth more
+            beauty[0] = -10;
+            snapshot.SetBeauty(beauty);
+            Assert.Equal(0.75f, Inside() / outside, 3); // a dreary one less
+            Assert.Equal(outside, Leisure.Score(crawler.CreateContext(snapshot, 1u), 1, Activity.Walk, out _), 5); // the open's 0, whatever the hall's
+
+            snapshot.SetEconomy(Simpiens.Simulation.Economy.EconomyTuning.Default.WithLife(Simpiens.Simulation.Economy.EconomyTuning.Default.Life.WithBeautyWeight(0f)));
+            Assert.Equal(outside, Inside(), 5); // no weight: beauty weighs nothing
+        }
+
+        [Fact]
         public void TheScoreIsPureAndAllocatesNothing()
         {
             using var sim = Outpost();

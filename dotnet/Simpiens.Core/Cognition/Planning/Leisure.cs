@@ -16,7 +16,8 @@ namespace Simpiens.Cognition.Planning
     /// yard), in a sector it hasn't charted, the activity not a recreation it offers, its cost beyond the purse or out of the
     /// stall's stock, too few others there for it (dice), or no seat free.</item>
     /// <item><b>The score:</b> the share of a bored crawler's fun it fills (a supper's meal adds the hunger it eases) × its
-    /// lean on the crawler's nature × the walk there × a warm or trusted friend there (variety and curiosity: L2.7).</item>
+    /// lean on the crawler's nature × the walk there × a warm or trusted friend there (variety and curiosity: L2.7) × its place's
+    /// beauty (Epic PLACES plan 4, D5: <see cref="Simpiens.Simulation.Life.LifeTuning.BeautyFactor"/>).</item>
     /// </list>
     /// Pure and allocation-free (a thread's own query buffer); reads only the context, so it runs off the main thread.
     /// </summary>
@@ -102,7 +103,9 @@ namespace Simpiens.Cognition.Planning
             float variety = 1f - VarietyWeight * (life.HadOf((int)row.Group) / 255f) * (1f + 0.5f * curiosity);
             if (variety < 0.2f) variety = 0.2f;
             float novelty = !life.HasTried(venueIndex) && curiosity > 0f ? 1f + NoveltyPull * curiosity : 1f;
-            return share * Lean(context.Personality, row.Lean) * distance * (friend ? FriendsPresent : 1f) * variety * novelty;
+            // A place's beauty (Epic PLACES plan 4, E.4, D5): a pleasant room draws more, a dreary one less, through the motive model's tuning
+            float beauty = Considerations.Economy(context).Life.BeautyFactor(snapshot.VenueBeauty(venueIndex));
+            return share * Lean(context.Personality, row.Lean) * distance * (friend ? FriendsPresent : 1f) * variety * novelty * beauty;
         }
 
         /// <summary>

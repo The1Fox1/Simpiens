@@ -67,8 +67,18 @@ namespace Simpiens.Simulation.Life
         /// <summary>How many goals after the best are planned when the best can't be (L0.6, D4); 0 falls to Tier 3 at once.</summary>
         public readonly byte FallbackDepth;
 
+        /// <summary>
+        /// How far a place's beauty weighs on leisure (Epic PLACES plan 4, E.4, D5): a venue's score is multiplied by
+        /// 1 + this × its place's beauty / 10, so at 0.25 a room at beauty 10 draws a quarter more and one at -10 a quarter less. 0 weighs nothing.
+        /// </summary>
+        public readonly float BeautyWeight;
+
+        /// <summary>What a place of <paramref name="beauty"/> (-10 to 10) multiplies a venue's leisure score by: 1 at 0, or with no weight.</summary>
+        public float BeautyFactor(int beauty) => 1f + BeautyWeight * beauty / 10f;
+
         public LifeTuning(float commitment, byte fallbackDepth)
         {
+            BeautyWeight = 0f;
             _motiveBiases = default;
             _moodBiases = default;
             _moodFrustration = default;
@@ -79,8 +89,9 @@ namespace Simpiens.Simulation.Life
         }
 
         private LifeTuning(float commitment, byte fallbackDepth, in MotiveBiases motives, in MoodBiases moods, in BandValues frustration, in RoutineBiases routine,
-            in RhythmTuning rhythm)
+            in RhythmTuning rhythm, float beautyWeight)
         {
+            BeautyWeight = beautyWeight;
             Rhythm = rhythm;
             _motiveBiases = motives;
             _moodBiases = moods;
@@ -105,7 +116,8 @@ namespace Simpiens.Simulation.Life
         /// D31); company and rest 1 by day; the unweighted family never. Company was 0.9 and 1.15 by day at first (D30 amended by
         /// measurement): the hearth, already the strongest pull on free time, took 5.2 hours a resident-day, and over the gate
         /// scenario's 16 days sales fell by half, trust toward the patron faded and the guild never reached the gate;</item>
-        /// <item>the rhythm's numbers (<see cref="RhythmTuning.Default"/>): satiation and weariness on work (R.6, D32, D33).</item>
+        /// <item>the rhythm's numbers (<see cref="RhythmTuning.Default"/>): satiation and weariness on work (R.6, D32, D33);</item>
+        /// <item>a place's beauty on leisure 0.25 (Epic PLACES plan 4, D5): a room at beauty 10 draws a quarter more.</item>
         /// </list>
         /// </summary>
         public static LifeTuning Default => new LifeTuning(commitment: 0f, fallbackDepth: 2)
@@ -121,7 +133,8 @@ namespace Simpiens.Simulation.Life
             .WithRoutineWeight(RoutineBlock.Leisure, WorkFamily, 0.8f).WithRoutineWeight(RoutineBlock.Leisure, LeisureFamily, 1.2f)
             .WithRoutineWeight(RoutineBlock.Night, WorkFamily, 0.6f).WithRoutineWeight(RoutineBlock.Night, LeisureFamily, 0.7f)
             .WithRoutineWeight(RoutineBlock.Night, SocialFamily, 0.8f).WithRoutineWeight(RoutineBlock.Night, RestFamily, 1.5f)
-            .WithRhythm(RhythmTuning.Default);
+            .WithRhythm(RhythmTuning.Default)
+            .WithBeautyWeight(0.25f);
 
         private const int WorkFamily = (int)Simpiens.Cognition.Planning.ActivityFamily.Work;
         private const int LeisureFamily = (int)Simpiens.Cognition.Planning.ActivityFamily.Leisure;
@@ -154,7 +167,7 @@ namespace Simpiens.Simulation.Life
             if (motiveId < 0 || motiveId >= MotiveCapacity) return this;
             var biases = _motiveBiases;
             biases[motiveId] = weight - 1f;
-            return new LifeTuning(Commitment, FallbackDepth, biases, _moodBiases, _moodFrustration, _routineBiases, Rhythm);
+            return new LifeTuning(Commitment, FallbackDepth, biases, _moodBiases, _moodFrustration, _routineBiases, Rhythm, BeautyWeight);
         }
 
         /// <summary>A copy in which a mood of <paramref name="band"/> weighs every goal of <paramref name="motiveId"/> by <paramref name="weight"/>.</summary>
@@ -163,7 +176,7 @@ namespace Simpiens.Simulation.Life
             if ((int)band >= BandCapacity || motiveId < 0 || motiveId >= MotiveCapacity) return this;
             var biases = _moodBiases;
             biases[(int)band * MotiveCapacity + motiveId] = weight - 1f;
-            return new LifeTuning(Commitment, FallbackDepth, _motiveBiases, biases, _moodFrustration, _routineBiases, Rhythm);
+            return new LifeTuning(Commitment, FallbackDepth, _motiveBiases, biases, _moodFrustration, _routineBiases, Rhythm, BeautyWeight);
         }
 
         /// <summary>A copy in which a mood of <paramref name="band"/> adds <paramref name="perHour"/> frustration a game hour.</summary>
@@ -172,7 +185,7 @@ namespace Simpiens.Simulation.Life
             if ((int)band >= BandCapacity) return this;
             var values = _moodFrustration;
             values[(int)band] = perHour;
-            return new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, values, _routineBiases, Rhythm);
+            return new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, values, _routineBiases, Rhythm, BeautyWeight);
         }
 
         /// <summary>A copy in which the routine's <paramref name="block"/> weighs every goal of <paramref name="familyId"/> by <paramref name="weight"/> (never the unweighted family).</summary>
@@ -181,20 +194,23 @@ namespace Simpiens.Simulation.Life
             if (block == RoutineBlock.None || (int)block >= BlockCapacity || familyId <= 0 || familyId >= FamilyCapacity) return this;
             var biases = _routineBiases;
             biases[(int)block * FamilyCapacity + familyId] = weight - 1f;
-            return new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, biases, Rhythm);
+            return new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, biases, Rhythm, BeautyWeight);
         }
 
         /// <summary>A copy with neither mood's weights nor its frustration: mood read, and acting on nothing.</summary>
-        public LifeTuning WithoutMood() => new LifeTuning(Commitment, FallbackDepth, _motiveBiases, default, default, _routineBiases, Rhythm);
+        public LifeTuning WithoutMood() => new LifeTuning(Commitment, FallbackDepth, _motiveBiases, default, default, _routineBiases, Rhythm, BeautyWeight);
 
         /// <summary>A copy with <paramref name="rhythm"/>'s numbers (plan 3).</summary>
-        public LifeTuning WithRhythm(in RhythmTuning rhythm) => new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, _routineBiases, rhythm);
+        public LifeTuning WithRhythm(in RhythmTuning rhythm) => new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, _routineBiases, rhythm, BeautyWeight);
 
         /// <summary>A copy with no routine's weights: the block read, and weighing nothing.</summary>
-        public LifeTuning WithoutRoutine() => new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, default, Rhythm);
+        public LifeTuning WithoutRoutine() => new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, default, Rhythm, BeautyWeight);
 
-        public LifeTuning WithCommitment(float commitment) => new LifeTuning(commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, _routineBiases, Rhythm);
+        public LifeTuning WithCommitment(float commitment) => new LifeTuning(commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, _routineBiases, Rhythm, BeautyWeight);
 
-        public LifeTuning WithFallbackDepth(byte depth) => new LifeTuning(Commitment, depth, _motiveBiases, _moodBiases, _moodFrustration, _routineBiases, Rhythm);
+        /// <summary>A copy in which a place's beauty weighs on leisure by <paramref name="weight"/> (Epic PLACES plan 4, E.4, D5).</summary>
+        public LifeTuning WithBeautyWeight(float weight) => new LifeTuning(Commitment, FallbackDepth, _motiveBiases, _moodBiases, _moodFrustration, _routineBiases, Rhythm, weight);
+
+        public LifeTuning WithFallbackDepth(byte depth) => new LifeTuning(Commitment, depth, _motiveBiases, _moodBiases, _moodFrustration, _routineBiases, Rhythm, BeautyWeight);
     }
 }

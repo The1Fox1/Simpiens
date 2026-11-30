@@ -37,6 +37,9 @@ namespace Simpiens.Simulation.Places
         /// <summary>The beauty of building <paramref name="building"/>; 0 for one the map hasn't.</summary>
         public sbyte BeautyOf(int building) => (uint)building < (uint)_beauty.Length ? _beauty[building] : (sbyte)0;
 
+        /// <summary>The beauty of venue <paramref name="venue"/>'s place: its building's, or 0 in a zone (D4).</summary>
+        public int VenueBeauty(int venue) => PlaceRules.VenueBeauty(_map, venue, _beauty);
+
         /// <summary>Every building's beauty, a place per building (the rest 0): what the snapshot copies.</summary>
         public ReadOnlySpan<sbyte> Beauties => _beauty;
     }

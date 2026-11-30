@@ -125,6 +125,9 @@ namespace Simpiens.Cognition.Contracts
         /// <summary>The businesses (Epic PLACES plan 3, B.4): a business's venue serves from its shelf into its till; none by default.</summary>
         Simpiens.Simulation.Places.BusinessService Businesses => null;
 
+        /// <summary>The decor in place and each building's beauty (Epic PLACES plan 4, E.3); null in isolation: every place 0.</summary>
+        Simpiens.Simulation.Places.DecorService Decor => null;
+
         bool TryGetBounty(ushort bountyId, out BountyContract bounty);
         void UpdateBounty(BountyContract bounty);
 
