@@ -412,6 +412,12 @@ namespace Simpiens.Core.Session
                 session = null;
                 return $"The save's piles don't fit this game ({piles}).";
             }
+            string decor = Simpiens.Simulation.Places.DecorService.Check(save.Decor, session.Map);
+            if (decor != null)
+            {
+                session = null;
+                return $"The save's decor doesn't fit this game ({decor}).";
+            }
             string creatures = Simpiens.Simulation.Creatures.CreatureService.Check(save.World.Creatures, session.Map);
             if (creatures != null)
             {

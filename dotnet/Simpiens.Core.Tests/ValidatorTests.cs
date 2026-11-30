@@ -252,6 +252,9 @@ namespace Simpiens.Core.Tests
         public void PlaceBeauty() => new Simpiens.Testing.World.PlaceBeautyValidator().RunAllValidationTests(); // Epic PLACES plan 4, E.3
 
         [Fact]
+        public void DecorCommands() => new Simpiens.Testing.Economy.DecorCommandValidator().RunAllValidationTests(); // Epic PLACES plan 4, E.5
+
+        [Fact]
         public void Seating() => new Simpiens.Testing.World.SeatingValidator().RunAllValidationTests(); // Epic PLACES plan 1, F.6
 
         [Fact]

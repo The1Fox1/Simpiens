@@ -34,6 +34,9 @@ namespace Simpiens.Simulation.Persistence
 
         /// <summary>The businesses: their owners, tills and shelves (Epic PLACES plan 3, B.1; format 16).</summary>
         public BusinessSave Businesses { get; set; }
+
+        /// <summary>The decor in place, the player's buys and take-outs since the map's first pieces (Epic PLACES plan 4, E.5; format 17).</summary>
+        public DecorSave Decor { get; set; }
     }
 
     /// <summary>

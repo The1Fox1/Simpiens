@@ -38,6 +38,7 @@ namespace Simpiens.Testing.Persistence
             ValidateGuildRoundTrips();
             ValidateWorkshopsRoundTrip();
             ValidateBusinessesRoundTrip();
+            ValidateDecorRoundTrip();
             ValidateCreaturesRoundTrip();
             ValidatePilesRoundTrip();
             ValidateChronicleRoundTrips();
@@ -175,6 +176,24 @@ namespace Simpiens.Testing.Persistence
         }
 
         // Epic 10 G4.6: the guild's group, its members' contracts in join order and the cooldowns come back exactly
+        private void ValidateDecorRoundTrip()
+        {
+            var map = Simpiens.Core.Session.Layouts.Floor1Layout.Definition;
+            var decor = new Simpiens.Simulation.Places.DecorService().Follow(map);
+            decor.TakeOut(0, 1u); // the tavern hall's lantern by its door
+            var save = new DecorSave();
+            decor.CaptureTo(save);
+            var bytes = SaveSerializer.Serialize(save);
+            var back = new Simpiens.Simulation.Places.DecorService().Follow(map);
+            back.RestoreFrom(SaveSerializer.Deserialize<DecorSave>(bytes));
+            var again = new DecorSave();
+            back.CaptureTo(again);
+            AssertSameBytes(bytes, SaveSerializer.Serialize(again), "The decor restored from its save");
+            Assert(back.PieceIn(0) == Simpiens.Simulation.Places.DecorKind.None && back.BeautyOf(map.DecorSlots[0].Building) == decor.BeautyOf(map.DecorSlots[0].Building),
+                "A piece taken out stays out, and the beauty is computed again.");
+            TestLog.Log("[PASS] Decor (Epic PLACES plan 4, E.5) restores the piece in each slot, its beauty computed again.");
+        }
+
         private void ValidateWorkshopsRoundTrip()
         {
             var map = Simpiens.Core.Session.Layouts.Floor1Layout.Definition;

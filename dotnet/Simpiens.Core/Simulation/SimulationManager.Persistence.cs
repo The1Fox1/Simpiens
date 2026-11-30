@@ -54,6 +54,9 @@ namespace Simpiens.Simulation
             var businesses = new Simpiens.Simulation.Persistence.BusinessSave();
             Businesses.CaptureTo(businesses);
             save.Businesses = businesses;
+            var decor = new Simpiens.Simulation.Persistence.DecorSave();
+            Decor.CaptureTo(decor);
+            save.Decor = decor; // Epic PLACES plan 4, E.5
         }
 
         /// <summary>
@@ -91,6 +94,7 @@ namespace Simpiens.Simulation
             Guild.RestoreFrom(save.Guild);
             Workshops.RestoreFrom(save.Workshops);
             Businesses.RestoreFrom(save.Businesses);
+            Decor.RestoreFrom(save.Decor); // Epic PLACES plan 4, E.5
             if (save.Chronicle != null) _chronicleService?.RestoreFrom(save.Chronicle);
         }
 

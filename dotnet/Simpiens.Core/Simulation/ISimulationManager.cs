@@ -37,6 +37,9 @@ namespace Simpiens.Simulation
         /// <summary>The businesses: their owners, tills and shelves (Epic PLACES plan 3).</summary>
         Simpiens.Simulation.Places.BusinessService Businesses { get; }
 
+        /// <summary>The decor in place and each building's beauty (Epic PLACES plan 4, E.3, E.5).</summary>
+        Simpiens.Simulation.Places.DecorService Decor { get; }
+
         /// <summary>The lairs and their creatures (Epic 10 Part 3, K2).</summary>
         Simpiens.Simulation.Creatures.CreatureService Creatures { get; }
 

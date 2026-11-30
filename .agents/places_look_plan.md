@@ -58,9 +58,9 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - [x] **E.4 Its thought and its weight on leisure** (D5) [Possibly Complex: cognition reads it; the base session changes]
   - Two thoughts; `LifeTuning.BeautyWeight`; `Leisure.Score`.
   - **The checks:** `ThoughtsValidator`, `ThoughtNamesTests`; `LeisureValidator` (a pleasant venue scores higher, a dreary one lower, a neutral one the same). Golden moves from here: re-recorded once at M.1.
-- [ ] **E.5 The player decorates** (D6) [Possibly Complex: a command, saved state, the format's raise]
-  - `BuyDecorCommand`, `RemoveDecorCommand`, decided by `DecorRules`; the `Decor` sink; the decor bought in its own save block (format 17).
-  - **The checks:** `DecorRulesValidator` (refusals: no slot, a kind that doesn't fit, the stall short); the round trip in `SessionRestoreValidator`; the ledger balances.
+- [x] **E.5 The player decorates** (D6) [Possibly Complex: a command, saved state, the format's raise]
+  - `PlaceDecorCommand`, `TakeOutDecorCommand` (delivered under these names, for the plan's Buy and Remove: D6's words), decided by `DecorRules`, priced by `DecorTuning`; the `Decor` sink; the decor in place in its own save block (`DecorSave`, format 17), checked against the map before a load; the frames carry it to the scene.
+  - **The checks:** `DecorCommandValidator` (for the plan's `DecorRulesValidator`: prices, a buy, every refusal, a take-out, a save's decor); the round trip in `SessionRestoreValidator`; `DecorTests` (live: the commands on the tick, the ledger balancing, a load keeping the decor, an odd save refused); `DecorSceneTests` (the scene draws the decor in place).
 
 ### N. The night (1–2 days)
 **Complexity:** Possibly Complex: the client.

@@ -909,6 +909,15 @@ namespace Simpiens.Simulation
                 case InfluenceCommandType.SetShifts:
                     Workshops.SetShifts(this, influence.SetShifts.CrawlerId, influence.SetShifts.Shifts);
                     break;
+
+                // Decor (Epic PLACES plan 4, E.5, D6)
+                case InfluenceCommandType.PlaceDecor:
+                    Decor.Place(this, influence.PlaceDecor.SlotIndex, influence.PlaceDecor.Kind, (uint)currentTick);
+                    break;
+
+                case InfluenceCommandType.TakeOutDecor:
+                    Decor.TakeOut(influence.TakeOutDecor.SlotIndex, (uint)currentTick);
+                    break;
             }
         }
 

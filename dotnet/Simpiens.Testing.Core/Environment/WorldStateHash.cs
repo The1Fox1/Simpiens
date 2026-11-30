@@ -257,6 +257,15 @@ namespace Simpiens.Testing.Environment
                 }
             }
             if (sim != null && sim.WorldFlags != Simpiens.Simulation.World.WorldFlags.None) Mix(ref map, (ulong)sim.WorldFlags); // the breach (K10.4), once it happened
+            // The decor in place (Epic PLACES plan 4, E.5): a slot whose piece differs from the map's first, once the player changed one
+            var decor = sim?.Decor;
+            var decorSlots = sectors?.Map?.DecorSlots;
+            for (int i = 0; decor != null && decorSlots != null && i < decorSlots.Count; i++)
+            {
+                if (decor.PieceIn(i) == decorSlots[i].Piece) continue;
+                Mix(ref map, i);
+                Mix(ref map, (int)decor.PieceIn(i));
+            }
 
             // Groups by id, each with its sorted roster; then each crawler's memberships, in id order. A crawler's memberships
             // go as a count and then each one, so a crawler in several groups (Epic 10 G4.3) hashes as one in a single group did

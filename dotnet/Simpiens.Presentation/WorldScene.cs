@@ -199,7 +199,7 @@ namespace Simpiens.Presentation
                 AddHazardEffects(map, viewSeconds);
                 AddBuildings(map, viewSeconds);
                 AddFurniture(map, viewSeconds);
-                AddDecor(map, viewSeconds);
+                AddDecor(map, frame, viewSeconds);
             }
 
             if (frame != null)
@@ -423,18 +423,20 @@ namespace Simpiens.Presentation
         }
 
         /// <summary>
-        /// The decor in its slots (Epic PLACES plan 4, E.2): a piece that stands (a lantern, a banner on its wall) stands as a prop, sorted
+        /// The decor in its slots (Epic PLACES plan 4, E.2; what the frame saw in place since E.5): a piece that stands (a lantern, a banner on its wall) stands as a prop, sorted
         /// by depth; a rug lies on the floor at its footprint with the floor marks, under whoever walks over it. Faded with the fog.
         /// </summary>
-        private void AddDecor(MapDefinition map, float viewSeconds)
+        private void AddDecor(MapDefinition map, WorldViewFrame frame, float viewSeconds)
         {
             var slots = map.DecorSlots;
+            bool captured = frame != null && frame.KnowsDecor;
             for (int i = 0; i < slots.Count; i++)
             {
                 var slot = slots[i];
-                var row = Simpiens.Simulation.Places.DecorTable.Get(slot.Piece);
+                var piece = captured ? frame.DecorIn(i) : slot.Piece; // what the frame saw in place, else the map's first piece (E.5)
+                var row = Simpiens.Simulation.Places.DecorTable.Get(piece);
                 if (row == null) continue;
-                var art = _decor[(int)slot.Piece];
+                var art = _decor[(int)piece];
                 if (art.IsNone) continue;
                 float shown = Fog.Visibility(slot.Position, viewSeconds);
                 if (shown <= 0f) continue;
@@ -444,7 +446,7 @@ namespace Simpiens.Presentation
                     continue;
                 }
                 // A rug lies on the floor at its footprint, under the floor transform as the fog's cloud does
-                var footprint = slot.FootprintOf(slot.Piece);
+                var footprint = slot.FootprintOf(piece);
                 ref var item = ref Add(DrawRole.FloorMark, 0f, _catalog.Piece(art, viewSeconds), footprint.Center, Shown(White, shown));
                 item.OnFloor = true;
                 item.Width = footprint.Width;
