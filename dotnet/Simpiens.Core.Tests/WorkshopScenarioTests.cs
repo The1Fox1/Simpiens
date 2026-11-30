@@ -21,10 +21,13 @@ namespace Simpiens.Core.Tests
     {
         private const long Horizon = 4 * DayClock.TicksPerDay;
 
+        /// <summary>The seed: the default until a behaviour change moves it (re-picked through SIMPIENS_SCENARIO_SEED, Epic PLACES plan 3's M.1).</summary>
+        private static readonly ulong Seed = ScenarioSeed.Or(SimulationSettings.DefaultSeed);
+
         [Fact]
         public void AForgeTurnsOreIntoPickaxes()
         {
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(Seed);
             sim.Respawn(OutpostSession.SessionId);
             var player = new WorkshopPlayer(sim, StationKind.Forge, ItemType.ToolPickaxe);
             var watch = new OutpostWatch(sim);
@@ -56,7 +59,11 @@ namespace Simpiens.Core.Tests
             Assert.True(buyers.Count >= 1 && buyers.All(b => !b.IsDrifter), "A resident bought one.");
             Assert.True(firstMinedWithOne >= 0, "A buyer mined with its pickaxe, faster (ToolValidator times it).");
             Assert.Equal(sim.Simulation.Economy.Workshops.ConstructionCost, ledger.GetSinkTotal(WorkshopService.ConstructionSinkName));
-            Assert.Equal((int)workshops[forge].Made, watch.DeedTotal(Simpiens.Simulation.Skills.Deed.Make)); // each make a deed of its hand (Epic 11, S0.5)
+            // Each make a deed of its hand (Epic 11, S0.5): the forge's, and the tavern's cook's since Epic PLACES plan 3 (a barrel's batch has no hand)
+            int handsMade = 0;
+            for (int i = 0; i < workshops.Count; i++)
+                if (StationTable.Get(workshops[i].Kind).Worker == StationWorker.Artisan) handsMade += (int)workshops[i].Made;
+            Assert.Equal(handsMade, watch.DeedTotal(Simpiens.Simulation.Skills.Deed.Make));
             Assert.Equal(0, watch.ConservationViolations);
             var failures = watch.DayFailures();
             Assert.True(failures.Count == 0, "The days failed:\n  " + string.Join("\n  ", failures));

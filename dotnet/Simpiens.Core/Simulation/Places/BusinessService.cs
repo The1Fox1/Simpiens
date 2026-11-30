@@ -507,6 +507,9 @@ namespace Simpiens.Simulation.Places
             return paid;
         }
 
+        /// <summary>The sink a business's builds are paid into from its till (S.3, D6; M.1: apart from the player's Construction).</summary>
+        public const string ConstructionSinkName = "BusinessConstruction";
+
         /// <summary>The faucet a business's till is seeded from at its first opening (B.3, D4).</summary>
         public const string SeedFaucetName = "BusinessSeed";
 
@@ -605,7 +608,8 @@ namespace Simpiens.Simulation.Places
         /// <summary>
         /// Once a game hour (S.3, D6), each open business's owner, there and on its feet, builds the first of its stations that doesn't stand
         /// (in the map's order: the kitchen, then the barrel) when the till holds its price and the reserve, paid into the
-        /// <see cref="WorkshopService.ConstructionSinkName"/> sink as the player's builds are; one build a business an hour. And every station
+        /// <see cref="ConstructionSinkName"/> sink (apart from the player's <see cref="WorkshopService.ConstructionSinkName"/>, so the ledger tells
+        /// the two apart); one build a business an hour. And every station
         /// of its that makes and has no order is ordered to keep its shelf stocked (its first recipe, <see cref="WorkshopRules.KeepStocked"/>).
         /// </summary>
         public void Invest(IWorkshopHost host, WorkshopService workshops, uint tick)
@@ -624,7 +628,7 @@ namespace Simpiens.Simulation.Places
                     if (business.Account.TreasuryGold >= cost + reserve)
                     {
                         business.Account = business.Account.WithTreasury(business.Account.TreasuryGold - cost);
-                        host.EconomyLedger?.RecordSink(cost, WorkshopService.ConstructionSinkName);
+                        host.EconomyLedger?.RecordSink(cost, ConstructionSinkName);
                         workshops.Raise(next);
                         SimLog.Economy.ZLogInformation($"{SimLog.Agent(business.Owner)} built the {StationTable.Get(workshops[next].Kind).Word} for {cost}g from its till ({business.Account.TreasuryGold}g left)");
                         host.ChronicleService?.RecordEvent(new Simpiens.Narrative.ChronicleEvent(Simpiens.Narrative.ChronicleEventType.StationBuilt, default, business.Owner,

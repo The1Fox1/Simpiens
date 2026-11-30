@@ -10,7 +10,7 @@ namespace Simpiens.Core.Tests
 {
     /// <summary>
     /// Epic PLACES plan 3's D.2 (plan 2's D.2 with no player), live on the real outpost with nothing injected: over four game days the
-    /// innkeeper builds the kitchen and the brew barrel from its till (into Construction, the stall's treasury untouched), and hires a
+    /// innkeeper builds the kitchen and the brew barrel from its till (into BusinessConstruction, the stall's treasury untouched), and hires a
     /// cook; the cook cooks stew and the barrel brews ale from the tavern's own shelf; suppers and ales are served in the evening; once
     /// the barrel stands and the cook is hired, the caravan's wholesale for the tavern stops; and the days hold, the ledger balancing with
     /// the till throughout.
@@ -57,7 +57,7 @@ namespace Simpiens.Core.Tests
             watch.Finish();
             var ledger = manager.EconomyLedger;
             uint wholesale = ledger.GetSinkTotal(SupplyService.TavernSinkName);
-            uint construction = ledger.GetSinkTotal(Simpiens.Simulation.Workshops.WorkshopService.ConstructionSinkName);
+            uint construction = ledger.GetSinkTotal(Simpiens.Simulation.Places.BusinessService.ConstructionSinkName);
             uint fitOut = (uint)(manager.Economy.Workshops.CostOf(StationKind.Kitchen) + manager.Economy.Workshops.CostOf(StationKind.BrewBarrel));
             string summary = $"seed {seed}: kitchen t{kitchenBuilt}, barrel t{barrelBuilt}, cook t{cookHired}; kitchen made {workshops[kitchen].Made}, barrel made {workshops[barrel].Made}; "
                 + $"{eveningAles} ales and {eveningSuppers} suppers in the evening; construction {construction}g; wholesale {wholesale}g ({wholesaleThen}g when both worked, t{bothWork})";

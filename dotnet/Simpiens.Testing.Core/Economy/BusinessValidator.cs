@@ -279,8 +279,8 @@ namespace Simpiens.Testing.Economy
             fresh.EconomyLedger.RecordSink(tuning.TillSeed - (tuning.Reserve + price + 30u), "TestTill");
             int freshKitchen = fresh.Workshops.IndexOf(StationKind.Kitchen), freshBarrel = fresh.Workshops.IndexOf(StationKind.BrewBarrel);
             shop.Tick(fresh, fresh.Workshops, null, hoursEnd);
-            Assert(fresh.Workshops[freshKitchen].Built && !fresh.Workshops[freshBarrel].Built && fresh.EconomyLedger.GetSinkTotal(Simpiens.Simulation.Workshops.WorkshopService.ConstructionSinkName) == price,
-                $"With its price and the reserve in the till, the innkeeper builds its kitchen ({price}g into Construction).");
+            Assert(fresh.Workshops[freshKitchen].Built && !fresh.Workshops[freshBarrel].Built && fresh.EconomyLedger.GetSinkTotal(BusinessService.ConstructionSinkName) == price && fresh.EconomyLedger.GetSinkTotal(Simpiens.Simulation.Workshops.WorkshopService.ConstructionSinkName) == 0,
+                $"With its price and the reserve in the till, the innkeeper builds its kitchen ({price}g into BusinessConstruction, none into the player's Construction).");
             Assert(fresh.Workshops[freshKitchen].Order == ItemType.Stew && fresh.Workshops[freshKitchen].Remaining == Simpiens.Simulation.Workshops.WorkshopRules.KeepStocked, "And orders it to keep its shelf in stew.");
             Assert(builder.Inventory.Gold == 0 && shop[0].Account.TreasuryGold == tuning.Reserve + 30u, $"Short of the barrel's {barrel}g past the reserve, it takes nothing: it saves toward it.");
             Assert(Balanced(fresh, freshWorld, out discrepancy), $"The ledger balances ({discrepancy}g).");
