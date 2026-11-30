@@ -5,8 +5,8 @@ namespace Simpiens.Presentation.Art
     /// <summary>
     /// Decor (Epic PLACES plan 4, E.1): a lantern, a torch, a banner, a rug, a potted plant and a trophy, each a sprite seen from the
     /// front and a little above as furniture is, so one sprite serves both view modes. What stands has its foot on row 14 of 16 as
-    /// a standing 16-pixel sprite's; what hangs on a wall (the torch, the banner, the trophy) hangs higher; the rug lies low and
-    /// is two cells wide. A generator: it reads no table and no sheet.
+    /// a standing 16-pixel sprite's; what hangs on a wall (the torch, the banner, the trophy) hangs higher. The rug is seen from
+    /// above, its footprint's shape, and laid on the floor (E.2). A generator: it reads no table and no sheet.
     /// </summary>
     public static class DecorSprites
     {
@@ -33,6 +33,7 @@ namespace Simpiens.Presentation.Art
             { 'R', new Rgba32(140, 50, 42) },   // a rug's field
             { 'K', new Rgba32(222, 200, 150) }, // its border
             { 'B', new Rgba32(62, 84, 134) },   // its pattern
+            { 'r', new Rgba32(96, 32, 28) },    // its edge
             { 'L', new Rgba32(46, 98, 44) },    // leaves in shade
             { 'l', new Rgba32(86, 148, 62) },   // lit leaves
             { 'P', new Rgba32(178, 94, 58) },   // a pot
@@ -101,24 +102,31 @@ namespace Simpiens.Presentation.Art
             "................",
         };
 
+        /// <summary>A rug seen from above, its footprint's shape (2 x 1.4 units at 16 pixels a unit), laid on the floor through the view's floor transform.</summary>
         private static readonly string[] RugPattern =
         {
-            "................................",
-            "................................",
-            "................................",
-            "................................",
-            "................................",
-            "................................",
-            "................................",
-            "................................",
-            "................................",
-            "...OOOOOOOOOOOOOOOOOOOOOOOOOOO..",
-            "..OKKKKKKKKKKKKKKKKKKKKKKKKKKKO.",
-            "..OKRRBBRRRRBBRRRRRBBRRRRBBRRKO.",
-            ".OKRRRBBRRRRBBRRRRRBBRRRRBBRRKO.",
-            ".OKKKKKKKKKKKKKKKKKKKKKKKKKKKO..",
-            "..OOOOOOOOOOOOOOOOOOOOOOOOOOO...",
-            "................................",
+            "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+            "rKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKr",
+            "rKRRRRRRRRRRRRRRRRRRRRRRRRRRRRKr",
+            "rKRKKKKKKKKKKKKKKKKKKKKKKKKKKRKr",
+            "rKRKRRRRRRRRRRRRRRRRRRRRRRRRKRKr",
+            "rKRKRRRRRRRRRRRBBRRRRRRRRRRRKRKr",
+            "rKRKRRRRRRRRRRBBBBRRRRRRRRRRKRKr",
+            "rKRKRRRRRRRRRBBRRBBRRRRRRRRRKRKr",
+            "rKRKRRRRBRRRBBRRRRBBRRRBRRRRKRKr",
+            "rKRKRRRBBBRBBRRKKRRBBRBBBRRRKRKr",
+            "rKRKRRBBRBBBRRKKKKRRBBBRBBRRKRKr",
+            "rKRKRRBBRBBBRRKKKKRRBBBRBBRRKRKr",
+            "rKRKRRRBBBRBBRRKKRRBBRBBBRRRKRKr",
+            "rKRKRRRRBRRRBBRRRRBBRRRBRRRRKRKr",
+            "rKRKRRRRRRRRRBBRRBBRRRRRRRRRKRKr",
+            "rKRKRRRRRRRRRRBBBBRRRRRRRRRRKRKr",
+            "rKRKRRRRRRRRRRRBBRRRRRRRRRRRKRKr",
+            "rKRKRRRRRRRRRRRRRRRRRRRRRRRRKRKr",
+            "rKRKKKKKKKKKKKKKKKKKKKKKKKKKKRKr",
+            "rKRRRRRRRRRRRRRRRRRRRRRRRRRRRRKr",
+            "rKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKr",
+            "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
         };
 
         private static readonly string[] PlantPattern =

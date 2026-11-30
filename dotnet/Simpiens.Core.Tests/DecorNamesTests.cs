@@ -9,7 +9,7 @@ namespace Simpiens.Core.Tests
 {
     /// <summary>
     /// Decor kinds are a table (Epic PLACES plan 4, E.1, D2): production code names a decor kind (DecorKind.X, other than
-    /// None) only in the table, listed below with its reason (E.2 adds the layouts that place decor). Everything else
+    /// None) only in the table and the layouts that place decor on the map, listed below with their reason. Everything else
     /// asks a piece's row. A file that starts naming kinds fails, and so does an entry whose file no longer names any.
     /// </summary>
     public class DecorNamesTests
@@ -17,6 +17,7 @@ namespace Simpiens.Core.Tests
         private static readonly Dictionary<string, string> Allowed = new Dictionary<string, string>
         {
             ["Simpiens.Core/Simulation/Places/DecorTable.cs"] = "the table: the kinds' rows",
+            ["Simpiens.Core/Session/Layouts/Floor1Layout.cs"] = "a layout: Floor 1's first pieces (E.2)",
         };
 
         private static readonly string[] Projects = { "Simpiens.Core", "Simpiens.Presentation", "Simpiens.Client", "Simpiens.Hosting" };

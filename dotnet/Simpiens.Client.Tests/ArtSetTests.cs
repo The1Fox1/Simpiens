@@ -69,7 +69,15 @@ namespace Simpiens.Client.Tests
             var scene = new WorldScene { Mode = new ViewMode("marked", TopDownProjection.Instance, Marked()) };
             scene.Build(sim.Host.Current.Map, frames, 0f, selection);
 
-            var items = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => i.Sheet == DrawSheet.World).ToList();
+            // A rug lies on the floor at its footprint, not the catalogue's size (Epic PLACES plan 4, E.2)
+            var map = sim.Host.Current.Map;
+            var floor = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => i.Sheet == DrawSheet.World && i.OnFloor).ToList();
+            var rugs = map.DecorSlots.Where(s => s.Piece != Simpiens.Simulation.Places.DecorKind.None && Simpiens.Simulation.Places.DecorTable.Get(s.Piece).LiesFlat
+                && scene.Fog.Visibility(s.Position, 0f) > 0f).Select(s => s.FootprintOf(s.Piece)).ToList();
+            Assert.NotEmpty(rugs);
+            Assert.Equal(rugs.Select(r => (r.Center.X, r.Center.Y, r.Width, r.Height)).OrderBy(r => r).ToList(), floor.Select(i => (i.X, i.Y, i.Width, i.Height)).OrderBy(r => r).ToList());
+
+            var items = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => i.Sheet == DrawSheet.World && !i.OnFloor).ToList();
             Assert.NotEmpty(items);
             var marks = items.Select(item =>
             {

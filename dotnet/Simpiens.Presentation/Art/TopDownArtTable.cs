@@ -56,11 +56,11 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.Furniture("stool"), Sheet, new[] { FurnitureSprites.Stool }, 1f, 1f, Art)
                .Add(ArtKeys.Furniture("chair"), Sheet, new[] { FurnitureSprites.Chair }, 1f, 1f, Art)
                .Add(ArtKeys.Furniture("bench"), Sheet, new[] { FurnitureSprites.Bench }, 2f, 1f, Art)
-               // Decor (Epic PLACES plan 4, E.1): a cell each, the rug two
+               // Decor (Epic PLACES plan 4, E.1): a cell each; the rug seen from above
                .Add(ArtKeys.Decor("lantern"), Sheet, new[] { DecorSprites.Lantern }, 1f, 1f, Art)
                .Add(ArtKeys.Decor("torch"), Sheet, new[] { DecorSprites.Torch }, 1f, 1f, Art)
                .Add(ArtKeys.Decor("banner"), Sheet, new[] { DecorSprites.Banner }, 1f, 1f, Art)
-               .Add(ArtKeys.Decor("rug"), Sheet, new[] { DecorSprites.Rug }, 2f, 1f, Art)
+               .Add(ArtKeys.Decor("rug"), Sheet, new[] { DecorSprites.Rug }, 2f, 1.375f, Art) // laid on the floor at its footprint (E.2)
                .Add(ArtKeys.Decor("plant"), Sheet, new[] { DecorSprites.Plant }, 1f, 1f, Art)
                .Add(ArtKeys.Decor("trophy"), Sheet, new[] { DecorSprites.Trophy }, 1f, 1f, Art)
                .Add(ArtKeys.PropHearth, Sheet, new[] { "Anchor_Campfire_0", "Anchor_Campfire_1" }, HearthSize, HearthSize, Art,

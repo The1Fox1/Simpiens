@@ -53,6 +53,7 @@ namespace Simpiens.Presentation
                 _sign = value.Id(ArtKeys.DecorSign);
                 foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All) // furniture by kind (Epic PLACES plan 1, F.5); a bunk is drawn by its bed's entity
                     _furniture[(int)row.Kind] = row.Beds.Count > 0 ? ArtId.None : value.Id(ArtKeys.Furniture(row.ArtKey));
+                foreach (var row in Simpiens.Simulation.Places.DecorTable.All) _decor[(int)row.Kind] = value.Id(ArtKeys.Decor(row.ArtKey)); // decor by kind (Epic PLACES plan 4, E.2)
                 for (int m = 0; m < _wallBy.Length; m++) // buildings' walls and floors by material (Epic PLACES plan 1, B.3)
                 {
                     _wallBy[m] = value.Id(ArtKeys.TileWallOf((Simpiens.Simulation.Places.WallMaterial)m));
@@ -99,6 +100,7 @@ namespace Simpiens.Presentation
         private ArtCatalog _catalog;
         private ArtId _sign;
         private readonly ArtId[] _furniture = new ArtId[16]; // by FurnitureKind
+        private readonly ArtId[] _decor = new ArtId[16]; // by DecorKind
         private ArtId _rock, _ring, _shadow, _caravan, _bar, _gate, _gateOpen;
         private readonly ArtId[] _wallBy = new ArtId[3], _lowBy = new ArtId[3], _floorBy = new ArtId[3]; // by WallMaterial, FloorMaterial
         private readonly ArtId[] _badges = new ArtId[5]; // by PartyRole (Epic 11, S5.8)
@@ -197,6 +199,7 @@ namespace Simpiens.Presentation
                 AddHazardEffects(map, viewSeconds);
                 AddBuildings(map, viewSeconds);
                 AddFurniture(map, viewSeconds);
+                AddDecor(map, viewSeconds);
             }
 
             if (frame != null)
@@ -416,6 +419,39 @@ namespace Simpiens.Presentation
                 if (shown <= 0f) continue;
                 bool stands = piece.Row.Blocks;
                 Add(stands ? DrawRole.Prop : DrawRole.FloorMark, stands ? Projection.Depth(piece.Position) : 0f, _catalog.Piece(art, viewSeconds), piece.Position, Shown(White, shown));
+            }
+        }
+
+        /// <summary>
+        /// The decor in its slots (Epic PLACES plan 4, E.2): a piece that stands (a lantern, a banner on its wall) stands as a prop, sorted
+        /// by depth; a rug lies on the floor at its footprint with the floor marks, under whoever walks over it. Faded with the fog.
+        /// </summary>
+        private void AddDecor(MapDefinition map, float viewSeconds)
+        {
+            var slots = map.DecorSlots;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i];
+                var row = Simpiens.Simulation.Places.DecorTable.Get(slot.Piece);
+                if (row == null) continue;
+                var art = _decor[(int)slot.Piece];
+                if (art.IsNone) continue;
+                float shown = Fog.Visibility(slot.Position, viewSeconds);
+                if (shown <= 0f) continue;
+                if (!row.LiesFlat)
+                {
+                    Add(DrawRole.Prop, Projection.Depth(slot.Position), _catalog.Piece(art, viewSeconds), slot.Position, Shown(White, shown));
+                    continue;
+                }
+                // A rug lies on the floor at its footprint, under the floor transform as the fog's cloud does
+                var footprint = slot.FootprintOf(slot.Piece);
+                ref var item = ref Add(DrawRole.FloorMark, 0f, _catalog.Piece(art, viewSeconds), footprint.Center, Shown(White, shown));
+                item.OnFloor = true;
+                item.Width = footprint.Width;
+                item.Height = footprint.Height;
+                item.PivotX = 0.5f;
+                item.PivotY = 0.5f;
+                item.SnapToPixel = false;
             }
         }
 

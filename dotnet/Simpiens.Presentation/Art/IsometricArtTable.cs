@@ -49,11 +49,11 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.Furniture("stool"), Sheet, new[] { FurnitureSprites.Stool }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Furniture("chair"), Sheet, new[] { FurnitureSprites.Chair }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Furniture("bench"), Sheet, new[] { FurnitureSprites.Bench }, 2f * Standing, Standing, pivotY: FeetPivot)
-               // Decor (Epic PLACES plan 4, E.1): standing as furniture does, the rug two cells wide
+               // Decor (Epic PLACES plan 4, E.1): standing as furniture does; the rug seen from above
                .Add(ArtKeys.Decor("lantern"), Sheet, new[] { DecorSprites.Lantern }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Decor("torch"), Sheet, new[] { DecorSprites.Torch }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Decor("banner"), Sheet, new[] { DecorSprites.Banner }, Standing, Standing, pivotY: FeetPivot)
-               .Add(ArtKeys.Decor("rug"), Sheet, new[] { DecorSprites.Rug }, 2f * Standing, Standing, pivotY: FeetPivot)
+               .Add(ArtKeys.Decor("rug"), Sheet, new[] { DecorSprites.Rug }, 2f * Standing, 1.375f * Standing) // laid on the floor at its footprint (E.2)
                .Add(ArtKeys.Decor("plant"), Sheet, new[] { DecorSprites.Plant }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Decor("trophy"), Sheet, new[] { DecorSprites.Trophy }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.PropHearth, Sheet, new[] { "Anchor_Campfire_0", "Anchor_Campfire_1" }, Standing, Standing, pivotY: FeetPivot,

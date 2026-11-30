@@ -49,7 +49,7 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - [x] **E.1 The decor table** (D2) [Basic: a table and its validator, as the furniture table]
   - `DecorKind`, `DecorTable`, its art rows and sprites (`DecorSprites`); "Adding a decor kind" in AGENTS.md.
   - **The checks:** `DecorValidator` (the table); `DecorNamesTests`; `ArtCompletenessTests`; the art pins after a look at the sheet.
-- [ ] **E.2 Decor slots and Floor 1's pieces** (D3) [Possibly Complex: map data on a shipped map]
+- [x] **E.2 Decor slots and Floor 1's pieces** (D3) [Possibly Complex: map data on a shipped map]
   - The building row's slot count; `MapDefinitionBuilder.DecorSlot`; Floor 1's slots and its first pieces, laid out without perfect geometry (P3).
   - **The checks:** `DecorValidator` (slots inside their building, on a wall or the floor, none in a door's way); the walks unchanged (`MapMeasureTests`); the map's fingerprint moves only if a slot is map data the save holds (it isn't).
 - [ ] **E.3 A place's beauty** (D4) [Possibly Complex: a computed value in the snapshot]

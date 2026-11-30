@@ -39,8 +39,9 @@ namespace Simpiens.Simulation.Places
     public sealed class DecorKindDefinition
     {
         public DecorKindDefinition(DecorKind kind, string word, string title, float width, float depth, sbyte beauty, float lightRadius, Rgba lightColour,
-            DecorPlace fits, string artKey)
+            DecorPlace fits, string artKey, bool liesFlat = false)
         {
+            LiesFlat = liesFlat;
             Kind = kind;
             Word = word;
             Title = title;
@@ -78,6 +79,9 @@ namespace Simpiens.Simulation.Places
         /// <summary>Whether it gives light at night.</summary>
         public bool Lights => LightRadius > 0f;
 
+        /// <summary>Whether it lies flat on the floor (a rug): drawn under whoever walks over it (E.2), where a piece that stands is sorted by depth.</summary>
+        public bool LiesFlat { get; }
+
         /// <summary>Every place it may stand.</summary>
         public DecorPlace Fits { get; }
 
@@ -112,7 +116,7 @@ namespace Simpiens.Simulation.Places
                 new DecorKindDefinition(DecorKind.Lantern, "lantern", "Lantern", 0.5f, 0.5f, beauty: 2, lightRadius: 3f, LanternLight, DecorPlace.Floor | DecorPlace.Wall | DecorPlace.Corner, "lantern"),
                 new DecorKindDefinition(DecorKind.Torch, "torch", "Torch", 0.4f, 0.4f, beauty: 1, lightRadius: 4f, TorchLight, DecorPlace.Wall, "torch"),
                 new DecorKindDefinition(DecorKind.Banner, "banner", "Banner", 1f, 0.2f, beauty: 3, lightRadius: 0f, none, DecorPlace.Wall, "banner"),
-                new DecorKindDefinition(DecorKind.Rug, "rug", "Rug", 2f, 1.4f, beauty: 3, lightRadius: 0f, none, DecorPlace.Floor, "rug"),
+                new DecorKindDefinition(DecorKind.Rug, "rug", "Rug", 2f, 1.4f, beauty: 3, lightRadius: 0f, none, DecorPlace.Floor, "rug", liesFlat: true),
                 new DecorKindDefinition(DecorKind.Plant, "potted plant", "Potted Plant", 0.7f, 0.7f, beauty: 2, lightRadius: 0f, none, DecorPlace.Floor | DecorPlace.Corner, "plant"),
                 new DecorKindDefinition(DecorKind.Trophy, "trophy", "Trophy", 0.8f, 0.3f, beauty: 4, lightRadius: 0f, none, DecorPlace.Wall | DecorPlace.Corner, "trophy"),
             };

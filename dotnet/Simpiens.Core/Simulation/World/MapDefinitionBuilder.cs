@@ -33,6 +33,8 @@ namespace Simpiens.Simulation.World
             = new List<(string, Simpiens.Simulation.Places.BuildingKind, RectF, Vec2[])>();
         private readonly List<(string Key, Simpiens.Simulation.Places.FurnitureKind Kind, Vec2 Position, bool Turned)> _furniture
             = new List<(string, Simpiens.Simulation.Places.FurnitureKind, Vec2, bool)>();
+        private readonly List<(string Key, string Building, Simpiens.Simulation.Places.DecorPlace Place, Vec2 Position, Simpiens.Simulation.Places.DecorKind Piece)> _decorSlots
+            = new List<(string, string, Simpiens.Simulation.Places.DecorPlace, Vec2, Simpiens.Simulation.Places.DecorKind)>();
         private Vec2[] _caravanRoute;
 
         public MapDefinitionBuilder(string name, RectF playableBounds)
@@ -177,6 +179,25 @@ namespace Simpiens.Simulation.World
             return this;
         }
 
+        /// <summary>
+        /// How near a building's edge (its walls' centre lines) a decor slot stands to be on that wall (Epic PLACES plan 4, E.2, D3): a
+        /// wall slot is within this of one edge, a corner slot of two, a floor slot of none.
+        /// </summary>
+        public const float DecorReach = 1.2f;
+
+        /// <summary>
+        /// A decor slot (Epic PLACES plan 4, E.2, D3): inside building <paramref name="building"/> (its key), on a wall, in a corner or
+        /// on the floor (<paramref name="place"/>, one place), and the piece it starts with (none for an empty slot). Its building's
+        /// row says how many it may have; every kind that fits it stands clear of the walls, out of every door's way, on no piece of
+        /// furniture that blocks.
+        /// </summary>
+        public MapDefinitionBuilder DecorSlot(string key, string building, Simpiens.Simulation.Places.DecorPlace place, Vec2 position,
+            Simpiens.Simulation.Places.DecorKind piece = Simpiens.Simulation.Places.DecorKind.None)
+        {
+            _decorSlots.Add((key, building, place, position, piece));
+            return this;
+        }
+
         /// <summary>An empty lot (D5): a building of kind None, its walls drawn as foundations.</summary>
         public MapDefinitionBuilder Lot(string key, RectF footprint, params Vec2[] doors) => Building(key, Simpiens.Simulation.Places.BuildingKind.None, footprint, doors);
 
@@ -257,6 +278,7 @@ namespace Simpiens.Simulation.World
             var walls = new List<WallRect>(_walls);
             var buildings = BuildBuildings(keys, walls);
             var furniture = BuildFurniture(keys, walls, buildings);
+            var decorSlots = BuildDecorSlots(keys, walls, buildings, furniture);
             // A station inside a building is one its kind hosts (Epic PLACES plan 2, T.3, D8); outside every building it stands open-air
             for (int i = 0; i < _stations.Count; i++)
             {
@@ -283,7 +305,65 @@ namespace Simpiens.Simulation.World
                 _lairs.ToArray(),
                 venues,
                 buildings,
-                furniture);
+                furniture,
+                decorSlots);
+        }
+
+        // --- Decor slots (Epic PLACES plan 4, E.2) ---
+
+        private DecorSlotDefinition[] BuildDecorSlots(HashSet<string> keys, List<WallRect> walls, BuildingDefinition[] buildings, FurnitureDefinition[] furniture)
+        {
+            if (_decorSlots.Count > MapDefinition.MaxDecorSlots) throw new InvalidOperationException($"Map '{_name}': {_decorSlots.Count} decor slots; a map holds at most {MapDefinition.MaxDecorSlots}.");
+            var slots = new DecorSlotDefinition[_decorSlots.Count];
+            var counts = new int[buildings.Length];
+            for (int i = 0; i < _decorSlots.Count; i++)
+            {
+                var (key, buildingKey, place, position, piece) = _decorSlots[i];
+                RequireKey(keys, key);
+                int b = System.Array.FindIndex(buildings, x => x.Key == buildingKey);
+                if (b < 0) throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' belongs to building '{buildingKey}', which the map hasn't.");
+                var building = buildings[b];
+                if (++counts[b] > building.Row.DecorSlots)
+                    throw new InvalidOperationException($"Map '{_name}': building '{buildingKey}', a {building.Row.Word}, has {building.Row.DecorSlots} decor slots; '{key}' is one too many.");
+                if (place != Simpiens.Simulation.Places.DecorPlace.Floor && place != Simpiens.Simulation.Places.DecorPlace.Wall && place != Simpiens.Simulation.Places.DecorPlace.Corner)
+                    throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' is at {place}, not one place.");
+                if (!building.Contains(position)) throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' at {position} isn't inside building '{buildingKey}'.");
+
+                var f = building.Footprint;
+                bool nearX = position.X - f.XMin <= DecorReach || f.XMax - position.X <= DecorReach;
+                bool nearY = position.Y - f.YMin <= DecorReach || f.YMax - position.Y <= DecorReach;
+                var stands = nearX && nearY ? Simpiens.Simulation.Places.DecorPlace.Corner : nearX || nearY ? Simpiens.Simulation.Places.DecorPlace.Wall : Simpiens.Simulation.Places.DecorPlace.Floor;
+                if (stands != place) throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' at {position} stands at a {stands} of '{buildingKey}', not a {place}.");
+                for (int d = 0; d < building.Doors.Count; d++)
+                {
+                    if (Vec2.Distance(position, building.Doors[d]) < BuildingDefinition.DoorSpan * 0.5f)
+                        throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' at {position} stands in the way of '{buildingKey}'s door at {building.Doors[d]}.");
+                }
+                for (int p = 0; p < furniture.Length; p++)
+                {
+                    if (furniture[p].Row.Blocks && furniture[p].Footprint.Contains(position))
+                        throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' at {position} stands on '{furniture[p].Key}'.");
+                }
+                for (int j = 0; j < i; j++)
+                {
+                    if (Vec2.Distance(slots[j].Position, position) < 1f) throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' stands on '{slots[j].Key}'.");
+                }
+
+                var slot = new DecorSlotDefinition(key, b, place, position, turned: place == Simpiens.Simulation.Places.DecorPlace.Wall && nearX, piece);
+                var inside = RectF.MinMaxRect(f.XMin + WallHalfExtent, f.YMin + WallHalfExtent, f.XMax - WallHalfExtent, f.YMax - WallHalfExtent);
+                foreach (var row in Simpiens.Simulation.Places.DecorTable.All)
+                {
+                    if (!row.FitsIn(place)) continue;
+                    var footprint = slot.FootprintOf(row.Kind);
+                    bool clear = footprint.XMin >= inside.XMin && footprint.XMax <= inside.XMax && footprint.YMin >= inside.YMin && footprint.YMax <= inside.YMax;
+                    for (int w = 0; w < walls.Count && clear; w++) clear = !walls[w].Solid.Overlaps(footprint);
+                    if (!clear) throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' at {position} has no room for a {row.Word} clear of the walls.");
+                }
+                if (piece != Simpiens.Simulation.Places.DecorKind.None && !slot.Takes(piece))
+                    throw new InvalidOperationException($"Map '{_name}': decor slot '{key}' starts with a {piece}, which doesn't fit a {place}.");
+                slots[i] = slot;
+            }
+            return slots;
         }
 
         // --- Furniture (Epic PLACES plan 1, F.1) ---

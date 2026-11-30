@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Simpiens.Simulation.Economy;
 using Simpiens.Simulation.Items;
+using Simpiens.Simulation.Places;
 using Simpiens.Simulation.World;
 
 namespace Simpiens.Core.Session.Layouts
@@ -334,6 +335,23 @@ namespace Simpiens.Core.Session.Layouts
             b.Venue(TavernVenue, new Vec2(-4f, 13f), 5f, null, // round its stools and their seats' reach (F.4): company counts within it
                 new[] { Simpiens.Simulation.Life.Activity.Ale, Simpiens.Simulation.Life.Activity.Supper, Simpiens.Simulation.Life.Activity.Dice },
                 station: Bar, seatedOn: stools);
+
+            // --- Decor slots (Epic PLACES plan 4, E.2, D3; P3): a few pieces in place from the start, the rest for the player to fill. Set
+            // in from the walls by uneven steps, none in a door's way. The tavern hall: a lantern on the south wall west of its door, a rug
+            // between its tables, a banner on its north wall; its west and east walls and its south-west corner empty. The bunkhouse: a
+            // lantern on its north wall west of its door; its west wall and south-east corner empty. The barracks: the guild's banner on
+            // its east wall; its south-west corner empty ---
+            b.DecorSlot("tavern.decor.door", TavernHall, DecorPlace.Wall, new Vec2(-6.7f, 8.9f), DecorKind.Lantern);
+            b.DecorSlot("tavern.decor.rug", TavernHall, DecorPlace.Floor, new Vec2(-4.1f, 13.1f), DecorKind.Rug);
+            b.DecorSlot("tavern.decor.north", TavernHall, DecorPlace.Wall, new Vec2(-4.6f, 17.1f), DecorKind.Banner);
+            b.DecorSlot("tavern.decor.west", TavernHall, DecorPlace.Wall, new Vec2(-9.1f, 13.4f));
+            b.DecorSlot("tavern.decor.corner", TavernHall, DecorPlace.Corner, new Vec2(-9f, 9f));
+            b.DecorSlot("tavern.decor.east", TavernHall, DecorPlace.Wall, new Vec2(2.1f, 13.6f));
+            b.DecorSlot("bunkhouse.decor.door", BunkhouseBuilding, DecorPlace.Wall, new Vec2(-7.4f, -6.9f), DecorKind.Lantern);
+            b.DecorSlot("bunkhouse.decor.west", BunkhouseBuilding, DecorPlace.Wall, new Vec2(-9.1f, -9.3f));
+            b.DecorSlot("bunkhouse.decor.corner", BunkhouseBuilding, DecorPlace.Corner, new Vec2(0f, -11f));
+            b.DecorSlot("barracks.decor.east", Barracks, DecorPlace.Wall, new Vec2(23.1f, -27.4f), DecorKind.Banner);
+            b.DecorSlot("barracks.decor.corner", Barracks, DecorPlace.Corner, new Vec2(15f, -29f));
 
             // --- Road Gate spawn points: two rows of six ---
             for (int i = 0; i < SpawnPointCount; i++)

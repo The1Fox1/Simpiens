@@ -421,6 +421,52 @@ namespace Simpiens.Simulation.World
     }
 
     /// <summary>
+    /// A decor slot on the map (Epic PLACES plan 4, E.2, D3): where one piece of decor may stand inside a building, on a wall, in a
+    /// corner or on the floor; the building it belongs to (an index into the map's buildings); and the piece it starts with (none
+    /// for an empty slot). A slot against a west or east wall is turned: a piece's width runs along the wall. Decor never blocks,
+    /// so a slot changes nothing walkable and is no part of the save's map fingerprint.
+    /// </summary>
+    public readonly struct DecorSlotDefinition
+    {
+        public readonly string Key;
+        public readonly int Building;
+        public readonly Simpiens.Simulation.Places.DecorPlace Place;
+        public readonly Vec2 Position;
+
+        /// <summary>Whether a piece's footprint is turned a quarter (its width along y): a slot against a west or east wall.</summary>
+        public readonly bool Turned;
+
+        /// <summary>The piece it starts with; <see cref="Simpiens.Simulation.Places.DecorKind.None"/> for an empty slot.</summary>
+        public readonly Simpiens.Simulation.Places.DecorKind Piece;
+
+        public DecorSlotDefinition(string key, int building, Simpiens.Simulation.Places.DecorPlace place, Vec2 position, bool turned, Simpiens.Simulation.Places.DecorKind piece)
+        {
+            Key = key;
+            Building = building;
+            Place = place;
+            Position = position;
+            Turned = turned;
+            Piece = piece;
+        }
+
+        /// <summary>The footprint a piece of <paramref name="kind"/> takes in this slot; an empty rect for a kind with no row.</summary>
+        public RectF FootprintOf(Simpiens.Simulation.Places.DecorKind kind)
+        {
+            var row = Simpiens.Simulation.Places.DecorTable.Get(kind);
+            if (row == null) return new RectF(Position.X, Position.Y, 0f, 0f);
+            float w = Turned ? row.Depth : row.Width, d = Turned ? row.Width : row.Depth;
+            return new RectF(Position.X - w * 0.5f, Position.Y - d * 0.5f, w, d);
+        }
+
+        /// <summary>Whether a piece of <paramref name="kind"/> may stand here: a kind with a row that fits the slot's place.</summary>
+        public bool Takes(Simpiens.Simulation.Places.DecorKind kind)
+        {
+            var row = Simpiens.Simulation.Places.DecorTable.Get(kind);
+            return row != null && row.FitsIn(Place);
+        }
+    }
+
+    /// <summary>
     /// A bed on the map (Epic PLACES plan 1, F.2, D13): where a crawler sleeps, from a bunk POI (a map not moved over to furniture)
     /// or a piece of furniture's beds; whether it is kept for the guild; and the key its bunk entity is registered under.
     /// </summary>
@@ -497,6 +543,12 @@ namespace Simpiens.Simulation.World
         /// <summary>The furniture placed on the map, in definition order (Epic PLACES plan 1, F.1). Empty on a map with none.</summary>
         public readonly IReadOnlyList<FurnitureDefinition> Furniture;
 
+        /// <summary>The decor slots inside the buildings, in definition order (Epic PLACES plan 4, E.2, D3); at most <see cref="MaxDecorSlots"/>. Empty on a map with none.</summary>
+        public readonly IReadOnlyList<DecorSlotDefinition> DecorSlots;
+
+        /// <summary>The most decor slots a map holds: a save keeps a byte a slot (E.5).</summary>
+        public const int MaxDecorSlots = 64;
+
         /// <summary>
         /// Every bed (Epic PLACES plan 1, F.2, D13), in the order their bunks are spawned: the bunk POIs in POI order, then the
         /// furniture's beds in furniture order. A piece with one bed gives it the piece's key; with more, the key and its number.
@@ -527,9 +579,11 @@ namespace Simpiens.Simulation.World
             LairDefinition[] lairs = null,
             VenueDefinition[] venues = null,
             BuildingDefinition[] buildings = null,
-            FurnitureDefinition[] furniture = null)
+            FurnitureDefinition[] furniture = null,
+            DecorSlotDefinition[] decorSlots = null)
         {
             Furniture = furniture ?? System.Array.Empty<FurnitureDefinition>();
+            DecorSlots = decorSlots ?? System.Array.Empty<DecorSlotDefinition>();
             var beds = new List<BedDefinition>();
             for (int i = 0; i < pois.Length; i++)
             {
@@ -659,6 +713,20 @@ namespace Simpiens.Simulation.World
                 }
             }
             venue = default;
+            return false;
+        }
+
+        public bool TryGetDecorSlot(string key, out DecorSlotDefinition slot)
+        {
+            for (int i = 0; i < DecorSlots.Count; i++)
+            {
+                if (DecorSlots[i].Key == key)
+                {
+                    slot = DecorSlots[i];
+                    return true;
+                }
+            }
+            slot = default;
             return false;
         }
 
