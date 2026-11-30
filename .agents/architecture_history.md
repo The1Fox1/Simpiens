@@ -2044,3 +2044,18 @@ As development expanded across multiple concurrent sessions (UI redesign, test h
   - the base session running a tavern from night one, so golden is re-recorded and the scenarios re-picked once and the soak re-measured.
   - Very Complex as a whole, split so that no step is. One PR for plans 2 and 3; the look and the gate become plan 4.
 - **Waits for:** the producer's go.
+
+## 2026-11-30: Epic PLACES' plan 3 closed out: the innkeeper's tavern
+- **The word:** "Proceed with plan 3" (2026-11-29), with "once done with plan 3 write up plan 4"; at F9, "Soften arrears. Reduce the rent for the player ... it's okay for us to tweak any values until we get to the end of the Prototype where economic balance will be properly worked on. ... Debt and debt collection would be a nice mechanic to introduce eventually." (2026-11-30).
+- **Delivered** (the epic's §0, plan 3 D1–D15): a business record (format 16) per business building, its account the stall's own record held apart from the market; an innkeeper drawn at the start and handed on; the till with its seed, reserve and takings in the ledger; the tavern's own shelf; staff as the workshops' artisans naming their employer, one crew per business, paid at closing; the innkeeper building the kitchen and barrel from its till; ordering, a server's `ServeIntent` and payment on delivery; the player's words; `TavernPlayer` retired.
+- **Decided as built, against the draft:**
+  - Reuse over new: the account is a `TradeStallData` and the staff are artisans, which halved the new mechanism (amended at the start).
+  - A crawler leads one group of a kind, so a business has one crew; a crew's order binds only its hands on shift (`GroupData.DirectiveBinds`), or two hands on different shifts set and cleared each other's.
+  - The serve assignment rides on the station order (`ServeOrder`), so cognition needed no new context field or planner fact.
+  - Pay at closing, the approved S.1's own words: paid at every caravan visit a part-time server cost what the tavern took.
+  - The till's seed 400g (its fit-out), its reserve 90g, inputs bought at 14:00 (the caravan's visit at 18:00 took the herbs first), herbs at the stall's buy price, a business's builds in their own sink: each found by measuring or by a scenario, and said in its commit.
+  - V.2 and V.3, and D.1–D.3, in single commits: the server's walk ends in the hand-over, and the scripted player's retirement ran through all three scenarios.
+- **The economy's change (F9):** the guild-heavy runs fell into the stall's arrears spiral (no salvage bought in arrears, the upkeep taking its last gold); at the producer's word the upkeep is 50g, paid only past an 80g working capital, and a stall in arrears buys what the caravan will export. Golden re-recorded a second time for it; the workshop loop's guild is six since.
+- **Open:** F7 and F8 (the tavern's money) for the Prototype's balance pass; F10 (a walker's jitter by the hearth) unowned; the crafting soak's band F6 still the producer's call.
+- **The plan** (`.agents/places_tavern_plan.md`) is deleted: its decisions are in the epic's §0, its numbers in `docs/places-model.md` §9 and `docs/economy-model.md`, its findings in the epic's §7. Plan 4 (`.agents/places_look_plan.md`) is drafted.
+

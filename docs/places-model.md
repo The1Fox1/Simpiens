@@ -122,3 +122,24 @@ A map should read as grown, not drawn from above. The producer chose the outpost
   - **The crafting band:** a quit for pay on 16 of seeds 1-40 (13 before), the band proposed at 0.4 (the epic's F6).
   - **The day** (`MeasureACrawlersDay`, no player, 23 gate seeds): work 8.0 h, hands-on 3.0, leisure 0.9, rest 7.5, a sleep 7.9 h, each within 0.2 h of plan 1's gate.
   - **Cost** (`PopulationScalingProbe` beside `main` at `13795a6`): 16 crawlers 18.8-20.4k ticks a second against 17.3-17.6k; 24 crawlers 15.6-17.5k against 14.8-15.0k; 48 crawlers 6.2k against 5.8-5.9k. After a warm-up, 12 crawlers ran 25.0-37.5k against 24.0-37.0k; the probe's first case carries the JIT's warm-up.
+
+## 9. Businesses, and plan 3's gate (Epic PLACES plan 3, 2026-11-29 to 2026-11-30)
+**A business** is a building kind with business hours (`BuildingKindDefinition.BusinessHours`): a resident owns it and runs its stations, its venue and its own till and shelf. The tavern hall is the first: its hours 18:00 to 02:00, its owner an innkeeper.
+
+| Part | How it works | Where |
+| :--- | :--- | :--- |
+| The record | One per business building: its owner, its account (the stall's record, never the market's), the day it last took its takings; saved in its own block, format 16 | `BusinessState`, `BusinessService`, `BusinessSave` |
+| Its owner | Drawn among residents who could take it at the start and at 06:00 when unowned, weighted 1 + 2 × sociability + loyalty; keeps the serving station as its own hand on the hours; leaving or dying, hands the business to the staff member it liked best, or it closes | `DrawOwners`, `Open`, `OwnerLeaving` |
+| Its till | Seeded once with 400g (`BusinessSeed`); pays its staff at closing; the owner takes what's past a 90g reserve, saving toward its next build | `BusinessTuning`, `TakeProfit` |
+| Its shelf | What its venue serves and its stations make, at the session's terms (ale 4g, stew 10g); the stall trades neither; the caravan tops up what it sells; the owner buys its stations' inputs from the stall when its makers' hours begin (14:00) | `LayOutShelf`, `BuyInputs`, `SupplyService.RestockBusinesses` |
+| Its staff | The workshops' artisans with the owner as employer, one crew: the bar's two (the innkeeper and a server), the kitchen's cook; hired once an hour by who likes the owner best, at their asking wage | `ArtisanContract.Employer`, `HireStaff`, `StaffHours` |
+| Its stations | Built from the till when it holds the price and the reserve (into `BusinessConstruction`), ordered to keep the shelf stocked; the player can't build, hire or order there | `Invest`, `WorkshopRules.Check.Business` |
+| Service | A patron orders as it sits and waits (20 game minutes, then "Waited and nobody served me"); the oldest order goes to a hand on shift at the bar, the server first; the hand carries the item from the shelf to the seat, where the patron pays the till and its spell begins | `TableOrder`, `ServeOrder`, `ServeIntent` |
+
+**Plan 3's gate (C.1):**
+- **The tests:** core 390/390 run (39 explicit not run), golden 3/3 re-recorded twice (the tavern, then the softened arrears, each in its own commit), the gate seeds' day on all 23; client 572/572 in the pinned image, the renders and picture pins re-recorded there.
+- **The soak:** 21 of 21 within their bands. The `tavern` profile opens on night one (first kept about t5,200), about 23 hours over three days, 7–9 served a seed.
+- **The live scenarios with no player, seed 5:** `AnInnkeepersEvening` (open at 18:14 on night one, a server hired at 12:00, 15 served for 96g, 33g of wages from the till, the takings taken twice); `ATavernMakesItsSupper` (the kitchen at 07:00 and the barrel at 08:00, 3 stew makes and 5 ale batches, 9 ales and 10 suppers in the evening); `AnEveningAtTheTavern` (plan 2's checks at the tables and the door).
+- **The day** (`MeasureACrawlersDay`, 23 seeds), against plan 2's gate: asleep at 02:00 82% (91%), work 7.0 h (7.8 h), goals not found 416 a resident-day (594), flips 17 (31), pairs met a day 66 (66). The tavern and its staff keep the evening to 02:00.
+- **Cost:** `PopulationScalingProbe` beside the branch's start (plan 2's close-out), two runs each in a quiet sitting: 12 crawlers 18.3k ticks/s (16.4k), 16 crawlers 15.3k (19.7k; the start itself measured 21.2k and 18.2k), 24 crawlers 15.1k (16.1k), 48 crawlers 5.94k (6.08k). At 48, the stress point, 2% slower: a business's tick, its orders and its hands' serving cost little.
+- **The economy's change:** the stall's arrears softened and its upkeep lowered at the producer's word (F9; [`docs/economy-model.md`](economy-model.md), §5 and its last section).
