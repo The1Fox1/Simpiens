@@ -4,7 +4,8 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - **The design** is the epic, [`docs/epics/epic-places.md`](../docs/epics/epic-places.md): its vocabulary (decor: "an object that only looks"), A4–A6, Q5 and Q6, its F3 (a night with no darkness), and plans 1–3's decisions.
 - **This plan's decisions** (D1–D12) are defaults: the producer answers by exception. One question is new (D6: may a business decorate from its till?).
 - **Complexity:** Very Complex as a whole: a new table with placements, a computed place value cognition reads, a player's command with saved state and the save's raise, a presentation-only night with lights, a new station kind with cognition's drill moved onto it, a Gum window, and the epic's gate. It is split below so that every step is Basic or Possibly Complex; none needs supervision.
-- **Branch:** `feat/places-look`, from `main` once plans 2 and 3 have merged. One PR.
+- **Branch:** `feat/places-look`, from `main` after plans 2 and 3 merged (PR #31, 1d7249e). One PR.
+- **Under way** at the producer's "PR amd merge what we have. Then we must proceed with Plan 4" (2026-11-30); D6 at its default (a business doesn't decorate itself).
 - **Estimate:** 8–11 agent days: decor and beauty 3, the night 1–2, the dummies 1, the player's words 2, the DoD, the re-picks and the gate 2–3.
 - **The producer's stops:** the go on this plan; the look at a decorated room at night (N.3); the play session at the gate (G.3); the merge.
 - **The checks:**
@@ -17,7 +18,7 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - **Stations** (plan 2): the station table's work (craft, serve, practise) and worker; the tavern hall's bar, kitchen and self-working brew barrel; zones of several rectangles; Floor 1 re-laid round the Outpost Square. The drill yard is still a station kind standing for a yard (the epic's F1).
 - **The innkeeper's tavern** (plan 3): a business (`BusinessService`) with its own till and shelf, its innkeeper drawn at the start, its server and cook hired, its kitchen and barrel built from its till, orders served at the tables; format 16.
 - **The economy** since plan 3's F9: the stall's upkeep is 50g a visit, paid only past an 80g working capital, and a stall in arrears buys what the caravan will export. The producer, 2026-11-30: "it's okay for us to tweak any values until we get to the end of the Prototype where economic balance will be properly worked on."
-- **Findings carried:** F7, the hall's makes at today's prices (stew loses a gold a make); F8, the business runs thin (the till near its reserve, takings rare); both for the Prototype's balance pass unless the producer says otherwise. F10, a walker's jitter beside crawlers gossiping at the hearth: unowned; G.2 watches for it on the gate seeds.
+- **Findings carried:** F7 and F8 (the tavern's money) are one problem since the producer's word: competing businesses must price for themselves, a critical economy feature in the roadmap's §3B, not this plan's. F10, a walker's jitter beside crawlers gossiping at the hearth: unowned; G.2 watches for it on the gate seeds.
 
 ## 1. Decisions proposed (defaults; the producer answers by exception)
 - **D1. What plan 4 delivers.** PL5 (decor, a place's beauty, its thought and its weight on leisure, the player's decor, the night and lamps' light), the training dummies, PL6 (a crawler's place in words, the floor list's buildings, the building window) and PLG (`PlacesTogether`, the gate seeds, the soak's bands, cost by population). **The save's raise:** 16 to 17, for the decor bought.
@@ -39,8 +40,9 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 
 ### P. The hand-over (half a day)
 **Complexity:** Basic.
-- [ ] **P.1 The hand-over checked** [Basic: docs]
+- [x] **P.1 The hand-over checked** [Basic: docs]
   - §0 against `main` after plans 2 and 3's merge; any difference a finding (the epic's §7).
+  - **Done:** §0 holds at 1d7249e: nothing reads furniture's beauty or comfort yet; the drill yard is still a station kind. F7 and F8 moved to the roadmap's §3B at the producer's word.
 
 ### E. Decor and a place's beauty (3 days)
 **Complexity:** Possibly Complex: a new table and placements, a computed value cognition reads, a saved command; each step at most Possibly Complex.
