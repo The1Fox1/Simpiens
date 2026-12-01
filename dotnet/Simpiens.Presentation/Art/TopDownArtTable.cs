@@ -45,6 +45,13 @@ namespace Simpiens.Presentation.Art
             foreach (var kind in GroundSprites.Kinds) // and their fringes where two grounds meet (L.2)
                 for (int side = 0; side < 4; side++) art.Add(ArtKeys.Fringe(kind, (FloorSide)side), Sheet, new[] { GroundSprites.FringeName(kind, (FloorSide)side, isometric: false) }, 1f, 1f, Art);
             for (int side = 0; side < 4; side++) art.Add(ArtKeys.WallFoot((FloorSide)side), Sheet, new[] { ShadowSprites.Name((FloorSide)side, isometric: false) }, 1f, 1f, Art); // the walls' foot shadows (L.2)
+            foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), a pixel a pixel, centred on its point
+                foreach (var look in ScatterSprites.LooksOf(kind))
+                    for (int v = 0; v < look.Variants; v++)
+                    {
+                        var sprite = ScatterSprites.Get(kind, look.Class, v);
+                        art.Add(ArtKeys.Scatter(kind, look.Class, v), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
+                    }
             art.Add(ArtKeys.TileFloor, Sheet, new[] { "Map_Floor" }, 1f, 1f, Art)
                .Add(ArtKeys.TileRock, Sheet, new[] { "Map_Rock" }, 1f, 1f, Art)
                .Add(ArtKeys.TileWall, Sheet, new[] { "Obstacle_StoneWall" }, 1f, 1f, Art)

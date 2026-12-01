@@ -137,7 +137,7 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
     - **Spawn points** keep only their own cell clear. Rings round the Road Gate's twelve left it 9% free; they draw nothing.
     - **Worn cells** are drawn at 84% on a line and 92% beside it.
     - `clear-mask.png` shows it over Floor 1.
-- [ ] **L.4 Scatter, the Ore Quarry's** [Possibly Complex]
+- [x] **L.4 Scatter, the Ore Quarry's** [Possibly Complex]
   - `DressingTable`: a row per ground kind, its scatter classes (sprites, density, spacing, clustering, a wall's pull, lying or standing).
   - Placement by class with minimum spacing, the clear mask taken out, on a hash of the map's name.
   - The generators for every kind's classes, on the art review sheet; rows placed in the Ore Quarry only.
@@ -147,6 +147,12 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
     - the same map scatters the same;
     - the fog hides it;
     - the contrast band (`DressingKit` holds every dressing sprite's value and saturation within a band of its ground's, so crawlers stay the brightest).
+  - **Done:** 21 classes across the eight grounds, each a few variants.
+    - Rubble is live, so the quarry and the Deep Seam (the same ground, under its fog) are scattered; every other row waits for the look.
+    - Densities count free cells: the mask takes about half a zone, so the first numbers were doubled. The quarry has boulders, heaps, ore chips and pebbles, about one piece per 2.5 cells of floor.
+    - Stone has a louder ramp than the ground (20%) and a contact shadow, or it vanished at play zoom.
+    - **Contrast band:** a pixel's value at most 196 and saturation at most 170, and its value at least 40% of its ground's (crystals glow, exempt).
+    - **Caught by the allocation test:** the scatter's looks are built once (they were rebuilt for every piece every frame).
 - [ ] **L.5 Wall dressing, the Ore Quarry's** [Basic: variants by a hash, as the floor's]
   - Wall variants by kind (cracked, mossy, damp, glowing seams, cut faces), picked per wall cell by its zone's kind; every kind's on the sheet, the quarry's drawn.
 - [ ] **L.6 Ambient life, the Ore Quarry's** [Possibly Complex: animation from the scene's time]

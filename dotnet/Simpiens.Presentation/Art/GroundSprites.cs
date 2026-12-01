@@ -183,7 +183,7 @@ namespace Simpiens.Presentation.Art
                 }
 
             var features = variant < PlainVariants ? look.Plain : look.Featured;
-            if ((features & GroundFeature.Patch) != 0 && (variant >= PlainVariants || variant == 1)) Patch(pixels, width, height, isometric, accent, ref dice);
+            if ((features & GroundFeature.Patch) != 0 && variant >= PlainVariants) Patch(pixels, width, height, isometric, accent, ref dice);
             if ((features & GroundFeature.Furrows) != 0) Furrows(pixels, width, height, isometric, ramp, variant);
             if ((features & GroundFeature.Ruts) != 0) Ruts(pixels, width, height, isometric, ramp, ref dice);
             if ((features & GroundFeature.Joints) != 0) Joints(pixels, width, height, isometric, ramp, variant, ref dice);

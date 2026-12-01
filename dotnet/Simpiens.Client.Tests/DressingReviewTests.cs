@@ -47,7 +47,7 @@ namespace Simpiens.Client.Tests
             var titles = fonts[FontSet.Bold(12)];
             var catalog = IsometricArtTable.Catalog;
             var map = SwatchMap();
-            var dressing = DressingLayer.Build(MapTileLayer.Build(map));
+            var dressing = DressingLayer.Build(MapTileLayer.Build(map), everyKind: true); // every ground's scatter, live or under review
             dressing.Resolve(catalog);
             var tiles = dressing.Tiles;
 
@@ -92,6 +92,20 @@ namespace Simpiens.Client.Tests
                 foreach (var (index, _, _) in cells.OrderBy(c => c.Cx + c.Cy).ThenBy(c => c.Cx)) Lay(index, Sprite(catalog, dressing.Art(index)), dressing.Tint(index), dressing.Flip(index));
                 foreach (var foot in dressing.Shadows) // the walls' foot shadows (L.2)
                     if (at.ContainsKey(foot.Tile)) Lay(foot.Tile, Sprite(catalog, catalog.Id(ArtKeys.WallFoot(foot.Side))), new Rgba32(255, 255, 255, 255), false);
+
+                // The scatter (L.4): what lies first, then what stands, back to front, each where the client puts it
+                void Put(ScatterPiece piece)
+                {
+                    var sprite = ScatterSprites.Get(piece.Kind, piece.Class, piece.Variant);
+                    bool stands = ScatterSprites.LookOf(piece.Kind, piece.Class).Value.Stands;
+                    float wx = piece.At.X - x0, wy = piece.At.Y;
+                    int px = left + (int)SimMath.Round((wx - wy) * tileW / 2 * RoomScale), py = roomTop + (int)SimMath.Round((wx + wy) * tileH / 2 * RoomScale);
+                    int top = py - (int)((stands ? sprite.Height - 0.5f : sprite.Height * 0.5f) * RoomScale), leftEdge = px - sprite.Width * RoomScale / 2;
+                    canvas.Blit(Tinted(sprite, new Rgba32(255, 255, 255, 255), piece.Flip), sprite.Width, sprite.Height, leftEdge, top, RoomScale);
+                }
+                var mine = dressing.Pieces.Where(p => p.Kind == kind && p.At.X > x0 && p.At.X < x0 + Room).ToList();
+                foreach (var piece in mine.Where(p => !ScatterSprites.LookOf(p.Kind, p.Class).Value.Stands)) Put(piece);
+                foreach (var piece in mine.Where(p => ScatterSprites.LookOf(p.Kind, p.Class).Value.Stands).OrderBy(p => p.At.X + p.At.Y)) Put(piece);
             }
             canvas.Save("dressing-sheet.png");
         }

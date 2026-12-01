@@ -253,6 +253,237 @@ namespace Simpiens.Presentation.Art
             return new PixelSprite(name, width, height, pixels);
         }
 
+        /// <summary>The colour of a standing piece's contact shadow (<see cref="Grounded"/>): black at a third.</summary>
+        public static readonly Rgba32 ContactShadow = new Rgba32(0, 0, 0, 84);
+
+        /// <summary>
+        /// <paramref name="sprite"/> on a canvas a row deeper, with a contact shadow under it: below each column's lowest pixel and a pixel to its
+        /// right (the light is from the upper left), so a standing stone sits on the ground instead of hovering over it.
+        /// </summary>
+        public static PixelSprite Grounded(PixelSprite sprite)
+        {
+            int width = sprite.Width, height = sprite.Height + 1;
+            var pixels = new Rgba32[width * height];
+            Array.Copy(sprite.Pixels, pixels, sprite.Pixels.Length);
+            for (int x = 0; x < width; x++)
+            {
+                int lowest = -1;
+                for (int y = sprite.Height - 1; y >= 0 && lowest < 0; y--) if (sprite.Pixels[y * width + x].A != 0) lowest = y;
+                if (lowest < 0) continue;
+                foreach (int sx in new[] { x, x + 1 })
+                    if (sx < width && pixels[(lowest + 1) * width + sx].A == 0) pixels[(lowest + 1) * width + sx] = ContactShadow;
+            }
+            return new PixelSprite(sprite.Name, width, height, pixels);
+        }
+
+        /// <summary>A pebble with a glint or two of <paramref name="glint"/> on its lit side: ore chips, slag with its embers.</summary>
+        public static PixelSprite Chips(string name, uint seed, int width, int height, in Ramp ramp, Rgba32 glint)
+        {
+            var pebble = Pebble(name, seed, width, height, ramp);
+            var pixels = (Rgba32[])pebble.Pixels.Clone();
+            var dice = new Dice(seed ^ 0xC41Bu);
+            int glints = dice.Between(1, 2), placed = 0;
+            for (int tries = 0; tries < 40 && placed < glints; tries++)
+            {
+                int x = dice.Below(width), y = dice.Below(height);
+                if (pixels[y * width + x].A == 0 || pixels[y * width + x] == ramp.Deep) continue;
+                pixels[y * width + x] = glint;
+                placed++;
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
+        /// <summary>A few small leaves lying, <paramref name="width"/> by <paramref name="height"/>: each a lit pixel, its body and a deep tip, at a turn of its own.</summary>
+        public static PixelSprite Leaves(string name, uint seed, int width, int height, int leaves, in Ramp ramp)
+        {
+            Check(width, height, 3);
+            var dice = new Dice(seed);
+            var pixels = new Rgba32[width * height];
+            for (int l = 0; l < leaves; l++)
+            {
+                int x = dice.Between(0, width - 3), y = dice.Between(0, height - 2);
+                bool along = dice.Chance(50);
+                // A leaf three pixels long, two across at its middle
+                var body = along ? new[] { (0, 0, 1), (1, 0, 2), (2, 0, 2), (1, 1, 3), (2, 1, 4) } : new[] { (0, 1, 1), (1, 0, 2), (1, 1, 2), (2, 0, 3), (2, 1, 4) };
+                foreach (var (dx, dy, tone) in body)
+                {
+                    int px = x + dx, py = y + dy;
+                    if (px < width && py < height) pixels[py * width + px] = ramp[tone];
+                }
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
+        /// <summary>
+        /// A fern standing on its bottom row, <paramref name="width"/> by <paramref name="height"/>: fronds rising from one root, each a stem in
+        /// the ramp's shade with leaflets either side in its base and a lit tip. <paramref name="lean"/> bends its upper third by a pixel, as a
+        /// tuft's (its sway's frames).
+        /// </summary>
+        public static PixelSprite Fern(string name, uint seed, int width, int height, in Ramp ramp, int lean = 0)
+        {
+            Check(width, height, 5);
+            if (lean < -1 || lean > 1) throw new ArgumentOutOfRangeException(nameof(lean), lean, "A fern leans by a pixel at most.");
+            var dice = new Dice(seed);
+            var pixels = new Rgba32[width * height];
+            int root = width / 2, fronds = dice.Between(3, 5);
+            for (int f = 0; f < fronds; f++)
+            {
+                int tipX = 1 + (width - 3) * f / Math.Max(1, fronds - 1) + dice.Between(0, 1), tipY = dice.Between(0, height / 3);
+                int steps = height - 1 - tipY;
+                for (int s = 0; s <= steps; s++)
+                {
+                    int y = height - 1 - s;
+                    int x = root + (tipX - root) * s / Math.Max(1, steps) + (s >= Math.Max(steps * 2 / 3, height / 3) ? lean : 0);
+                    if (x < 0 || x >= width) continue;
+                    pixels[y * width + x] = s == steps ? ramp.Highlight : s == 0 ? ramp.Deep : ramp.Shade;
+                    if (s > 1 && s < steps && s % 2 == 0) // a leaflet either side
+                    {
+                        if (x - 1 >= 0 && pixels[y * width + x - 1].A == 0) pixels[y * width + x - 1] = ramp.Base;
+                        if (x + 1 < width && pixels[y * width + x + 1].A == 0) pixels[y * width + x + 1] = ramp.Base;
+                    }
+                }
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
+        /// <summary>A tuft with blossoms: <see cref="Tuft"/>'s blades, and a petal of <paramref name="petals"/> at the tips of some, lit on top.</summary>
+        public static PixelSprite Flowers(string name, uint seed, int width, int height, in Ramp blades, in Ramp petals, int lean = 0)
+        {
+            var tuft = Tuft(name, seed, width, height, blades, lean);
+            var pixels = (Rgba32[])tuft.Pixels.Clone();
+            var dice = new Dice(seed ^ 0xF10Bu);
+            int blossoms = dice.Between(1, 3), placed = 0;
+            for (int x = 0; x < width && placed < blossoms; x++)
+            {
+                for (int y = 0; y < height; y++) // the top of each blade, from the left
+                {
+                    if (pixels[y * width + x].A == 0) continue;
+                    if (dice.Chance(55))
+                    {
+                        pixels[y * width + x] = petals.Base;
+                        if (y > 0) pixels[(y - 1) * width + x] = petals.Highlight;
+                        if (x + 1 < width && pixels[y * width + x + 1].A == 0) pixels[y * width + x + 1] = petals.Shade;
+                        placed++;
+                    }
+                    break;
+                }
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
+        /// <summary>A cluster of toadstools standing on its bottom row: each a pale stem a pixel wide and a cap of <paramref name="cap"/>, lit on its upper left, a spot on top.</summary>
+        public static PixelSprite Toadstools(string name, uint seed, int width, int height, int count, in Ramp stem, in Ramp cap)
+        {
+            Check(width, height, 4);
+            var dice = new Dice(seed);
+            var pixels = new Rgba32[width * height];
+            for (int t = 0; t < count; t++)
+            {
+                int half = dice.Between(1, Math.Max(1, Math.Min(2, width / 3)));
+                int x = dice.Between(half, width - 1 - half), tall = dice.Between(2, Math.Max(2, height - 2));
+                for (int s = 0; s < tall - 1; s++) pixels[(height - 1 - s) * width + x] = s == 0 ? stem.Shade : stem.Base;
+                int capY = height - tall;
+                for (int dx = -half; dx <= half; dx++)
+                {
+                    pixels[capY * width + x + dx] = dx < 0 ? cap.Highlight : cap.Base;
+                    if (capY + 1 < height) pixels[(capY + 1) * width + x + dx] = Math.Abs(dx) == half ? cap.Deep : cap.Shade;
+                }
+                if (half >= 1) pixels[capY * width + x] = stem.Highlight; // a spot
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
+        /// <summary>A bone lying, <paramref name="width"/> by <paramref name="height"/>: a shaft from end to end, a knob of two at each, lit along its top.</summary>
+        public static PixelSprite Bone(string name, uint seed, int width, int height, in Ramp ramp)
+        {
+            Check(width, height, 3);
+            var dice = new Dice(seed);
+            var pixels = new Rgba32[width * height];
+            int y0 = dice.Between(0, height - 3), slope = height >= 4 && dice.Chance(50) ? 1 : 0;
+            for (int x = 1; x < width - 1; x++)
+            {
+                int y = y0 + 1 + slope * x / Math.Max(1, width - 1);
+                if (y >= height) continue;
+                pixels[y * width + x] = ramp.Base;
+                if (y + 1 < height && dice.Chance(30)) pixels[(y + 1) * width + x] = ramp.Shade;
+            }
+            foreach (int end in new[] { 0, width - 1 })
+            {
+                int y = y0 + 1 + slope * end / Math.Max(1, width - 1);
+                if (y - 1 >= 0) pixels[(y - 1) * width + end] = ramp.Highlight;
+                if (y + 1 < height) pixels[(y + 1) * width + end] = ramp.Shade;
+                if (y < height) pixels[y * width + end] = ramp.Base;
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
+        /// <summary>Strands lying, <paramref name="width"/> by <paramref name="height"/>: straw or shavings, each a short straight line along or across, lit at one end.</summary>
+        public static PixelSprite Strands(string name, uint seed, int width, int height, int strands, in Ramp ramp)
+        {
+            Check(width, height, 2);
+            var dice = new Dice(seed);
+            var pixels = new Rgba32[width * height];
+            for (int s = 0; s < strands; s++)
+            {
+                int length = dice.Between(Math.Max(2, width / 3), Math.Max(2, width - 2));
+                int x = dice.Between(0, width - length), y = dice.Between(0, height - 1);
+                int climb = dice.Between(-1, 1); // a pixel up or down over its length, or none
+                for (int i = 0; i < length; i++)
+                {
+                    int py = Math.Clamp(y + climb * i / Math.Max(1, length - 1), 0, height - 1);
+                    pixels[py * width + x + i] = i == 0 ? ramp.Highlight : i == length - 1 ? ramp.Shade : ramp.Base;
+                }
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
+        /// <summary>
+        /// A web lying in a corner, <paramref name="width"/> by <paramref name="height"/>: threads out from its upper left and two arcs across
+        /// them, in <paramref name="colour"/> at its own alpha, so the ground shows through.
+        /// </summary>
+        public static PixelSprite Web(string name, uint seed, int width, int height, Rgba32 colour)
+        {
+            Check(width, height, 5);
+            var dice = new Dice(seed);
+            var pixels = new Rgba32[width * height];
+            int threads = dice.Between(3, 5);
+            for (int t = 0; t < threads; t++)
+            {
+                int ex = (width - 1) * (t + 1) / threads, ey = (height - 1) * (threads - t) / threads; // fanned from the corner
+                int steps = Math.Max(ex, ey);
+                for (int i = 0; i <= steps; i++) pixels[(ey * i / Math.Max(1, steps)) * width + ex * i / Math.Max(1, steps)] = colour;
+            }
+            foreach (int ring in new[] { width / 3, width * 2 / 3 })
+            {
+                for (int x = 0; x <= ring && x < width; x++)
+                {
+                    int y = (ring - x) * height / Math.Max(1, width); // a line across the threads, near enough an arc at this size
+                    if (y >= 0 && y < height) pixels[y * width + x] = colour;
+                }
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
+        /// <summary>Cut stones fallen in a heap: <paramref name="blocks"/> blocks, each a lit top, a front in its base and its right side in shade.</summary>
+        public static PixelSprite Blocks(string name, uint seed, int width, int height, int blocks, in Ramp ramp)
+        {
+            Check(width, height, 4);
+            var dice = new Dice(seed);
+            var pixels = new Rgba32[width * height];
+            for (int b = 0; b < blocks; b++)
+            {
+                int w = dice.Between(3, Math.Max(3, width / 2 + 1)), h = dice.Between(2, Math.Max(2, height / 2 + 1));
+                int left = dice.Between(0, width - w), top = height - h - dice.Between(0, Math.Max(0, (height - h) * (blocks - 1 - b) / Math.Max(1, blocks - 1)));
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        var tone = y == 0 ? ramp.Highlight : x == w - 1 ? ramp.Shade : y == h - 1 ? ramp.Deep : ramp.Base;
+                        pixels[(top + y) * width + left + x] = tone;
+                    }
+            }
+            return new PixelSprite(name, width, height, pixels);
+        }
+
         /// <summary>Which pixels of a <paramref name="width"/> by <paramref name="height"/> canvas an irregular ellipse covers: its half-width wavers row by row by up to <paramref name="ragged"/>.</summary>
         private static bool[] Ellipse(int width, int height, ref Dice dice, int ragged)
         {

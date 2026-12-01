@@ -125,6 +125,9 @@ namespace Simpiens.Client.Tests
             foreach (var kind in GroundSprites.Kinds) // and their fringes (L.2)
                 for (int side = 0; side < 4; side++) used.Add(catalog.Id(ArtKeys.Fringe(kind, (FloorSide)side)));
             for (int side = 0; side < 4; side++) used.Add(catalog.Id(ArtKeys.WallFoot((FloorSide)side))); // the walls' foot shadows (L.2)
+            foreach (var kind in GroundSprites.Kinds) // the scatter (L.4)
+                foreach (var look in ScatterSprites.LooksOf(kind))
+                    for (int v = 0; v < look.Variants; v++) used.Add(catalog.Id(ArtKeys.Scatter(kind, look.Class, v)));
             used.Add(catalog.Id(ArtKeys.DecorSign)); // a building's sign (B.4)
             foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All)
                 if (row.Beds.Count == 0) used.Add(catalog.Id(ArtKeys.Furniture(row.ArtKey))); // furniture (F.5); a bunk is its bed's

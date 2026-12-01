@@ -30,11 +30,15 @@ namespace Simpiens.Presentation.Dressing
         private readonly List<WallFoot> _shadows = new List<WallFoot>(); // the walls' foot shadows, a band a floor cell's walled side (L.2)
         private ArtId[,] _fringeArt; // by GroundKind, then side
         private readonly ArtId[] _shadowArt = new ArtId[4]; // by side
+        private readonly List<ScatterPiece> _pieces; // the scatter (L.4)
+        private readonly int[] _pieceTile; // per piece: the tile it lies on
+        private readonly bool[] _pieceStands; // per piece: whether it stands among the props
+        private ArtId[] _pieceArt; // per piece: its art in the catalogue resolved
         private ArtCatalog _catalog;
         private ArtId[] _art; // per tile: a floor's, rock's or standing wall's art in the catalogue resolved
         private ArtId[] _low; // per tile: a wall's stub
 
-        private DressingLayer(MapTileLayer tiles)
+        private DressingLayer(MapTileLayer tiles, bool everyKind)
         {
             Tiles = tiles;
             Salt = DressingKit.HashOf(tiles.Map.Name);
@@ -62,7 +66,18 @@ namespace Simpiens.Presentation.Dressing
             }
             FindFringes();
             FindShadows();
+            _pieces = ScatterField.Place(tiles, Clear, Salt, everyKind);
+            _pieceTile = new int[_pieces.Count];
+            _pieceStands = new bool[_pieces.Count];
+            for (int i = 0; i < _pieces.Count; i++)
+            {
+                _pieceTile[i] = TileAt(_pieces[i].CellX, _pieces[i].CellY);
+                _pieceStands[i] = ScatterSprites.LookOf(_pieces[i].Kind, _pieces[i].Class)?.Stands ?? false;
+            }
         }
+
+        /// <summary>The scatter (L.4): the small things lying and standing on the zones' grounds.</summary>
+        public IReadOnlyList<ScatterPiece> Pieces => _pieces;
 
         /// <summary>A ground reaching into a cell from one of its sides (L.2): the cell's tile, the side, and the ground that reaches in.</summary>
         public readonly struct Fringe
@@ -201,8 +216,11 @@ namespace Simpiens.Presentation.Dressing
 
         public MapDefinition Map => Tiles.Map;
 
-        /// <summary>Dresses <paramref name="tiles"/>.</summary>
-        public static DressingLayer Build(MapTileLayer tiles) => new DressingLayer(tiles ?? throw new System.ArgumentNullException(nameof(tiles)));
+        /// <summary>
+        /// Dresses <paramref name="tiles"/>. With <paramref name="everyKind"/>, every ground's scatter is placed, live or under review: the
+        /// review sheet's swatches (L.0).
+        /// </summary>
+        public static DressingLayer Build(MapTileLayer tiles, bool everyKind = false) => new DressingLayer(tiles ?? throw new System.ArgumentNullException(nameof(tiles)), everyKind);
 
         /// <summary>Resolves the art each tile is drawn with in <paramref name="catalog"/>, unless it is the catalogue resolved already.</summary>
         public void Resolve(ArtCatalog catalog)
@@ -226,6 +244,8 @@ namespace Simpiens.Presentation.Dressing
             foreach (var kind in GroundSprites.Kinds)
                 for (int side = 0; side < 4; side++) _fringeArt[(int)kind, side] = catalog.Id(ArtKeys.Fringe(kind, (FloorSide)side));
             for (int side = 0; side < 4; side++) _shadowArt[side] = catalog.Id(ArtKeys.WallFoot((FloorSide)side));
+            _pieceArt = new ArtId[_pieces.Count];
+            for (int i = 0; i < _pieces.Count; i++) _pieceArt[i] = catalog.Id(ArtKeys.Scatter(_pieces[i].Kind, _pieces[i].Class, _pieces[i].Variant));
             var list = Tiles.Tiles;
             _art = new ArtId[list.Count];
             _low = new ArtId[list.Count];
@@ -262,7 +282,27 @@ namespace Simpiens.Presentation.Dressing
         {
             int before = pen.Items.Count;
             AddEdges(pen);
+            AddScatter(pen, fog, viewSeconds);
             LastDrawn = pen.Items.Count - before;
+        }
+
+        /// <summary>
+        /// The scatter (L.4), hidden by the fog over an uncharted zone as what stands there is, tinted as the cell it lies on (its patches,
+        /// its wear, a hazard's red): what stands is sorted among the props by depth; what lies is a floor mark, under whoever walks over it.
+        /// </summary>
+        private void AddScatter(ScenePen pen, FogOfWar fog, float viewSeconds)
+        {
+            for (int i = 0; i < _pieces.Count; i++)
+            {
+                var piece = _pieces[i];
+                float shown = fog.Visibility(piece.At, viewSeconds);
+                if (shown <= 0f) continue;
+                var tint = _pieceTile[i] >= 0 ? _tint[_pieceTile[i]] : White;
+                if (shown < 1f) tint = new Rgba32(tint.R, tint.G, tint.B, (byte)(tint.A * shown));
+                var art = _catalog.Piece(_pieceArt[i], 0f);
+                ref var item = ref _pieceStands[i] ? ref pen.Add(DrawRole.Prop, pen.Projection.Depth(piece.At), art, piece.At, tint) : ref pen.Add(DrawRole.FloorMark, 0f, art, piece.At, tint);
+                item.FlipX = piece.Flip;
+            }
         }
 
         /// <summary>How many items the last <see cref="Draw"/> added, before the view's culling.</summary>

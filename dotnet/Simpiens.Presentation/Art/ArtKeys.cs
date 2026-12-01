@@ -41,6 +41,10 @@ namespace Simpiens.Presentation.Art
         /// <summary>A wall's foot shadow over a floor cell, by the side the wall stands on (L.2): "tile/shadow/north".</summary>
         public static string WallFoot(FloorSide side) => "tile/shadow/" + side.ToString().ToLowerInvariant();
 
+        /// <summary>A piece of scatter by its ground, class and variant (L.4): "dress/rubble/pebbles/2".</summary>
+        public static string Scatter(Simpiens.Simulation.World.GroundKind kind, ScatterClass scatter, int variant)
+            => "dress/" + kind.ToString().ToLowerInvariant() + "/" + scatter.ToString().ToLowerInvariant() + "/" + variant;
+
         /// <summary>A standing building's sign, beside its main door (Epic PLACES plan 1, B.4, D10).</summary>
         public const string DecorSign = "decor/sign";
 
