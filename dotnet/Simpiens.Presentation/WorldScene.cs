@@ -133,6 +133,23 @@ namespace Simpiens.Presentation
         /// <summary>How the map last built is dressed (Epic PLACES plan 4, phase L), or null before the first build.</summary>
         public DressingLayer Dressing => _dressing;
 
+        /// <summary>
+        /// A review switch (Epic PLACES plan 4, L.0): every ground dressed, its row live or still under review, for a look at the whole floor
+        /// before each ground is tuned. Off in the game; a capture turns it on. Changing it dresses the map afresh.
+        /// </summary>
+        public bool DressEveryGround
+        {
+            get => _dressEveryGround;
+            set
+            {
+                if (value == _dressEveryGround) return;
+                _dressEveryGround = value;
+                _dressing = null;
+            }
+        }
+
+        private bool _dressEveryGround;
+
         /// <summary>Each crawler's displayed state across frames.</summary>
         public CrawlerAppearance Appearance { get; } = new CrawlerAppearance();
 
@@ -191,7 +208,7 @@ namespace Simpiens.Presentation
             _pen.Begin(Projection);
             if (map != null)
             {
-                if (_dressing == null || !ReferenceEquals(_dressing.Map, map)) _dressing = DressingLayer.Build(MapTileLayer.Build(map)); // derived from the map alone
+                if (_dressing == null || !ReferenceEquals(_dressing.Map, map)) _dressing = DressingLayer.Build(MapTileLayer.Build(map), _dressEveryGround); // derived from the map alone
                 _dressing.Resolve(_catalog);
                 AddTiles(_dressing);
                 AddRoomNames(map);

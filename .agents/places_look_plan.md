@@ -172,8 +172,13 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
     - **Motes:** 7 a hundred cells of a live ground, on loops of 6–10 s; the quarry's are dust.
     - **Smoke:** four puffs over each hearth on a 3.6 s rise, whiter than the stone, or it vanished over the square.
     - **Tests:** `AmbientTests`; the fog tests leave the air's specks out of the cloud's fade (their loop fades them too). The frame-time gate holds; the measurement beside the branch's start is G.2's.
-- [ ] **L.0 The look at the first zone** [Possibly Complex: a page; the producer's stop]
+- [ ] **L.0 The look at the first zone** [Possibly Complex: a page; the producer's stop] (published 2026-12-01, awaiting the producer's word)
   - The art review sheet's dressing (every kind's ground, scatter and walls), the whole floor's ground, and the Ore Quarry dressed end to end, at noon and at night, captured from the client and published.
+  - **Published:** the page "Ore Quarry Dressed" (https://claude.ai/artifact/YJs4KSpjdvK5u1GypdrAxG).
+    - It shows the before and after at tick 300, the quarry at noon and at night, the square's worn paths and smoke, and the clear mask.
+    - It previews every ground dressed in the client (`WorldScene.DressEveryGround`, a review switch the capture sets), and the eight swatch rooms.
+    - Captured by `LivingFloorLookCapture` (explicit).
+    - Defaults put to the producer: how full, how loud, the worn paths, and pass 2's order.
 - [ ] **L.4b–L.6b Every other zone** [Possibly Complex: rows and tuning]
   - Floor 1's other zones' scatter, walls and motes from the doc's zone table, tuned at the look.
 - [ ] **L.7 Set pieces** [Possibly Complex: map data and hand-drawn art]
