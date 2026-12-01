@@ -35,6 +35,9 @@ namespace Simpiens.Presentation.Art
             };
             foreach (var kind in GroundSprites.Kinds) // the grounds' tiles, by variant (Epic PLACES plan 4, L.1)
                 for (int v = 0; v < GroundSprites.Variants; v++) art.Add(ArtKeys.Ground(kind, v), Sheet, new[] { GroundSprites.Name(kind, v, isometric: true) }, tileW, tileH);
+            foreach (var kind in GroundSprites.Kinds) // and their fringes where two grounds meet (L.2)
+                for (int side = 0; side < 4; side++) art.Add(ArtKeys.Fringe(kind, (FloorSide)side), Sheet, new[] { GroundSprites.FringeName(kind, (FloorSide)side, isometric: true) }, tileW, tileH);
+            for (int side = 0; side < 4; side++) art.Add(ArtKeys.WallFoot((FloorSide)side), Sheet, new[] { ShadowSprites.Name((FloorSide)side, isometric: true) }, tileW, tileH); // the walls' foot shadows (L.2)
             art.Add(ArtKeys.TileFloor, Sheet, new[] { "Iso_Floor" }, tileW, tileH)
                .Add(ArtKeys.TileRock, Sheet, new[] { "Iso_Rock" }, tileW, tileH)
                .Add(ArtKeys.TileWall, Sheet, new[] { "Iso_Wall" }, tileW, tileH + IsometricSprites.WallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.WallRise))

@@ -92,6 +92,29 @@ namespace Simpiens.Presentation.Art
         /// <summary>The name of <paramref name="kind"/>'s tile <paramref name="variant"/> in a view mode (<paramref name="isometric"/>).</summary>
         public static string Name(GroundKind kind, int variant, bool isometric) => (isometric ? "Iso_Ground_" : "Ground_") + kind + "_" + variant;
 
+        /// <summary>The name of <paramref name="kind"/>'s fringe reaching in from <paramref name="side"/> of a cell (L.2), in a view mode.</summary>
+        public static string FringeName(GroundKind kind, FloorSide side, bool isometric) => (isometric ? "Iso_Fringe_" : "Fringe_") + kind + "_" + side;
+
+        /// <summary>
+        /// Which ground lies over which where two meet on open floor (L.2; Age of Empires II's priority): growth over soil, damp over dry, loose
+        /// over laid. A ground's fringe is drawn over a neighbour of lower priority.
+        /// </summary>
+        public static int Priority(GroundKind kind) => kind switch
+        {
+            GroundKind.Overgrown => 8,
+            GroundKind.Garden => 7,
+            GroundKind.Damp => 6,
+            GroundKind.Crystal => 5,
+            GroundKind.Dirt => 4,
+            GroundKind.Rubble => 3,
+            GroundKind.Ancient => 2,
+            GroundKind.Worked => 1,
+            _ => 0,
+        };
+
+        /// <summary>How far a fringe reaches into its cell, in parts of a cell: at least, and at most where its ragged edge pushes in.</summary>
+        public const float FringeLeast = 0.12f, FringeMost = 0.42f;
+
         static GroundSprites()
         {
             foreach (var kind in Kinds)
@@ -100,6 +123,38 @@ namespace Simpiens.Presentation.Art
                 for (int v = 0; v < Variants; v++) _all.Add(Tile(kind, look, v, isometric: false));
                 for (int v = 0; v < Variants; v++) _all.Add(Tile(kind, look, v, isometric: true));
             }
+            foreach (var kind in Kinds)
+                foreach (bool isometric in new[] { false, true })
+                {
+                    var plain = Tile(kind, LookOf(kind), 0, isometric); // the fringe's pixels are the kind's first plain tile's
+                    for (int side = 0; side < 4; side++) _all.Add(Fringe(kind, plain, (FloorSide)side, isometric));
+                }
+        }
+
+        /// <summary>
+        /// <paramref name="kind"/>'s ground reaching into a cell from its <paramref name="side"/> (L.2): the kind's own pixels in a band along that
+        /// edge, its inner edge ragged by a noise along the edge, the rest clear; drawn over a lower-priority neighbour's tile, it softens
+        /// the line where two grounds meet. A pixel's place in the cell is found from the view mode's tile shape: in isometric, +x runs down
+        /// to the right and +y down to the left, so the east edge is the diamond's lower right.
+        /// </summary>
+        private static PixelSprite Fringe(GroundKind kind, PixelSprite plain, FloorSide side, bool isometric)
+        {
+            int width = plain.Width, height = plain.Height;
+            uint salt = (uint)kind * 31u + (uint)side * 977u + (isometric ? 7u : 0u);
+            var pixels = new Rgba32[width * height];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    var p = plain.Pixels[y * width + x];
+                    if (p.A == 0) continue;
+                    DressingKit.CellOffset(x, y, width, height, isometric, out float fx, out float fy); // -0.5 .. 0.5 across the cell, by the world's axes
+                    float inward = DressingKit.Inward(side, fx, fy);
+                    float along = side == FloorSide.East || side == FloorSide.West ? fy : fx;
+                    int step = (int)((along + 0.5f) * 24f); // the noise along the edge, a few steps a cell
+                    float reach = FringeLeast + (FringeMost - FringeLeast) * DressingKit.Noise(step, 0, 3, salt) / 255f;
+                    if (inward < reach) pixels[y * width + x] = p;
+                }
+            return new PixelSprite(FringeName(kind, side, isometric), width, height, pixels);
         }
 
         private static PixelSprite Tile(GroundKind kind, in GroundLook look, int variant, bool isometric)
@@ -135,7 +190,7 @@ namespace Simpiens.Presentation.Art
             if ((features & GroundFeature.Pebbles) != 0) Pebbles(pixels, width, height, isometric, ramp, dice.Between(2, isometric ? 6 : 4), ref dice);
             if ((features & GroundFeature.Stone) != 0) Stone(pixels, width, height, isometric, ramp, ref dice);
             if ((features & GroundFeature.Crack) != 0 && (variant >= PlainVariants || variant == PlainVariants - 1)) Crack(pixels, width, height, isometric, ramp.Deep, ref dice);
-            if ((features & GroundFeature.Vein) != 0) Crack(pixels, width, height, isometric, glow.Base, ref dice);
+            if ((features & GroundFeature.Vein) != 0) Vein(pixels, width, height, isometric, glow, ref dice);
             return new PixelSprite(Name(kind, variant, isometric), width, height, pixels);
         }
 
@@ -252,6 +307,22 @@ namespace Simpiens.Presentation.Art
                     var tone = dy == ry || (dy == ry - 1 && Math.Abs(dx) == rx) ? ramp.Deep : dy < 0 && dx <= 0 ? ramp.Highlight : dx > 0 && dy >= 0 ? ramp.Shade : ramp.Base;
                     Set(pixels, width, height, isometric, x, y, tone);
                 }
+        }
+
+        /// <summary>A glowing vein: a long meandering line across the tile in the accent's shade, lit here and there in its base.</summary>
+        private static void Vein(Rgba32[] pixels, int width, int height, bool isometric, in Ramp glow, ref DressingKit.Dice dice)
+        {
+            var (x, y) = SomewhereInside(width, height, isometric, 2, ref dice);
+            int steps = isometric ? dice.Between(16, 26) : dice.Between(10, 16);
+            int dx = dice.Chance(50) ? 1 : -1, dy = dice.Chance(50) ? 1 : -1;
+            for (int i = 0; i < steps; i++)
+            {
+                Set(pixels, width, height, isometric, x, y, dice.Chance(25) ? glow.Base : glow.Shade);
+                if (dice.Chance(isometric ? 60 : 50)) x += dx;
+                else y += dy;
+                if (dice.Chance(20)) dy = -dy;
+                if (dice.Chance(8)) dx = -dx;
+            }
         }
 
         private static void Crack(Rgba32[] pixels, int width, int height, bool isometric, Rgba32 colour, ref DressingKit.Dice dice)

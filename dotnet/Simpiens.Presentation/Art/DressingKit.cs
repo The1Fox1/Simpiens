@@ -92,6 +92,35 @@ namespace Simpiens.Presentation.Art
         private static int FloorDiv(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
 
         /// <summary>
+        /// Where pixel (<paramref name="x"/>, <paramref name="y"/>) of a floor tile <paramref name="width"/> by <paramref name="height"/> lies in its
+        /// cell, by the world's axes, -0.5 to 0.5 each way: in isometric, +x runs down to the right and +y down to the left (the projection's
+        /// screen right is x - y and its screen down x + y); in top-down, +y runs up the screen.
+        /// </summary>
+        public static void CellOffset(int x, int y, int width, int height, bool isometric, out float fx, out float fy)
+        {
+            float u = (2f * x + 1f - width) / width, v = (2f * y + 1f - height) / height; // -1 .. 1 across the sprite, v down the screen
+            if (isometric)
+            {
+                fx = (u + v) * 0.5f;
+                fy = (v - u) * 0.5f;
+            }
+            else
+            {
+                fx = u * 0.5f;
+                fy = -v * 0.5f;
+            }
+        }
+
+        /// <summary>How far a point at (<paramref name="fx"/>, <paramref name="fy"/>) in its cell lies in from the cell's <paramref name="side"/>, in parts of a cell.</summary>
+        public static float Inward(FloorSide side, float fx, float fy) => side switch
+        {
+            FloorSide.East => 0.5f - fx,
+            FloorSide.West => fx + 0.5f,
+            FloorSide.North => 0.5f - fy,
+            _ => fy + 0.5f,
+        };
+
+        /// <summary>
         /// A quiet ramp from <paramref name="baseColour"/>: each tone the colour scaled by a few percent (<paramref name="spread"/>) lighter or
         /// darker, keeping its hue and saturation, so a ground or a piece of dressing never outshouts what stands on it. Its deep tone is two
         /// spreads down. Where <see cref="SpriteKit.RampOf"/> is a prop's ramp, this is the floor's.

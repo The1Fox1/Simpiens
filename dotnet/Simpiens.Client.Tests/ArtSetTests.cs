@@ -42,6 +42,9 @@ namespace Simpiens.Client.Tests
             Row(ArtKeys.TileFloorBare, 100);
             foreach (var kind in GroundSprites.Kinds) // the grounds' tiles (Epic PLACES plan 4, L.1), marked as the floor
                 for (int v = 0; v < GroundSprites.Variants; v++) Row(ArtKeys.Ground(kind, v), 100);
+            foreach (var kind in GroundSprites.Kinds) // their fringes (L.2), marked as the floor
+                for (int side = 0; side < 4; side++) Row(ArtKeys.Fringe(kind, (FloorSide)side), 100);
+            for (int side = 0; side < 4; side++) Row(ArtKeys.WallFoot((FloorSide)side), 100); // the walls' foot shadows (L.2), marked as the floor
             Row(ArtKeys.DecorSign, 111); // a building's sign (B.4), marked as a prop
             foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All) if (row.Beds.Count == 0) Row(ArtKeys.Furniture(row.ArtKey), 111); // furniture (F.5), marked as a prop
             foreach (var row in Simpiens.Simulation.Places.DecorTable.All) Row(ArtKeys.Decor(row.ArtKey), 111); // decor (Epic PLACES plan 4, E.1), marked as a prop

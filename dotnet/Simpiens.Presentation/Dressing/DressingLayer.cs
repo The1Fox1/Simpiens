@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Simpiens.Presentation.Art;
 using Simpiens.Simulation.World;
 
@@ -24,6 +25,11 @@ namespace Simpiens.Presentation.Dressing
         private readonly GroundKind[] _ground; // per tile: its zone's ground, for a floor cell of flagstone in a zone with a ground line
         private readonly byte[] _variant; // per tile: which of its ground's variants
         private readonly bool[] _flip; // per tile: its sprite mirrored
+        private readonly Dictionary<long, int> _byCell = new Dictionary<long, int>(); // each cell's tile
+        private readonly List<Fringe> _fringes = new List<Fringe>(); // where a ground reaches over a weaker neighbour (L.2)
+        private readonly List<WallFoot> _shadows = new List<WallFoot>(); // the walls' foot shadows, a band a floor cell's walled side (L.2)
+        private ArtId[,] _fringeArt; // by GroundKind, then side
+        private readonly ArtId[] _shadowArt = new ArtId[4]; // by side
         private ArtCatalog _catalog;
         private ArtId[] _art; // per tile: a floor's, rock's or standing wall's art in the catalogue resolved
         private ArtId[] _low; // per tile: a wall's stub
@@ -38,6 +44,7 @@ namespace Simpiens.Presentation.Dressing
             _ground = new GroundKind[list.Count];
             _variant = new byte[list.Count];
             _flip = new bool[list.Count];
+            for (int i = 0; i < list.Count; i++) _byCell[Key(list[i].X, list[i].Y)] = i;
             for (int i = 0; i < list.Count; i++)
             {
                 var tile = list[i];
@@ -52,7 +59,96 @@ namespace Simpiens.Presentation.Dressing
                 _flip[i] = (DressingKit.Hash(tile.X, tile.Y, Salt ^ 0xF11Bu) & 1u) != 0;
                 _tint[i] = GroundTint(tile.X, tile.Y, map.Sectors[sector].Hazard.IsHazardous);
             }
+            FindFringes();
+            FindShadows();
         }
+
+        /// <summary>A ground reaching into a cell from one of its sides (L.2): the cell's tile, the side, and the ground that reaches in.</summary>
+        public readonly struct Fringe
+        {
+            public Fringe(int tile, FloorSide side, GroundKind ground)
+            {
+                Tile = tile;
+                Side = side;
+                Ground = ground;
+            }
+
+            public int Tile { get; }
+            public FloorSide Side { get; }
+            public GroundKind Ground { get; }
+        }
+
+        /// <summary>A wall's foot shadow (L.2): the floor cell's tile, and the side of it the wall stands on.</summary>
+        public readonly struct WallFoot
+        {
+            public WallFoot(int tile, FloorSide side)
+            {
+                Tile = tile;
+                Side = side;
+            }
+
+            public int Tile { get; }
+            public FloorSide Side { get; }
+        }
+
+        /// <summary>Where a ground reaches over a weaker neighbour (L.2).</summary>
+        public IReadOnlyList<Fringe> Fringes => _fringes;
+
+        /// <summary>The walls' foot shadows (L.2): a band on each side of a floor cell where a wall or rock stands.</summary>
+        public IReadOnlyList<WallFoot> Shadows => _shadows;
+
+        /// <summary>The tile at cell (<paramref name="x"/>, <paramref name="y"/>), or -1 where the map has none.</summary>
+        public int TileAt(int x, int y) => _byCell.TryGetValue(Key(x, y), out int i) ? i : -1;
+
+        /// <summary>The cell one step to <paramref name="side"/> of (<paramref name="x"/>, <paramref name="y"/>).</summary>
+        public static (int X, int Y) Beside(int x, int y, FloorSide side) => side switch
+        {
+            FloorSide.East => (x + 1, y),
+            FloorSide.West => (x - 1, y),
+            FloorSide.North => (x, y + 1),
+            _ => (x, y - 1),
+        };
+
+        /// <summary>
+        /// The fringes (L.2): wherever two grounds meet on open floor, side by side across a cell's edge, the one of higher priority
+        /// (<see cref="GroundSprites.Priority"/>) reaches over the other's cell along that edge.
+        /// </summary>
+        private void FindFringes()
+        {
+            var list = Tiles.Tiles;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var here = _ground[i];
+                if (here == GroundKind.None) continue;
+                for (int side = 0; side < 4; side++)
+                {
+                    var (x, y) = Beside(list[i].X, list[i].Y, (FloorSide)side);
+                    int there = TileAt(x, y);
+                    if (there < 0 || _ground[there] == GroundKind.None || _ground[there] == here) continue;
+                    if (GroundSprites.Priority(_ground[there]) > GroundSprites.Priority(here)) _fringes.Add(new Fringe(i, (FloorSide)side, _ground[there]));
+                }
+            }
+        }
+
+        /// <summary>The walls' foot shadows (L.2): a band on every side of a floor cell whose neighbour there is wall or rock.</summary>
+        private void FindShadows()
+        {
+            var list = Tiles.Tiles;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].Kind != TileKind.Floor) continue;
+                for (int side = 0; side < 4; side++)
+                {
+                    var (x, y) = Beside(list[i].X, list[i].Y, (FloorSide)side);
+                    int there = TileAt(x, y);
+                    if (there >= 0 && list[there].Kind != TileKind.Floor) _shadows.Add(new WallFoot(i, (FloorSide)side));
+                }
+            }
+        }
+
+        private static readonly Rgba32 White = new Rgba32(255, 255, 255, 255);
+
+        private static long Key(int x, int y) => ((long)x << 32) | (uint)y;
 
         /// <summary>What the map's dressing is salted with: a hash of its name, so a map is dressed the same on every build and two maps differently.</summary>
         public uint Salt { get; }
@@ -111,6 +207,10 @@ namespace Simpiens.Presentation.Dressing
             var grounds = new ArtId[byte.MaxValue + 1, GroundSprites.Variants]; // by GroundKind (a byte), then variant (L.1)
             foreach (var kind in GroundSprites.Kinds)
                 for (int v = 0; v < GroundSprites.Variants; v++) grounds[(int)kind, v] = catalog.Id(ArtKeys.Ground(kind, v));
+            _fringeArt = new ArtId[byte.MaxValue + 1, 4];
+            foreach (var kind in GroundSprites.Kinds)
+                for (int side = 0; side < 4; side++) _fringeArt[(int)kind, side] = catalog.Id(ArtKeys.Fringe(kind, (FloorSide)side));
+            for (int side = 0; side < 4; side++) _shadowArt[side] = catalog.Id(ArtKeys.WallFoot((FloorSide)side));
             var list = Tiles.Tiles;
             _art = new ArtId[list.Count];
             _low = new ArtId[list.Count];
@@ -145,6 +245,31 @@ namespace Simpiens.Presentation.Dressing
         /// </summary>
         public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds)
         {
+            int before = pen.Items.Count;
+            AddEdges(pen);
+            LastDrawn = pen.Items.Count - before;
+        }
+
+        /// <summary>How many items the last <see cref="Draw"/> added, before the view's culling.</summary>
+        public int LastDrawn { get; private set; }
+
+        /// <summary>
+        /// The edges (L.2), drawn with the floor after its tiles, as its tiles are (under the fog's cloud, never snapped): each fringe over its
+        /// cell, tinted as the cell; then each wall's foot shadow over its cell.
+        /// </summary>
+        private void AddEdges(ScenePen pen)
+        {
+            for (int i = 0; i < _fringes.Count; i++)
+            {
+                var fringe = _fringes[i];
+                var tile = Tiles.Tiles[fringe.Tile];
+                pen.Add(DrawRole.Floor, 0f, _catalog.Piece(_fringeArt[(int)fringe.Ground, (int)fringe.Side], 0f), Tiles.CellCentre(tile.X, tile.Y), _tint[fringe.Tile]);
+            }
+            for (int i = 0; i < _shadows.Count; i++)
+            {
+                var tile = Tiles.Tiles[_shadows[i].Tile];
+                pen.Add(DrawRole.Floor, 0f, _catalog.Piece(_shadowArt[(int)_shadows[i].Side], 0f), Tiles.CellCentre(tile.X, tile.Y), White);
+            }
         }
     }
 }

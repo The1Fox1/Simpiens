@@ -117,10 +117,14 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
   - The value noise darkens a cell to 83% at most; a hazard's cells lean red (`DressingLayer.DangerLean`).
   - The review sheet, `dressing-sheet.png`, has a room a kind, dressed by the layer itself.
   - Golden 3/3.
-- [ ] **L.2 Edges** [Possibly Complex: the renderer's floor marks]
+- [x] **L.2 Edges** [Possibly Complex: the renderer's floor marks]
   - The wall-foot shadow: a soft strip on each floor cell beside a wall, laid on the floor; corners darken where two meet.
   - Ragged fringes where two zones' grounds meet on open floor, the higher-priority ground over the lower.
   - **The checks:** `EdgeTests` (a strip beside every wall-side floor cell and nowhere else; a fringe only where grounds differ).
+  - **Done**, with one deviation:
+    - **The foot shadow is pixel art,** not a smooth strip: a tile-shaped band over each floor cell beside a wall, point-sampled in the world sheet. The first try, smooth strips laid on the floor, moved 2,565 pixels with the atlas's layout (`AtlasIndependenceTests` holds that at 0). Computed in cell coordinates, the bands still join with no seam.
+    - **Fringes are per side,** not the doc's dual grid: each kind reaching in from each side with a ragged edge, drawn over a weaker neighbour (growth over soil, damp over dry, loose over laid).
+    - The crystal's veins now meander.
 - [ ] **L.3 The clear mask and the worn paths** [Possibly Complex: paths over the map's cells]
   - Cells where nothing is scattered:
     - doorways and a cell round them;

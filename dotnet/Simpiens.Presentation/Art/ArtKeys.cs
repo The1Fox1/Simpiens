@@ -35,6 +35,12 @@ namespace Simpiens.Presentation.Art
         /// <summary>A ground kind's floor tile, by its variant (Epic PLACES plan 4, L.1): "tile/ground/rubble/3".</summary>
         public static string Ground(Simpiens.Simulation.World.GroundKind kind, int variant) => "tile/ground/" + kind.ToString().ToLowerInvariant() + "/" + variant;
 
+        /// <summary>A ground kind's fringe reaching into a cell from one side (L.2): "tile/fringe/garden/east".</summary>
+        public static string Fringe(Simpiens.Simulation.World.GroundKind kind, FloorSide side) => "tile/fringe/" + kind.ToString().ToLowerInvariant() + "/" + side.ToString().ToLowerInvariant();
+
+        /// <summary>A wall's foot shadow over a floor cell, by the side the wall stands on (L.2): "tile/shadow/north".</summary>
+        public static string WallFoot(FloorSide side) => "tile/shadow/" + side.ToString().ToLowerInvariant();
+
         /// <summary>A standing building's sign, beside its main door (Epic PLACES plan 1, B.4, D10).</summary>
         public const string DecorSign = "decor/sign";
 

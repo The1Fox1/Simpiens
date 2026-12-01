@@ -82,13 +82,16 @@ namespace Simpiens.Client.Tests
                     if (dressing.GroundOf(i) != kind || centre.X < x0 || centre.X > x0 + Room) continue; // the room's own floor
                     cells.Add((i, (int)SimMath.Round(centre.X - x0), (int)SimMath.Round(centre.Y)));
                 }
-                foreach (var (index, cx, cy) in cells.OrderBy(c => c.Cx + c.Cy).ThenBy(c => c.Cx))
+                var at = cells.ToDictionary(c => c.Index, c => (c.Cx, c.Cy));
+                void Lay(int index, PixelSprite sprite, Rgba32 tint, bool flip)
                 {
-                    var sprite = Sprite(catalog, dressing.Art(index));
-                    var pixels = Tinted(sprite, dressing.Tint(index), dressing.Flip(index));
+                    var (cx, cy) = at[index];
                     int sx = left + ((cx - cy) * tileW / 2 - tileW / 2) * RoomScale, sy = roomTop + ((cx + cy) * tileH / 2 - tileH / 2) * RoomScale; // world +x and +y both run down the screen
-                    canvas.Blit(pixels, sprite.Width, sprite.Height, sx, sy, RoomScale);
+                    canvas.Blit(Tinted(sprite, tint, flip), sprite.Width, sprite.Height, sx, sy, RoomScale);
                 }
+                foreach (var (index, _, _) in cells.OrderBy(c => c.Cx + c.Cy).ThenBy(c => c.Cx)) Lay(index, Sprite(catalog, dressing.Art(index)), dressing.Tint(index), dressing.Flip(index));
+                foreach (var foot in dressing.Shadows) // the walls' foot shadows (L.2)
+                    if (at.ContainsKey(foot.Tile)) Lay(foot.Tile, Sprite(catalog, catalog.Id(ArtKeys.WallFoot(foot.Side))), new Rgba32(255, 255, 255, 255), false);
             }
             canvas.Save("dressing-sheet.png");
         }
