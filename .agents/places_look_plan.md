@@ -6,8 +6,8 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - **Complexity:** Very Complex as a whole: a new table with placements, a computed place value cognition reads, a player's command with saved state and the save's raise, a presentation-only night with lights, a new station kind with cognition's drill moved onto it, a Gum window, and the epic's gate. It is split below so that every step is Basic or Possibly Complex; none needs supervision.
 - **Branch:** `feat/places-look`, from `main` after plans 2 and 3 merged (PR #31, 1d7249e). One PR.
 - **Under way** at the producer's "PR amd merge what we have. Then we must proceed with Plan 4" (2026-11-30); D6 at its default (a business doesn't decorate itself).
-- **Estimate:** 8–11 agent days: decor and beauty 3, the night 1–2, the dummies 1, the player's words 2, the DoD, the re-picks and the gate 2–3.
-- **The producer's stops:** the go on this plan; the look at a decorated room at night (N.3); the play session at the gate (G.3); the merge.
+- **Estimate:** 13–18 agent days: decor and beauty 3, the night 1–2, the living floor 5–7 (phase L, added at N.3), the dummies 1, the player's words 2, the DoD, the re-picks and the gate 2–3.
+- **The producer's stops:** the go on this plan; the look at a decorated room at night (N.3); the living floor's first zone (L.0) and its whole floor (L.8); the play session at the gate (G.3); the merge.
 - **The checks:**
   - golden unchanged through every step that only adds mechanism the base session doesn't use; decor placed on Floor 1 from the start changes the base session (beauty weighs leisure), so golden is re-recorded once, at M.1, with every scenario re-picked once;
   - the save's round trip for the decor bought (format 17);
@@ -70,8 +70,87 @@ This is a working document (AGENTS.md, Documentation Protocol 6), written 2026-1
 - [x] **N.2 Lamps' light** (D7) [Possibly Complex: the renderer]
   - Lights from the decor in place, the hearth and the bar.
   - **The checks:** a render of the tavern at night; the picture pins.
-- [ ] **N.3 The look at a decorated room at night** [Possibly Complex: a page of captures; the producer's stop]
+- [x] **N.3 The look at a decorated room at night** [Possibly Complex: a page of captures; the producer's stop]
   - The tavern hall bare and decorated, at noon and at night, captured from the running client and published.
+  - **Done:** published 2026-11-30. The night's darkness (0.55), the glows (0.5), wall decor on cut-away walls and D6 stood by exception. The producer's word at the look: the floor is barren, and "this epic cannot proceed past 'looks' when the look is so so bland". The research doc "A Living Floor" followed and was approved the same day ("This is a good write up. Proceed with the implementation"): phase L below.
+
+### L. The living floor (5–7 days)
+The producer's approval of the Claude Doc "A Living Floor" (2026-11-30), with its decisions LF1–LF8 at their defaults:
+- **LF1:** dressing means nothing to the simulation.
+- **LF2:** no ruin blocks.
+- **LF3:** generated art, a small generator per class, pinned.
+- **LF4:** about one piece per 3–4 cells, by zone.
+- **LF5:** movement on.
+- **LF6:** worn paths from the walk lines between doors, fixed for the map.
+- **LF7:** this phase sits here, before the dummies and the words.
+- **LF8:** the structure first.
+
+Six layers between the map and the crawlers: ground variation, edges, scatter, wall dressing, set pieces and ambient life. Five are pictures only: golden, the saves and every scenario hold through them. The set pieces are map data that blocks nothing.
+
+**Complexity:** Possibly Complex as a phase: the client throughout, renders re-recorded at every step, and one presentation hint on the map's data. Every step is Basic or Possibly Complex.
+
+**Order.** The doc's L.0 (a look at one dressed zone before the rest) needs the machinery to dress one. So pass 1 does three things, then stops at L.0's look:
+- L.S, the structure;
+- L.1–L.3 for every zone;
+- L.4–L.6 for the Ore Quarry alone, with every kind's sprites on the art review sheet.
+
+Pass 2 dresses the other zones and adds the set pieces, after the producer's word.
+
+**The checks at every step:**
+- golden 3/3 and the save's fingerprint unchanged;
+- the art pins after a look at the sheet;
+- the renders and picture pins re-recorded in the pinned image, in their own commits;
+- the frame-time gate.
+
+- [ ] **L.S The structure first** (LF8) [Possibly Complex: the scene's draw path, which every render goes through]
+  - `ScenePen`: the scene's `Add` (a role's layer from the projection, its snapping) taken out of `WorldScene`, so a layer of its own adds items as the scene does.
+  - `DressingLayer`: built once per map beside `MapTileLayer`, drawn in one call from `Present`.
+  - `DressingKit`: the generators on `SpriteKit` (integer only, a seed, a size and a ramp).
+  - **The checks:** every render and picture pin unchanged (a refactor); `DressingKitTests` (the same seed gives the same bytes, a size is kept).
+- [ ] **L.1 Ground kinds and variants** [Possibly Complex: map data and art]
+  - `GroundKind` and a ground line per zone (`MapDefinitionBuilder.Ground`): a presentation hint, as labels are, that the save's fingerprint doesn't hold.
+  - `GroundSprites`: the variants of each kind's tile in both view modes.
+  - In `DressingLayer`, per floor cell: a variant by a hash of the cell, a flip, and a slow value noise. A map without ground lines (the Dev Map) draws as today.
+  - **The checks:** `GroundValidator` (a ground per zone of Floor 1, none twice); `GroundTests` (the same map gives the same floor; variants spread; the Dev Map unchanged).
+- [ ] **L.2 Edges** [Possibly Complex: the renderer's floor marks]
+  - The wall-foot shadow: a soft strip on each floor cell beside a wall, laid on the floor; corners darken where two meet.
+  - Ragged fringes where two zones' grounds meet on open floor, the higher-priority ground over the lower.
+  - **The checks:** `EdgeTests` (a strip beside every wall-side floor cell and nowhere else; a fringe only where grounds differ).
+- [ ] **L.3 The clear mask and the worn paths** [Possibly Complex: paths over the map's cells]
+  - Cells where nothing is scattered:
+    - doorways and a cell round them;
+    - the walk lines between a zone's doorways and to its travel target, widened by a cell;
+    - nodes, stations, furniture, seats, spawn points, POIs, the caravan's route, and the inside of buildings.
+  - The walk lines drawn a shade darker, as trodden ground (LF6).
+  - **The checks:** `ClearMaskTests` on every shipped map (every doorway and walk line clear; what matters clear; the mask is the same on every build).
+- [ ] **L.4 Scatter, the Ore Quarry's** [Possibly Complex]
+  - `DressingTable`: a row per ground kind, its scatter classes (sprites, density, spacing, clustering, a wall's pull, lying or standing).
+  - Placement by class with minimum spacing, the clear mask taken out, on a hash of the map's name.
+  - The generators for every kind's classes, on the art review sheet; rows placed in the Ore Quarry only.
+  - **The checks:** `ScatterTests`:
+    - nothing on the clear mask;
+    - the quarry's density in its band;
+    - the same map scatters the same;
+    - the fog hides it;
+    - the contrast band (`DressingKit` holds every dressing sprite's value and saturation within a band of its ground's, so crawlers stay the brightest).
+- [ ] **L.5 Wall dressing, the Ore Quarry's** [Basic: variants by a hash, as the floor's]
+  - Wall variants by kind (cracked, mossy, damp, glowing seams, cut faces), picked per wall cell by its zone's kind; every kind's on the sheet, the quarry's drawn.
+- [ ] **L.6 Ambient life, the Ore Quarry's** [Possibly Complex: animation from the scene's time]
+  - Sway on standing scatter, in pixel frames from one wind phase.
+  - Motes by zone kind (the quarry's dust), and the hearth's smoke: a pure function of the scene's time and the map.
+  - **The checks:**
+    - `AmbientTests`: the same time gives the same picture;
+    - the counts in view;
+    - the frame-time gate beside the branch's start.
+- [ ] **L.0 The look at the first zone** [Possibly Complex: a page; the producer's stop]
+  - The art review sheet's dressing (every kind's ground, scatter and walls), the whole floor's ground, and the Ore Quarry dressed end to end, at noon and at night, captured from the client and published.
+- [ ] **L.4b–L.6b Every other zone** [Possibly Complex: rows and tuning]
+  - Floor 1's other zones' scatter, walls and motes from the doc's zone table, tuned at the look.
+- [ ] **L.7 Set pieces** [Possibly Complex: map data and hand-drawn art]
+  - `LandmarkKind`, its table, `MapDefinitionBuilder.Landmark`; Floor 1's dozen, none blocking (LF2), off the clear mask.
+  - **The checks:** a validator (each in its zone, off doors and walk lines); the fingerprint unchanged.
+- [ ] **L.8 The look** [Possibly Complex: the producer's stop]
+  - Floor 1 zone by zone at noon and at night, captured from the client and published.
 
 ### Y. The yard's dummies (1 day)
 **Complexity:** Possibly Complex: a station kind and cognition's drill.
