@@ -102,11 +102,12 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
 - the renders and picture pins re-recorded in the pinned image, in their own commits;
 - the frame-time gate.
 
-- [ ] **L.S The structure first** (LF8) [Possibly Complex: the scene's draw path, which every render goes through]
+- [x] **L.S The structure first** (LF8) [Possibly Complex: the scene's draw path, which every render goes through]
   - `ScenePen`: the scene's `Add` (a role's layer from the projection, its snapping) taken out of `WorldScene`, so a layer of its own adds items as the scene does.
   - `DressingLayer`: built once per map beside `MapTileLayer`, drawn in one call from `Present`.
   - `DressingKit`: the generators on `SpriteKit` (integer only, a seed, a size and a ramp).
   - **The checks:** every render and picture pin unchanged (a refactor); `DressingKitTests` (the same seed gives the same bytes, a size is kept).
+  - **Done:** the tiles' art moved into `DressingLayer` (`Art`, `Low`, `Tint` per tile), so `WorldScene` asks it what each tile is drawn with; the night's shade and the glows go through `ScenePen.AddSprite`. The kit's first generators: pebble, heap, tuft (with its sway's lean), puddle, shards, and value noise. Client 596/596 with every picture pin unchanged.
 - [ ] **L.1 Ground kinds and variants** [Possibly Complex: map data and art]
   - `GroundKind` and a ground line per zone (`MapDefinitionBuilder.Ground`): a presentation hint, as labels are, that the save's fingerprint doesn't hold.
   - `GroundSprites`: the variants of each kind's tile in both view modes.
