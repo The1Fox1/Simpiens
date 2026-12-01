@@ -153,8 +153,13 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
     - Stone has a louder ramp than the ground (20%) and a contact shadow, or it vanished at play zoom.
     - **Contrast band:** a pixel's value at most 196 and saturation at most 170, and its value at least 40% of its ground's (crystals glow, exempt).
     - **Caught by the allocation test:** the scatter's looks are built once (they were rebuilt for every piece every frame).
-- [ ] **L.5 Wall dressing, the Ore Quarry's** [Basic: variants by a hash, as the floor's]
+- [x] **L.5 Wall dressing, the Ore Quarry's** [Basic: variants by a hash, as the floor's]
   - Wall variants by kind (cracked, mossy, damp, glowing seams, cut faces), picked per wall cell by its zone's kind; every kind's on the sheet, the quarry's drawn.
+  - **Done:** three dressed variants a kind in each shape (full, stub, flat) over the plain stone wall. Half the stone walls, by a hash, are dressed for the zone whose floor they face.
+    - The quarry's walls have two cracks, chisel marks and, in one variant, a timber prop; the first try, cracks alone, vanished on the brick.
+    - The review sheet draws each room's walls as the cutaway does.
+    - `WallDressingTests`: only stone, by a zone it faces, about half, only live grounds, the dressed art in both modes.
+    - `WallStyleTests` now know a dressed wall's sprites.
 - [ ] **L.6 Ambient life, the Ore Quarry's** [Possibly Complex: animation from the scene's time]
   - Sway on standing scatter, in pixel frames from one wind phase.
   - Motes by zone kind (the quarry's dust), and the hearth's smoke: a pure function of the scene's time and the map.

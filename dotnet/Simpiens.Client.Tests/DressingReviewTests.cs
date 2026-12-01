@@ -90,6 +90,24 @@ namespace Simpiens.Client.Tests
                     canvas.Blit(Tinted(sprite, tint, flip), sprite.Width, sprite.Height, sx, sy, RoomScale);
                 }
                 foreach (var (index, _, _) in cells.OrderBy(c => c.Cx + c.Cy).ThenBy(c => c.Cx)) Lay(index, Sprite(catalog, dressing.Art(index)), dressing.Tint(index), dressing.Flip(index));
+
+                // The room's walls (L.5), as the cutaway draws them: those behind the floor standing, those in front of it cut to stubs
+                var walls = new List<(int Index, int Cx, int Cy)>();
+                for (int i = 0; i < tiles.Tiles.Count; i++)
+                {
+                    var tile = tiles.Tiles[i];
+                    var centre = tiles.CellCentre(tile.X, tile.Y);
+                    if (tile.Kind != TileKind.Wall || centre.X < x0 - 0.1f || centre.X > x0 + Room + 0.1f || centre.Y < -0.1f || centre.Y > Room + 0.1f) continue;
+                    walls.Add((i, (int)SimMath.Round(centre.X - x0), (int)SimMath.Round(centre.Y)));
+                }
+                foreach (var (index, cx, cy) in walls.OrderBy(w => w.Cx + w.Cy).ThenBy(w => w.Cx))
+                {
+                    bool stands = cx == 0 || cy == 0; // behind the room: world -x and -y lie up the screen
+                    var sprite = Sprite(catalog, stands ? dressing.Art(index) : dressing.Low(index));
+                    int rise = stands ? IsometricSprites.WallRise : IsometricSprites.LowWallRise;
+                    int sx = left + ((cx - cy) * tileW / 2 - tileW / 2) * RoomScale, sy = roomTop + ((cx + cy) * tileH / 2 - tileH / 2 - rise) * RoomScale;
+                    canvas.Blit(sprite, sx, sy, RoomScale);
+                }
                 foreach (var foot in dressing.Shadows) // the walls' foot shadows (L.2)
                     if (at.ContainsKey(foot.Tile)) Lay(foot.Tile, Sprite(catalog, catalog.Id(ArtKeys.WallFoot(foot.Side))), new Rgba32(255, 255, 255, 255), false);
 

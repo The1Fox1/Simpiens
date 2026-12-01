@@ -45,6 +45,8 @@ namespace Simpiens.Client.Tests
             foreach (var kind in GroundSprites.Kinds) // their fringes (L.2), marked as the floor
                 for (int side = 0; side < 4; side++) Row(ArtKeys.Fringe(kind, (FloorSide)side), 100);
             for (int side = 0; side < 4; side++) Row(ArtKeys.WallFoot((FloorSide)side), 100); // the walls' foot shadows (L.2), marked as the floor
+            foreach (var kind in GroundSprites.Kinds) // the walls dressed (L.5), marked as walls
+                for (int v = 1; v <= WallSprites.Variants; v++) { Row(ArtKeys.WallDressed(kind, false, v), 102); Row(ArtKeys.WallDressed(kind, true, v), 102); }
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), marked as a prop
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++) Row(ArtKeys.Scatter(kind, look.Class, v), 111);

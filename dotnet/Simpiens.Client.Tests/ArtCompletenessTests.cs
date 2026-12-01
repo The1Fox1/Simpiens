@@ -125,6 +125,8 @@ namespace Simpiens.Client.Tests
             foreach (var kind in GroundSprites.Kinds) // and their fringes (L.2)
                 for (int side = 0; side < 4; side++) used.Add(catalog.Id(ArtKeys.Fringe(kind, (FloorSide)side)));
             for (int side = 0; side < 4; side++) used.Add(catalog.Id(ArtKeys.WallFoot((FloorSide)side))); // the walls' foot shadows (L.2)
+            foreach (var kind in GroundSprites.Kinds) // the walls dressed (L.5)
+                for (int v = 1; v <= WallSprites.Variants; v++) { used.Add(catalog.Id(ArtKeys.WallDressed(kind, false, v))); used.Add(catalog.Id(ArtKeys.WallDressed(kind, true, v))); }
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4)
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++) used.Add(catalog.Id(ArtKeys.Scatter(kind, look.Class, v)));

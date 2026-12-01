@@ -25,6 +25,8 @@ namespace Simpiens.Presentation.Dressing
         private readonly GroundKind[] _ground; // per tile: its zone's ground, for a floor cell of flagstone in a zone with a ground line
         private readonly byte[] _variant; // per tile: which of its ground's variants
         private readonly bool[] _flip; // per tile: its sprite mirrored
+        private readonly GroundKind[] _wallKind; // per tile: a stone wall's zone's ground, where it is dressed (L.5)
+        private readonly byte[] _wallVariant; // per tile: a stone wall's dressed variant, 0 for plain
         private readonly Dictionary<long, int> _byCell = new Dictionary<long, int>(); // each cell's tile
         private readonly List<Fringe> _fringes = new List<Fringe>(); // where a ground reaches over a weaker neighbour (L.2)
         private readonly List<WallFoot> _shadows = new List<WallFoot>(); // the walls' foot shadows, a band a floor cell's walled side (L.2)
@@ -48,6 +50,8 @@ namespace Simpiens.Presentation.Dressing
             _ground = new GroundKind[list.Count];
             _variant = new byte[list.Count];
             _flip = new bool[list.Count];
+            _wallKind = new GroundKind[list.Count];
+            _wallVariant = new byte[list.Count];
             for (int i = 0; i < list.Count; i++) _byCell[Key(list[i].X, list[i].Y)] = i;
             Clear = ClearMask.Build(tiles);
             for (int i = 0; i < list.Count; i++)
@@ -64,6 +68,7 @@ namespace Simpiens.Presentation.Dressing
                 _flip[i] = (DressingKit.Hash(tile.X, tile.Y, Salt ^ 0xF11Bu) & 1u) != 0;
                 _tint[i] = Worn(GroundTint(tile.X, tile.Y, map.Sectors[sector].Hazard.IsHazardous), Clear.Wear(tile.X, tile.Y));
             }
+            DressWalls(everyKind);
             FindFringes();
             FindShadows();
             _pieces = ScatterField.Place(tiles, Clear, Salt, everyKind);
@@ -78,6 +83,46 @@ namespace Simpiens.Presentation.Dressing
 
         /// <summary>The scatter (L.4): the small things lying and standing on the zones' grounds.</summary>
         public IReadOnlyList<ScatterPiece> Pieces => _pieces;
+
+        /// <summary>How many stone walls in a hundred are dressed for their zone (L.5); the rest stand plain.</summary>
+        public const int DressedWallShare = 50;
+
+        /// <summary>
+        /// The walls' dressing (L.5): each stone wall takes the ground of the zone it faces (its east, then north, then their corner's floor,
+        /// in isometric the faces drawn; then the others), where that ground's row is live; by a hash, half are dressed, in one of its variants.
+        /// </summary>
+        private void DressWalls(bool everyKind)
+        {
+            var list = Tiles.Tiles;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var tile = list[i];
+                if (tile.Kind != TileKind.Wall || tile.Material != (byte)Simpiens.Simulation.Places.WallMaterial.Stone) continue;
+                byte sector = 0;
+                foreach (var (dx, dy) in Facing)
+                {
+                    sector = Clear.SectorOf(tile.X + dx, tile.Y + dy);
+                    if (sector != 0 && Clear.IsGround(tile.X + dx, tile.Y + dy)) break;
+                    sector = 0;
+                }
+                if (sector == 0) continue;
+                var kind = Map.GroundOf(sector).Kind;
+                var row = DressingTable.Get(kind);
+                if (row == null || (!row.Live && !everyKind)) continue;
+                _wallKind[i] = kind;
+                uint h = DressingKit.Hash(tile.X, tile.Y, Salt ^ 0x3A11u);
+                _wallVariant[i] = h % 100 < DressedWallShare ? (byte)(1 + h / 100 % WallSprites.Variants) : (byte)0;
+            }
+        }
+
+        /// <summary>Where a wall looks for the zone it belongs to: the floor its drawn faces look onto first.</summary>
+        private static readonly (int Dx, int Dy)[] Facing = { (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, -1), (1, -1), (-1, 1) };
+
+        /// <summary>A stone wall's dressed ground (L.5): None where it stands plain for want of a live ground.</summary>
+        public GroundKind WallKindOf(int tile) => _wallKind[tile];
+
+        /// <summary>A stone wall's dressed variant (L.5): 0 for plain.</summary>
+        public int WallVariantOf(int tile) => _wallVariant[tile];
 
         /// <summary>A ground reaching into a cell from one of its sides (L.2): the cell's tile, the side, and the ground that reaches in.</summary>
         public readonly struct Fringe
@@ -258,8 +303,9 @@ namespace Simpiens.Presentation.Dressing
                     case TileKind.Floor: _art[i] = _ground[i] != GroundKind.None ? grounds[(int)_ground[i], _variant[i]] : floorBy[material]; break;
                     case TileKind.Rock: _art[i] = rock; break;
                     default:
-                        _art[i] = wallBy[material];
-                        _low[i] = lowBy[material];
+                        bool dressed = _wallVariant[i] > 0; // a stone wall dressed for its zone (L.5)
+                        _art[i] = dressed ? catalog.Id(ArtKeys.WallDressed(_wallKind[i], low: false, _wallVariant[i])) : wallBy[material];
+                        _low[i] = dressed ? catalog.Id(ArtKeys.WallDressed(_wallKind[i], low: true, _wallVariant[i])) : lowBy[material];
                         break;
                 }
             }
