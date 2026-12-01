@@ -96,7 +96,7 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
-        public void TheWorldSheetHoldsThe16x16ArtThenThePlaceholdersThenTheMissingArtThenTheItemsThenTheWornThenTheHazardsThenTheCaravanThenTheCreaturesThenTheShotsThenTheBadgesThenTheActivitiesThenTheBuildingsThenTheFurnitureThenTheHallsStationsThenTheDecorThenTheGroundsThenTheShadowsThenTheScatterThenTheWallsThenTheBodies()
+        public void TheWorldSheetHoldsThe16x16ArtThenThePlaceholdersThenTheMissingArtThenTheItemsThenTheWornThenTheHazardsThenTheCaravanThenTheCreaturesThenTheShotsThenTheBadgesThenTheActivitiesThenTheBuildingsThenTheFurnitureThenTheHallsStationsThenTheDecorThenTheGroundsThenTheShadowsThenTheScatterThenTheWallsThenTheAmbientLifeThenTheBodies()
         {
             var world = SpriteSheets.World;
             int missing = ProceduralSprites.All.Count + IsometricSprites.All.Count;
@@ -116,7 +116,9 @@ namespace Simpiens.Client.Tests
             int shadows = grounds + GroundSprites.All.Count; // the grounds' tiles and fringes (L.1–L.2)
             int scatter = shadows + ShadowSprites.All.Count; // the walls' foot shadows (L.2)
             int walls = scatter + ScatterSprites.All.Count; // the scatter (L.4)
-            int bodies = walls + WallSprites.All.Count; // the walls dressed (L.5)
+            int ambient = walls + WallSprites.All.Count; // the walls dressed (L.5)
+            int bodies = ambient + AmbientSprites.All.Count; // ambient life's motes and smoke (L.6)
+            for (int i = 0; i < AmbientSprites.All.Count; i++) Assert.Same(AmbientSprites.All[i], world[ambient + i]);
             for (int i = 0; i < WallSprites.All.Count; i++) Assert.Same(WallSprites.All[i], world[walls + i]);
             for (int i = 0; i < ScatterSprites.All.Count; i++) Assert.Same(ScatterSprites.All[i], world[scatter + i]);
             for (int i = 0; i < ShadowSprites.All.Count; i++) Assert.Same(ShadowSprites.All[i], world[shadows + i]);

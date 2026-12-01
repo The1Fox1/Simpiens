@@ -45,6 +45,12 @@ namespace Simpiens.Presentation.Art
         public static string WallDressed(Simpiens.Simulation.World.GroundKind kind, bool low, int variant)
             => (low ? "tile/wall-low/dressed/" : "tile/wall/dressed/") + kind.ToString().ToLowerInvariant() + "/" + variant;
 
+        /// <summary>A ground's mote by its shape (L.6): "fx/mote/rubble/1".</summary>
+        public static string Mote(Simpiens.Simulation.World.GroundKind kind, int variant) => "fx/mote/" + kind.ToString().ToLowerInvariant() + "/" + variant;
+
+        /// <summary>A puff of smoke by its size (L.6): "fx/smoke/2".</summary>
+        public static string Smoke(int size) => "fx/smoke/" + size;
+
         /// <summary>A piece of scatter by its ground, class and variant (L.4): "dress/rubble/pebbles/2".</summary>
         public static string Scatter(Simpiens.Simulation.World.GroundKind kind, ScatterClass scatter, int variant)
             => "dress/" + kind.ToString().ToLowerInvariant() + "/" + scatter.ToString().ToLowerInvariant() + "/" + variant;

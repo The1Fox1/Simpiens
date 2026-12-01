@@ -1,3 +1,4 @@
+using Simpiens.Presentation.Dressing;
 namespace Simpiens.Presentation.Art
 {
     /// <summary>
@@ -44,12 +45,24 @@ namespace Simpiens.Presentation.Art
                     art.Add(ArtKeys.WallDressed(kind, low: false, v), Sheet, new[] { WallSprites.Name(kind, WallShape.Full, v) }, tileW, tileH + IsometricSprites.WallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.WallRise));
                     art.Add(ArtKeys.WallDressed(kind, low: true, v), Sheet, new[] { WallSprites.Name(kind, WallShape.Low, v) }, tileW, tileH + IsometricSprites.LowWallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.LowWallRise));
                 }
+            for (int size = 0; size < AmbientSprites.SmokeSizes; size++) // ambient life's smoke and motes (L.6), a pixel a pixel, hung at their height
+            {
+                var sprite = SpriteFor(AmbientSprites.SmokeName(size));
+                art.Add(ArtKeys.Smoke(size), Sheet, new[] { sprite.Name }, sprite.Width, sprite.Height);
+            }
+            foreach (var kind in GroundSprites.Kinds)
+                for (int v = 0; v < AmbientSprites.MoteVariants; v++)
+                {
+                    var sprite = SpriteFor(AmbientSprites.MoteName(kind, v));
+                    art.Add(ArtKeys.Mote(kind, v), Sheet, new[] { sprite.Name }, sprite.Width, sprite.Height);
+                }
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), a pixel a pixel: what stands on its bottom row, what lies on its middle
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++)
                     {
                         var sprite = ScatterSprites.Get(kind, look.Class, v);
-                        art.Add(ArtKeys.Scatter(kind, look.Class, v), Sheet, new[] { sprite.Name }, sprite.Width, sprite.Height, pivotY: look.Stands ? (sprite.Height - 0.5f) / sprite.Height : 0.5f);
+                        art.Add(ArtKeys.Scatter(kind, look.Class, v), Sheet, ScatterSprites.FramesOf(kind, look, v), sprite.Width, sprite.Height, pivotY: look.Stands ? (sprite.Height - 0.5f) / sprite.Height : 0.5f,
+                            framesPerSecond: look.Sways ? AmbientLife.SwayFramesPerSecond : 0f); // a plant sways in the wind (L.6)
                     }
             art.Add(ArtKeys.TileFloor, Sheet, new[] { "Iso_Floor" }, tileW, tileH)
                .Add(ArtKeys.TileRock, Sheet, new[] { "Iso_Rock" }, tileW, tileH)
@@ -132,6 +145,13 @@ namespace Simpiens.Presentation.Art
                 art.Add(ArtKeys.Item(key, ItemPicture.Carried), Sheet, new[] { ItemSprites.CarriedName(key) }, ItemSprites.CarriedSize, ItemSprites.CarriedSize);
             }
             return art.Build();
+        }
+
+        /// <summary>An ambient sprite by its name (L.6).</summary>
+        private static PixelSprite SpriteFor(string name)
+        {
+            foreach (var sprite in AmbientSprites.All) if (sprite.Name == name) return sprite;
+            throw new System.ArgumentException("No ambient sprite " + name);
         }
     }
 }

@@ -1,3 +1,4 @@
+using Simpiens.Presentation.Dressing;
 using System.Collections.Generic;
 using Simpiens.Entities;
 
@@ -51,12 +52,24 @@ namespace Simpiens.Presentation.Art
                     art.Add(ArtKeys.WallDressed(kind, low: false, v), Sheet, new[] { WallSprites.Name(kind, WallShape.Flat, v) }, 1f, 1f, Art);
                     art.Add(ArtKeys.WallDressed(kind, low: true, v), Sheet, new[] { WallSprites.Name(kind, WallShape.Flat, v) }, 1f, 1f, Art);
                 }
+            for (int size = 0; size < AmbientSprites.SmokeSizes; size++) // ambient life's smoke and motes (L.6), a pixel a pixel, hung at their height
+            {
+                var sprite = SpriteFor(AmbientSprites.SmokeName(size));
+                art.Add(ArtKeys.Smoke(size), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
+            }
+            foreach (var kind in GroundSprites.Kinds)
+                for (int v = 0; v < AmbientSprites.MoteVariants; v++)
+                {
+                    var sprite = SpriteFor(AmbientSprites.MoteName(kind, v));
+                    art.Add(ArtKeys.Mote(kind, v), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
+                }
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), a pixel a pixel, centred on its point
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++)
                     {
                         var sprite = ScatterSprites.Get(kind, look.Class, v);
-                        art.Add(ArtKeys.Scatter(kind, look.Class, v), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
+                        art.Add(ArtKeys.Scatter(kind, look.Class, v), Sheet, ScatterSprites.FramesOf(kind, look, v), sprite.Width / Art, sprite.Height / Art, Art,
+                            framesPerSecond: look.Sways ? AmbientLife.SwayFramesPerSecond : 0f); // a plant sways in the wind (L.6)
                     }
             art.Add(ArtKeys.TileFloor, Sheet, new[] { "Map_Floor" }, 1f, 1f, Art)
                .Add(ArtKeys.TileRock, Sheet, new[] { "Map_Rock" }, 1f, 1f, Art)
@@ -170,5 +183,12 @@ namespace Simpiens.Presentation.Art
 
         // Last: static fields initialize in the order they are written, and the build reads the rows above
         public static ArtCatalog Catalog { get; } = Build();
+
+        /// <summary>An ambient sprite by its name (L.6).</summary>
+        private static PixelSprite SpriteFor(string name)
+        {
+            foreach (var sprite in AmbientSprites.All) if (sprite.Name == name) return sprite;
+            throw new System.ArgumentException("No ambient sprite " + name);
+        }
     }
 }

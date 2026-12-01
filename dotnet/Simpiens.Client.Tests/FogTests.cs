@@ -84,6 +84,14 @@ namespace Simpiens.Client.Tests
             Assert.All(uncharted, u => Assert.Equal(FogOfWar.UnchartedText, u.Text));
         }
 
+        /// <summary>A mote or a puff of smoke (Epic PLACES plan 4, L.6): hidden by the fog as all else, but faded by its own loop as well.</summary>
+        internal static bool InTheAir(in DrawItem item)
+        {
+            int sprite = item.SpriteIndex;
+            foreach (var air in Simpiens.Presentation.Art.AmbientSprites.All) if (Simpiens.Presentation.Art.SpriteSheets.World.IndexOf(air) == sprite) return true;
+            return false;
+        }
+
         [Fact]
         public void TheFogHidesEverythingInItsSectorCrawlersIncludedUntilItLifts()
         {
@@ -101,7 +109,8 @@ namespace Simpiens.Client.Tests
             selection.SelectCrawler(crawler.Id, follow: true);
             scene.Build(map, frames, 0f, selection);
             List<DrawItem> Inside() => Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i])
-                .Where(i => i.Sheet == DrawSheet.World && cloud.Area.Contains(new Vec2(i.X, i.Y)) && DrawSortKey.Role(i.SortKey) is DrawRole.Prop or DrawRole.Crawler or DrawRole.Selection).ToList();
+                .Where(i => i.Sheet == DrawSheet.World && cloud.Area.Contains(new Vec2(i.X, i.Y)) && DrawSortKey.Role(i.SortKey) is DrawRole.Prop or DrawRole.Crawler or DrawRole.Selection)
+                .Where(i => !InTheAir(i)).ToList(); // a mote's own loop fades it too (Epic PLACES plan 4, L.6)
             Assert.Empty(Inside());
             Assert.DoesNotContain(scene.Labels, l => l.Kind == LabelKind.Name); // its name would give it away
             var view = new View(TopDownProjection.Instance, new ViewCamera(cloud.Area.Center, 32f, 800, 600));

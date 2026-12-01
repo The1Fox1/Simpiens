@@ -160,13 +160,18 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
     - The review sheet draws each room's walls as the cutaway does.
     - `WallDressingTests`: only stone, by a zone it faces, about half, only live grounds, the dressed art in both modes.
     - `WallStyleTests` now know a dressed wall's sprites.
-- [ ] **L.6 Ambient life, the Ore Quarry's** [Possibly Complex: animation from the scene's time]
+- [x] **L.6 Ambient life, the Ore Quarry's** [Possibly Complex: animation from the scene's time]
   - Sway on standing scatter, in pixel frames from one wind phase.
   - Motes by zone kind (the quarry's dust), and the hearth's smoke: a pure function of the scene's time and the map.
   - **The checks:**
     - `AmbientTests`: the same time gives the same picture;
     - the counts in view;
     - the frame-time gate beside the branch's start.
+  - **Done:** `AmbientLife`, apart from the dressing layer, which draws it in one call.
+    - **Sway:** pixel frames (a tuft's or fern's tops bent a pixel either way) at 1.25 frames a second, offset by a wind wave crossing west to east. The quarry has no plants, so it shows on the review sheet and in pass 2.
+    - **Motes:** 7 a hundred cells of a live ground, on loops of 6–10 s; the quarry's are dust.
+    - **Smoke:** four puffs over each hearth on a 3.6 s rise, whiter than the stone, or it vanished over the square.
+    - **Tests:** `AmbientTests`; the fog tests leave the air's specks out of the cloud's fade (their loop fades them too). The frame-time gate holds; the measurement beside the branch's start is G.2's.
 - [ ] **L.0 The look at the first zone** [Possibly Complex: a page; the producer's stop]
   - The art review sheet's dressing (every kind's ground, scatter and walls), the whole floor's ground, and the Ore Quarry dressed end to end, at noon and at night, captured from the client and published.
 - [ ] **L.4b–L.6b Every other zone** [Possibly Complex: rows and tuning]

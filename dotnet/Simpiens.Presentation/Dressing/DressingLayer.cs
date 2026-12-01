@@ -35,6 +35,7 @@ namespace Simpiens.Presentation.Dressing
         private readonly List<ScatterPiece> _pieces; // the scatter (L.4)
         private readonly int[] _pieceTile; // per piece: the tile it lies on
         private readonly bool[] _pieceStands; // per piece: whether it stands among the props
+        private readonly float[] _pieceSway; // per piece: where in its sway's loop it is at the scene's time 0, or -1 where it doesn't sway (L.6)
         private ArtId[] _pieceArt; // per piece: its art in the catalogue resolved
         private ArtCatalog _catalog;
         private ArtId[] _art; // per tile: a floor's, rock's or standing wall's art in the catalogue resolved
@@ -74,12 +75,19 @@ namespace Simpiens.Presentation.Dressing
             _pieces = ScatterField.Place(tiles, Clear, Salt, everyKind);
             _pieceTile = new int[_pieces.Count];
             _pieceStands = new bool[_pieces.Count];
+            _pieceSway = new float[_pieces.Count];
             for (int i = 0; i < _pieces.Count; i++)
             {
                 _pieceTile[i] = TileAt(_pieces[i].CellX, _pieces[i].CellY);
-                _pieceStands[i] = ScatterSprites.LookOf(_pieces[i].Kind, _pieces[i].Class)?.Stands ?? false;
+                var look = ScatterSprites.LookOf(_pieces[i].Kind, _pieces[i].Class);
+                _pieceStands[i] = look?.Stands ?? false;
+                _pieceSway[i] = look?.Sways == true ? AmbientLife.SwayOffset(_pieces[i].At) : -1f;
             }
+            Ambient = AmbientLife.Build(tiles, Clear, Salt, everyKind);
         }
+
+        /// <summary>The floor's ambient life (L.6): motes over the grounds, smoke over the hearths.</summary>
+        public AmbientLife Ambient { get; }
 
         /// <summary>The scatter (L.4): the small things lying and standing on the zones' grounds.</summary>
         public IReadOnlyList<ScatterPiece> Pieces => _pieces;
@@ -289,6 +297,7 @@ namespace Simpiens.Presentation.Dressing
             foreach (var kind in GroundSprites.Kinds)
                 for (int side = 0; side < 4; side++) _fringeArt[(int)kind, side] = catalog.Id(ArtKeys.Fringe(kind, (FloorSide)side));
             for (int side = 0; side < 4; side++) _shadowArt[side] = catalog.Id(ArtKeys.WallFoot((FloorSide)side));
+            Ambient.Resolve(catalog);
             _pieceArt = new ArtId[_pieces.Count];
             for (int i = 0; i < _pieces.Count; i++) _pieceArt[i] = catalog.Id(ArtKeys.Scatter(_pieces[i].Kind, _pieces[i].Class, _pieces[i].Variant));
             var list = Tiles.Tiles;
@@ -329,6 +338,7 @@ namespace Simpiens.Presentation.Dressing
             int before = pen.Items.Count;
             AddEdges(pen);
             AddScatter(pen, fog, viewSeconds);
+            Ambient.Draw(pen, fog, viewSeconds);
             LastDrawn = pen.Items.Count - before;
         }
 
@@ -345,7 +355,7 @@ namespace Simpiens.Presentation.Dressing
                 if (shown <= 0f) continue;
                 var tint = _pieceTile[i] >= 0 ? _tint[_pieceTile[i]] : White;
                 if (shown < 1f) tint = new Rgba32(tint.R, tint.G, tint.B, (byte)(tint.A * shown));
-                var art = _catalog.Piece(_pieceArt[i], 0f);
+                var art = _catalog.Piece(_pieceArt[i], _pieceSway[i] < 0f ? 0f : viewSeconds + _pieceSway[i]); // a plant sways with the wind's wave where it stands (L.6)
                 ref var item = ref _pieceStands[i] ? ref pen.Add(DrawRole.Prop, pen.Projection.Depth(piece.At), art, piece.At, tint) : ref pen.Add(DrawRole.FloorMark, 0f, art, piece.At, tint);
                 item.FlipX = piece.Flip;
             }

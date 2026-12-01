@@ -96,7 +96,8 @@ namespace Simpiens.Client.Tests
 
             scene.Build(map, frames, 0f, selection);
             List<DrawItem> Inside() => Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i])
-                .Where(i => !i.OnFloor && cloud.Area.Contains(new Vec2(i.X, i.Y)) && DrawSortKey.Role(i.SortKey) is DrawRole.Prop or DrawRole.Crawler or DrawRole.Selection or DrawRole.Shadow).ToList();
+                .Where(i => !i.OnFloor && cloud.Area.Contains(new Vec2(i.X, i.Y)) && DrawSortKey.Role(i.SortKey) is DrawRole.Prop or DrawRole.Crawler or DrawRole.Selection or DrawRole.Shadow)
+                .Where(i => !FogTests.InTheAir(i)).ToList(); // a mote's own loop fades it too (Epic PLACES plan 4, L.6)
             Assert.Empty(Inside());
             Assert.DoesNotContain(scene.Labels, l => l.Kind == LabelKind.Name);
 

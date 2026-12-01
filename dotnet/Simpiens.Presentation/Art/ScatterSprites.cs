@@ -75,8 +75,24 @@ namespace Simpiens.Presentation.Art
         /// <summary>The sprite of a kind's class's variant.</summary>
         public static PixelSprite Get(GroundKind kind, ScatterClass scatter, int variant) => _byName[Name(kind, scatter, variant)];
 
+        /// <summary>A sprite by its name.</summary>
+        public static PixelSprite Named(string name) => _byName[name];
+
         /// <summary>The name of a kind's class's variant: "Scatter_Rubble_Pebbles_2".</summary>
         public static string Name(GroundKind kind, ScatterClass scatter, int variant) => "Scatter_" + kind + "_" + scatter + "_" + variant;
+
+        /// <summary>The name of a swaying variant's frame leaning <paramref name="lean"/> (-1 or 1; L.6): "Scatter_Garden_Tufts_2_SwayR".</summary>
+        public static string SwayName(GroundKind kind, ScatterClass scatter, int variant, int lean) => Name(kind, scatter, variant) + (lean > 0 ? "_SwayR" : "_SwayL");
+
+        /// <summary>
+        /// A swaying variant's frames in the order they play (L.6): straight, leaning right, straight, leaning left; one sprite where it doesn't
+        /// sway. Its tops bend a pixel, its roots hold.
+        /// </summary>
+        public static string[] FramesOf(GroundKind kind, in ScatterLook look, int variant)
+        {
+            string straight = Name(kind, look.Class, variant);
+            return look.Sways ? new[] { straight, SwayName(kind, look.Class, variant, 1), straight, SwayName(kind, look.Class, variant, -1) } : new[] { straight };
+        }
 
         /// <summary>Each ground kind's classes and how they look, the largest first (built once: the draw reads them every frame).</summary>
         public static IReadOnlyList<ScatterLook> LooksOf(GroundKind kind) => (int)kind < _looks.Length ? _looks[(int)kind] : Array.Empty<ScatterLook>();
@@ -136,16 +152,24 @@ namespace Simpiens.Presentation.Art
                 foreach (var look in LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++)
                     {
-                        var sprite = Make(kind, look.Class, v);
+                        var sprite = Make(kind, look.Class, v, 0);
                         _all.Add(sprite);
                         _byName.Add(sprite.Name, sprite);
+                        if (!look.Sways) continue;
+                        foreach (int lean in new[] { 1, -1 }) // its sway's frames (L.6)
+                        {
+                            var frame = Make(kind, look.Class, v, lean);
+                            frame = new PixelSprite(SwayName(kind, look.Class, v, lean), frame.Width, frame.Height, frame.Pixels);
+                            _all.Add(frame);
+                            _byName.Add(frame.Name, frame);
+                        }
                     }
         }
 
         /// <summary>Colours drawn from a ground's look, so a piece belongs to the ground it lies on.</summary>
         private static Ramp Of(Rgba32 colour) => DressingKit.SoftRamp(colour, Spread);
 
-        private static PixelSprite Make(GroundKind kind, ScatterClass scatter, int variant)
+        private static PixelSprite Make(GroundKind kind, ScatterClass scatter, int variant, int lean)
         {
             var look = GroundSprites.LookOf(kind);
             string name = Name(kind, scatter, variant);
@@ -159,14 +183,14 @@ namespace Simpiens.Presentation.Art
                 case ScatterClass.Boulders: return DressingKit.Grounded(DressingKit.Pebble(name, seed, dice.Between(11, 15), dice.Between(8, 11), DressingKit.SoftRamp(DressingKit.Scale(look.Base, 112), StoneSpread)));
                 case ScatterClass.OreChips: return DressingKit.Chips(name, seed, dice.Between(4, 6), dice.Between(3, 4), stone, new Rgba32(178, 114, 66));
                 case ScatterClass.Slag: return DressingKit.Chips(name, seed, dice.Between(4, 6), dice.Between(3, 4), Of(new Rgba32(70, 64, 66)), new Rgba32(164, 100, 62));
-                case ScatterClass.Tufts: return DressingKit.Tuft(name, seed, dice.Between(5, 7), dice.Between(6, 9), Of(kind == GroundKind.Dirt ? new Rgba32(118, 120, 70) : new Rgba32(92, 126, 62)));
-                case ScatterClass.Sprigs: return DressingKit.Tuft(name, seed, dice.Between(5, 7), dice.Between(6, 8), Of(new Rgba32(104, 130, 70)));
+                case ScatterClass.Tufts: return DressingKit.Tuft(name, seed, dice.Between(5, 7), dice.Between(6, 9), Of(kind == GroundKind.Dirt ? new Rgba32(118, 120, 70) : new Rgba32(92, 126, 62)), lean);
+                case ScatterClass.Sprigs: return DressingKit.Tuft(name, seed, dice.Between(5, 7), dice.Between(6, 8), Of(new Rgba32(104, 130, 70)), lean);
                 case ScatterClass.Clover: return DressingKit.Leaves(name, seed, dice.Between(5, 7), dice.Between(3, 4), dice.Between(2, 3), Of(new Rgba32(80, 118, 58)));
                 case ScatterClass.Leaves: return DressingKit.Leaves(name, seed, dice.Between(5, 8), dice.Between(3, 5), dice.Between(2, 4), Of(new Rgba32(126, 100, 60)));
                 case ScatterClass.Flowers:
                     var petals = variant % 2 == 0 ? new Rgba32(168, 150, 108) : new Rgba32(156, 116, 122); // muted, so they don't outshout what walks among them
-                    return DressingKit.Flowers(name, seed, dice.Between(5, 7), dice.Between(6, 8), Of(new Rgba32(90, 124, 58)), Of(petals));
-                case ScatterClass.Ferns: return DressingKit.Fern(name, seed, dice.Between(7, 10), dice.Between(7, 9), Of(new Rgba32(72, 112, 56)));
+                    return DressingKit.Flowers(name, seed, dice.Between(5, 7), dice.Between(6, 8), Of(new Rgba32(90, 124, 58)), Of(petals), lean);
+                case ScatterClass.Ferns: return DressingKit.Fern(name, seed, dice.Between(7, 10), dice.Between(7, 9), Of(new Rgba32(72, 112, 56)), lean);
                 case ScatterClass.Toadstools: return DressingKit.Toadstools(name, seed, dice.Between(5, 7), dice.Between(5, 6), dice.Between(1, 3), Of(new Rgba32(168, 160, 140)), Of(new Rgba32(146, 84, 66)));
                 case ScatterClass.Puddles: return DressingKit.Puddle(name, seed, dice.Between(9, 14), dice.Between(4, 6), Of(DressingKit.Scale(look.Accent, 110)));
                 case ScatterClass.Slime: return DressingKit.Puddle(name, seed, dice.Between(6, 9), dice.Between(3, 5), Of(new Rgba32(84, 106, 58)));
