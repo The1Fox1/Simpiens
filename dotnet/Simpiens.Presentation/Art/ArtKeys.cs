@@ -32,6 +32,9 @@ namespace Simpiens.Presentation.Art
         public const string TileFloorPlanks = "tile/floor/planks";
         public const string TileFloorBare = "tile/floor/bare";
 
+        /// <summary>A ground kind's floor tile, by its variant (Epic PLACES plan 4, L.1): "tile/ground/rubble/3".</summary>
+        public static string Ground(Simpiens.Simulation.World.GroundKind kind, int variant) => "tile/ground/" + kind.ToString().ToLowerInvariant() + "/" + variant;
+
         /// <summary>A standing building's sign, beside its main door (Epic PLACES plan 1, B.4, D10).</summary>
         public const string DecorSign = "decor/sign";
 

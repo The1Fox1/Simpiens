@@ -269,6 +269,21 @@ namespace Simpiens.Core.Session.Layouts
             b.Sector(OldStairSectorId, "The Old Stair", "An ancient stairwell at the floor's edge, sealed by a great gate. Spinners web its approach, and something of stone keeps the gate.",
                 new RectF(-40f, 6f, 16f, 12f), new Vec2(-26.5f, 9f), 1.5f, startsExplored: false); // a radius, so the anchor is the scouts' target (K10.6: the centre lies in the web's reach)
 
+            // --- The zones' grounds (Epic PLACES plan 4, L.1): what the client dresses each floor as, its scatter in percent of its kind's ---
+            b.Ground(SquareSectorId, GroundKind.Worked)
+             .Ground(GardenSectorId, GroundKind.Garden)
+             .Ground(OreQuarrySectorId, GroundKind.Rubble)
+             .Ground(DeepSeamSectorId, GroundKind.Rubble, density: 70) // darker and sparser, past the worked veins
+             .Ground(HerbGroveSectorId, GroundKind.Overgrown)
+             .Ground(OvergrowthSectorId, GroundKind.Overgrown, density: 150) // thick with it
+             .Ground(RoadGateSectorId, GroundKind.Dirt)
+             .Ground(SumpSectorId, GroundKind.Damp)
+             .Ground(GlowCavesSectorId, GroundKind.Crystal)
+             .Ground(DrownedGallerySectorId, GroundKind.Damp, density: 60) // flooded: little lies above the water
+             .Ground(WorkshopRowSectorId, GroundKind.Worked, density: 140) // offcuts and slag by the plots
+             .Ground(GuildhallSectorId, GroundKind.Worked, density: 70) // swept
+             .Ground(OldStairSectorId, GroundKind.Ancient);
+
             // --- The square: the stall and the hearth in the open, east of the bunkhouse ---
             b.Poi(Stall, PoiKind.Stall, new Vec2(-6f, 2.5f), 3.0f);
             b.Poi(Hearth, PoiKind.Hearth, new Vec2(1.5f, -2.5f), 3.0f);

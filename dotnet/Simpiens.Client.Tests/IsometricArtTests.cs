@@ -96,7 +96,7 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
-        public void TheWorldSheetHoldsThe16x16ArtThenThePlaceholdersThenTheMissingArtThenTheItemsThenTheWornThenTheHazardsThenTheCaravanThenTheCreaturesThenTheShotsThenTheBadgesThenTheActivitiesThenTheBuildingsThenTheFurnitureThenTheHallsStationsThenTheBodies()
+        public void TheWorldSheetHoldsThe16x16ArtThenThePlaceholdersThenTheMissingArtThenTheItemsThenTheWornThenTheHazardsThenTheCaravanThenTheCreaturesThenTheShotsThenTheBadgesThenTheActivitiesThenTheBuildingsThenTheFurnitureThenTheHallsStationsThenTheDecorThenTheGroundsThenTheBodies()
         {
             var world = SpriteSheets.World;
             int missing = ProceduralSprites.All.Count + IsometricSprites.All.Count;
@@ -112,7 +112,9 @@ namespace Simpiens.Client.Tests
             int furniture = buildings + BuildingSprites.All.Count; // buildings' walls, floors and signs (Epic PLACES plan 1, B.3–B.4)
             int hall = furniture + FurnitureSprites.All.Count; // furniture (F.5)
             int decor = hall + HallSprites.All.Count; // the tavern hall's kitchen and barrel (Epic PLACES plan 2, V.1)
-            int bodies = decor + DecorSprites.All.Count; // decor (Epic PLACES plan 4, E.1)
+            int grounds = decor + DecorSprites.All.Count; // decor (Epic PLACES plan 4, E.1)
+            int bodies = grounds + GroundSprites.All.Count; // the grounds' tiles (L.1)
+            for (int i = 0; i < GroundSprites.All.Count; i++) Assert.Same(GroundSprites.All[i], world[grounds + i]);
             for (int i = 0; i < BuildingSprites.All.Count; i++) Assert.Same(BuildingSprites.All[i], world[buildings + i]);
             for (int i = 0; i < FurnitureSprites.All.Count; i++) Assert.Same(FurnitureSprites.All[i], world[furniture + i]);
             for (int i = 0; i < HallSprites.All.Count; i++) Assert.Same(HallSprites.All[i], world[hall + i]);

@@ -92,6 +92,21 @@ namespace Simpiens.Presentation.Art
         private static int FloorDiv(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
 
         /// <summary>
+        /// A quiet ramp from <paramref name="baseColour"/>: each tone the colour scaled by a few percent (<paramref name="spread"/>) lighter or
+        /// darker, keeping its hue and saturation, so a ground or a piece of dressing never outshouts what stands on it. Its deep tone is two
+        /// spreads down. Where <see cref="SpriteKit.RampOf"/> is a prop's ramp, this is the floor's.
+        /// </summary>
+        public static Ramp SoftRamp(Rgba32 baseColour, int spread)
+        {
+            if (spread < 1 || spread > 40) throw new ArgumentOutOfRangeException(nameof(spread), spread, "A soft ramp spreads 1 to 40 percent.");
+            return new Ramp(Scale(baseColour, 100 + spread), baseColour, Scale(baseColour, 100 - spread), Scale(baseColour, 100 - 2 * spread));
+        }
+
+        /// <summary><paramref name="colour"/> with each channel times <paramref name="percent"/>, held within 0–255.</summary>
+        public static Rgba32 Scale(Rgba32 colour, int percent)
+            => new Rgba32((byte)Math.Clamp(colour.R * percent / 100, 0, 255), (byte)Math.Clamp(colour.G * percent / 100, 0, 255), (byte)Math.Clamp(colour.B * percent / 100, 0, 255), colour.A);
+
+        /// <summary>
         /// A pebble or a stone lying on the ground, <paramref name="width"/> by <paramref name="height"/>: an ellipse made irregular row
         /// by row, lit on its upper left, shaded toward its lower right, its lower edge rimmed in the ramp's deepest tone.
         /// </summary>

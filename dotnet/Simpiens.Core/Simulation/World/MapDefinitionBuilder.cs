@@ -29,6 +29,7 @@ namespace Simpiens.Simulation.World
         private readonly List<(string Key, Vec2 Position, float Radius, Vec2[] Seats, byte Hours, uint Activities, VenueAccess Access, string Station, string[] SeatedOn)> _venues
             = new List<(string, Vec2, float, Vec2[], byte, uint, VenueAccess, string, string[])>();
         private readonly List<MapLabel> _labels = new List<MapLabel>();
+        private readonly List<GroundDefinition> _grounds = new List<GroundDefinition>();
         private readonly List<(string Key, Simpiens.Simulation.Places.BuildingKind Kind, RectF Footprint, Vec2[] Doors)> _buildings
             = new List<(string, Simpiens.Simulation.Places.BuildingKind, RectF, Vec2[])>();
         private readonly List<(string Key, Simpiens.Simulation.Places.FurnitureKind Kind, Vec2 Position, bool Turned)> _furniture
@@ -133,6 +134,16 @@ namespace Simpiens.Simulation.World
         public MapDefinitionBuilder Label(string text, Vec2 position, Rgba color)
         {
             _labels.Add(new MapLabel(text, position, color));
+            return this;
+        }
+
+        /// <summary>
+        /// A zone's ground (Epic PLACES plan 4, L.1): what the client dresses its floor, scatter and walls as, and how thick its scatter lies
+        /// in percent of its kind's (<paramref name="density"/>, 100 its kind's own). A presentation hint, as a label is: one a zone at most.
+        /// </summary>
+        public MapDefinitionBuilder Ground(byte sectorId, GroundKind kind, int density = 100)
+        {
+            _grounds.Add(new GroundDefinition(sectorId, kind, density));
             return this;
         }
 
@@ -275,6 +286,15 @@ namespace Simpiens.Simulation.World
                 venues[i] = new VenueDefinition(v.Key, sector, v.Position, v.Radius, v.Seats, v.Hours, v.Activities, v.Access, v.Station, v.SeatedOn);
             }
 
+            var grounded = new HashSet<byte>();
+            foreach (var ground in _grounds)
+            {
+                if (!ids.Contains(ground.SectorId)) throw new InvalidOperationException($"Map '{_name}': a ground for sector {ground.SectorId}, which the map hasn't.");
+                if (!grounded.Add(ground.SectorId)) throw new InvalidOperationException($"Map '{_name}': sector {ground.SectorId} has two grounds.");
+                if (ground.Kind == GroundKind.None || !System.Enum.IsDefined(typeof(GroundKind), ground.Kind)) throw new InvalidOperationException($"Map '{_name}': sector {ground.SectorId}'s ground has no kind.");
+                if (ground.Density < 0 || ground.Density > GroundDefinition.MaxDensity) throw new InvalidOperationException($"Map '{_name}': sector {ground.SectorId}'s scatter at {ground.Density}% is outside 0 to {GroundDefinition.MaxDensity}%.");
+            }
+
             var walls = new List<WallRect>(_walls);
             var buildings = BuildBuildings(keys, walls);
             var furniture = BuildFurniture(keys, walls, buildings);
@@ -306,7 +326,8 @@ namespace Simpiens.Simulation.World
                 venues,
                 buildings,
                 furniture,
-                decorSlots);
+                decorSlots,
+                _grounds.ToArray());
         }
 
         // --- Decor slots (Epic PLACES plan 4, E.2) ---

@@ -40,6 +40,8 @@ namespace Simpiens.Presentation.Art
                 DisplaySlots = new[] { (new Vec2(-0.69f, -0.22f), 0f), (new Vec2(-0.23f, -0.22f), 0f), (new Vec2(0.23f, -0.22f), 0f), (new Vec2(0.69f, -0.22f), 0f) },
                 DisplayPicture = ItemPicture.Carried,
             };
+            foreach (var kind in GroundSprites.Kinds) // the grounds' tiles, by variant (Epic PLACES plan 4, L.1)
+                for (int v = 0; v < GroundSprites.Variants; v++) art.Add(ArtKeys.Ground(kind, v), Sheet, new[] { GroundSprites.Name(kind, v, isometric: false) }, 1f, 1f, Art);
             art.Add(ArtKeys.TileFloor, Sheet, new[] { "Map_Floor" }, 1f, 1f, Art)
                .Add(ArtKeys.TileRock, Sheet, new[] { "Map_Rock" }, 1f, 1f, Art)
                .Add(ArtKeys.TileWall, Sheet, new[] { "Obstacle_StoneWall" }, 1f, 1f, Art)

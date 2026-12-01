@@ -108,11 +108,15 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
   - `DressingKit`: the generators on `SpriteKit` (integer only, a seed, a size and a ramp).
   - **The checks:** every render and picture pin unchanged (a refactor); `DressingKitTests` (the same seed gives the same bytes, a size is kept).
   - **Done:** the tiles' art moved into `DressingLayer` (`Art`, `Low`, `Tint` per tile), so `WorldScene` asks it what each tile is drawn with; the night's shade and the glows go through `ScenePen.AddSprite`. The kit's first generators: pebble, heap, tuft (with its sway's lean), puddle, shards, and value noise. Client 596/596 with every picture pin unchanged.
-- [ ] **L.1 Ground kinds and variants** [Possibly Complex: map data and art]
+- [x] **L.1 Ground kinds and variants** [Possibly Complex: map data and art]
   - `GroundKind` and a ground line per zone (`MapDefinitionBuilder.Ground`): a presentation hint, as labels are, that the save's fingerprint doesn't hold.
   - `GroundSprites`: the variants of each kind's tile in both view modes.
   - In `DressingLayer`, per floor cell: a variant by a hash of the cell, a flip, and a slow value noise. A map without ground lines (the Dev Map) draws as today.
   - **The checks:** `GroundValidator` (a ground per zone of Floor 1, none twice); `GroundTests` (the same map gives the same floor; variants spread; the Dev Map unchanged).
+  - **Done:** eight kinds, six variants each (four plain, two featured), in a soft ramp: the first pass was too loud (crawlers sank into gravel, and joints made the grid more visible), so the tones sit 9% from their base and worked stone shows joints only now and then.
+  - The value noise darkens a cell to 83% at most; a hazard's cells lean red (`DressingLayer.DangerLean`).
+  - The review sheet, `dressing-sheet.png`, has a room a kind, dressed by the layer itself.
+  - Golden 3/3.
 - [ ] **L.2 Edges** [Possibly Complex: the renderer's floor marks]
   - The wall-foot shadow: a soft strip on each floor cell beside a wall, laid on the floor; corners darken where two meet.
   - Ragged fringes where two zones' grounds meet on open floor, the higher-priority ground over the lower.

@@ -564,6 +564,19 @@ namespace Simpiens.Simulation.World
         /// </summary>
         public readonly IReadOnlyList<Vec2> CaravanRoute;
 
+        /// <summary>
+        /// The zones' grounds (Epic PLACES plan 4, L.1), at most one a zone: a presentation hint the client dresses the floor by, as the
+        /// labels are; nothing the simulation reads, and the save's fingerprint doesn't hold them. Empty on a map with none.
+        /// </summary>
+        public readonly IReadOnlyList<GroundDefinition> Grounds;
+
+        /// <summary>Zone <paramref name="sectorId"/>'s ground: kind None (the look before the living floor) for a zone with no ground line.</summary>
+        public GroundDefinition GroundOf(byte sectorId)
+        {
+            for (int i = 0; i < Grounds.Count; i++) if (Grounds[i].SectorId == sectorId) return Grounds[i];
+            return new GroundDefinition(sectorId, GroundKind.None);
+        }
+
         internal MapDefinition(
             string name,
             RectF playableBounds,
@@ -580,8 +593,10 @@ namespace Simpiens.Simulation.World
             VenueDefinition[] venues = null,
             BuildingDefinition[] buildings = null,
             FurnitureDefinition[] furniture = null,
-            DecorSlotDefinition[] decorSlots = null)
+            DecorSlotDefinition[] decorSlots = null,
+            GroundDefinition[] grounds = null)
         {
+            Grounds = grounds ?? System.Array.Empty<GroundDefinition>();
             Furniture = furniture ?? System.Array.Empty<FurnitureDefinition>();
             DecorSlots = decorSlots ?? System.Array.Empty<DecorSlotDefinition>();
             var beds = new List<BedDefinition>();
