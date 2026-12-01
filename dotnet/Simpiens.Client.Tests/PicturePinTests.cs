@@ -201,12 +201,14 @@ namespace Simpiens.Client.Tests
         // noise, so every floor item's sprite, tint and flip moved; the labels' pins unchanged.
         // L.2 (2026-12-01): the walls' foot shadows and the fringes where two grounds meet are drawn with the floor; items moved, labels not.
         // L.3 (2026-12-01): the walk lines are worn into the ground, a shade darker; the floor's tints moved, labels not.
-        private static readonly (ulong, ulong) PinnedTick0 = (7531421628308297857UL, 839995223107325015UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (13649178318334268200UL, 839995223107325015UL);
+        // L.4 (2026-12-01): the quarry's scatter (and the Deep Seam's, the same ground, under its fog) is drawn; the views showing it moved
+        // their items (the zoomed top-down view, elsewhere, kept its pin), labels not.
+        private static readonly (ulong, ulong) PinnedTick0 = (1824985230004383047UL, 839995223107325015UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (18076187222528640398UL, 839995223107325015UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
         private static readonly (ulong, ulong) PinnedSelectedZoomed = (847496945216058784UL, 329636905728478964UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (3350658733584387628UL, 13331721856882663340UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (6374064853788166243UL, 11183433071597199368UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (11333511835859909969UL, 13331721856882663340UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (6404796408639988565UL, 11183433071597199368UL);
     }
 }
