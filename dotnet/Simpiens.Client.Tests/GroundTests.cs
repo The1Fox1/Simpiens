@@ -64,7 +64,7 @@ namespace Simpiens.Client.Tests
             Assert.InRange(flipped * 100 / grounded.Count, 35, 65);
             var values = grounded.Select(i => dressing.Tint(i).G).Distinct().Count();
             Assert.True(values >= 12, $"The ground's value varies over the floor ({values} values).");
-            Assert.All(grounded, i => Assert.InRange(dressing.Tint(i).G, (byte)(DressingLayer.DarkestValue * 0.8f - 1), (byte)255));
+            Assert.All(grounded, i => Assert.InRange(dressing.Tint(i).G, (byte)(DressingLayer.DarkestValue * DressingLayer.DangerLean.G * DressingLayer.WornValue / 100f - 2), (byte)255)); // at darkest a worn cell of a hazard
         }
 
         [Fact]

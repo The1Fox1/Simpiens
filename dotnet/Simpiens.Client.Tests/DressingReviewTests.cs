@@ -96,6 +96,39 @@ namespace Simpiens.Client.Tests
             canvas.Save("dressing-sheet.png");
         }
 
+        /// <summary>
+        /// Floor 1's clear mask (L.3), top-down, 8 pixels a cell: the zones' free ground in its ground's colour, clear cells darkened, the walk
+        /// lines in amber, doorways in white. Written as render-output/clear-mask.png, to see where the scatter may lie.
+        /// </summary>
+        [Fact]
+        public void WriteTheClearMask()
+        {
+            const int cell = 8;
+            var dressing = DressingLayer.Build(MapTileLayer.Build(Simpiens.Core.Session.Layouts.Floor1Layout.Definition));
+            var tiles = dressing.Tiles;
+            var mask = dressing.Clear;
+            int minX = tiles.Tiles.Min(t => t.X), maxX = tiles.Tiles.Max(t => t.X), minY = tiles.Tiles.Min(t => t.Y), maxY = tiles.Tiles.Max(t => t.Y);
+            var canvas = new ReviewCanvas((maxX - minX + 1) * cell, (maxY - minY + 1) * cell, Background);
+            var doorways = mask.Doorways.ToHashSet();
+            for (int i = 0; i < tiles.Tiles.Count; i++)
+            {
+                var tile = tiles.Tiles[i];
+                Rgba32 colour;
+                if (tile.Kind != TileKind.Floor) colour = new Rgba32(70, 74, 84);
+                else if (doorways.Contains((tile.X, tile.Y))) colour = new Rgba32(240, 240, 240);
+                else if (mask.Wear(tile.X, tile.Y) == 2) colour = new Rgba32(240, 170, 40);
+                else
+                {
+                    var ground = dressing.GroundOf(i);
+                    colour = ground == GroundKind.None ? new Rgba32(60, 50, 50) : GroundSprites.LookOf(ground).Base;
+                    if (mask.IsClear(tile.X, tile.Y)) colour = DressingKit.Scale(colour, 45);
+                }
+                var block = Enumerable.Repeat(colour, cell * cell).ToArray();
+                canvas.Blit(block, cell, cell, (tile.X - minX) * cell, (maxY - tile.Y) * cell, 1); // north up
+            }
+            canvas.Save("clear-mask.png");
+        }
+
         /// <summary>The pixels of the sprite <paramref name="id"/> is drawn with in <paramref name="catalog"/>.</summary>
         internal static PixelSprite Sprite(ArtCatalog catalog, ArtId id)
         {

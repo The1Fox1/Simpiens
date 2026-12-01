@@ -125,13 +125,18 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
     - **The foot shadow is pixel art,** not a smooth strip: a tile-shaped band over each floor cell beside a wall, point-sampled in the world sheet. The first try, smooth strips laid on the floor, moved 2,565 pixels with the atlas's layout (`AtlasIndependenceTests` holds that at 0). Computed in cell coordinates, the bands still join with no seam.
     - **Fringes are per side,** not the doc's dual grid: each kind reaching in from each side with a ragged edge, drawn over a weaker neighbour (growth over soil, damp over dry, loose over laid).
     - The crystal's veins now meander.
-- [ ] **L.3 The clear mask and the worn paths** [Possibly Complex: paths over the map's cells]
+- [x] **L.3 The clear mask and the worn paths** [Possibly Complex: paths over the map's cells]
   - Cells where nothing is scattered:
     - doorways and a cell round them;
     - the walk lines between a zone's doorways and to its travel target, widened by a cell;
     - nodes, stations, furniture, seats, spawn points, POIs, the caravan's route, and the inside of buildings.
   - The walk lines drawn a shade darker, as trodden ground (LF6).
   - **The checks:** `ClearMaskTests` on every shipped map (every doorway and walk line clear; what matters clear; the mask is the same on every build).
+  - **Done:** `ClearMask` finds a doorway from the cells (no list of zone doors exists): a zone's floor beside another zone's, and outside each building's doors.
+    - **Walk lines** are a least-cost tree over each zone's doorways, its travel target, its stall, hearth or gate and its stations. Paths wander by a little hashed cost a cell.
+    - **Spawn points** keep only their own cell clear. Rings round the Road Gate's twelve left it 9% free; they draw nothing.
+    - **Worn cells** are drawn at 84% on a line and 92% beside it.
+    - `clear-mask.png` shows it over Floor 1.
 - [ ] **L.4 Scatter, the Ore Quarry's** [Possibly Complex]
   - `DressingTable`: a row per ground kind, its scatter classes (sprites, density, spacing, clustering, a wall's pull, lying or standing).
   - Placement by class with minimum spacing, the clear mask taken out, on a hash of the map's name.

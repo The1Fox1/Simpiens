@@ -45,6 +45,7 @@ namespace Simpiens.Presentation.Dressing
             _variant = new byte[list.Count];
             _flip = new bool[list.Count];
             for (int i = 0; i < list.Count; i++) _byCell[Key(list[i].X, list[i].Y)] = i;
+            Clear = ClearMask.Build(tiles);
             for (int i = 0; i < list.Count; i++)
             {
                 var tile = list[i];
@@ -57,7 +58,7 @@ namespace Simpiens.Presentation.Dressing
                 _ground[i] = ground.Kind;
                 _variant[i] = VariantAt(tile.X, tile.Y);
                 _flip[i] = (DressingKit.Hash(tile.X, tile.Y, Salt ^ 0xF11Bu) & 1u) != 0;
-                _tint[i] = GroundTint(tile.X, tile.Y, map.Sectors[sector].Hazard.IsHazardous);
+                _tint[i] = Worn(GroundTint(tile.X, tile.Y, map.Sectors[sector].Hazard.IsHazardous), Clear.Wear(tile.X, tile.Y));
             }
             FindFringes();
             FindShadows();
@@ -149,6 +150,20 @@ namespace Simpiens.Presentation.Dressing
         private static readonly Rgba32 White = new Rgba32(255, 255, 255, 255);
 
         private static long Key(int x, int y) => ((long)x << 32) | (uint)y;
+
+        /// <summary>Where nothing is scattered and where the ground is worn (L.3).</summary>
+        public ClearMask Clear { get; }
+
+        /// <summary>A worn cell's value, in percent: on a walk line, and beside one (L.3, LF6: trodden ground a shade darker).</summary>
+        public const int WornValue = 84, BesideWornValue = 92;
+
+        /// <summary><paramref name="tint"/> a shade darker where the ground is worn (L.3).</summary>
+        private static Rgba32 Worn(Rgba32 tint, int wear) => wear switch
+        {
+            2 => DressingKit.Scale(tint, WornValue),
+            1 => DressingKit.Scale(tint, BesideWornValue),
+            _ => tint,
+        };
 
         /// <summary>What the map's dressing is salted with: a hash of its name, so a map is dressed the same on every build and two maps differently.</summary>
         public uint Salt { get; }
