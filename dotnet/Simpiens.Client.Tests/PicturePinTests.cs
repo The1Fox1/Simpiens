@@ -204,12 +204,13 @@ namespace Simpiens.Client.Tests
         // L.4 (2026-12-01): the quarry's scatter (and the Deep Seam's, the same ground, under its fog) is drawn; the views showing it moved
         // their items (the zoomed top-down view, elsewhere, kept its pin), labels not.
         // L.5 (2026-12-01): the quarry's stone walls (and the Deep Seam's) are dressed, half of them; the walls' sprites moved, labels not.
-        private static readonly (ulong, ulong) PinnedTick0 = (14681085453545449796UL, 839995223107325015UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (1957246476284444209UL, 839995223107325015UL);
+        // L.6 (2026-12-01): the hearth's smoke and the quarry's dust motes are drawn in the air; items moved, labels not.
+        private static readonly (ulong, ulong) PinnedTick0 = (2644688473390745545UL, 839995223107325015UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (3765887022257921503UL, 839995223107325015UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (5097001309487895904UL, 329636905728478964UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (3026685605946809515UL, 329636905728478964UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (7437222829871954603UL, 13331721856882663340UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (6404796408639988565UL, 11183433071597199368UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (3777383855082819807UL, 13331721856882663340UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (15088773992856096931UL, 11183433071597199368UL);
     }
 }
