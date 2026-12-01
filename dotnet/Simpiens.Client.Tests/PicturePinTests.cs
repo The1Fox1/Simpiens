@@ -200,12 +200,13 @@ namespace Simpiens.Client.Tests
         // Epic PLACES plan 4 L.1 (2026-12-01): every zone of Floor 1 draws its ground's variants, flipped at random and tinted by a slow
         // noise, so every floor item's sprite, tint and flip moved; the labels' pins unchanged.
         // L.2 (2026-12-01): the walls' foot shadows and the fringes where two grounds meet are drawn with the floor; items moved, labels not.
-        private static readonly (ulong, ulong) PinnedTick0 = (15282100490276535620UL, 839995223107325015UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (12000267525368782993UL, 839995223107325015UL);
+        // L.3 (2026-12-01): the walk lines are worn into the ground, a shade darker; the floor's tints moved, labels not.
+        private static readonly (ulong, ulong) PinnedTick0 = (7531421628308297857UL, 839995223107325015UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (13649178318334268200UL, 839995223107325015UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (4444332309947523013UL, 329636905728478964UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (847496945216058784UL, 329636905728478964UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (4727544503775266506UL, 13331721856882663340UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (11080053206726186588UL, 11183433071597199368UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (3350658733584387628UL, 13331721856882663340UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (6374064853788166243UL, 11183433071597199368UL);
     }
 }
