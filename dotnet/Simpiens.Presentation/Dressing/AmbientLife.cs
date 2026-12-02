@@ -27,7 +27,7 @@ namespace Simpiens.Presentation.Dressing
         public const float WindSecondsPerUnit = 0.22f, SwayLoopSeconds = 4f / SwayFramesPerSecond;
 
         /// <summary>Motes a hundred free cells, and a mote's loop in seconds (at least, and the most past it).</summary>
-        public const int MotesPerHundred = 7;
+        public const int MotesPerHundred = 9;
         public const float MoteSeconds = 6f, MoteSecondsSpread = 4f;
 
         /// <summary>How far a mote drifts with the wind over its loop, and how high it floats, in world units.</summary>

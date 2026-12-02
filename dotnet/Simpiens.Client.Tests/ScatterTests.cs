@@ -73,8 +73,8 @@ namespace Simpiens.Client.Tests
             var quarry = map.Sectors.First(s => s.Id == Floor1Layout.OreQuarrySectorId);
             var floor = dressing.Tiles.Tiles.Count(t => t.Kind == TileKind.Floor && dressing.Clear.SectorOf(t.X, t.Y) == quarry.Id && dressing.Clear.IsGround(t.X, t.Y));
             int pieces = dressing.Pieces.Count(p => p.Sector == quarry.Id);
-            // LF4: about a piece per three or four cells of floor; the quarry is one of the thicker grounds
-            Assert.InRange(pieces * 100 / floor, 25, 60);
+            // LF4 as the producer tuned it at L.0 ("slightly more full"): about a piece per two cells of floor; the quarry is one of the thicker grounds
+            Assert.InRange(pieces * 100 / floor, 40, 80);
             foreach (var look in ScatterSprites.LooksOf(GroundKind.Rubble))
                 Assert.Contains(dressing.Pieces, p => p.Sector == quarry.Id && p.Class == look.Class); // every class of the quarry's is there
         }
@@ -129,7 +129,10 @@ namespace Simpiens.Client.Tests
             }
         }
 
-        /// <summary>The band: a dressing pixel's value at most this (a crawler's lights reach 255), its saturation at most this, its value at least this share of its ground's.</summary>
-        private const int MaxValue = 196, MaxSaturation = 170, MinShare = 40;
+        /// <summary>
+        /// The band: a dressing pixel's value at most this (a crawler's lights reach 255), its saturation at most this, its value at least
+        /// this share of its ground's. Raised at the producer's look (L.0: "louder") from 196.
+        /// </summary>
+        private const int MaxValue = 210, MaxSaturation = 170, MinShare = 40;
     }
 }

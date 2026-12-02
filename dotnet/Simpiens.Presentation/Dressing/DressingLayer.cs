@@ -13,10 +13,10 @@ namespace Simpiens.Presentation.Dressing
     public sealed class DressingLayer
     {
         /// <summary>How often a cell of a ground draws one of its featured variants (a crack, a stone, a vein, a patch), where its patches allow, in percent.</summary>
-        public const int FeaturedShare = 45;
+        public const int FeaturedShare = 55;
 
         /// <summary>The value noise over a ground's cells: the darkest a cell's tint goes (255 is none), and the noise's lattice in cells.</summary>
-        public const int DarkestValue = 212, ValueScale = 7, FeatureScale = 5;
+        public const int DarkestValue = 198, ValueScale = 9, FeatureScale = 5;
 
         /// <summary>How a hazard zone's ground leans toward danger (Epic 10 G2's red), multiplied into its tint: the danger reads before the label.</summary>
         public static readonly Rgba DangerLean = new Rgba(1f, 0.8f, 0.76f);
@@ -93,7 +93,7 @@ namespace Simpiens.Presentation.Dressing
         public IReadOnlyList<ScatterPiece> Pieces => _pieces;
 
         /// <summary>How many stone walls in a hundred are dressed for their zone (L.5); the rest stand plain.</summary>
-        public const int DressedWallShare = 50;
+        public const int DressedWallShare = 65;
 
         /// <summary>
         /// The walls' dressing (L.5): each stone wall takes the ground of the zone it faces (its east, then north, then their corner's floor,
@@ -223,7 +223,7 @@ namespace Simpiens.Presentation.Dressing
         public ClearMask Clear { get; }
 
         /// <summary>A worn cell's value, in percent: on a walk line, and beside one (L.3, LF6: trodden ground a shade darker).</summary>
-        public const int WornValue = 84, BesideWornValue = 92;
+        public const int WornValue = 80, BesideWornValue = 90;
 
         /// <summary><paramref name="tint"/> a shade darker where the ground is worn (L.3).</summary>
         private static Rgba32 Worn(Rgba32 tint, int wear) => wear switch

@@ -62,7 +62,7 @@ namespace Simpiens.Presentation.Art
         public const int PlainVariants = 4;
 
         /// <summary>A ground's tones each this many percent from its base (<see cref="DressingKit.SoftRamp"/>), and its mottle's lattice in pixels.</summary>
-        public const int Spread = 9, MottleScale = 4;
+        public const int Spread = 12, MottleScale = 4;
 
         private static readonly List<PixelSprite> _all = new List<PixelSprite>();
 

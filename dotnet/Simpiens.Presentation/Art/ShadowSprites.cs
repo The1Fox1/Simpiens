@@ -22,7 +22,7 @@ namespace Simpiens.Presentation.Art
     {
         /// <summary>How far the band reaches into its cell, in parts of a cell; its alpha at the wall; and its colour.</summary>
         public const float Depth = 0.6f;
-        public const int Strongest = 112;
+        public const int Strongest = 128;
         public static readonly Rgba32 Colour = new Rgba32(8, 6, 14);
 
         private static readonly List<PixelSprite> _all = new List<PixelSprite>();

@@ -71,13 +71,13 @@ namespace Simpiens.Presentation.Art
             switch (kind)
             {
                 case GroundKind.Rubble:
-                    canvas.Crack(ref dice, DressingKit.Scale(Darkest(pixels), 80));
-                    canvas.Crack(ref dice, DressingKit.Scale(Darkest(pixels), 80));
+                    canvas.Crack(ref dice, DressingKit.Scale(Darkest(pixels), 70));
+                    canvas.Crack(ref dice, DressingKit.Scale(Darkest(pixels), 70));
                     if (variant != 2) canvas.Scratches(ref dice, dice.Between(3, 5));
-                    if (variant == 3) canvas.Timber(ref dice, DressingKit.SoftRamp(new Rgba32(112, 80, 50), 16)); // a prop holding the worked face
+                    if (variant == 3) canvas.Timber(ref dice, DressingKit.SoftRamp(new Rgba32(112, 80, 50), 20)); // a prop holding the worked face
                     break;
                 case GroundKind.Dirt:
-                    canvas.Crack(ref dice, DressingKit.Scale(Darkest(pixels), 80));
+                    canvas.Crack(ref dice, DressingKit.Scale(Darkest(pixels), 70));
                     break;
                 case GroundKind.Damp:
                     canvas.Streaks(ref dice, dice.Between(2, 4));
@@ -85,16 +85,16 @@ namespace Simpiens.Presentation.Art
                     break;
                 case GroundKind.Overgrown:
                 case GroundKind.Garden:
-                    canvas.Moss(ref dice, DressingKit.SoftRamp(new Rgba32(78, 112, 58), 14), dice.Between(4, 8));
-                    if (variant != 3) canvas.Vines(ref dice, DressingKit.SoftRamp(new Rgba32(72, 108, 54), 16), dice.Between(1, 3));
+                    canvas.Moss(ref dice, DressingKit.SoftRamp(new Rgba32(78, 112, 58), 18), dice.Between(4, 8));
+                    if (variant != 3) canvas.Vines(ref dice, DressingKit.SoftRamp(new Rgba32(72, 108, 54), 20), dice.Between(1, 3));
                     break;
                 case GroundKind.Crystal:
                     canvas.Seam(ref dice, SpriteKit.RampOf(look.Accent));
                     break;
                 case GroundKind.Ancient:
                     if (variant == 1) canvas.Hole(ref dice, Darkest(pixels));
-                    canvas.Crack(ref dice, DressingKit.Scale(Darkest(pixels), 80));
-                    if (variant == 3) canvas.Moss(ref dice, DressingKit.SoftRamp(new Rgba32(84, 104, 66), 12), dice.Between(2, 4));
+                    canvas.Crack(ref dice, DressingKit.Scale(Darkest(pixels), 70));
+                    if (variant == 3) canvas.Moss(ref dice, DressingKit.SoftRamp(new Rgba32(84, 104, 66), 16), dice.Between(2, 4));
                     break;
                 default: // worked stone: bricks worn lighter and darker here and there
                     canvas.Wear(ref dice, dice.Between(3, 6));

@@ -64,7 +64,7 @@ namespace Simpiens.Presentation.Art
     public static class ScatterSprites
     {
         /// <summary>A piece's tones each this many percent from its base: louder than its ground's; stone's louder still, so it reads as a solid thing.</summary>
-        public const int Spread = 14, StoneSpread = 20;
+        public const int Spread = 18, StoneSpread = 26;
 
         private static readonly List<PixelSprite> _all = new List<PixelSprite>();
         private static readonly Dictionary<string, PixelSprite> _byName = new Dictionary<string, PixelSprite>(StringComparer.Ordinal);
