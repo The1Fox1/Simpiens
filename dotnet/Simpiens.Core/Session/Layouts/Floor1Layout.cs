@@ -439,7 +439,7 @@ namespace Simpiens.Core.Session.Layouts
             b.Landmark("landmark.spire", LandmarkKind.CrystalSpire, new Vec2(11.0f, -9.5f));
             b.Landmark("landmark.sunken-pillar", LandmarkKind.RuinPillar, new Vec2(-11.5f, -21.0f), flip: true);
             b.Landmark("landmark.lumber", LandmarkKind.TimberStack, new Vec2(1.5f, -22.5f));
-            b.Landmark("landmark.rack", LandmarkKind.WeaponRack, new Vec2(14.5f, -19.5f));
+            b.Landmark("landmark.rack", LandmarkKind.WeaponRack, new Vec2(20.5f, -20.5f));
             b.Landmark("landmark.statue", LandmarkKind.FallenStatue, new Vec2(-28.0f, 15.0f));
 
             more?.Invoke(b);
