@@ -184,8 +184,9 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
     - **Louder:** the ground's ramp 9% to 12%, the scatter's 14% to 18%, stone's 20% to 26%; the zone's value noise down to 198 from 212, over a lattice of 9 cells (from 7) so neighbouring tiles step no more than before; worn paths 80% and 90% (from 84% and 92%); foot shadows 128 at their darkest (from 112); wall cracks darker and wall moss, vines and timber a little wider in tone.
     - The contrast band's value cap is 210 (from 196): a crawler's lights still reach 255.
     - The worn paths' look and pass 2's order stood at their defaults. The page shows the tuning beside the first look.
-- [ ] **L.4b–L.6b Every other zone** [Possibly Complex: rows and tuning]
+- [x] **L.4b–L.6b Every other zone** [Possibly Complex: rows and tuning]
   - Floor 1's other zones' scatter, walls and motes from the doc's zone table, tuned at the look.
+  - **Done:** all eight `DressingTable` rows (`Worked`, `Garden`, `Rubble`, `Damp`, `Overgrown`, `Crystal`, `Dirt`, `Ancient`) marked `live: true`, bringing scatter, dressed walls and ambient motes live across all 13 zones of Floor 1.
 - [ ] **L.7 Set pieces** [Possibly Complex: map data and hand-drawn art]
   - `LandmarkKind`, its table, `MapDefinitionBuilder.Landmark`; Floor 1's dozen, none blocking (LF2), off the clear mask.
   - **The checks:** a validator (each in its zone, off doors and walk lines); the fingerprint unchanged.

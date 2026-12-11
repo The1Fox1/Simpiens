@@ -70,6 +70,11 @@ namespace Simpiens.Client.Tests
             var dressing = Floor1();
             var map = dressing.Map;
             Assert.All(dressing.Pieces, p => Assert.True(DressingTable.Get(p.Kind).Live, $"{p.Kind} is under review, yet scattered."));
+            Assert.All(map.Grounds, g => Assert.True(DressingTable.Get(g.Kind).Live, $"{g.Kind} is still under review."));
+            foreach (var kind in GroundSprites.Kinds)
+                Assert.Contains(dressing.Pieces, p => p.Kind == kind);
+            foreach (var sector in map.Sectors)
+                Assert.Contains(dressing.Pieces, p => p.Sector == sector.Id);
             var quarry = map.Sectors.First(s => s.Id == Floor1Layout.OreQuarrySectorId);
             var floor = dressing.Tiles.Tiles.Count(t => t.Kind == TileKind.Floor && dressing.Clear.SectorOf(t.X, t.Y) == quarry.Id && dressing.Clear.IsGround(t.X, t.Y));
             int pieces = dressing.Pieces.Count(p => p.Sector == quarry.Id);

@@ -52,6 +52,7 @@ namespace Simpiens.Client.Tests
             var dressedKinds = Enumerable.Range(0, dressing.Tiles.Tiles.Count).Where(i => dressing.WallVariantOf(i) > 0).Select(dressing.WallKindOf).Distinct().ToList();
             Assert.NotEmpty(dressedKinds);
             Assert.All(dressedKinds, k => Assert.True(DressingTable.Get(k).Live, $"{k}'s walls are under review, yet dressed."));
+            Assert.Equal(dressing.Map.Grounds.Select(g => g.Kind).Distinct().OrderBy(k => k), dressedKinds.OrderBy(k => k)); // every ground on Floor 1 is live
             var devMap = DressingLayer.Build(MapTileLayer.Build(DevMapLayout.Definition), everyKind: true);
             Assert.All(Enumerable.Range(0, devMap.Tiles.Tiles.Count), i => Assert.Equal(GroundKind.None, devMap.WallKindOf(i))); // no grounds, no dressing
         }

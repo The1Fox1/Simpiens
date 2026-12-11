@@ -62,6 +62,7 @@ namespace Simpiens.Client.Tests
                 Assert.Equal(mote.Kind, dressing.Map.GroundOf(dressing.Clear.SectorOf(cx, cy)).Kind);
                 Assert.InRange(mote.Period, AmbientLife.MoteSeconds, AmbientLife.MoteSeconds + AmbientLife.MoteSecondsSpread); // a calm loop
             }
+            Assert.Equal(GroundSprites.Kinds.Count, motes.Select(m => m.Kind).Distinct().Count()); // every ground is live on Floor 1
             var every = Floor1(everyKind: true).Ambient.Motes;
             Assert.Equal(GroundSprites.Kinds.Count, every.Select(m => m.Kind).Distinct().Count()); // every ground has its motes on the review sheet
             int ground = dressing.Tiles.Tiles.Count(t => t.Kind == TileKind.Floor && dressing.Clear.IsGround(t.X, t.Y) && DressingTable.Get(dressing.Map.GroundOf(dressing.Clear.SectorOf(t.X, t.Y)).Kind)?.Live == true);
@@ -111,6 +112,9 @@ namespace Simpiens.Client.Tests
         [Fact]
         public void WhatIsInTheAirStaysAHandful()
         {
+            var shipped = Floor1();
+            for (float t = 0f; t < 10f; t += 0.9f)
+                Assert.InRange(Draw(shipped, t).Count, 1, 200);
             var every = Floor1(everyKind: true);
             for (float t = 0f; t < 10f; t += 0.9f)
                 Assert.InRange(Draw(every, t).Count, 1, 200); // the whole floor, every ground: the doc's 50 to 150 a view
