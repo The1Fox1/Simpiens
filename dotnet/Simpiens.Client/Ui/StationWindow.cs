@@ -74,18 +74,25 @@ namespace Simpiens.Client.Ui
                 Simpiens.Presentation.Art.UiKit.FrameIron, Simpiens.Presentation.Art.UiKit.Anvil);
             var body = Window.Body;
 
-            // A tab per station
+            // A tab per station (six a row, so Floor 1's dummies sit cleanly on the second row)
+            const int TabsPerRow = 6;
             body.Children.Add(Window.Gap(6f));
-            var tabs = UiParts.Row(6f);
+            var tabRows = UiParts.Column(6f);
+            ContainerRuntime row = null;
             for (int i = 0; i < stations; i++)
             {
+                if (i % TabsPerRow == 0)
+                {
+                    row = UiParts.Row(6f);
+                    tabRows.Children.Add(row);
+                }
                 int index = i;
                 var tab = UiParts.Button(string.Empty, 110f, 28f, UiText.BodyBold);
                 tab.Click += (_, _) => { _model.Show(index); Bind(); };
                 _tabs.Add(tab);
-                tabs.Children.Add(tab.Visual);
+                row.Children.Add(tab.Visual);
             }
-            body.Children.Add(tabs);
+            body.Children.Add(tabRows);
             body.Children.Add(Window.Gap(10f));
 
             var statusBar = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = 34f };

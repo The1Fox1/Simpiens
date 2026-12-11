@@ -78,8 +78,21 @@ namespace Simpiens.Presentation.Dashboard
 
         public int StationCount => Workshops?.Count ?? 0;
 
-        /// <summary>A station's tab: "Forge", "Still".</summary>
-        public string TabName(int index) => (uint)index < (uint)StationCount ? Capitalised(WorkshopRules.StationName(Workshops[index].Kind)) : string.Empty;
+        /// <summary>A station's tab: "Forge", "Still", or "Dummy 1" when the map holds several of its kind.</summary>
+        public string TabName(int index)
+        {
+            if ((uint)index >= (uint)StationCount) return string.Empty;
+            var kind = Workshops[index].Kind;
+            string name = Capitalised(WorkshopRules.StationName(kind));
+            int total = 0, ordinal = 0;
+            for (int i = 0; i < StationCount; i++)
+            {
+                if (Workshops[i].Kind != kind) continue;
+                total++;
+                if (i <= index) ordinal++;
+            }
+            return total > 1 ? Invariant($"{name} {ordinal}") : name;
+        }
 
         public string Title { get; private set; } = string.Empty;
         public string Description { get; private set; } = string.Empty;

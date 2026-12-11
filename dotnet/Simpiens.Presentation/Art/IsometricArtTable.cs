@@ -99,6 +99,7 @@ namespace Simpiens.Presentation.Art
                    pivotY: IsometricSprites.BlockPivotY(IsometricSprites.StillHeight, IsometricSprites.StillRise))
                .Add(ArtKeys.PropBrewBarrel, Sheet, new[] { HallSprites.BrewBarrel }, Standing, Standing, pivotY: FeetPivot) // Epic PLACES plan 2, V.1
                .Add(ArtKeys.PropKitchen, Sheet, new[] { HallSprites.Kitchen }, Standing, Standing, pivotY: FeetPivot) // Epic PLACES plan 2, V.1
+               .Add(ArtKeys.PropTrainingDummy, Sheet, new[] { HallSprites.TrainingDummy }, Standing, Standing, pivotY: FeetPivot) // Epic PLACES plan 4, Y.1
                .Add(ArtKeys.PropStationPlot, Sheet, new[] { "Iso_StationPlot" }, IsometricSprites.PlotWidth, IsometricSprites.PlotHeight)
                .Add(ArtKeys.PropDrillYard, Sheet, new[] { "Iso_DrillYard" }, IsometricSprites.DrillYardWidth, IsometricSprites.DrillYardHeight + IsometricSprites.DrillYardRise,
                    pivotY: IsometricSprites.BlockPivotY(IsometricSprites.DrillYardHeight, IsometricSprites.DrillYardRise)) // Epic 11, S3.4

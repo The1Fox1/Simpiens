@@ -18,7 +18,9 @@ namespace Simpiens.Simulation.Items
         /// <summary>The kitchen (Epic PLACES plan 2, T.5, D4): rations and herbs into stew, cooked by a cook hired as an artisan.</summary>
         Kitchen = 5,
         /// <summary>The brew barrel (Epic PLACES plan 2, T.4, D5): herbs into ale; its batch ferments by itself, worked by nobody.</summary>
-        BrewBarrel = 6
+        BrewBarrel = 6,
+        /// <summary>A straw-bound training dummy in the guildhall's yard (Epic PLACES plan 4, Y.1, D8): no recipes, no artisan; one guild member drills at it at a time.</summary>
+        TrainingDummy = 7
     }
 
     /// <summary>One of a recipe's inputs: an item and how many of it one make takes.</summary>

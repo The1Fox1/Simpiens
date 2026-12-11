@@ -107,6 +107,7 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.PropBar, Sheet, new[] { "Prop_Bar" }, 1f, 1f, Art) // Epic LIFE-1 plan 2, T.3; the bar since Epic PLACES plan 2, V.1
                .Add(ArtKeys.PropBrewBarrel, Sheet, new[] { HallSprites.BrewBarrel }, 1f, 1f, Art) // Epic PLACES plan 2, V.1
                .Add(ArtKeys.PropKitchen, Sheet, new[] { HallSprites.Kitchen }, 1f, 1f, Art) // Epic PLACES plan 2, V.1
+               .Add(ArtKeys.PropTrainingDummy, Sheet, new[] { HallSprites.TrainingDummy }, 1f, 1f, Art) // Epic PLACES plan 4, Y.1
                .Add(ArtKeys.SelectionRing, Sheet, new[] { "Selection_Ring" }, SelectionRingSize, SelectionRingSize, Art)
                // The trade caravan (Epic 10 Part 2, the stretch, D70): a porter and its cart, walking
                .Add(ArtKeys.PropCaravan, Sheet, HazardSprites.Names(CaravanSprites.Name, CaravanSprites.Frames), 1f, 1f, Art, framesPerSecond: CaravanFramesPerSecond)

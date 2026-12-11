@@ -15,6 +15,8 @@ namespace Simpiens.Simulation.Items
         Barrel = 3,
         /// <summary>The kitchen's (<c>WorkshopTuning.KitchenCost</c>, Epic PLACES plan 2, T.5).</summary>
         Kitchen = 4,
+        /// <summary>A training dummy's (<c>WorkshopTuning.DummyCost</c>, Epic PLACES plan 4, Y.1, D8).</summary>
+        Dummy = 5,
     }
 
     /// <summary>
@@ -124,6 +126,8 @@ namespace Simpiens.Simulation.Items
                     StationWork.Craft, StationWorker.Artisan, StationCost.Kitchen, "kitchen", handWord: "cook"),
                 new StationKindDefinition(StationKind.BrewBarrel, "brew barrel", "Brew Barrel", "Herbs into ale over a long ferment: nobody works it, you only order it.",
                     StationWork.Craft, StationWorker.None, StationCost.Barrel, "brew-barrel"),
+                new StationKindDefinition(StationKind.TrainingDummy, "dummy", "Training Dummy", "A straw-bound post in the yard: one guild member drills at it at a time, no artisan, no orders.",
+                    StationWork.Practise, StationWorker.None, StationCost.Dummy, "training-dummy"),
             };
             int capacity = 0;
             foreach (var row in rows) capacity = Math.Max(capacity, (int)row.Kind + 1);

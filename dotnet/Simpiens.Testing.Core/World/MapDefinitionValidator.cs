@@ -337,20 +337,24 @@ namespace Simpiens.Testing.World
                 Assert(DoorWidth(grid, garden, s) == 0, $"(t) The Garden opens onto the square alone, not {s.Name}.");
             }
             var kinds = new HashSet<StationKind>();
+            int dummies = 0;
             for (int i = 0; i < def.Stations.Count; i++)
             {
                 var station = def.Stations[i];
-                // The workshop row's stations; the drill yard in the guildhall (Epic 11, S3.4, D10)
+                // The workshop row's stations; the drill yard and its training dummies in the guildhall (Epic 11, S3.4; Epic PLACES plan 4, Y.1)
                 bool inHall = station.Kind == StationKind.Bar || station.Kind == StationKind.Kitchen || station.Kind == StationKind.BrewBarrel;
-                int home = station.Kind == StationKind.DrillYard ? Floor1Layout.GuildhallSectorId : inHall ? Floor1Layout.SquareSectorId : Floor1Layout.WorkshopRowSectorId;
+                bool inGuild = station.Kind == StationKind.DrillYard || station.Kind == StationKind.TrainingDummy;
+                int home = inGuild ? Floor1Layout.GuildhallSectorId : inHall ? Floor1Layout.SquareSectorId : Floor1Layout.WorkshopRowSectorId;
                 Assert(!inHall || hall.Contains(station.Position), $"(i) Station '{station.Key}' stands in the tavern hall.");
                 Assert(def.FindSector(station.Position).Id == home, $"(i) Station '{station.Key}' stands in sector {home}.");
                 Assert(grid.TryGetRegion(station.Position, out int r) && r == hubRegion, $"(i) Station '{station.Key}' at {station.Position} is reachable from the Hub.");
-                Assert(station.Radius > 0f && kinds.Add(station.Kind), $"(i) Station '{station.Key}': a radius, and the only {station.Kind}.");
+                if (station.Kind == StationKind.TrainingDummy) { Assert(station.Radius > 0f, $"(i) Station '{station.Key}': a radius."); dummies++; kinds.Add(station.Kind); }
+                else Assert(station.Radius > 0f && kinds.Add(station.Kind), $"(i) Station '{station.Key}': a radius, and the only {station.Kind}.");
             }
             Assert(kinds.Contains(StationKind.Forge) && kinds.Contains(StationKind.Still) && kinds.Contains(StationKind.DrillYard) && kinds.Contains(StationKind.Bar)
-                && kinds.Contains(StationKind.Kitchen) && kinds.Contains(StationKind.BrewBarrel) && def.Stations.Count == 6,
-                "(i) Floor 1 has a forge and a still (Q2), the guildhall's drill yard (Epic 11, S3.4), and the tavern hall's bar, kitchen and barrel (Epic PLACES plan 2).");
+                && kinds.Contains(StationKind.Kitchen) && kinds.Contains(StationKind.BrewBarrel) && dummies == Floor1Layout.YardDummies.Count
+                && def.Stations.Count == 6 + Floor1Layout.YardDummies.Count,
+                "(i) Floor 1 has a forge and a still (Q2), the guildhall's drill yard and three training dummies (Epic 11, S3.4; Epic PLACES plan 4, Y.1), and the tavern hall's bar, kitchen and barrel (Epic PLACES plan 2).");
 
             // (e) building twice gives identical walkability and region labels
             var again = Rasterized(def);

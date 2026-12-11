@@ -41,6 +41,8 @@ namespace Simpiens.Testing.Economy
             Assert(StationTable.All.Count == Enum.GetValues(typeof(StationKind)).Length - 1, "No row without a kind.");
             Assert(StationTable.Get(StationKind.DrillYard).Work == StationWork.Practise && StationTable.Get(StationKind.DrillYard).Worker == StationWorker.None
                 && StationTable.Get(StationKind.DrillYard).Cost == StationCost.Yard, "The drill yard: practice, nobody hired, its own price.");
+            Assert(StationTable.Get(StationKind.TrainingDummy).Work == StationWork.Practise && StationTable.Get(StationKind.TrainingDummy).Worker == StationWorker.None
+                && StationTable.Get(StationKind.TrainingDummy).Cost == StationCost.Dummy, "A training dummy: practice, nobody hired, its own price.");
             // The tavern hall's stations (Epic PLACES plan 2, T.2, T.4, T.5): the bar serves with a keeper; the kitchen crafts with a cook; the barrel crafts with nobody
             Assert(StationTable.Get(StationKind.Bar).Work == StationWork.Serve && StationTable.Get(StationKind.Kitchen).Worker == StationWorker.Artisan
                 && StationTable.Get(StationKind.BrewBarrel).Worker == StationWorker.None, "The bar serves; the kitchen has its cook; the barrel nobody.");
@@ -63,6 +65,7 @@ namespace Simpiens.Testing.Economy
                     StationCost.Bar => tuning.BarCost,
                     StationCost.Barrel => tuning.BarrelCost,
                     StationCost.Kitchen => tuning.KitchenCost,
+                    StationCost.Dummy => tuning.DummyCost,
                     _ => tuning.ConstructionCost,
                 };
                 Assert(tuning.CostOf(row.Kind) == expected, $"{row.Kind}: costs its line ({tuning.CostOf(row.Kind)}g).");

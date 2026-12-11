@@ -97,6 +97,11 @@ namespace Simpiens.Core.Session.Layouts
         /// <summary>The guildhall's drill yard (Epic 11, S3.4, D10): in the hall's west half, inside the door.</summary>
         public const string DrillYard = "guildhall.yard";
 
+        /// <summary>The training dummies standing in the guildhall's yard (Epic PLACES plan 4, Y.1, D8), their venue's seats.</summary>
+        public const float DummyRadius = 1.0f;
+        public static readonly IReadOnlyList<Vec2> YardDummies = new[] { new Vec2(10.0f, -24.8f), new Vec2(12.7f, -25.2f), new Vec2(10.5f, -27.8f) };
+        public static string YardDummy(int index) => $"guildhall.dummy.{index + 1}";
+
         /// <summary>The tavern hall's stations (Epic PLACES plan 2, T.2, T.4, T.5): the bar, the kitchen, the brew barrel.</summary>
         public const string Bar = "tavern.bar", Kitchen = "tavern.kitchen", BrewBarrel = "tavern.barrel";
 
@@ -327,6 +332,9 @@ namespace Simpiens.Core.Session.Layouts
             b.Station(Kitchen, StationKind.Kitchen, new Vec2(1.5f, 16.3f), StationRadius);
             b.Station(BrewBarrel, StationKind.BrewBarrel, new Vec2(-8.3f, 16.3f), StationRadius);
 
+            // --- The guildhall yard's training dummies (Epic PLACES plan 4, Y.1, D8): appended after the first six stations so existing indices hold ---
+            for (int i = 0; i < YardDummies.Count; i++) b.Station(YardDummy(i), StationKind.TrainingDummy, YardDummies[i], DummyRadius);
+
             // --- Venues (Epic LIFE-1 plan 2, L2.3, D13): where free time goes, what each offers, its seats. The hearth's fireside is
             // GatherAtAnchor's; Recreate takes the rest. Open at all hours (D26), the yard while the drill yard stands, for the guild's
             // members ---
@@ -336,7 +344,7 @@ namespace Simpiens.Core.Session.Layouts
             b.Venue(GardenVenue, new Vec2(6f, 24f), 6f,
                 new[] { new Vec2(0.5f, 20f), new Vec2(1f, 27f), new Vec2(6f, 27.5f), new Vec2(11f, 27f), new Vec2(11.5f, 20.5f), new Vec2(9.5f, 19.5f) },
                 new[] { Simpiens.Simulation.Life.Activity.Walk });
-            b.Venue(YardVenue, new Vec2(11.5f, -26f), 2f, new[] { new Vec2(10.3f, -26f), new Vec2(12.7f, -26f) },
+            b.Venue(YardVenue, new Vec2(11.5f, -26f), 2.5f, new[] { YardDummies[0], YardDummies[1], YardDummies[2] },
                 new[] { Simpiens.Simulation.Life.Activity.Spar }, access: VenueAccess.GuildMembers, station: DrillYard);
             // The tavern (in its hall since M.3): two tables of four; open while its bar stands and its keeper is at it on shift. Its seats
             // are its stools (Epic PLACES plan 1, F.3, D14)
