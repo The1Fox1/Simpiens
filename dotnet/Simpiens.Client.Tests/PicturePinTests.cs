@@ -208,8 +208,9 @@ namespace Simpiens.Client.Tests
         // L.0's tuning (2026-12-01): the floor slightly more full and louder, at the producer's word; items moved, labels not.
         // L.4b–L.6b (2026-12-10): every ground on Floor 1 is live with its scatter, dressed walls and ambient motes; items moved, labels not.
         // L.7 (2026-12-10): Floor 1's landmarks placed (with CrystalSpire glowing at night); items moved, labels not.
-        private static readonly (ulong, ulong) PinnedTick0 = (6282311074901999569UL, 839995223107325015UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (6301895204507240072UL, 839995223107325015UL);
+        // Y.1 (2026-12-11): Floor 1's guildhall yard holds three training dummy plots; whole-floor top-down items moved, labels not.
+        private static readonly (ulong, ulong) PinnedTick0 = (13359362354202130871UL, 839995223107325015UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (12257153726366970042UL, 839995223107325015UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
         private static readonly (ulong, ulong) PinnedSelectedZoomed = (14852319022071286300UL, 329636905728478964UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
