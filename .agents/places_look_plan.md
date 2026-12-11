@@ -193,6 +193,7 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
   - **Done:** `LandmarkKind`, `LandmarkTable`, `MapDefinitionBuilder.Landmark`, `LandmarkSprites` (12 hand-drawn pixel-art set pieces), 13 landmarks across Floor 1's 13 zones (off the clear mask, scatter kept `LandmarkClearance` away, `CrystalSpire` glowing at night), `LandmarkValidator` and `LandmarkTests`.
 - [ ] **L.8 The look** [Possibly Complex: the producer's stop]
   - Floor 1 zone by zone at noon and at night, captured from the client and published.
+  - **Captured** (`LivingFloorLookCapture.CaptureFloorOneZoneByZone`, 19 captures at 1280×720 across the whole floor and all 13 zones at noon and night); awaiting the producer's word.
 
 ### Y. The yard's dummies (1 day)
 **Complexity:** Possibly Complex: a station kind and cognition's drill.
