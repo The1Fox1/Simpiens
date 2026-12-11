@@ -133,6 +133,7 @@ namespace Simpiens.Client.Tests
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4)
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++) used.Add(catalog.Id(ArtKeys.Scatter(kind, look.Class, v)));
+            foreach (var row in Simpiens.Simulation.World.LandmarkTable.All) used.Add(catalog.Id(ArtKeys.Landmark(row.ArtKey))); // set pieces (L.7)
             used.Add(catalog.Id(ArtKeys.DecorSign)); // a building's sign (B.4)
             foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All)
                 if (row.Beds.Count == 0) used.Add(catalog.Id(ArtKeys.Furniture(row.ArtKey))); // furniture (F.5); a bunk is its bed's

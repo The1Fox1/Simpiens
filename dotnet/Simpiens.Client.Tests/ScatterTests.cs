@@ -106,8 +106,9 @@ namespace Simpiens.Client.Tests
             scene.Build(sim.Host.Current.Map, TestFrames.Of(sim), 0f);
             var dressing = scene.Dressing;
             int shown = dressing.Pieces.Count(p => scene.Fog.Visibility(p.At, 0f) > 0f);
+            int landmarks = dressing.Map.Landmarks.Count(l => scene.Fog.Visibility(l.Position, 0f) > 0f);
             Assert.True(shown < dressing.Pieces.Count, "Some of the scatter lies in an uncharted zone at the start (the Deep Seam's).");
-            Assert.Equal(dressing.Fringes.Count + dressing.Shadows.Count + shown + dressing.Ambient.LastDrawn, dressing.LastDrawn); // and the ambient life (L.6)
+            Assert.Equal(dressing.Fringes.Count + dressing.Shadows.Count + shown + landmarks + dressing.Ambient.LastDrawn, dressing.LastDrawn); // and the landmarks (L.7) and ambient life (L.6)
         }
 
         [Fact]

@@ -48,6 +48,9 @@ namespace Simpiens.Presentation.Dressing
         /// <summary>The patches' noise lattice, in half units.</summary>
         public const int PatchScale = 7;
 
+        /// <summary>How far scatter keeps from any set piece in its zone, in world units (L.7).</summary>
+        public const float LandmarkClearance = 1.0f;
+
         /// <summary>
         /// The scatter of <paramref name="tiles"/>' map, kept off <paramref name="mask"/>'s clear cells, on <paramref name="salt"/>. With
         /// <paramref name="everyKind"/>, every ground's scatter is placed, live or under review (the review sheet's swatches).
@@ -88,6 +91,7 @@ namespace Simpiens.Presentation.Dressing
                         bool flip = dice.Chance(50);
                         if (rule.Cluster > 0 && DressingKit.Noise(SimMath.FloorToInt(at.X * 2f), SimMath.FloorToInt(at.Y * 2f), PatchScale, stream ^ 0xC1u) < rule.Cluster * 2) continue;
                         if (rule.WallPull > 0 && !BesideAWall(tiles, cx, cy) && dice.Below(100) < rule.WallPull) continue;
+                        if (NearLandmark(map.Landmarks, sector.Id, at)) continue;
                         if (TooClose(pieces, near, first, at, rule)) continue;
                         var key = Key(SimMath.FloorToInt(at.X), SimMath.FloorToInt(at.Y));
                         if (!near.TryGetValue(key, out var bucket)) near[key] = bucket = new List<int>();
@@ -124,6 +128,15 @@ namespace Simpiens.Presentation.Dressing
                         if (Vec2.Distance(pieces[i].At, at) < limit) return true;
                     }
                 }
+            return false;
+        }
+
+        private static bool NearLandmark(IReadOnlyList<LandmarkDefinition> landmarks, byte sector, Vec2 at)
+        {
+            for (int i = 0; i < landmarks.Count; i++)
+            {
+                if (landmarks[i].SectorId == sector && Vec2.Distance(landmarks[i].Position, at) < LandmarkClearance) return true;
+            }
             return false;
         }
 

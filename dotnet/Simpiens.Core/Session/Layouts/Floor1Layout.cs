@@ -427,6 +427,21 @@ namespace Simpiens.Core.Session.Layouts
             b.Label("Guildhall", new Vec2(13f, -19.4f), new Rgba(0.75f, 0.65f, 0.95f));
             b.Label("The Old Stair", new Vec2(-32f, 16.6f), new Rgba(0.7f, 0.62f, 0.55f));
 
+            // --- Set pieces (Epic PLACES plan 4, L.7): non-blocking landmarks off the clear mask, one per zone ---
+            b.Landmark("landmark.well", LandmarkKind.Well, new Vec2(1.5f, 4.5f));
+            b.Landmark("landmark.barrow", LandmarkKind.Wheelbarrow, new Vec2(8.5f, 25.5f));
+            b.Landmark("landmark.cart", LandmarkKind.MineCart, new Vec2(-21.5f, -3.5f));
+            b.Landmark("landmark.shoring", LandmarkKind.CollapsedTimber, new Vec2(-12.5f, 8.5f));
+            b.Landmark("landmark.stump", LandmarkKind.MossyStump, new Vec2(21.0f, -3.5f));
+            b.Landmark("landmark.pillar", LandmarkKind.RuinPillar, new Vec2(21.0f, 8.5f));
+            b.Landmark("landmark.waystone", LandmarkKind.Waystone, new Vec2(-6.5f, -15.0f));
+            b.Landmark("landmark.grate", LandmarkKind.DrainGrate, new Vec2(-12.5f, -9.5f));
+            b.Landmark("landmark.spire", LandmarkKind.CrystalSpire, new Vec2(11.0f, -9.5f));
+            b.Landmark("landmark.sunken-pillar", LandmarkKind.RuinPillar, new Vec2(-11.5f, -21.0f), flip: true);
+            b.Landmark("landmark.lumber", LandmarkKind.TimberStack, new Vec2(1.5f, -22.5f));
+            b.Landmark("landmark.rack", LandmarkKind.WeaponRack, new Vec2(14.5f, -19.5f));
+            b.Landmark("landmark.statue", LandmarkKind.FallenStatue, new Vec2(-28.0f, 15.0f));
+
             more?.Invoke(b);
             return b.Build();
         }

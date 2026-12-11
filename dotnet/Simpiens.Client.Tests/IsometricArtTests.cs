@@ -117,7 +117,9 @@ namespace Simpiens.Client.Tests
             int scatter = shadows + ShadowSprites.All.Count; // the walls' foot shadows (L.2)
             int walls = scatter + ScatterSprites.All.Count; // the scatter (L.4)
             int ambient = walls + WallSprites.All.Count; // the walls dressed (L.5)
-            int bodies = ambient + AmbientSprites.All.Count; // ambient life's motes and smoke (L.6)
+            int landmarks = ambient + AmbientSprites.All.Count; // ambient life's motes and smoke (L.6)
+            int bodies = landmarks + LandmarkSprites.All.Count; // set pieces (L.7)
+            for (int i = 0; i < LandmarkSprites.All.Count; i++) Assert.Same(LandmarkSprites.All[i], world[landmarks + i]);
             for (int i = 0; i < AmbientSprites.All.Count; i++) Assert.Same(AmbientSprites.All[i], world[ambient + i]);
             for (int i = 0; i < WallSprites.All.Count; i++) Assert.Same(WallSprites.All[i], world[walls + i]);
             for (int i = 0; i < ScatterSprites.All.Count; i++) Assert.Same(ScatterSprites.All[i], world[scatter + i]);

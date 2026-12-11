@@ -99,6 +99,14 @@ namespace Simpiens.Client.Tests
                     Assert.Contains(glows, g => g.X == station.Position.X && g.Y == station.Position.Y && g.Width == 2f * radius);
                 }
             }
+            foreach (var landmark in map.Landmarks)
+            {
+                if (landmark.Row is { Lights: true } row && scene.Fog.Visibility(landmark.Position, 0f) > 0f)
+                {
+                    expected++;
+                    Assert.Contains(glows, g => g.X == landmark.Position.X && g.Y == landmark.Position.Y && g.Width == 2f * row.LightRadius);
+                }
+            }
             Assert.True(expected >= 4, $"Two lanterns, the hearth and the bar's lamp at least ({expected}).");
             Assert.Equal(expected, glows.Count);
             Assert.All(glows, g => Assert.Equal((byte)SimMath.RoundToInt(NightLights.GlowAlpha * 255f), g.Tint.A)); // as deep as the night

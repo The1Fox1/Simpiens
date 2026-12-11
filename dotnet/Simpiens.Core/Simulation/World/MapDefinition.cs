@@ -570,6 +570,15 @@ namespace Simpiens.Simulation.World
         /// </summary>
         public readonly IReadOnlyList<GroundDefinition> Grounds;
 
+        /// <summary>
+        /// The non-blocking set pieces placed on zones' grounds (Epic PLACES plan 4, L.7): presentation-only map data, as labels and
+        /// grounds are; the save's fingerprint doesn't hold them. Empty on a map with none.
+        /// </summary>
+        public readonly IReadOnlyList<LandmarkDefinition> Landmarks;
+
+        /// <summary>The most set pieces a map holds.</summary>
+        public const int MaxLandmarks = 64;
+
         /// <summary>Zone <paramref name="sectorId"/>'s ground: kind None (the look before the living floor) for a zone with no ground line.</summary>
         public GroundDefinition GroundOf(byte sectorId)
         {
@@ -594,8 +603,10 @@ namespace Simpiens.Simulation.World
             BuildingDefinition[] buildings = null,
             FurnitureDefinition[] furniture = null,
             DecorSlotDefinition[] decorSlots = null,
-            GroundDefinition[] grounds = null)
+            GroundDefinition[] grounds = null,
+            IReadOnlyList<LandmarkDefinition> landmarks = null)
         {
+            Landmarks = landmarks ?? System.Array.Empty<LandmarkDefinition>();
             Grounds = grounds ?? System.Array.Empty<GroundDefinition>();
             Furniture = furniture ?? System.Array.Empty<FurnitureDefinition>();
             DecorSlots = decorSlots ?? System.Array.Empty<DecorSlotDefinition>();
@@ -826,6 +837,20 @@ namespace Simpiens.Simulation.World
                 }
             }
             node = default;
+            return false;
+        }
+
+        public bool TryGetLandmark(string key, out LandmarkDefinition landmark)
+        {
+            for (int i = 0; i < Landmarks.Count; i++)
+            {
+                if (Landmarks[i].Key == key)
+                {
+                    landmark = Landmarks[i];
+                    return true;
+                }
+            }
+            landmark = default;
             return false;
         }
     }

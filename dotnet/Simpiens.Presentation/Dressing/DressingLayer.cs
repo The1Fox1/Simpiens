@@ -37,6 +37,9 @@ namespace Simpiens.Presentation.Dressing
         private readonly bool[] _pieceStands; // per piece: whether it stands among the props
         private readonly float[] _pieceSway; // per piece: where in its sway's loop it is at the scene's time 0, or -1 where it doesn't sway (L.6)
         private ArtId[] _pieceArt; // per piece: its art in the catalogue resolved
+        private readonly IReadOnlyList<LandmarkDefinition> _landmarks; // the set pieces (L.7)
+        private readonly bool[] _landmarkStands; // per landmark: whether it stands among the props
+        private ArtId[] _landmarkArt; // per landmark: its art in the catalogue resolved
         private ArtCatalog _catalog;
         private ArtId[] _art; // per tile: a floor's, rock's or standing wall's art in the catalogue resolved
         private ArtId[] _low; // per tile: a wall's stub
@@ -83,6 +86,10 @@ namespace Simpiens.Presentation.Dressing
                 _pieceStands[i] = look?.Stands ?? false;
                 _pieceSway[i] = look?.Sways == true ? AmbientLife.SwayOffset(_pieces[i].At) : -1f;
             }
+            _landmarks = map.Landmarks;
+            _landmarkStands = new bool[_landmarks.Count];
+            for (int i = 0; i < _landmarks.Count; i++)
+                _landmarkStands[i] = _landmarks[i].Row?.Stands ?? true;
             Ambient = AmbientLife.Build(tiles, Clear, Salt, everyKind);
         }
 
@@ -300,6 +307,12 @@ namespace Simpiens.Presentation.Dressing
             Ambient.Resolve(catalog);
             _pieceArt = new ArtId[_pieces.Count];
             for (int i = 0; i < _pieces.Count; i++) _pieceArt[i] = catalog.Id(ArtKeys.Scatter(_pieces[i].Kind, _pieces[i].Class, _pieces[i].Variant));
+            _landmarkArt = new ArtId[_landmarks.Count];
+            for (int i = 0; i < _landmarks.Count; i++)
+            {
+                var row = _landmarks[i].Row;
+                _landmarkArt[i] = row != null ? catalog.Id(ArtKeys.Landmark(row.ArtKey)) : catalog.Missing;
+            }
             var list = Tiles.Tiles;
             _art = new ArtId[list.Count];
             _low = new ArtId[list.Count];
@@ -338,8 +351,29 @@ namespace Simpiens.Presentation.Dressing
             int before = pen.Items.Count;
             AddEdges(pen);
             AddScatter(pen, fog, viewSeconds);
+            AddLandmarks(pen, fog, viewSeconds);
             Ambient.Draw(pen, fog, viewSeconds);
             LastDrawn = pen.Items.Count - before;
+        }
+
+        /// <summary>
+        /// The set pieces (L.7), hidden by the fog over an uncharted zone as all else is: what stands is sorted among the props by depth;
+        /// what lies flat (a drain grate) is a floor mark under whoever walks over it.
+        /// </summary>
+        private void AddLandmarks(ScenePen pen, FogOfWar fog, float viewSeconds)
+        {
+            for (int i = 0; i < _landmarks.Count; i++)
+            {
+                var landmark = _landmarks[i];
+                float shown = fog.Visibility(landmark.Position, viewSeconds);
+                if (shown <= 0f) continue;
+                var tint = shown < 1f ? new Rgba32(255, 255, 255, (byte)(255 * shown)) : White;
+                var art = _catalog.Piece(_landmarkArt[i], viewSeconds);
+                ref var item = ref _landmarkStands[i]
+                    ? ref pen.Add(DrawRole.Prop, pen.Projection.Depth(landmark.Position), art, landmark.Position, tint)
+                    : ref pen.Add(DrawRole.FloorMark, 0f, art, landmark.Position, tint);
+                item.FlipX = landmark.Flip;
+            }
         }
 
         /// <summary>

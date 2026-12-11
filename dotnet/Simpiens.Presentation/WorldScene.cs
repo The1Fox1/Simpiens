@@ -529,6 +529,11 @@ namespace Simpiens.Presentation
                 ref readonly var station = ref frame.Station(i);
                 if (station.Built && NightLights.TryOf(ArtKeys.Station(station.Kind, built: true), out float radius, out var colour)) AddGlow(station.Position, radius, colour, darkness, viewSeconds);
             }
+            var landmarks = map.Landmarks;
+            for (int i = 0; i < landmarks.Count; i++)
+            {
+                if (landmarks[i].Row is { Lights: true } row) AddGlow(landmarks[i].Position, row.LightRadius, Rgba32.From(row.LightColour), darkness, viewSeconds);
+            }
         }
 
         /// <summary>A glow of <paramref name="colour"/> reaching <paramref name="radius"/> round <paramref name="at"/>, laid on the floor, as deep as the night.</summary>

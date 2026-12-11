@@ -36,6 +36,8 @@ namespace Simpiens.Simulation.World
             = new List<(string, Simpiens.Simulation.Places.FurnitureKind, Vec2, bool)>();
         private readonly List<(string Key, string Building, Simpiens.Simulation.Places.DecorPlace Place, Vec2 Position, Simpiens.Simulation.Places.DecorKind Piece)> _decorSlots
             = new List<(string, string, Simpiens.Simulation.Places.DecorPlace, Vec2, Simpiens.Simulation.Places.DecorKind)>();
+        private readonly List<(string Key, LandmarkKind Kind, Vec2 Position, bool Flip)> _landmarks
+            = new List<(string, LandmarkKind, Vec2, bool)>();
         private Vec2[] _caravanRoute;
 
         public MapDefinitionBuilder(string name, RectF playableBounds)
@@ -212,6 +214,16 @@ namespace Simpiens.Simulation.World
         /// <summary>An empty lot (D5): a building of kind None, its walls drawn as foundations.</summary>
         public MapDefinitionBuilder Lot(string key, RectF footprint, params Vec2[] doors) => Building(key, Simpiens.Simulation.Places.BuildingKind.None, footprint, doors);
 
+        /// <summary>
+        /// A non-blocking set piece on a zone's ground (Epic PLACES plan 4, L.7): presentation-only map data that stands clear of walls
+        /// and outside every building.
+        /// </summary>
+        public MapDefinitionBuilder Landmark(string key, LandmarkKind kind, Vec2 position, bool flip = false)
+        {
+            _landmarks.Add((key, kind, position, flip));
+            return this;
+        }
+
         public MapDefinition Build()
         {
             if (string.IsNullOrEmpty(_name)) throw new InvalidOperationException("Map definition needs a name.");
@@ -299,6 +311,7 @@ namespace Simpiens.Simulation.World
             var buildings = BuildBuildings(keys, walls);
             var furniture = BuildFurniture(keys, walls, buildings);
             var decorSlots = BuildDecorSlots(keys, walls, buildings, furniture);
+            var landmarks = BuildLandmarks(keys, walls, buildings);
             // A station inside a building is one its kind hosts (Epic PLACES plan 2, T.3, D8); outside every building it stands open-air
             for (int i = 0; i < _stations.Count; i++)
             {
@@ -327,7 +340,39 @@ namespace Simpiens.Simulation.World
                 buildings,
                 furniture,
                 decorSlots,
-                _grounds.ToArray());
+                _grounds.ToArray(),
+                landmarks);
+        }
+
+        // --- Landmarks (Epic PLACES plan 4, L.7) ---
+
+        private LandmarkDefinition[] BuildLandmarks(HashSet<string> keys, List<WallRect> walls, BuildingDefinition[] buildings)
+        {
+            if (_landmarks.Count > MapDefinition.MaxLandmarks) throw new InvalidOperationException($"Map '{_name}': {_landmarks.Count} landmarks; a map holds at most {MapDefinition.MaxLandmarks}.");
+            var landmarks = new LandmarkDefinition[_landmarks.Count];
+            for (int i = 0; i < _landmarks.Count; i++)
+            {
+                var (key, kind, position, flip) = _landmarks[i];
+                RequireKey(keys, key);
+                RequireInside(position, key);
+                if (kind == LandmarkKind.None || LandmarkTable.Get(kind) == null)
+                    throw new InvalidOperationException($"Map '{_name}': landmark '{key}' is of kind {kind}, which has no row.");
+                byte sector = 0;
+                foreach (var s in _sectors) if (s.InParts(position)) { sector = s.Id; break; }
+                if (sector == 0) throw new InvalidOperationException($"Map '{_name}': landmark '{key}' lies in no zone.");
+                for (int b = 0; b < buildings.Length; b++)
+                {
+                    if (buildings[b].Contains(position))
+                        throw new InvalidOperationException($"Map '{_name}': landmark '{key}' at {position} stands inside building '{buildings[b].Key}'.");
+                }
+                for (int w = 0; w < walls.Count; w++)
+                {
+                    if (walls[w].Solid.Contains(position))
+                        throw new InvalidOperationException($"Map '{_name}': landmark '{key}' at {position} stands in a wall.");
+                }
+                landmarks[i] = new LandmarkDefinition(key, kind, position, sector, flip);
+            }
+            return landmarks;
         }
 
         // --- Decor slots (Epic PLACES plan 4, E.2) ---

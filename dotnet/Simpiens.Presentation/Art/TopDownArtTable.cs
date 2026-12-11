@@ -150,6 +150,12 @@ namespace Simpiens.Presentation.Art
                 art.Add(ArtKeys.Item(key, ItemPicture.Map), Sheet, new[] { ItemSprites.MapName(key) }, ItemMapSize, ItemMapSize, Art);
                 art.Add(ArtKeys.Item(key, ItemPicture.Carried), Sheet, new[] { ItemSprites.CarriedName(key) }, CarriedSize, CarriedSize, Art);
             }
+            // Set pieces (Epic PLACES plan 4, L.7): a pixel a pixel, centred on their point
+            foreach (var row in Simpiens.Simulation.World.LandmarkTable.All)
+            {
+                var sprite = LandmarkSprites.Named(IsometricArtTable.LandmarkSpriteName(row.Kind));
+                art.Add(ArtKeys.Landmark(row.ArtKey), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
+            }
             return art.Build();
         }
 

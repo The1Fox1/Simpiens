@@ -187,9 +187,10 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
 - [x] **L.4b–L.6b Every other zone** [Possibly Complex: rows and tuning]
   - Floor 1's other zones' scatter, walls and motes from the doc's zone table, tuned at the look.
   - **Done:** all eight `DressingTable` rows (`Worked`, `Garden`, `Rubble`, `Damp`, `Overgrown`, `Crystal`, `Dirt`, `Ancient`) marked `live: true`, bringing scatter, dressed walls and ambient motes live across all 13 zones of Floor 1.
-- [ ] **L.7 Set pieces** [Possibly Complex: map data and hand-drawn art]
+- [x] **L.7 Set pieces** [Possibly Complex: map data and hand-drawn art]
   - `LandmarkKind`, its table, `MapDefinitionBuilder.Landmark`; Floor 1's dozen, none blocking (LF2), off the clear mask.
   - **The checks:** a validator (each in its zone, off doors and walk lines); the fingerprint unchanged.
+  - **Done:** `LandmarkKind`, `LandmarkTable`, `MapDefinitionBuilder.Landmark`, `LandmarkSprites` (12 hand-drawn pixel-art set pieces), 13 landmarks across Floor 1's 13 zones (off the clear mask, scatter kept `LandmarkClearance` away, `CrystalSpire` glowing at night), `LandmarkValidator` and `LandmarkTests`.
 - [ ] **L.8 The look** [Possibly Complex: the producer's stop]
   - Floor 1 zone by zone at noon and at night, captured from the client and published.
 

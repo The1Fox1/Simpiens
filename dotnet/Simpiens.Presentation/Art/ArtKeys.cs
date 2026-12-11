@@ -67,6 +67,11 @@ namespace Simpiens.Presentation.Art
 
         /// <summary>A piece of decor by its kind's art key (Epic PLACES plan 4, E.1): <c>decor/lantern</c> (setup only: builds a string). The sign is <see cref="DecorSign"/>.</summary>
         public static string Decor(string artKey) => DecorPrefix + artKey;
+
+        public const string LandmarkPrefix = "landmark/";
+
+        /// <summary>A set piece by its kind's art key (Epic PLACES plan 4, L.7): <c>landmark/well</c> (setup only: builds a string).</summary>
+        public static string Landmark(string artKey) => LandmarkPrefix + artKey;
         public const string PropHearth = "prop/hearth";
         public const string PropBunk = "prop/bunk";
         /// <summary>The trade stall, with its goods on display (graphics V5).</summary>

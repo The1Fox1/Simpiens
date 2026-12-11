@@ -144,8 +144,32 @@ namespace Simpiens.Presentation.Art
                 art.Add(ArtKeys.Item(key, ItemPicture.Map), Sheet, new[] { ItemSprites.MapName(key) }, ItemSprites.MapSize, ItemSprites.MapSize, pivotY: 1f);
                 art.Add(ArtKeys.Item(key, ItemPicture.Carried), Sheet, new[] { ItemSprites.CarriedName(key) }, ItemSprites.CarriedSize, ItemSprites.CarriedSize);
             }
+            // Set pieces (Epic PLACES plan 4, L.7): a pixel a pixel; standing ones on their base, flat ones centred
+            foreach (var row in Simpiens.Simulation.World.LandmarkTable.All)
+            {
+                var sprite = LandmarkSprites.Named(LandmarkSpriteName(row.Kind));
+                art.Add(ArtKeys.Landmark(row.ArtKey), Sheet, new[] { sprite.Name }, sprite.Width, sprite.Height,
+                    pivotY: row.Stands ? (sprite.Height - 1.5f) / sprite.Height : 0.5f);
+            }
             return art.Build();
         }
+
+        internal static string LandmarkSpriteName(Simpiens.Simulation.World.LandmarkKind kind) => kind switch
+        {
+            Simpiens.Simulation.World.LandmarkKind.Well => LandmarkSprites.Well,
+            Simpiens.Simulation.World.LandmarkKind.Wheelbarrow => LandmarkSprites.Wheelbarrow,
+            Simpiens.Simulation.World.LandmarkKind.MineCart => LandmarkSprites.MineCart,
+            Simpiens.Simulation.World.LandmarkKind.CollapsedTimber => LandmarkSprites.CollapsedTimber,
+            Simpiens.Simulation.World.LandmarkKind.MossyStump => LandmarkSprites.MossyStump,
+            Simpiens.Simulation.World.LandmarkKind.RuinPillar => LandmarkSprites.RuinPillar,
+            Simpiens.Simulation.World.LandmarkKind.Waystone => LandmarkSprites.Waystone,
+            Simpiens.Simulation.World.LandmarkKind.DrainGrate => LandmarkSprites.DrainGrate,
+            Simpiens.Simulation.World.LandmarkKind.CrystalSpire => LandmarkSprites.CrystalSpire,
+            Simpiens.Simulation.World.LandmarkKind.TimberStack => LandmarkSprites.TimberStack,
+            Simpiens.Simulation.World.LandmarkKind.WeaponRack => LandmarkSprites.WeaponRack,
+            Simpiens.Simulation.World.LandmarkKind.FallenStatue => LandmarkSprites.FallenStatue,
+            _ => throw new System.ArgumentOutOfRangeException(nameof(kind), kind, "No landmark sprite."),
+        };
 
         /// <summary>An ambient sprite by its name (L.6).</summary>
         private static PixelSprite SpriteFor(string name)

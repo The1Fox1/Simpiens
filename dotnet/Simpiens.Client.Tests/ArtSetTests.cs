@@ -53,6 +53,7 @@ namespace Simpiens.Client.Tests
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), marked as a prop
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++) Row(ArtKeys.Scatter(kind, look.Class, v), 111);
+            foreach (var row in Simpiens.Simulation.World.LandmarkTable.All) Row(ArtKeys.Landmark(row.ArtKey), 111); // set pieces (L.7), marked as props
             Row(ArtKeys.DecorSign, 111); // a building's sign (B.4), marked as a prop
             foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All) if (row.Beds.Count == 0) Row(ArtKeys.Furniture(row.ArtKey), 111); // furniture (F.5), marked as a prop
             foreach (var row in Simpiens.Simulation.Places.DecorTable.All) Row(ArtKeys.Decor(row.ArtKey), 111); // decor (Epic PLACES plan 4, E.1), marked as a prop
