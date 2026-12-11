@@ -191,18 +191,20 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
   - `LandmarkKind`, its table, `MapDefinitionBuilder.Landmark`; Floor 1's dozen, none blocking (LF2), off the clear mask.
   - **The checks:** a validator (each in its zone, off doors and walk lines); the fingerprint unchanged.
   - **Done:** `LandmarkKind`, `LandmarkTable`, `MapDefinitionBuilder.Landmark`, `LandmarkSprites` (12 hand-drawn pixel-art set pieces), 13 landmarks across Floor 1's 13 zones (off the clear mask, scatter kept `LandmarkClearance` away, `CrystalSpire` glowing at night), `LandmarkValidator` and `LandmarkTests`.
-- [ ] **L.8 The look** [Possibly Complex: the producer's stop]
+- [x] **L.8 The look** [Possibly Complex: the producer's stop] (approved 2026-12-11)
   - Floor 1 zone by zone at noon and at night, captured from the client and published.
-  - **Captured** (`LivingFloorLookCapture.CaptureFloorOneZoneByZone`, 19 captures at 1280×720 across the whole floor and all 13 zones at noon and night); awaiting the producer's word.
+  - **Done:** published in `phase-l-look.md` (19 captures across all 13 zones at noon and night); producer approved ("This looks great, please proceed to the next until of work").
 
 ### Y. The yard's dummies (1 day)
 **Complexity:** Possibly Complex: a station kind and cognition's drill.
-- [ ] **Y.1 Training dummies** (D8) [Possibly Complex: a station kind on a shipped map]
+- [x] **Y.1 Training dummies** (D8) [Possibly Complex: a station kind on a shipped map]
   - `StationKind.TrainingDummy` and its row (practise, nobody), its sprite, its places in the guildhall's yard.
   - **The checks:** `StationsValidator`; `ArtCompletenessTests`; the art pins.
-- [ ] **Y.2 Drilling at a dummy** (D8) [Possibly Complex: cognition]
+  - **Done:** `StationKind.TrainingDummy` (7, `StationCost.Dummy`, 50g in `WorkshopTuning.DummyCost`, `HallSprites.TrainingDummy` 16×16 pinned), three dummies appended in Floor 1's guildhall (`Floor1Layout.YardDummies`) with `YardVenue` seats moved to their positions, `StationModel.TabName` numbering duplicate kinds (`Dummy 1–3`) and `StationWindow` wrapping tabs at 6 per row; `StationsValidator`, `MapDefinitionValidator`, `VenueValidator`, `WorkshopValidator`, and `SessionRestoreValidator` updated.
+- [x] **Y.2 Drilling at a dummy** (D8) [Possibly Complex: cognition]
   - `Drill` targets a free dummy, one crawler a dummy; the yard's practice unchanged.
   - **The checks:** `DrillValidator`'s rewrite (a free dummy chosen, a taken one passed over); `PracticeValidator`'s yard case unchanged.
+  - **Done:** `Drilling` occupancy claims (`SimulationManager`, `SharedWorldSnapshot.OccupiedStationMask`/`IsStationOccupied`), `Drill.TryFindDummy` (nearest built free `TrainingDummy`), `DrillIntentHandler` claiming/releasing one crawler a dummy, and `GuildPlayer.BuildTheYard` building dummies then yard; `DrillValidator` rewritten to prove per-dummy occupancy, passing over taken dummies, concurrent drilling on separate dummies, and release on completion while `AMasterTeachesAnApprenticeTests` and `ATechniqueDecidesAClearTests` stay green.
 
 ### W. What the player reads (2 days)
 **Complexity:** Possibly Complex: Gum.

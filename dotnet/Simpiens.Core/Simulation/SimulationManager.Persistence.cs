@@ -167,6 +167,7 @@ namespace Simpiens.Simulation
             _social.Reset();
             _lodging.Reset();
             _seating.Reset();
+            _drilling.Reset();
             _harvested.Clear();
             _market.Reset();
             _keysToRemove.Clear();

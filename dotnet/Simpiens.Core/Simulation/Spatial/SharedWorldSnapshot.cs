@@ -169,6 +169,13 @@ namespace Simpiens.Simulation.Spatial
         /// <summary>Whether the map's station <paramref name="stationIndex"/> stands built.</summary>
         public bool IsStationBuilt(int stationIndex) => stationIndex >= 0 && stationIndex < 64 && (BuiltStationMask & (1UL << stationIndex)) != 0;
 
+        /// <summary>Which of the map's training dummies currently hold a crawler (bit i = station i, Epic PLACES plan 4, Y.2).</summary>
+        public ulong OccupiedStationMask { get; private set; }
+        public void SetOccupiedStations(ulong mask) => OccupiedStationMask = mask;
+
+        /// <summary>Whether the map's station <paramref name="stationIndex"/> is currently held for drill.</summary>
+        public bool IsStationOccupied(int stationIndex) => stationIndex >= 0 && stationIndex < 64 && (OccupiedStationMask & (1UL << stationIndex)) != 0;
+
         private readonly sbyte[] _beauty = new sbyte[Simpiens.Simulation.World.MapDefinition.MaxBuildings];
 
         /// <summary>Copies each building's beauty (Epic PLACES plan 4, E.3), a place per building, with zero heap allocations.</summary>

@@ -42,6 +42,18 @@ namespace Simpiens.Simulation
         /// <summary>Who holds a venue's seat, if anyone (F.6).</summary>
         public bool TryGetSeatHolder(int venueIndex, int seat, out EntityId holder) => _seating.TryGetHolder(venueIndex, seat, out holder);
 
+        /// <summary>Claims station <paramref name="stationIndex"/> for a crawler drilling at a dummy (Epic PLACES plan 4, Y.2, D8). Main thread.</summary>
+        public bool TryClaimDrill(int stationIndex, EntityId agentId) => _drilling.TryClaim(stationIndex, agentId);
+
+        /// <summary>Releases station <paramref name="stationIndex"/> if <paramref name="agentId"/> holds it.</summary>
+        public void ReleaseDrill(int stationIndex, EntityId agentId) => _drilling.Release(stationIndex, agentId);
+
+        /// <summary>Who holds station <paramref name="stationIndex"/> for drill, if anyone.</summary>
+        public bool TryGetDrillHolder(int stationIndex, out EntityId holder) => _drilling.TryGetHolder(stationIndex, out holder);
+
+        /// <summary>Mask of stations currently held for drill.</summary>
+        public ulong OccupiedDrillMask => _drilling.OccupiedMask;
+
         public void DepartOutpost(WorldEntity node)
         {
             var agent = node?.Agent;
@@ -164,6 +176,7 @@ namespace Simpiens.Simulation
             int releasedClaims = _market.ReleaseClaimsForAgent(node.Id);
             _lodging.ReleaseAllForAgent(node.Id);
             _seating.ReleaseAllForAgent(node.Id);
+            _drilling.ReleaseAllForAgent(node.Id);
             if (_groupRegistry != null)
             {
                 _groupRegistry.LeaveAllGroups(node.Id);

@@ -20,17 +20,17 @@ namespace Simpiens.Cognition.Planning.Actions
             Effects = WorldState.Empty.With(StateFact.Drilled, true);
         }
 
-        public override bool IsValid(AgentContext context) => Drill.TryFindYard(context, out _, out _, out _);
+        public override bool IsValid(AgentContext context) => Drill.TryFindDummy(context, out _, out _, out _);
 
         public override AgentIntent CreateIntent(AgentContext context)
         {
-            Drill.TryFindYard(context, out int index, out _, out _);
+            Drill.TryFindDummy(context, out int index, out _, out _);
             return new DrillIntent(context.AgentId, index, null);
         }
 
         public override async ValueTask<AgentIntent> CreateIntentAsync(AgentContext context, CancellationToken ct = default)
         {
-            if (!Drill.TryFindYard(context, out int index, out var position, out float radius)) return CreateIntent(context);
+            if (!Drill.TryFindDummy(context, out int index, out var position, out float radius)) return CreateIntent(context);
             if (_pathfinder == null || context.Snapshot == null || (position - context.Position).SqrMagnitude <= radius * radius) return new DrillIntent(context.AgentId, index, null);
             var path = await _pathfinder.CalculatePathAsync(new PathRequest { StartPosition = context.Position, TargetPosition = position, RequesterId = context.AgentId }, context.Snapshot);
             if (ResourceTargeting.IsReachable(path, position)) return new DrillIntent(context.AgentId, index, path);

@@ -93,6 +93,15 @@ namespace Simpiens.Cognition.Contracts
         bool TryClaimSeat(int venueIndex, int seat, EntityId agentId) => true;
 
         /// <summary>
+        /// Claims station <paramref name="stationIndex"/> for a crawler drilling at a training dummy: false when another holds it
+        /// (Epic PLACES plan 4, Y.2, D8: one crawler a dummy). Main thread.
+        /// </summary>
+        bool TryClaimDrill(int stationIndex, EntityId agentId) => true;
+
+        /// <summary>Frees station <paramref name="stationIndex"/> if this agent holds it.</summary>
+        void ReleaseDrill(int stationIndex, EntityId agentId) { }
+
+        /// <summary>
         /// Moves the agent one tick toward the bunk's exact position, ignoring pawn clearance (the bunk is free; stepping
         /// onto it is the point). Success once on the bunk's exact position, so the sleeper lies in it; PathBlocked when a
         /// wall is in the way; TargetMissing when unknown or taken by someone else.

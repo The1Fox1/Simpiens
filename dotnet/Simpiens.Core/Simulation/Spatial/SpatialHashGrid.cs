@@ -44,6 +44,9 @@ namespace Simpiens.Simulation.Spatial
         /// <summary>Which of the map's stations stand built (bit i = station i, Epic 11, S3.4), published in every following snapshot. Main thread only.</summary>
         void SetBuiltStations(ulong mask) { }
 
+        /// <summary>Which of the map's stations are currently held for drill (bit i = station i, Epic PLACES plan 4, Y.2), published in every following snapshot. Main thread only.</summary>
+        void SetOccupiedStations(ulong mask) { }
+
         /// <summary>Which of the map's venues are open (bit i = venue i, Epic LIFE-1 plan 2, L2.3), published in every following snapshot. Main thread only.</summary>
         void SetOpenVenues(uint mask) { }
 
@@ -105,6 +108,9 @@ namespace Simpiens.Simulation.Spatial
 
         private ulong _builtStations;
         public void SetBuiltStations(ulong mask) => _builtStations = mask;
+
+        private ulong _occupiedStations;
+        public void SetOccupiedStations(ulong mask) => _occupiedStations = mask;
 
         private uint _openVenues;
         public void SetOpenVenues(uint mask) => _openVenues = mask;
@@ -250,6 +256,7 @@ namespace Simpiens.Simulation.Spatial
             _currentTickSnapshot.SetBossLairs(_bossLairs); // K10.2a
             _currentTickSnapshot.SetNamedLairs(_namedLairLow, _namedLairHigh); // Epic 11, S7.2
             _currentTickSnapshot.SetBuiltStations(_builtStations); // Epic 11, S3.4
+            _currentTickSnapshot.SetOccupiedStations(_occupiedStations); // Epic PLACES plan 4, Y.2
             _currentTickSnapshot.SetOpenVenues(_openVenues); // Epic LIFE-1 plan 2, L2.3
             _currentTickSnapshot.SetBusinesses(_businesses); // copied now, on the main thread (Epic PLACES plan 3, B.4)
             _currentTickSnapshot.SetBeauty(_beauty); // Epic PLACES plan 4, E.3
