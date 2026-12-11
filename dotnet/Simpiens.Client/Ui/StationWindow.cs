@@ -84,6 +84,8 @@ namespace Simpiens.Client.Ui
                 if (i % TabsPerRow == 0)
                 {
                     row = UiParts.Row(6f);
+                    row.YUnits = GeneralUnitType.PixelsFromSmall;
+                    row.YOrigin = VerticalAlignment.Top;
                     tabRows.Children.Add(row);
                 }
                 int index = i;
