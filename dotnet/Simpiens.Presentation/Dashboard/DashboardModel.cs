@@ -58,6 +58,26 @@ namespace Simpiens.Presentation.Dashboard
             Refresh();
         }
 
+        /// <summary>Raised when a click in the floor list asks the camera to look at a point (a building's centre).</summary>
+        public event System.Action<Vec2> FocusRequested;
+
+        /// <summary>
+        /// A click on a building in the floor list (Epic PLACES plan 4, W.2, D10): closes windows and panels, selects the
+        /// building's zone, stops following any crawler, and asks the camera to centre on the building.
+        /// </summary>
+        public void FindBuildingOnMap(int buildingIndex)
+        {
+            var map = _context.Sectors?.Map;
+            if (map == null || (uint)buildingIndex >= (uint)map.Buildings.Count) return;
+            var building = map.Buildings[buildingIndex];
+            CloseAllBut(null);
+            PanelsVisible = false;
+            _selection?.StopFollowing();
+            _selection?.SelectSector(building.SectorId);
+            FocusRequested?.Invoke(building.Footprint.Center);
+            Refresh();
+        }
+
         /// <summary>The inspector's Open dossier: the panels, showing the selected crawler.</summary>
         public void OpenDossier()
         {

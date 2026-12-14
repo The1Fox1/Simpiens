@@ -35,6 +35,7 @@ namespace Simpiens.Client.Ui
             Inspector = new InspectorCard(model, portraits); // Epic UI-Beta B4: on the map, under the windows
             ui.Root.Children.Add(Inspector.Root);
             Panels.FindOnMap = FindOnMap;
+            Panels.FindBuildingOnMap = b => { Model.FindBuildingOnMap(b); Refresh(); };
             Panels.OpenTechniques = OpenTechniques;
             Merchant = new MerchantWindow(model.Merchant, icons);
             Merchant.Window.CloseButton.Click += (_, _) => { Model.Merchant.Close(); Refresh(); };

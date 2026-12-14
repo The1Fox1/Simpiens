@@ -59,6 +59,27 @@ namespace Simpiens.Presentation.Dashboard
         }
     }
 
+    /// <summary>A building shown under its zone in the floor list (Epic PLACES plan 4, W.2, D10).</summary>
+    public readonly struct BuildingRow
+    {
+        public readonly int BuildingIndex;
+        public readonly int SectorId;
+        public readonly string Name;
+        public readonly string Owner;
+        public readonly bool IsBusiness;
+        public readonly bool IsLot;
+
+        public BuildingRow(int buildingIndex, int sectorId, string name, string owner, bool isBusiness, bool isLot)
+        {
+            BuildingIndex = buildingIndex;
+            SectorId = sectorId;
+            Name = name;
+            Owner = owner;
+            IsBusiness = isBusiness;
+            IsLot = isLot;
+        }
+    }
+
     /// <summary>
     /// The dashboard's first two columns (Unity's sectors panel and sector detail): every sector with its occupancy,
     /// then the selected sector's description, its residents and its last 100 chronicle events.
@@ -70,6 +91,7 @@ namespace Simpiens.Presentation.Dashboard
 
         private readonly DashboardContext _context;
         private readonly List<SectorRow> _sectors = new List<SectorRow>(16);
+        private readonly List<BuildingRow> _buildings = new List<BuildingRow>(16);
         private readonly List<ResidentRow> _residents = new List<ResidentRow>(32);
         private readonly List<string> _events = new List<string>(MaxEvents);
         private readonly List<EntityId> _eventActors = new List<EntityId>(MaxEvents);
@@ -97,6 +119,7 @@ namespace Simpiens.Presentation.Dashboard
         public int SelectedSectorId { get; internal set; } = -1;
 
         public IReadOnlyList<SectorRow> Sectors => _sectors;
+        public IReadOnlyList<BuildingRow> Buildings => _buildings;
         public string Title { get; private set; } = string.Empty;
         public string Description { get; private set; } = string.Empty;
         public IReadOnlyList<ResidentRow> Residents => _residents;
@@ -124,12 +147,32 @@ namespace Simpiens.Presentation.Dashboard
             EnsureSelection();
             var zones = _context.Zones.GetAllZones();
             _sectors.Clear();
+            _buildings.Clear();
+            var map = _context.Sectors?.Map;
+            var businesses = _context.Simulation?.Businesses;
             for (int i = 0; i < zones.Count; i++)
             {
                 var zone = zones[i];
                 bool explored = _context.Zones.IsSectorExplored(zone.ZoneId);
                 string badge = explored ? _context.Zones.GetOccupancyCount(zone.ZoneId, _context.Registry).ToString(System.Globalization.CultureInfo.InvariantCulture) : "UNCHARTED";
                 _sectors.Add(new SectorRow(zone.ZoneId, zone.Name, badge, !explored, zone.ZoneId == SelectedSectorId));
+                if (!explored || map == null) continue;
+                for (int b = 0; b < map.Buildings.Count; b++)
+                {
+                    var building = map.Buildings[b];
+                    if (building.SectorId != zone.ZoneId) continue;
+                    var kindRow = Simpiens.Simulation.Places.BuildingTable.Get(building.Kind);
+                    string owner = string.Empty;
+                    if (kindRow.IsBusiness)
+                    {
+                        int biz = businesses != null ? businesses.IndexOfBuilding(b) : -1;
+                        EntityId ownerId = biz >= 0 ? businesses[biz].Owner : default;
+                        owner = ownerId != default
+                            ? $"{Capital(kindRow.OwnerWord)}: {_context.FriendlyName(ownerId, DossierModel.UnknownName)}"
+                            : $"No {kindRow.OwnerWord}";
+                    }
+                    _buildings.Add(new BuildingRow(b, zone.ZoneId, kindRow.Title, owner, kindRow.IsBusiness, building.IsLot));
+                }
             }
 
             var selected = _context.Zones.GetZoneById(SelectedSectorId);
@@ -189,5 +232,7 @@ namespace Simpiens.Presentation.Dashboard
             if (agent.HasActivePlan && agent.ActivePlan.CurrentAction != null) return PlanText.Action(agent.ActivePlan.CurrentAction);
             return "Loitering / Idle";
         }
+
+        private static string Capital(string word) => string.IsNullOrEmpty(word) ? string.Empty : char.ToUpperInvariant(word[0]) + word.Substring(1);
     }
 }
