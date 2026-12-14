@@ -201,7 +201,8 @@ namespace Simpiens.Client.Tests
         // Garden a room further on (170 floor tiles more), the rock beside it, 48 by 12 (650 rock tiles more), and their walls; Epic PLACES
         // plan 2 (M.3) re-laid it round the outpost square: the guildhall 12 deep (the floor 6 units further south, the rock under the
         // workshop row and the Gallery), the square's buildings' walls, the Garden moved off-centre, and the rooms the square narrowed
-        internal const int PinnedFloor = 2117, PinnedRock = 1550, PinnedWalls = 475;
+        // Epic PLACES plan 4 (The Winding Delve, 2026-12-14): outer zones stepped into two-part layouts with staggered doors and spurs.
+        internal const int PinnedFloor = 2239, PinnedRock = 2010, PinnedWalls = 600;
     }
 
     public class TopDownProjectionTests

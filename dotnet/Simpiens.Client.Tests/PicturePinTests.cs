@@ -209,12 +209,13 @@ namespace Simpiens.Client.Tests
         // L.4b–L.6b (2026-12-10): every ground on Floor 1 is live with its scatter, dressed walls and ambient motes; items moved, labels not.
         // L.7 (2026-12-10): Floor 1's landmarks placed (with CrystalSpire glowing at night); items moved, labels not.
         // Y.1 (2026-12-11): Floor 1's guildhall yard holds three training dummy plots; whole-floor top-down items moved, labels not.
-        private static readonly (ulong, ulong) PinnedTick0 = (13359362354202130871UL, 839995223107325015UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (12257153726366970042UL, 839995223107325015UL);
+        // Plan 4 (The Winding Delve, 2026-12-14): Floor 1 outside the square re-laid with stepped two-part zones, staggered doors and spurs; every view's items and labels moved.
+        private static readonly (ulong, ulong) PinnedTick0 = (2410617683004748005UL, 4279268101777516279UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (9809565670972547071UL, 4279268101777516279UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (14852319022071286300UL, 329636905728478964UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (16603198307073853187UL, 16446039694932027893UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (1382779534153594674UL, 13331721856882663340UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (5666072757464607922UL, 11183433071597199368UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (7566107530028651176UL, 8412684793071653759UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (1895023518732475420UL, 15439760794886685923UL);
     }
 }
