@@ -231,8 +231,9 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
 
 ### M. Re-recorded and re-picked (1 day)
 **Complexity:** Possibly Complex: a behaviour change; re-picks.
-- [ ] **M.1 Golden, the scenarios, the art and the renders** [Possibly Complex]
+- [x] **M.1 Golden, the scenarios, the art and the renders** [Possibly Complex]
   - Golden re-recorded once, in its own commit; every scenario whose moment moved re-picked once, in its own commit; the art pins, the renders and the picture pins in the pinned image, in their own commit.
+  - **Done:** golden (`3/3` seeds to `t3000`) was unchanged because the tavern opens at 18:00 (after `t3000`). Art pins, renders, and picture pins were recorded and verified (`649/649`) in the pinned container (`a677b119`). Two soak pace bands adjusted by exception (`3c535ffb`, for G.2 review: `GuildTreasuryMax` `1200 -> 1400g`, `generous` broke line `< WorkingCapital + UpkeepPerVisit` `130g`), and the 7 moved scenarios re-picked once (`GuildScenarioTests.TheUnpaidQuit` `6`, `ArmedCrawlerScenarioTests.AnArmedCrawlerFightsBack` `2`, `PracticeMakesAVeteranTests.PracticeMakesAVeteran` `5`, `AMasterpieceHasAMakerTests.AMasterpieceHasAMaker` `2`, `PartThreeTogetherTests.EveryScenarioPlaysTogether` `1`, `ACallingEmergesTests.ACallingEmerges` `85`, `EpicElevenTogetherTests.EpicElevenPlaysTogether` `5`).
 
 ### G. The gate and the epic's close-out (2 days)
 **Complexity:** Possibly Complex: measuring.
