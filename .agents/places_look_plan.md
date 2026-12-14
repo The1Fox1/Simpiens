@@ -222,10 +222,12 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
 
 ### D. The Definition of Done (1–2 days)
 **Complexity:** Possibly Complex: live scenarios with nothing injected.
-- [ ] **D.1 `APleasantRoom`** [Possibly Complex: a live scenario on two runs]
+- [x] **D.1 `APleasantRoom`** [Possibly Complex: a live scenario on two runs]
   - On one seed, a decorated tavern hall (the scripted decorating player's buys, through commands) draws more evening hours than the bare hall on the same seed, and its guests think "A pleasant room".
-- [ ] **D.2 `TheYardIsDrilled`** [Possibly Complex: a live scenario]
+  - **Done:** `DecorPlayer` (`Simpiens.Hosting`, `PlaceDecor` / `Strip`) and `APleasantRoomTests` (`Seed = 424242`, 4 days). 23-seed measurement (`MeasureAPleasantRoomOnTheGateSeeds`): decorated drew more evening hours than bare on 20/23 seeds (mean `19.25h -> 23.22h`), pleasant thoughts on 23/23, days held on 22/23, all criteria passed on 19/23 (seed `424242`: bare `15.48h` -> decorated `20.20h`, `+4.73h`, beauty `5`, `25` pleasant thoughts).
+- [x] **D.2 `TheYardIsDrilled`** [Possibly Complex: a live scenario]
   - Guild members drill at the yard's dummies, one to a dummy, and reach their practice as before.
+  - **Done:** `TheYardIsDrilledTests` (`Seed = 13`, 14 days). 23-seed measurement (`MeasureTheYardOnTheGateSeeds`): all 3 dummies built, `>=2` dummies used, concurrent drilling, `0` shared-dummy or non-dummy ticks, levels gained and Apprentice reached on 23/23 seeds, days held on 21/23 (seed `13`: 3 dummies built at `t13885`, 3 used, 4 drillers, max concurrent 3, 800 lots / +4000 xp, 4 levels gained, 2 to Apprentice).
 
 ### M. Re-recorded and re-picked (1 day)
 **Complexity:** Possibly Complex: a behaviour change; re-picks.
