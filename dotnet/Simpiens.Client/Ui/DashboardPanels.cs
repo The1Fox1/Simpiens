@@ -648,7 +648,7 @@ namespace Simpiens.Client.Ui
             _social.Set(dossier.Social);
             _frustration.Set(dossier.Frustration);
             UiParts.SetText(_goal, dossier.Goal);
-            UiParts.SetText(_action, dossier.Action);
+            UiParts.SetText(_action, PlaceTexts.WithDoing(dossier.Action, dossier.Place));
             // Affinities as rows (Epic UI-Beta B4): the peer's face, then its line
             var affinities = dossier.AffinityRows;
             for (int i = 0; i < affinities.Count; i++)

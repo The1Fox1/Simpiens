@@ -231,6 +231,9 @@ namespace Simpiens.Presentation.Dashboard
         public string Residency { get; private set; } = string.Empty;
         public string Action { get; private set; } = string.Empty;
 
+        /// <summary>Where it stands now (Epic PLACES plan 4, W.1, D9): "At the Tavern Hall", "In the Outpost Square".</summary>
+        public string Place { get; private set; } = string.Empty;
+
         /// <summary>
         /// "Name: W:+3 | T:+1 | F:0 | R:+2 (4x)", warmest first and then by name (review S8: the memory's own order is a
         /// dictionary's, so the list reshuffled as relationships changed).
@@ -285,6 +288,7 @@ namespace Simpiens.Presentation.Dashboard
             SkillHeld = string.Empty;
             Asks = string.Empty;
             Taught = string.Empty;
+            Place = string.Empty;
             Techniques = TechniquesTip = SponsorText = Legend = LegendTip = string.Empty;
             IsOurs = false;
             Role = Simpiens.Simulation.Skills.PartyRole.None;
@@ -325,6 +329,7 @@ namespace Simpiens.Presentation.Dashboard
 
             Goal = PlanText.Goal(agent.ActiveGoal);
             Action = PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null);
+            Place = PlaceTexts.Of(_context.Sectors?.Map, node.Position);
 
             Groups = _guild != null ? _guild.GroupsOf(node.Id) : string.Empty;
             RecruitText = _guild != null ? _guild.RecruitText(node.Id) : string.Empty;

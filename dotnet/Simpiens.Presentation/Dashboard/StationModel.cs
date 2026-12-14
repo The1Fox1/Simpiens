@@ -412,7 +412,7 @@ namespace Simpiens.Presentation.Dashboard
             ArtisanHasPortrait = agent != null && agent.Look.IsComplete;
             ArtisanPortrait = ArtisanHasPortrait ? PortraitKey.Of(id, agent, _moods, Tick) : default;
             Asks = agent != null ? SkillTexts.Asks(contract.Wage, WorkshopRules.AskingWage(agent, tuning, _context.Simulation.Economy.Guild)) : string.Empty;
-            ArtisanDoing = agent != null ? PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null) : string.Empty;
+            ArtisanDoing = agent != null ? PlaceTexts.WithDoing(PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null), PlaceTexts.Of(_context.Sectors?.Map, node.Position)) : string.Empty;
             if (contract.OnBreak) ArtisanState = Invariant($"Energy {agent?.Energy ?? 0:F0} · on a break until rested");
             else if (ShiftBlocks.Covers(contract.Shifts, Tick)) ArtisanState = Invariant($"Energy {agent?.Energy ?? 0:F0} · on shift");
             else ArtisanState = Invariant($"Energy {agent?.Energy ?? 0:F0} · {OffShiftText(contract.Shifts)}");

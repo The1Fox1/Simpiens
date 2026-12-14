@@ -14,6 +14,9 @@ namespace Simpiens.Presentation.Dashboard
         public EntityId CrawlerId { get; internal set; }
         public string Name { get; internal set; } = string.Empty;
         public string Doing { get; internal set; } = string.Empty;
+
+        /// <summary>Where it stands now (Epic PLACES plan 4, W.1, D9).</summary>
+        public string Place { get; internal set; } = string.Empty;
         public float Health { get; internal set; }
         public bool Downed { get; internal set; }
         /// <summary>What it wears, a row for each slot in the table's display order (Epic 10 Part 3, K1.5).</summary>
@@ -145,7 +148,8 @@ namespace Simpiens.Presentation.Dashboard
                 row.Portrait = row.HasPortrait ? Simpiens.Presentation.Art.People.PortraitKey.Of(node.Id, agent, _moods, _context.Clock?.CurrentTick ?? 0) : default;
                 // Its calling and its part in a party before what it does (Epic 11, S5.7, D24): "Warden (front) · Going to bed"
                 // Its epithet before its title (Epic 11, S6.6, D36): the card's name line holds two skills beside the name, with no room for one
-                row.Doing = CallingTexts.Before(CallingTexts.Before(_context.EpithetOf(agent.Traits), CallingTexts.TitleWithRole(agent.Skills, agent.Traits)), PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null));
+                row.Place = PlaceTexts.Of(_context.Sectors?.Map, node.Position);
+                row.Doing = PlaceTexts.WithDoing(CallingTexts.Before(CallingTexts.Before(_context.EpithetOf(agent.Traits), CallingTexts.TitleWithRole(agent.Skills, agent.Traits)), PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null)), row.Place);
                 row.Health = agent.Health;
                 row.Downed = agent.IsDowned;
                 row.Equipment.Refresh(agent.Inventory, _context); // a masterpiece by its name (Epic 11, S8.5)

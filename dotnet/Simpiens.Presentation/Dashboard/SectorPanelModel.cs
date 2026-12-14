@@ -41,11 +41,15 @@ namespace Simpiens.Presentation.Dashboard
         public readonly bool HasPortrait;
         public readonly Simpiens.Presentation.Art.People.PortraitKey Portrait;
 
+        /// <summary>Where the crawler stands now (Epic PLACES plan 4, W.1, D9).</summary>
+        public readonly string Place;
+
         public ResidentRow(EntityId crawlerId, string name, string activity, AgentVisualState state, bool selected, bool downed = false,
-            bool hasPortrait = false, Simpiens.Presentation.Art.People.PortraitKey portrait = default)
+            bool hasPortrait = false, Simpiens.Presentation.Art.People.PortraitKey portrait = default, string place = "")
         {
             HasPortrait = hasPortrait;
             Portrait = portrait;
+            Place = place ?? string.Empty;
             CrawlerId = crawlerId;
             Name = name;
             Activity = activity;
@@ -142,8 +146,9 @@ namespace Simpiens.Presentation.Dashboard
                 var state = agent != null ? agent.VisualState : AgentVisualState.Idle;
                 bool face = agent.Look.IsComplete;
                 var portrait = face ? Simpiens.Presentation.Art.People.PortraitKey.Of(node.Id, agent, _moods, _context.Clock?.CurrentTick ?? 0) : default;
+                string place = PlaceTexts.Of(_context.Sectors?.Map, node.Position);
                 _residents.Add(new ResidentRow(node.Id, _context.LegendName(node.Id, node.Name) + _context.DebugSuffix(node.Name), // with its epithet (Epic 11, S6.6)
-                    CallingTexts.Before(CallingTexts.Title(agent.Skills, agent.Traits), ActivityOf(agent)), state, node.Id == selectedCrawler, agent.IsDowned, face, portrait)); // its calling first (Epic 11, S5.7)
+                    PlaceTexts.WithDoing(CallingTexts.Before(CallingTexts.Title(agent.Skills, agent.Traits), ActivityOf(agent)), place), state, node.Id == selectedCrawler, agent.IsDowned, face, portrait, place)); // its calling and place (Epic 11, S5.7; Epic PLACES plan 4, W.1)
             }
 
             _events.Clear();
