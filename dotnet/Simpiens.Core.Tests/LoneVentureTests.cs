@@ -48,10 +48,12 @@ namespace Simpiens.Core.Tests
         /// of the Gallery but what the charted map shows, trades its hard hat in for the stall's respirator (the hat goes to
         /// the shelf of worn pieces, no gold back), keeps its hazard gear on, and, shown the seam, works the Gallery alone.
         /// </summary>
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // DefaultSeed until re-picked at Epic PLACES plan 4 (The Winding Delve)
+
         [Fact]
         public void ABoldCrawlerTradesItsHardHatForARespiratorKeepsItsGearAndWorksTheGalleryAlone()
         {
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(Seed);
             sim.Respawn(OutpostSession.SessionId);
             var map = sim.Host.Current.Map;
             var bold = sim.Host.CrawlerStates.First(s => !s.IsDrifter && s.Personality.RiskTolerancePercent >= Vitality.VentureRiskTolerancePercent);

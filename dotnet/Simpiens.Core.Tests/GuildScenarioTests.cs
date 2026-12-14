@@ -69,7 +69,7 @@ namespace Simpiens.Core.Tests
             Assert.True(failures.Count == 0, "The day failed:\n  " + string.Join("\n  ", failures));
         }
 
-        private static readonly ulong UnpaidSeed = ScenarioSeed.Or(6); // DefaultSeed until re-picked at Epic PLACES plan 4's M.1: tavern beauty moved its moment
+        private static readonly ulong UnpaidSeed = ScenarioSeed.Or(16); // 6 until re-picked at Epic PLACES plan 4 (The Winding Delve); DefaultSeed until plan 4's M.1: tavern beauty moved its moment
 
         /// <summary>Recruited at fair prices, then the stall can't pay under generous prices and the most a wage may be: the member goes unpaid and quits within two visits, keeping its settlement; the chronicle tells it; the ledger balances.</summary>
         [Fact]

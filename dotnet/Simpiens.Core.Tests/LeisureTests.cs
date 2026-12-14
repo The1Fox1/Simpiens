@@ -113,7 +113,7 @@ namespace Simpiens.Core.Tests
             member.Position = map.Venues[yard].Position;
             crawlers[4].Position = map.Venues[yard].Seats[1];
             Assert.True(Leisure.Score(Context(sim, member), yard, Activity.Spar, out int seat) > 0f, "Two members at the yard: a bout.");
-            Assert.Equal(0, seat); // the other spot is taken
+            Assert.Equal(2, seat); // the other spot is taken, so it takes the next closest dummy
         }
 
         /// <summary>Variety and curiosity (L2.7, D15, Q8): a group had of late palls, more for the curious; a venue not yet tried draws the curious; every resident has a curiosity drawn, most of them moderate.</summary>

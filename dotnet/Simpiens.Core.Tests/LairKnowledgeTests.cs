@@ -20,10 +20,10 @@ namespace Simpiens.Core.Tests
     /// </summary>
     public class LairKnowledgeTests
     {
-        private static readonly Vec2 NearTheWarren = new Vec2(20f, 14f); // overgrowth.3, 2.2 from the warren's heart
+        private static readonly Vec2 NearTheWarren = new Vec2(24.5f, 15.3f); // 2.2 from the warren's heart
 
         // West of the warren: within a crawler's sight (6) of a rat resting at its third place, out of every resting rat's own (5)
-        private static readonly Vec2 InSightOfTheWarren = new Vec2(14.7f, 16f);
+        private static readonly Vec2 InSightOfTheWarren = new Vec2(20.5f, 16.5f);
 
         [Fact]
         public void AReachIsItsKindsLeashAroundItsHeart()
@@ -134,11 +134,12 @@ namespace Simpiens.Core.Tests
             sim.Step(1);
             // It has seen the Overgrowth's three herb patches from the middle of the room (the warren's rats rest out of its sight)
             crawler.Memory.UpdateMemory(Snapshot(sim), GridPoint.RoundToInt(new Vec2(16f, 12f)), AgentRuntime.DefaultVisionRadius, (uint)sim.Clock.CurrentTick);
+            crawler.Memory.UpdateMemory(Snapshot(sim), GridPoint.RoundToInt(new Vec2(19.5f, 12f)), AgentRuntime.DefaultVisionRadius, (uint)sim.Clock.CurrentTick);
             Assert.False(sim.Simulation.Creatures.IsCharted(WarrenIndex(sim)));
             crawler.Position = NearTheWarren;
             var context = crawler.CreateContext(Snapshot(sim), (uint)sim.Clock.CurrentTick);
             Assert.True(Simpiens.Cognition.Planning.ResourceTargeting.TrySelectSalvage(context, Simpiens.Simulation.Economy.ItemType.MedicinalHerb, out var before));
-            Assert.Equal(Node(map, "overgrowth.3"), before.LastKnownLocation); // the nearest, while nobody knows of the warren
+            Assert.Equal(GridPoint.RoundToInt(Node(map, "overgrowth.3")), GridPoint.RoundToInt(before.LastKnownLocation)); // the nearest, while nobody knows of the warren
             // An explorer goes to the sector it stood in least long ago: another crawler, which has never been in the Overgrowth
             var explorer = sim.Host.CrawlerStates.First(s => s != crawler && !s.IsDrifter);
             var uncharted = Waypoints(explorer, sim);

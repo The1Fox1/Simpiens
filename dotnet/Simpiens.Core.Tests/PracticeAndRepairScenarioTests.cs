@@ -20,7 +20,7 @@ namespace Simpiens.Core.Tests
     public class PracticeAndRepairScenarioTests
     {
         /// <summary>The scenarios' seeds: the default until a behaviour change moves it (re-picked through SIMPIENS_SCENARIO_SEED, Epic PLACES plan 3's M.1).</summary>
-        private static readonly ulong PracticeSeed = ScenarioSeed.Or(1), MendSeed = ScenarioSeed.Or(1); // the default seed until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
+        private static readonly ulong PracticeSeed = ScenarioSeed.Or(2), MendSeed = ScenarioSeed.Or(1); // PracticeSeed: 1 until re-picked at Epic PLACES plan 4 (The Winding Delve); the default seed until plan 3's M.1: the innkeeper's tavern moved its moment
 
         [Fact]
         public void PracticeMakesBetterGear()

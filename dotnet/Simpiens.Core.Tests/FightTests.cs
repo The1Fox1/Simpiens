@@ -20,7 +20,7 @@ namespace Simpiens.Core.Tests
     /// </summary>
     public class FightTests
     {
-        private static readonly Vec2 BySeamOne = new Vec2(-20f, 14f); // seam.1, 2.2 from the beetle hollow's heart
+        private static readonly Vec2 BySeamOne = new Vec2(-14.5f, 15.3f); // 2.2 from the beetle hollow's heart
 
         [Fact]
         public void ABoldArmedCrawlerFightsBackAndSlaysWhatStruckIt()

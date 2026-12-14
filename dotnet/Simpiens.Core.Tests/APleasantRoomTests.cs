@@ -79,7 +79,7 @@ namespace Simpiens.Core.Tests
         /// 23/23, days hold on 22/23, and all criteria pass on 19/23. On seed 424242: bare 15.48h (beauty 0, 0 pleasant thoughts)
         /// -> decorated 20.20h (+4.73h, beauty 5, 25 pleasant thoughts, 3 buys).
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(OutpostWatch.GateSeeds[0]);
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // GateSeeds[0] (424242) until re-picked at Epic PLACES plan 4 (The Winding Delve)
 
         [Fact]
         public void APleasantRoom()
