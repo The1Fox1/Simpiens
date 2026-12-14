@@ -64,6 +64,8 @@ The baseline for every step that changes walls or furniture is `MapMeasureTests.
 | Guildhall | 59 | 122 | 33.5 | 36.7 | 12 deep; its barracks a building in its south-east corner |
 | The Drowned Gallery | 60 | 60 | 34.9 | 35.2 | |
 
+**Re-measured in plan 4 ("The Winding Delve", 2026-12-14):** multi-part uncharted and hazard zones enabled (`MapDefinitionBuilder`, `FogOfWar`, `HazardEffects`), and every zone outside `Outpost Square` (`418` cells, `0.0` walk) re-laid into stepped two-part geometry with staggered 4-cell doorways, corner rock spurs, and full exterior rock fill (`1,851` walkable cells total): `Ore Quarry` `98` cells (`14.4` walk), `Herb Grove` `164` (`15.0`), `Road Gate` `56` (`17.1`), `The Sump` `112` (`24.2`), `Overgrowth` `164` (`24.5`), `Workshop Row` `88` (`25.5`), `Garden` `114` (`25.9`), `Deep Seam` `166` (`32.5`), `The Old Stair` `136` (`33.7`), `Glow Caves` `147` (`37.9`), `The Drowned Gallery` `72` (`39.1`), `Guildhall` `116` (`39.6`).
+
 **Doors:** all twelve between zones are 4 walkable cells wide, the guildhall's included; it was 3. The square opens onto the Ore Quarry, the Herb Grove, the Road Gate and the Garden. The buildings' doors (the hall's, the bunkhouse's) join a building to its zone.
 
 ## 4. Buildings and lots (Epic PLACES plan 1, B.1)
