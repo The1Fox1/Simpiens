@@ -237,11 +237,13 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
 
 ### G. The gate and the epic's close-out (2 days)
 **Complexity:** Possibly Complex: measuring.
-- [ ] **G.1 `PlacesTogether`** (D12) [Possibly Complex: a live scenario and a save]
-- [ ] **G.2 The gate** [Possibly Complex: measuring]
+- [x] **G.1 `PlacesTogether`** (D12) [Possibly Complex: a live scenario and a save]
+  - **Done:** (`67ecda07`) `PlacesTogetherTests` (`Seed = 424242`, 10 days, mid-evening save/restore + post-load day). 23-seed measurement (`MeasurePlacesTogetherOnTheGateSeeds`): staffed `23/23`, decorated `23/23`, cooked+served `23/23`, pleasant thoughts `23/23`, dummies drilled `23/23`, exclusive dummies `23/23`; all beats with days held on `22/23`.
+- [x] **G.2 The gate** [Possibly Complex: measuring]
   - **The tests:** every test, golden, the gate seeds' day, the client's tests in the pinned image.
   - **The soak:** every profile's band on the final build; F6 (the crafting band), F7 (the hall's makes) and F8 (the business's money) measured with them; the bands the producer's, by exception, and values tweaked where a feature disrupts the economy (the producer's word, 2026-11-30).
   - **Cost:** `PopulationScalingProbe` at 12, 24 and 48 crawlers beside the branch's start.
+  - **Done:** Core `402/402` (incl. `TheOutpostsDayHoldsOnEverySeed`, `PlacesTogether`, `APleasantRoom`, `TheYardIsDrilled`, validators), container client tests `649/649`, golden `3/3`, MonoGame compile `0` warnings/`0` errors. Soak `21/21` (M.1 by-exception bands on `guild` max `1400g` and `generous` `< WorkingCapital + UpkeepPerVisit` `130g`), F6 crafting `40/40` made goods with `0` unpaid quits; `tavern` open `22.8–23.0 h`, served `5–8` for `26–68g`, wholesale `0–32g`. `MeasureACrawlersDay` (23 seeds, no player): work `7.3 h`, rest `7.1 h`, social `4.7 h`, leisure `1.0 h`, asleep at 02:00 `84%`, plans not found `0.0`. `PopulationScalingProbe` (2 runs): 12 `19.2–19.9k`, 16 `14.9–15.8k`, 24 `14.6–15.1k`, 48 `5.64–5.72k` ticks/s (`-4% to -6%` vs plan 3's 48); `FrameTimeProbe` (llvmpipe): iso `2.30 ms` (`435 fps`), top-down `4.84 ms` (`206 fps`), dashboard + dossier `6.75 ms` (`148 fps`).
 - [ ] **G.3 The producer's play session** [the producer's stop]
 - [ ] **G.4 The epic's close-out** [Basic: written from lists this plan holds]
   - **The docs, in order:** the roadmap first (Epic PLACES to COMPLETED at the producer's word); the epic's status, §0 (D1–D12), §4 and §7; `docs/places-model.md` (decor, beauty, the night); `AGENTS.md` ("Adding a decor kind", the yard's dummies, the building window); the focus file and `.agents/architecture_history.md`.
