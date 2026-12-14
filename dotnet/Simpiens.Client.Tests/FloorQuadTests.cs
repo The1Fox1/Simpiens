@@ -51,29 +51,31 @@ namespace Simpiens.Client.Tests
             var view = new View(scene.Projection, new ViewCamera(sim.Host.Current.Map.CameraFrame.Center, 24f, 1280, 720)).SnappedToPixels();
             var affine = view.FloorToScreen();
             var clouds = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => i.Sheet == DrawSheet.Fog).ToList();
-            Assert.Equal(scene.Fog.Overlays.Count, clouds.Count);
+            Assert.Equal(scene.Fog.Overlays.Sum(o => o.Areas.Count), clouds.Count);
             foreach (var overlay in scene.Fog.Overlays)
             {
-                var area = overlay.Area;
-                var cloud = clouds.Single(c => c.X == area.Center.X && c.Y == area.Center.Y);
-                Assert.True(cloud.OnFloor);
-                // The renderer draws from the near corner up the rectangle's size, in floor units, under the affine
-                var corners = new[] { new Vec2(cloud.X - cloud.Width / 2, cloud.Y - cloud.Height / 2), new Vec2(cloud.X + cloud.Width / 2, cloud.Y + cloud.Height / 2) };
-                var expected = new[] { new Vec2(area.XMin, area.YMin), new Vec2(area.XMax, area.YMax) };
-                for (int k = 0; k < 2; k++)
+                foreach (var area in overlay.Areas)
                 {
-                    var drawn = affine.Apply(corners[k]);
-                    var wanted = view.WorldToScreen(expected[k]);
-                    Assert.Equal(wanted.X, drawn.X, 2);
-                    Assert.Equal(wanted.Y, drawn.Y, 2);
-                }
-                // Its screen bounds (culling) hold all four corners
-                var quad = ScreenQuad.Of(cloud, view);
-                foreach (var corner in new[] { new Vec2(area.XMin, area.YMax), new Vec2(area.XMax, area.YMin) }.Concat(expected))
-                {
-                    var at = view.WorldToScreen(corner);
-                    Assert.InRange(at.X, quad.Left - 0.01f, quad.Left + quad.Width + 0.01f);
-                    Assert.InRange(at.Y, quad.Top - 0.01f, quad.Top + quad.Height + 0.01f);
+                    var cloud = clouds.Single(c => c.X == area.Center.X && c.Y == area.Center.Y);
+                    Assert.True(cloud.OnFloor);
+                    // The renderer draws from the near corner up the rectangle's size, in floor units, under the affine
+                    var corners = new[] { new Vec2(cloud.X - cloud.Width / 2, cloud.Y - cloud.Height / 2), new Vec2(cloud.X + cloud.Width / 2, cloud.Y + cloud.Height / 2) };
+                    var expected = new[] { new Vec2(area.XMin, area.YMin), new Vec2(area.XMax, area.YMax) };
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var drawn = affine.Apply(corners[k]);
+                        var wanted = view.WorldToScreen(expected[k]);
+                        Assert.Equal(wanted.X, drawn.X, 2);
+                        Assert.Equal(wanted.Y, drawn.Y, 2);
+                    }
+                    // Its screen bounds (culling) hold all four corners
+                    var quad = ScreenQuad.Of(cloud, view);
+                    foreach (var corner in new[] { new Vec2(area.XMin, area.YMax), new Vec2(area.XMax, area.YMin) }.Concat(expected))
+                    {
+                        var at = view.WorldToScreen(corner);
+                        Assert.InRange(at.X, quad.Left - 0.01f, quad.Left + quad.Width + 0.01f);
+                        Assert.InRange(at.Y, quad.Top - 0.01f, quad.Top + quad.Height + 0.01f);
+                    }
                 }
             }
         }
@@ -87,16 +89,16 @@ namespace Simpiens.Client.Tests
             var frames = TestFrames.Of(sim, 0);
             var scene = new WorldScene { Mode = ViewMode.Isometric };
             scene.Build(map, frames, 0f);
-            var cloud = scene.Fog.Overlays.First(o => sim.Registry.ActiveEntities.Any(e => e.Agent == null && o.Area.Contains(e.Position)));
+            var cloud = scene.Fog.Overlays.First(o => sim.Registry.ActiveEntities.Any(e => e.Agent == null && o.Areas.Any(a => a.Contains(e.Position))));
             var crawler = sim.Registry.ActiveEntities.First(e => e.Agent != null);
-            crawler.SetPosition(cloud.Area.Center); // placed by hand: a fixture, not the simulation's path
+            crawler.SetPosition(cloud.Areas[0].Center); // placed by hand: a fixture, not the simulation's path
             frames.Capture(sim.Registry.ActiveEntities, sim.Sectors, 1);
             var selection = new WorldSelection(frames);
             selection.SelectCrawler(crawler.Id, follow: true);
 
             scene.Build(map, frames, 0f, selection);
             List<DrawItem> Inside() => Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i])
-                .Where(i => !i.OnFloor && cloud.Area.Contains(new Vec2(i.X, i.Y)) && DrawSortKey.Role(i.SortKey) is DrawRole.Prop or DrawRole.Crawler or DrawRole.Selection or DrawRole.Shadow)
+                .Where(i => !i.OnFloor && cloud.Areas.Any(a => a.Contains(new Vec2(i.X, i.Y))) && DrawSortKey.Role(i.SortKey) is DrawRole.Prop or DrawRole.Crawler or DrawRole.Selection or DrawRole.Shadow)
                 .Where(i => !FogTests.InTheAir(i)).ToList(); // a mote's own loop fades it too (Epic PLACES plan 4, L.6)
             Assert.Empty(Inside());
             Assert.DoesNotContain(scene.Labels, l => l.Kind == LabelKind.Name);

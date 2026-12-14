@@ -653,13 +653,11 @@ namespace Simpiens.Simulation.World
             return SimMath.Abs(f - 0.5f) < 0.01f ? 0.5f : 0f;
         }
 
-        /// <summary>A zone of several rectangles (D10): none overlapping another, each touching another along an edge, charted from the start, no hazard.</summary>
+        /// <summary>A zone of several rectangles (D10): none overlapping another, each touching another along an edge.</summary>
         private void RequireParts(in SectorDefinition sector)
         {
             int count = sector.PartCount;
             if (count < 2) return;
-            if (!sector.StartsExplored || sector.Hazard.IsHazardous)
-                throw new InvalidOperationException($"Map '{_name}': zone '{sector.Name}', of {count} rectangles, must start charted and be no hazard (the fog and the hazards are drawn a rectangle a zone).");
             for (int a = 0; a < count; a++)
             {
                 var r = sector.Part(a);

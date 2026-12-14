@@ -768,7 +768,7 @@ namespace Simpiens.Presentation
             {
                 var sector = map.Sectors[s];
                 if (!sector.Hazard.IsHazardous || Fog.Covers(sector.Id)) continue;
-                var at = sector.Bounds.Center;
+                var at = sector.Part(0).Center;
                 for (int i = 0; i < map.Labels.Count; i++)
                 {
                     if (sector.Contains(map.Labels[i].Position)) { at = map.Labels[i].Position; break; }

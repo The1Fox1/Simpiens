@@ -57,21 +57,24 @@ namespace Simpiens.Presentation
             {
                 var sector = map.Sectors[s];
                 if (!sector.Hazard.IsHazardous) continue;
-                var bounds = sector.Bounds; // one rectangle: a zone of several is never a hazard (Epic PLACES plan 2, M.2)
-                float width = bounds.Width - 2f * WallClearance, height = bounds.Height - 2f * WallClearance;
-                if (width <= 0f || height <= 0f) continue;
-                int columns = (int)(width / Spacing) + 1, rows = (int)(height / Spacing) + 1;
-                for (int row = 0; row < rows; row++)
-                    for (int column = 0; column < columns; column++)
-                    {
-                        uint hash = Hash(sector.Id, column, row);
-                        float nudgeX = ((hash & 0xFF) / 255f - 0.5f) * 0.8f, nudgeY = (((hash >> 8) & 0xFF) / 255f - 0.5f) * 0.8f;
-                        var at = new Vec2(bounds.X + WallClearance + width * (column + 0.5f) / columns + nudgeX,
-                                          bounds.Y + WallClearance + height * (row + 0.5f) / rows + nudgeY);
-                        if (NearANode(map, at)) continue;
-                        float phase = ((hash >> 16) & 0xFFFF) / 65535f * RockPeriodSeconds;
-                        _spots.Add(new Spot(sector.Id, sector.Hazard.Kind, at, phase));
-                    }
+                for (int p = 0; p < sector.PartCount; p++)
+                {
+                    var bounds = sector.Part(p);
+                    float width = bounds.Width - 2f * WallClearance, height = bounds.Height - 2f * WallClearance;
+                    if (width <= 0f || height <= 0f) continue;
+                    int columns = (int)(width / Spacing) + 1, rows = (int)(height / Spacing) + 1;
+                    for (int row = 0; row < rows; row++)
+                        for (int column = 0; column < columns; column++)
+                        {
+                            uint hash = Hash(sector.Id, p, column, row);
+                            float nudgeX = ((hash & 0xFF) / 255f - 0.5f) * 0.8f, nudgeY = (((hash >> 8) & 0xFF) / 255f - 0.5f) * 0.8f;
+                            var at = new Vec2(bounds.X + WallClearance + width * (column + 0.5f) / columns + nudgeX,
+                                              bounds.Y + WallClearance + height * (row + 0.5f) / rows + nudgeY);
+                            if (NearANode(map, at) || NearAWall(map, at)) continue;
+                            float phase = ((hash >> 16) & 0xFFFF) / 65535f * RockPeriodSeconds;
+                            _spots.Add(new Spot(sector.Id, sector.Hazard.Kind, at, phase));
+                        }
+                }
             }
         }
 
@@ -103,10 +106,22 @@ namespace Simpiens.Presentation
             return false;
         }
 
-        private static uint Hash(byte sector, int column, int row)
+        private static bool NearAWall(MapDefinition map, Vec2 at)
+        {
+            const float clearance = 1.2f;
+            for (int i = 0; i < map.Walls.Count; i++)
+            {
+                var w = map.Walls[i].Solid;
+                if (at.X >= w.XMin - clearance && at.X <= w.XMax + clearance && at.Y >= w.YMin - clearance && at.Y <= w.YMax + clearance) return true;
+            }
+            return false;
+        }
+
+        private static uint Hash(byte sector, int part, int column, int row)
         {
             uint h = 2166136261u;
             h = (h ^ sector) * 16777619u;
+            if (part != 0) h = (h ^ (uint)part) * 16777619u;
             h = (h ^ (uint)column) * 16777619u;
             h = (h ^ (uint)row) * 16777619u;
             h ^= h >> 13;

@@ -36,9 +36,9 @@ namespace Simpiens.Testing.World
         }
 
         /// <summary>
-        /// A zone of several rectangles (Epic PLACES plan 2, M.2, D10; the epic's F5): an L of two parts holds what is in either part and
-        /// not its notch, its box is round both, its travel target is its main part's centre; a building stands inside one part; the
-        /// builder refuses parts that overlap or don't touch, and a zone of several that starts uncharted or is a hazard.
+        /// A zone of several rectangles (Epic PLACES plan 2, M.2, D10; uncharted &amp; hazardous enabled in plan 4): an L of two parts
+        /// holds what is in either part and not its notch, its box is round both, its travel target is its main part's centre; a
+        /// building stands inside one part; uncharted and hazardous multi-part zones build; overlapping or disconnected parts are refused.
         /// </summary>
         private void ValidateZonesOfSeveralRectangles()
         {
@@ -55,9 +55,11 @@ namespace Simpiens.Testing.World
                 "A building stands inside one of its parts.");
             ExpectRefused(() => Map(main, new RectF(-10f, -5f, 10f, 15f)).Build(), "parts that overlap");
             ExpectRefused(() => Map(main, new RectF(-10f, 5f, 10f, 5f)).Build(), "a part that touches none of the others");
-            ExpectRefused(() => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Uncharted.", new[] { main, arm }, startsExplored: false).Build(), "a zone of several, uncharted");
-            ExpectRefused(() => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Foul.", new[] { main, arm }, hazard: new SectorHazard(HazardKind.FoulAir, 1f)).Build(), "a zone of several, a hazard");
-            TestLog.Log("[PASS] Test 10: A zone of several rectangles holds its parts and not its notch; a building stands in one part; overlapping, unconnected, uncharted or hazardous parts are refused.");
+            var uncharted = new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Uncharted.", new[] { main, arm }, startsExplored: false).Build().Sectors[0];
+            Assert(!uncharted.StartsExplored && uncharted.PartCount == 2, "A zone of several rectangles may start uncharted.");
+            var hazardous = new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Foul.", new[] { main, arm }, hazard: new SectorHazard(HazardKind.FoulAir, 1f)).Build().Sectors[0];
+            Assert(hazardous.Hazard.IsHazardous && hazardous.PartCount == 2, "A zone of several rectangles may be hazardous.");
+            TestLog.Log("[PASS] Test 10: A zone of several rectangles holds its parts and not its notch; uncharted & hazardous parts build; overlapping or disconnected parts are refused.");
         }
 
         private static void ExpectRefused(System.Func<MapDefinition> build, string what)

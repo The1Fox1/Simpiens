@@ -46,8 +46,8 @@ namespace Simpiens.Client.Tests
                 {
                     Assert.Equal(sector.Hazard.Kind, spot.Kind);
                     Assert.Equal(sector.Id, map.FindSector(spot.Position).Id);
-                    var b = sector.Bounds;
-                    float wall = System.Math.Min(System.Math.Min(spot.Position.X - b.X, b.X + b.Width - spot.Position.X), System.Math.Min(spot.Position.Y - b.Y, b.Y + b.Height - spot.Position.Y));
+                    var part = Enumerable.Range(0, sector.PartCount).Select(sector.Part).First(r => r.Contains(spot.Position));
+                    float wall = System.Math.Min(System.Math.Min(spot.Position.X - part.X, part.X + part.Width - spot.Position.X), System.Math.Min(spot.Position.Y - part.Y, part.Y + part.Height - spot.Position.Y));
                     Assert.True(wall >= HazardEffects.WallClearance - 0.5f, $"A spot in {sector.Name} at {spot.Position} is {wall:F1} from a wall.");
                     Assert.All(map.ResourceNodes, node => Assert.True((node.Position - spot.Position).Magnitude >= HazardEffects.NodeClearance));
                 }
@@ -91,6 +91,22 @@ namespace Simpiens.Client.Tests
             scene.Build(sim.Host.Current.Map, frames, 0.6f);
             var later = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i].SpriteIndex).ToArray();
             Assert.NotEqual(first, later);
+        }
+
+        [Fact]
+        public void AMultiPartHazardSectorPlacesSpotsInBothPartsAndNotInItsNotch()
+        {
+            var foot = new RectF(-10f, -10f, 20f, 10f);
+            var arm = new RectF(-10f, 0f, 10f, 10f);
+            var map = new MapDefinitionBuilder("L", new RectF(-12f, -12f, 24f, 24f))
+                .Sector(1, "L", "Hazard L", new[] { foot, arm }, hazard: new SectorHazard(HazardKind.FoulAir, 1f))
+                .Build();
+            var effects = new HazardEffects();
+            effects.Load(map);
+
+            Assert.Contains(effects.Spots, s => arm.Contains(s.Position));
+            Assert.Contains(effects.Spots, s => s.Position.X > 0f && foot.Contains(s.Position));
+            Assert.DoesNotContain(effects.Spots, s => s.Position.X > 0f && s.Position.Y > 0f);
         }
     }
 }

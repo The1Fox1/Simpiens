@@ -29,9 +29,11 @@ namespace Simpiens.Presentation
         public sealed class Overlay
         {
             public int SectorId { get; internal set; }
-            /// <summary>The cloud's rectangle: the sector's bounds inset by the walls' half-thickness.</summary>
+            /// <summary>The cloud's main rectangle (first part, inset by the walls' half-thickness).</summary>
             public RectF Area { get; internal set; }
-            /// <summary>Where "UNCHARTED" hangs: on the room's name (the layout puts it on the next line), or the sector's centre.</summary>
+            /// <summary>Every rectangle making up this sector's cloud (inset parts plus seam bridges between touching parts).</summary>
+            public IReadOnlyList<RectF> Areas { get; internal set; }
+            /// <summary>Where "UNCHARTED" hangs: on the room's name (the layout puts it on the next line), or the sector's main centre.</summary>
             public Vec2 LabelAt { get; internal set; }
             /// <summary>The view time the fade began, or null while the sector is uncharted.</summary>
             public float? FadeStart { get; internal set; }
@@ -103,7 +105,13 @@ namespace Simpiens.Presentation
             for (int i = 0; i < _overlays.Count; i++)
             {
                 var overlay = _overlays[i];
-                if (!overlay.Area.Contains(at)) continue;
+                var areas = overlay.Areas;
+                bool inside = false;
+                for (int a = 0; a < areas.Count; a++)
+                {
+                    if (areas[a].Contains(at)) { inside = true; break; }
+                }
+                if (!inside) continue;
                 float t = overlay.FadeStart == null ? 0f : SimMath.Clamp01((viewSeconds - overlay.FadeStart.Value) / FadeSeconds);
                 shown = SimMath.Min(shown, t);
             }
@@ -121,9 +129,14 @@ namespace Simpiens.Presentation
             {
                 var overlay = _overlays[i];
                 float t = overlay.FadeStart == null ? 0f : SimMath.Clamp01((viewSeconds - overlay.FadeStart.Value) / FadeSeconds);
-                var area = overlay.Area;
                 var fog = new Rgba(FogColor.R, FogColor.G, FogColor.B, FogAlpha * (1f - t));
-                list.Add(layer, DrawRole.Fog, 0f, FogSprite, area.Center.X, area.Center.Y, area.Width, area.Height, Rgba32.From(fog), 0f, DrawSheet.Fog).OnFloor = true;
+                var color = Rgba32.From(fog);
+                var areas = overlay.Areas;
+                for (int a = 0; a < areas.Count; a++)
+                {
+                    var area = areas[a];
+                    list.Add(layer, DrawRole.Fog, 0f, FogSprite, area.Center.X, area.Center.Y, area.Width, area.Height, color, 0f, DrawSheet.Fog).OnFloor = true;
+                }
             }
         }
 
@@ -152,19 +165,48 @@ namespace Simpiens.Presentation
 
         private static Overlay CreateOverlay(MapDefinition map, in SectorDefinition sector)
         {
-            // Sector bounds meet on wall centre lines: inset by the wall's half-thickness so the room's walls show
+            // Sector parts meet on wall centre lines: inset each part by the wall's half-thickness so the room's walls show,
+            // and bridge open interior seams where two parts touch edge-to-edge.
             float inset = MapDefinitionBuilder.WallHalfExtent;
-            var b = sector.Bounds; // one rectangle: a zone of several starts charted, so the fog never covers one (Epic PLACES plan 2, M.2)
-            var area = new RectF(b.Center.X - SimMath.Max(0.1f, b.Width - 2f * inset) * 0.5f, b.Center.Y - SimMath.Max(0.1f, b.Height - 2f * inset) * 0.5f,
-                SimMath.Max(0.1f, b.Width - 2f * inset), SimMath.Max(0.1f, b.Height - 2f * inset));
+            int parts = sector.PartCount;
+            var areas = new List<RectF>(parts * 2);
+            for (int p = 0; p < parts; p++)
+            {
+                var b = sector.Part(p);
+                float w = SimMath.Max(0.1f, b.Width - 2f * inset);
+                float h = SimMath.Max(0.1f, b.Height - 2f * inset);
+                areas.Add(new RectF(b.Center.X - w * 0.5f, b.Center.Y - h * 0.5f, w, h));
+            }
+            for (int a = 0; a < parts; a++)
+            {
+                var ra = sector.Part(a);
+                for (int b = a + 1; b < parts; b++)
+                {
+                    var rb = sector.Part(b);
+                    if (SimMath.Approximately(ra.XMax, rb.XMin) || SimMath.Approximately(rb.XMax, ra.XMin))
+                    {
+                        float edge = SimMath.Approximately(ra.XMax, rb.XMin) ? ra.XMax : ra.XMin;
+                        float y0 = SimMath.Max(ra.YMin, rb.YMin) + inset;
+                        float y1 = SimMath.Min(ra.YMax, rb.YMax) - inset;
+                        if (y1 > y0) areas.Add(new RectF(edge - inset, y0, 2f * inset, y1 - y0));
+                    }
+                    else if (SimMath.Approximately(ra.YMax, rb.YMin) || SimMath.Approximately(rb.YMax, ra.YMin))
+                    {
+                        float edge = SimMath.Approximately(ra.YMax, rb.YMin) ? ra.YMax : ra.YMin;
+                        float x0 = SimMath.Max(ra.XMin, rb.XMin) + inset;
+                        float x1 = SimMath.Min(ra.XMax, rb.XMax) - inset;
+                        if (x1 > x0) areas.Add(new RectF(x0, edge - inset, x1 - x0, 2f * inset));
+                    }
+                }
+            }
 
-            // "UNCHARTED" under the room's name (the map label inside the sector), or at its centre
-            var at = b.Center;
+            // "UNCHARTED" under the room's name (the map label inside the sector), or at its main part's centre
+            var at = sector.Part(0).Center;
             for (int i = 0; i < map.Labels.Count; i++)
             {
                 if (sector.Contains(map.Labels[i].Position)) { at = map.Labels[i].Position; break; }
             }
-            return new Overlay { SectorId = sector.Id, Area = area, LabelAt = at };
+            return new Overlay { SectorId = sector.Id, Area = areas[0], Areas = areas, LabelAt = at };
         }
     }
 
