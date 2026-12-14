@@ -36,6 +36,7 @@ namespace Simpiens.Client.Ui
             ui.Root.Children.Add(Inspector.Root);
             Panels.FindOnMap = FindOnMap;
             Panels.FindBuildingOnMap = b => { Model.FindBuildingOnMap(b); Refresh(); };
+            Panels.OpenBuilding = b => { Model.OpenBuilding(b); Refresh(); };
             Panels.OpenTechniques = OpenTechniques;
             Merchant = new MerchantWindow(model.Merchant, icons);
             Merchant.Window.CloseButton.Click += (_, _) => { Model.Merchant.Close(); Refresh(); };
@@ -51,6 +52,11 @@ namespace Simpiens.Client.Ui
             Stations.FindOnMap = FindOnMap;
             Stations.Window.CloseButton.Click += (_, _) => { Model.Stations.Close(); Refresh(); };
             ui.Root.Children.Add(Stations.Window.Veil);
+            Buildings = new BuildingWindow(model.Buildings, model.Context.Sectors?.Map?.Buildings.Count ?? 0, MostDecorSlots(model), portraits);
+            Buildings.FindOnMap = FindOnMap;
+            Buildings.OpenStation = s => { Model.OpenStation(s); Refresh(); };
+            Buildings.Window.CloseButton.Click += (_, _) => { Model.Buildings.Close(); Refresh(); };
+            ui.Root.Children.Add(Buildings.Window.Veil);
             Techniques = new TechniqueTreeWindow(model.Techniques, portraits);
             Techniques.Window.CloseButton.Click += (_, _) => { Model.Techniques.Close(); Refresh(); };
             ui.Root.Children.Add(Techniques.Window.Veil);
@@ -77,6 +83,7 @@ namespace Simpiens.Client.Ui
             Bounties.Window.Motion = motion;
             Guild.Window.Motion = motion;
             Stations.Window.Motion = motion;
+            Buildings.Window.Motion = motion;
             Techniques.Window.Motion = motion;
             Sessions = new SessionSwitchBar(model.Sessions);
             ui.Root.Children.Add(Sessions.Root);
@@ -93,6 +100,24 @@ namespace Simpiens.Client.Ui
 
         /// <summary>The station window (Epic 10 Part 2, W1.6a).</summary>
         public StationWindow Stations { get; }
+
+        /// <summary>The building window (Epic PLACES plan 4, W.3, D11).</summary>
+        public BuildingWindow Buildings { get; }
+
+        /// <summary>The most decor slots any building on the current map holds: the window's rows, built once.</summary>
+        private static int MostDecorSlots(DashboardModel model)
+        {
+            var map = model.Context.Sectors?.Map;
+            if (map == null || map.DecorSlots.Count == 0) return 6;
+            var counts = new int[map.Buildings.Count];
+            int most = 0;
+            for (int i = 0; i < map.DecorSlots.Count; i++)
+            {
+                int b = map.DecorSlots[i].Building;
+                if ((uint)b < (uint)counts.Length && ++counts[b] > most) most = counts[b];
+            }
+            return System.Math.Max(1, most);
+        }
 
         /// <summary>A crawler's technique tree (Epic 11, S4.11, D25).</summary>
         public TechniqueTreeWindow Techniques { get; }
@@ -133,6 +158,7 @@ namespace Simpiens.Client.Ui
             Bounties.Window.IsShown = false;
             Guild.Window.IsShown = false;
             Stations.Window.IsShown = false;
+            Buildings.Window.IsShown = false;
             Techniques.Window.IsShown = false;
             for (int i = 0; i < _trackers.Count; i++) _trackers[i].Root.Visible = false;
             Inspector.Root.Visible = false;
@@ -187,6 +213,7 @@ namespace Simpiens.Client.Ui
                 Bounties.Window.Animate(realSeconds);
                 Guild.Window.Animate(realSeconds);
                 Stations.Window.Animate(realSeconds);
+                Buildings.Window.Animate(realSeconds);
                 Techniques.Window.Animate(realSeconds);
             }
             if (realSeconds > 0f) _sinceRefresh += realSeconds;
@@ -210,6 +237,7 @@ namespace Simpiens.Client.Ui
             Bounties.Bind();
             Guild.Bind();
             Stations.Bind();
+            Buildings.Bind();
             Techniques.Bind();
             for (int i = 0; i < _trackers.Count; i++) _trackers[i].Bind(Model.Guild.Expedition.Trackers[i], mapView: !Model.PanelsVisible);
             Inspector.Bind();

@@ -421,7 +421,7 @@ namespace Simpiens.Presentation
                 if (building.IsLot) continue;
                 float shown = Fog.Visibility(building.Sign, viewSeconds);
                 if (shown <= 0f) continue;
-                Add(DrawRole.Prop, Projection.Depth(building.Sign), _catalog.Piece(_sign, viewSeconds), building.Sign, Shown(White, shown));
+                Add(DrawRole.Prop, Projection.Depth(building.Sign), _catalog.Piece(_sign, viewSeconds), building.Sign, Shown(White, shown)).Pick = Items.Pickable(BuildingPick.Of(i));
                 string title = building.Row.Title;
                 if (Fog.Covers(building.SectorId) || ZoneBears(map, building.SectorId, title)) continue;
                 Labels.Add(new WorldLabel(title, building.Sign + _catalog.NameOffset, LabelKind.Building, Shown(Rgba32.From(BuildingNameColor), shown), _catalog.NameHeight, building.SectorId));

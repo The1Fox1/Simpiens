@@ -28,8 +28,9 @@ namespace Simpiens.Presentation.Dashboard
             Bounties = new BountyBoardModel(_context);
             Guild = new GuildModel(_context, Moods);
             Stations = new StationModel(_context, Moods);
+            Buildings = new BuildingModel(_context, Moods);
             Techniques = new TechniqueTreeModel(_context, Moods);
-            _windows = new IDashboardWindow[] { Merchant, Bounties, Guild, Stations, Techniques };
+            _windows = new IDashboardWindow[] { Merchant, Bounties, Guild, Stations, Buildings, Techniques };
             Sectors = new SectorPanelModel(_context, Moods);
             Dossier = new DossierModel(_context, Guild, Moods);
             Inspector = new InspectorModel(_context, Moods);
@@ -108,6 +109,9 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The station window (Epic 10 Part 2, W1.6a): building, the artisan, its shifts and the order.</summary>
         public StationModel Stations { get; }
 
+        /// <summary>The building window (Epic PLACES plan 4, W.3, D11): owner and staff, hosted stations, beauty and decor.</summary>
+        public BuildingModel Buildings { get; }
+
         /// <summary>A crawler's technique tree (Epic 11, S4.11, D25): its techniques by skill and band, and sponsorship.</summary>
         public TechniqueTreeModel Techniques { get; }
         public SectorPanelModel Sectors { get; }
@@ -163,6 +167,13 @@ namespace Simpiens.Presentation.Dashboard
         {
             CloseAllBut(Stations);
             Stations.Open(index);
+        }
+
+        /// <summary>The building window on building <paramref name="index"/> (a click on its sign or its Open button), or the one shown last.</summary>
+        public void OpenBuilding(int index = -1)
+        {
+            CloseAllBut(Buildings);
+            Buildings.Open(index);
         }
 
         /// <summary>
@@ -238,6 +249,7 @@ namespace Simpiens.Presentation.Dashboard
             Bounties.Refresh();
             Guild.Refresh();
             Stations.Refresh();
+            Buildings.Refresh();
             Techniques.Refresh();
             Inspector.Refresh(PanelsVisible ? default : SelectedCrawler, _selection != null && _selection.Following, PanelsVisible ? default : SelectedCreature);
             if (!PanelsVisible) return;

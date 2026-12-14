@@ -208,14 +208,17 @@ Pass 2 dresses the other zones and adds the set pieces, after the producer's wor
 
 ### W. What the player reads (2 days)
 **Complexity:** Possibly Complex: Gum.
-- [ ] **W.1 A crawler's place in words** (D9) [Possibly Complex: words on cards and in the dossier]
+- [x] **W.1 A crawler's place in words** (D9) [Possibly Complex: words on cards and in the dossier]
   - `PlaceTexts`; the cards and the dossier.
   - **The checks:** presentation tests; renders.
-- [ ] **W.2 The floor list's buildings** (D10) [Possibly Complex: Gum]
+  - **Done:** (`6056e41a`) `PlaceTexts` (`Of`, `WithDoing`, `BeautyBand`, `BeautyReason`), shown beside doing across `THE FLOOR` / `WHO IS HERE` cards, dossier, inspector card, guild roster, and station window (`PlaceTextsTests`).
+- [x] **W.2 The floor list's buildings** (D10) [Possibly Complex: Gum]
   - **The checks:** `FloorListTests`; renders.
-- [ ] **W.3 The building window** (D11) [Possibly Complex: a Gum window]
+  - **Done:** (`b99c935e`) `SectorPanelModel.BuildingRow` / `Buildings`, `DashboardModel.FindBuildingOnMap` (`FocusRequested` panning the camera), and indented `BuildingCard`s under explored zones in `THE FLOOR`'s scrollable list (`FloorListTests`).
+- [x] **W.3 The building window** (D11) [Possibly Complex: a Gum window]
   - Its model (`BuildingModel`) and window; the buy and take-out leave as typed commands.
   - **The checks:** `BuildingModelTests`, `BuildingWindowTests`; renders.
+  - **Done:** `BuildingPick` (signs pickable on the map), `BuildingModel` (kind, zone, beauty with `PlaceTexts.BeautyReason`, owner/staff, hosted stations jumping to `StationWindow`, decor slots with buy and take-out queued via `InfluenceEvent`), `BuildingWindow` (openable from `THE FLOOR` Open button or a building sign on the map), and `BuildingModelTests` / `BuildingWindowTests`.
 
 ### D. The Definition of Done (1–2 days)
 **Complexity:** Possibly Complex: live scenarios with nothing injected.

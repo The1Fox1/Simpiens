@@ -498,6 +498,7 @@ namespace Simpiens.Client.Ui
         public IReadOnlyList<Card> SectorCards => _sectorCards;
         public IReadOnlyList<BuildingCard> BuildingCards => _buildingCards;
         public Action<int> FindBuildingOnMap { get; set; }
+        public Action<int> OpenBuilding { get; set; }
         public IReadOnlyList<Card> ResidentCards => _residentCards;
         public int ResidentsShown { get; private set; }
         public int EventsShown { get; private set; }
@@ -551,6 +552,7 @@ namespace Simpiens.Client.Ui
             {
                 var card = new BuildingCard();
                 card.Root.Click += (_, _) => { if (card.BuildingIndex >= 0) FindBuildingOnMap?.Invoke(card.BuildingIndex); };
+                card.OpenButton.Click += (_, _) => { if (card.BuildingIndex >= 0) OpenBuilding?.Invoke(card.BuildingIndex); };
                 _buildingCards.Add(card);
             }
             if (FloorLayoutChanged(rows, buildings))
@@ -1007,11 +1009,18 @@ namespace Simpiens.Client.Ui
                 Owner.Y = 21f;
                 Owner.Visible = false;
                 Root.Children.Add(Owner);
+                OpenButton = UiParts.Button("Open", 44f, 20f, UiText.Small);
+                OpenButton.Visual.XUnits = GeneralUnitType.PixelsFromLarge;
+                OpenButton.Visual.XOrigin = HorizontalAlignment.Right;
+                OpenButton.Visual.X = -6f;
+                UiParts.CentreVertically(OpenButton.Visual);
+                Root.Children.Add(OpenButton.Visual);
             }
 
             public ContainerRuntime Root { get; }
             public TextRuntime Name { get; }
             public TextRuntime Owner { get; }
+            public Button OpenButton { get; }
             public int BuildingIndex { get; private set; } = -1;
             public int SectorId { get; private set; } = -1;
 
