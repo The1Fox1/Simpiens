@@ -2059,3 +2059,20 @@ As development expanded across multiple concurrent sessions (UI redesign, test h
 - **Open:** F7 and F8 (the tavern's money) for the Prototype's balance pass; F10 (a walker's jitter by the hearth) unowned; the crafting soak's band F6 still the producer's call.
 - **The plan** (`.agents/places_tavern_plan.md`) is deleted: its decisions are in the epic's §0, its numbers in `docs/places-model.md` §9 and `docs/economy-model.md`, its findings in the epic's §7. Plan 4 (`.agents/places_look_plan.md`) is drafted.
 
+## 2026-12-15: Epic PLACES plan 4 closed out; Epic PLACES COMPLETED
+- **The words:** N.3's look at the night room found the stone floor bland ("this epic cannot proceed past 'looks' when the look is so so bland") and approved the "A Living Floor" proposal (LF1–LF8, 2026-11-30); L.0 tuned it ("Make it slightly more full and louder", 2026-12-01); L.8 passed the whole living floor (2026-12-11); after the G.3 play session, the producer asked to extend P3's non-boxy map geometry beyond the square ("Proceed with plan B before close out", 2026-12-13); and at G.3's end closed the epic out ("Proceed to G.4 close out", 2026-12-15).
+- **Delivered** (the epic's §0, plan 4 D1–D12 and LF1–LF8):
+  - **Decor & beauty (PL5):** `DecorKind` / `DecorTable`, `DecorSlotDefinition` (`DecorSlots`), computed `PlaceRules.Beauty` carried in `SharedWorldSnapshot`, pleasant/dreary room thoughts and `Leisure.Score` weight (`LifeTuning.BeautyWeight`), `PlaceDecorCommand` / `TakeOutDecorCommand` (`Decor` sink, `DecorService`, saved in `DecorSave`, format 17), `DecorPlayer` in hosting. DoD: `APleasantRoom`.
+  - **Night & lighting (N.1–N.2):** presentation-only `NightTint` (dusk 18:00, night 21:00–05:00 at 0.55, dawn 06:00) and `NightLights` over lit decor, hearth, and bar.
+  - **The living floor (phase L):** `ScenePen`, `DressingLayer`, and `DressingKit` across all 8 `GroundKind` rows (`GroundSprites`), foot shadows and priority fringes, `ClearMask` least-cost walk trees, contrast-bounded `ScatterField`, dressed stone walls, `AmbientLife` (sway, zone motes, hearth smoke), and 12 hand-drawn `LandmarkKind` set pieces (`13` on Floor 1, non-blocking, off the clear mask, `CrystalSpire` glowing at night).
+  - **Training dummies (Y.1–Y.2):** `StationKind.TrainingDummy` (`YardDummies`), per-dummy `Drilling` occupancy (`IsStationOccupied`), `Drill.TryFindDummy`, and `StationWindow` multi-row tabs. DoD: `TheYardIsDrilled`.
+  - **What the player reads (PL6):** `PlaceTexts` (place names and `BeautyReason`), `THE FLOOR` building rows (`DashboardModel.FindBuildingOnMap`), and `BuildingWindow` + `BuildingPick`.
+  - **The Winding Delve:** enabled multi-rectangle uncharted and hazard zones (`MapDefinitionBuilder`, `FogOfWar` seam-bridged overlays, `HazardEffects` per-part placement) and re-laid Floor 1 outside `Outpost Square` (`1,851` walkable cells, all 12 doors width 4).
+  - **Gate (`G.1–G.2`):** `PlacesTogether` (with mid-evening save/restore); Core `402/402`, container Client `651/651`, golden `3/3`, MonoGame `0` warnings / `0` errors, soak `21/21`, F6 crafting `40/40` made goods with `0` unpaid quits, `PopulationScalingProbe` at 48 `7.27–7.32k` ticks/s.
+- **Decided / learned as built:**
+  - `DrawSheet.Night` holds the night shade and glow sprites apart from the fog sheet so linear sampling never bleeds across gutters.
+  - Wall foot shadows are generated pixel art so `AtlasIndependenceTests` stays at 0 pixels difference across atlas packings.
+  - M.1 soak bands adjusted by exception (`GuildTreasuryMax` `1200 -> 1400g`, `generous` broke check `< WorkingCapital + UpkeepPerVisit` `130g`).
+- **Open (carried in roadmap §3B):** F6 (crafting unpaid-quit band on `EconomySoak`, producer's call; `40/40` / `0` quits at close-out), F7/F8 (competing businesses' own pricing, marked critical), F10 (walker jitter beside hearth gossip).
+- **The plan** (`.agents/places_look_plan.md`) is deleted: its decisions are in `docs/epics/epic-places.md` §0, its numbers in `docs/places-model.md` §3 and §10–§11, and its findings in `epic-places.md` §7. PR opened from `feat/places-look` into `main`.
+
