@@ -104,7 +104,8 @@ namespace Simpiens.Client.Tests
             int caravan = hazards + HazardSprites.All.Count; // the hazards' animations (Epic 10 Part 2, D69)
             int creatures = caravan + CaravanSprites.All.Count; // the caravan (D70)
             int shots = creatures + CreatureSprites.All.Count; // the creatures (Epic 10 Part 3, K2.5)
-            int bars = shots + ShotSprites.All.Count; // shots in flight (K8.4a)
+            int effects = shots + ShotSprites.All.Count; // shots in flight (K8.4a)
+            int bars = effects + EffectSprites.All.Count; // combat & world juice effects (Epic ATMOSPHERE, ATM-2)
             int gates = bars + BarSprites.All.Count; // a boss's health bar (K10.5b)
             int badges = gates + GateSprites.All.Count; // the descent gate (K10.5c)
             int activities = badges + BadgeSprites.All.Count; // a guild member's role badge (Epic 11, S5.8)
@@ -134,6 +135,7 @@ namespace Simpiens.Client.Tests
             for (int i = 0; i < BarSprites.All.Count; i++) Assert.Same(BarSprites.All[i], world[bars + i]);
             for (int i = 0; i < GateSprites.All.Count; i++) Assert.Same(GateSprites.All[i], world[gates + i]);
             for (int i = 0; i < ShotSprites.All.Count; i++) Assert.Same(ShotSprites.All[i], world[shots + i]);
+            for (int i = 0; i < EffectSprites.All.Count; i++) Assert.Same(EffectSprites.All[i], world[effects + i]);
             for (int i = 0; i < HazardSprites.All.Count; i++) Assert.Same(HazardSprites.All[i], world[hazards + i]);
             for (int i = 0; i < CaravanSprites.All.Count; i++) Assert.Same(CaravanSprites.All[i], world[caravan + i]);
             for (int i = 0; i < CreatureSprites.All.Count; i++) Assert.Same(CreatureSprites.All[i], world[creatures + i]);

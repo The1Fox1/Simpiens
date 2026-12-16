@@ -21,7 +21,7 @@ namespace Simpiens.Presentation.Art
         /// independent of the atlas's layout (epic F12).
         /// </summary>
         public static SpriteSheet World { get; } = new SpriteSheet(DrawSheet.World, ProceduralSprites.All.Concat(IsometricSprites.All).Append(MissingArt.Sprite)
-            .Concat(ItemSprites.World).Concat(WornSprites.All).Concat(HazardSprites.All).Concat(CaravanSprites.All).Concat(CreatureSprites.All).Concat(ShotSprites.All)
+            .Concat(ItemSprites.World).Concat(WornSprites.All).Concat(HazardSprites.All).Concat(CaravanSprites.All).Concat(CreatureSprites.All).Concat(ShotSprites.All).Concat(EffectSprites.All)
             .Concat(BarSprites.All).Concat(GateSprites.All).Concat(BadgeSprites.All).Concat(ActivitySprites.All).Concat(BuildingSprites.All).Concat(FurnitureSprites.All).Concat(HallSprites.All).Concat(DecorSprites.All).Concat(GroundSprites.All).Concat(ShadowSprites.All).Concat(ScatterSprites.All).Concat(WallSprites.All).Concat(AmbientSprites.All).Concat(LandmarkSprites.All).Concat(People.BodySlots.All));
 
         /// <summary>The fog's cloud, sampled smoothly: alone, so linear sampling clamps at its own edge.</summary>

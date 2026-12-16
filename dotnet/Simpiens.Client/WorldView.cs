@@ -23,6 +23,9 @@ namespace Simpiens.Client
         private object _framedMap;
         private bool _wasFollowing;
         private EntityId _directed;
+        private long _shakeTick = long.MinValue;
+        private uint _shakeEpoch;
+        private bool _shakeBreachSeen;
 
         public WorldView(ClientSession session)
         {
@@ -170,6 +173,33 @@ namespace Simpiens.Client
                 else if (selection.Following && selection.TryGetSelectedPosition(out var followed)) Rig.Follow(followed, cameraSeconds); // a crawler or a creature
             }
             Scene.Advance(map, _session.Frames, _session.ViewSeconds); // fades and poses move on here, never in a draw
+            Rig.AdvanceShake(cameraSeconds);
+            var shakeFrame = _session.Frames.Current;
+            if (_session.Options.UiMotion && shakeFrame != null && (shakeFrame.Tick != _shakeTick || shakeFrame.Epoch != _shakeEpoch))
+            {
+                bool newEpoch = shakeFrame.Epoch != _shakeEpoch;
+                _shakeEpoch = shakeFrame.Epoch;
+                _shakeTick = shakeFrame.Tick;
+                if (newEpoch)
+                {
+                    _shakeBreachSeen = shakeFrame.GateBreached;
+                }
+                else
+                {
+                    if (shakeFrame.GateBreached && !_shakeBreachSeen)
+                    {
+                        _shakeBreachSeen = true;
+                        Rig.AddShake(0.24f);
+                    }
+                    for (int i = 0; i < shakeFrame.Count; i++)
+                    {
+                        ref readonly var entity = ref shakeFrame[i];
+                        if (!entity.IsCreature || !entity.Striking) continue;
+                        var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
+                        if (kind != null && kind.IsBoss) { Rig.AddShake(0.18f); break; }
+                    }
+                }
+            }
             _graphics?.WriteBodies(); // the bodies the scene seated, baked into the world texture before the draw
         }
 

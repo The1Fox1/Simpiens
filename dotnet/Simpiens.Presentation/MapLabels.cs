@@ -18,6 +18,8 @@ namespace Simpiens.Presentation
         /// with none), hidden while its zone's name is, and wherever it would overlap a label placed before it.
         /// </summary>
         Building = 4,
+        /// <summary>Transient floating world-space damage, gold, or milestone popup (Epic ATMOSPHERE, ATM-2).</summary>
+        Popup = 5,
     }
 
     /// <summary>Text the map asks for: a world point to hang it on (<see cref="Height"/> above the floor), in a colour (its alpha fades it).</summary>
@@ -211,6 +213,13 @@ namespace Simpiens.Presentation
                         int left = Round(at.X - font.Measure(label.Text) * 0.5f), top = Round(at.Y) - font.LineHeight;
                         if (Overlaps(left, top, font.Measure(label.Text), font.LineHeight)) { Placed.Add(new PlacedLabel(i, false, default, 0, 0, 0, 0)); break; }
                         Emit(i, label, font, left, top, glyphs);
+                        break;
+                    }
+                    case LabelKind.Popup:
+                    {
+                        var font = fonts[FontSet.Bold(MinSize)];
+                        var at = view.WorldToScreen(label.At, label.Height);
+                        Emit(i, label, font, Round(at.X - font.Measure(label.Text) * 0.5f), Round(at.Y - font.Base * 0.5f), glyphs);
                         break;
                     }
                     default:

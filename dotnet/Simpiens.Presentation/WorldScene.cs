@@ -165,6 +165,9 @@ namespace Simpiens.Presentation
         /// <summary>The fog over uncharted sectors, and its fades.</summary>
         public FogOfWar Fog { get; } = new FogOfWar();
 
+        /// <summary>Transient world-space combat, mining, crafting, and economy juice (Epic ATMOSPHERE, ATM-2).</summary>
+        public WorldEffects Effects { get; } = new WorldEffects();
+
         /// <summary>
         /// The view's state step, once per update (review A6): a new world reloads the fog and forgets the crawlers'
         /// poses; a newly charted sector starts its fade, a finished one is removed; each crawler's shown state moves on
@@ -182,6 +185,7 @@ namespace Simpiens.Presentation
                 Fog.Load(map, frame);
                 Appearance.Reset();
                 Creatures.Reset();
+                Effects.Reset();
                 _epoch = epoch;
             }
             Fog.Update(frame, viewSeconds);
@@ -197,6 +201,7 @@ namespace Simpiens.Presentation
             }
             Appearance.ForgetAbsent(frame.Tick, crawlers);
             Creatures.Advance(frames, Projection, viewSeconds);
+            Effects.Advance(frame, frames, Projection, viewSeconds);
         }
 
         /// <summary>
@@ -245,6 +250,7 @@ namespace Simpiens.Presentation
                 AddCaravan(frame.Caravan, frames.DrawnCaravanPosition(), viewSeconds);
             }
             AddShots(viewSeconds);
+            Effects.Present(Items, Labels, Fog, _pen, Projection, viewSeconds);
 
             if (selection != null) AddSelection(selection, viewSeconds);
             if (hovered != default) AddHover(map, frames, selection, hovered, viewSeconds);
@@ -367,12 +373,16 @@ namespace Simpiens.Presentation
                 thought.Z = _catalog.ThoughtHeight;
                 thought.Pick = pick;
             }
-            if (entity.Carried == ItemType.None) return;
-            // What it carries hangs over it, drawn after it at its depth; a click on it picks the carrier
-            var carried = _catalog.Piece(_catalog.Picture(ItemCatalog.Get(entity.Carried)?.ArtKey, ItemPicture.Carried), viewSeconds);
-            ref var bundle = ref Add(DrawRole.Crawler, depth, carried, position + _catalog.CarryOffset, Shown(White, shown));
-            bundle.Z = _catalog.CarryHeight;
-            bundle.Pick = pick;
+            if (entity.Carried != ItemType.None)
+            {
+                // What it carries hangs over it, drawn after it at its depth; a click on it picks the carrier
+                var carried = _catalog.Piece(_catalog.Picture(ItemCatalog.Get(entity.Carried)?.ArtKey, ItemPicture.Carried), viewSeconds);
+                ref var bundle = ref Add(DrawRole.Crawler, depth, carried, position + _catalog.CarryOffset, Shown(White, shown));
+                bundle.Z = _catalog.CarryHeight;
+                bundle.Pick = pick;
+            }
+            if (!ridden && entity.CrawlerHealth > 0f && entity.CrawlerHealth < 0.995f)
+                AddHealthPip(entity.CrawlerHealth, drawnAt, shown, viewSeconds);
         }
 
         /// <summary>
@@ -409,6 +419,7 @@ namespace Simpiens.Presentation
             item.Pick = Items.Pickable(entity.Id); // a click selects it, and the inspector shows it
             var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
             if (kind != null && kind.IsBoss) AddBossBar(kind, entity.CreatureHealth, position, shown, viewSeconds);
+            else if (entity.CreatureHealth > 0f && entity.CreatureHealth < 0.995f) AddHealthPip(entity.CreatureHealth, drawnAt, shown, viewSeconds);
             if (entity.CreatureRank > 0) AddNamed(entity, position, shown, viewSeconds, selection);
         }
 
@@ -659,6 +670,33 @@ namespace Simpiens.Presentation
         }
 
         private static readonly Rgba32 BarBack = new Rgba32(20, 18, 24, 220), BarFill = new Rgba32(220, 64, 52, 255), BarFury = new Rgba32(255, 150, 60, 255);
+        private static readonly Rgba32 PipHigh = new Rgba32(118, 212, 108, 255), PipMid = new Rgba32(236, 184, 68, 255), PipLow = new Rgba32(226, 72, 62, 255);
+
+        /// <summary>Compact overhead health bar shown only when an entity is injured (Epic ATMOSPHERE, ATM-2).</summary>
+        private void AddHealthPip(float health, Vec2 position, float shown, float viewSeconds)
+        {
+            if (_bar.IsNone) return;
+            var piece = _catalog.Piece(_bar, viewSeconds);
+            var at = position + _catalog.NameOffset * 0.65f;
+            float depth = Projection.Depth(position) + 0.002f;
+            float w = piece.Width * 0.65f;
+            float h = piece.Height * 0.7f;
+            float z = _catalog.NameHeight * 0.85f;
+            ref var back = ref Add(DrawRole.Crawler, depth, piece, at, Shown(BarBack, shown));
+            back.Width = w;
+            back.Height = h;
+            back.Z = z;
+            back.SnapToPixel = false;
+            float share = SimMath.Clamp01(health);
+            if (share <= 0f) return;
+            var fillColour = share > 0.6f ? PipHigh : share > 0.3f ? PipMid : PipLow;
+            ref var fill = ref Add(DrawRole.Crawler, depth, piece, at, Shown(fillColour, shown));
+            fill.Width = w * share;
+            fill.Height = h;
+            fill.Z = z;
+            fill.PivotX = 0.5f / share;
+            fill.SnapToPixel = false;
+        }
 
         /// <summary>
         /// A boss's health bar (Epic 10 Part 3, K10.5b), over its head where a name hangs, scaled with its canvas: a dark bar,
@@ -754,9 +792,24 @@ namespace Simpiens.Presentation
         /// <summary>The shots in flight, presentation only: each frame's shots start once, when the frame is new, and fly for <see cref="ShotSeconds"/>.</summary>
         public int ShotsInFlight => _trails.Count;
 
+        private static readonly int TrailSparkSprite = Art.SpriteSheets.World.IndexOf(Art.EffectSprites.Spark);
+        private static readonly Rgba32 BoltTrailColour = new Rgba32(236, 226, 198, 255);
+        private static readonly Rgba32 SpitTrailColour = new Rgba32(162, 228, 78, 255);
+
         private void AdvanceShots(WorldViewFrame frame, float viewSeconds)
         {
-            for (int i = _trails.Count - 1; i >= 0; i--) if (viewSeconds - _trails[i].Start >= ShotSeconds || viewSeconds < _trails[i].Start) _trails.RemoveAt(i);
+            for (int i = _trails.Count - 1; i >= 0; i--)
+            {
+                if (viewSeconds - _trails[i].Start >= ShotSeconds)
+                {
+                    Effects.SpawnImpact(_trails[i].To, _trails[i].ByCreature, viewSeconds);
+                    _trails.RemoveAt(i);
+                }
+                else if (viewSeconds < _trails[i].Start)
+                {
+                    _trails.RemoveAt(i);
+                }
+            }
             if (frame == null || (frame.Tick == _shotsTick && frame.Epoch == _shotsEpoch)) return;
             _shotsTick = frame.Tick;
             _shotsEpoch = frame.Epoch;
@@ -767,7 +820,7 @@ namespace Simpiens.Presentation
             }
         }
 
-        /// <summary>Each shot in flight, between its shooter and its target where the view's time puts it; hidden by the fog as the bodies are.</summary>
+        /// <summary>Each shot in flight rotated along its trajectory with fading trail motes; hidden by the fog.</summary>
         private void AddShots(float viewSeconds)
         {
             for (int i = 0; i < _trails.Count; i++)
@@ -779,7 +832,22 @@ namespace Simpiens.Presentation
                 var at = trail.From + (trail.To - trail.From) * t;
                 float shown = Fog.Visibility(at, viewSeconds);
                 if (shown <= 0f) continue;
-                Add(DrawRole.Prop, Projection.Depth(at), _catalog.Piece(art, 0f), at, Shown(White, shown));
+                var viewDir = Projection.ToView(trail.To - trail.From);
+                float rotation = viewDir.SqrMagnitude > 1e-6f ? MathF.Atan2(viewDir.Y, viewDir.X) : 0f;
+                Add(DrawRole.Prop, Projection.Depth(at), _catalog.Piece(art, 0f), at, Shown(White, shown), rotation);
+
+                var trailColour = trail.ByCreature ? SpitTrailColour : BoltTrailColour;
+                for (int k = 1; k <= 2; k++)
+                {
+                    float backT = t - k * 0.10f;
+                    if (backT <= 0f) continue;
+                    var tailAt = trail.From + (trail.To - trail.From) * backT;
+                    float tailShown = Fog.Visibility(tailAt, viewSeconds);
+                    if (tailShown <= 0f) continue;
+                    byte alpha = (byte)SimMath.RoundToInt((k == 1 ? 165f : 85f) * tailShown);
+                    _pen.AddSprite(DrawRole.Prop, Projection.Depth(tailAt) - 0.001f, TrailSparkSprite, tailAt.X, tailAt.Y, 3f, 3f,
+                        new Rgba32(trailColour.R, trailColour.G, trailColour.B, alpha), DrawSheet.World);
+                }
             }
         }
 

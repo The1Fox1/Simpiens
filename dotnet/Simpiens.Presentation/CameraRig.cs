@@ -68,6 +68,7 @@ namespace Simpiens.Presentation
             Frame = frame;
             Aspect = aspect > 0f ? aspect : 16f / 9f;
             PixelHeight = Math.Max(0, pixelHeight);
+            ResetShake();
             Reframe();
         }
 
@@ -143,9 +144,42 @@ namespace Simpiens.Presentation
         public Vec2 ViewportToWorld(Vec2 viewport)
             => _projection.ToFloor(_projection.ToView(Position) + new Vec2((viewport.X - 0.5f) * 2f * Size * Aspect, (viewport.Y - 0.5f) * 2f * Size));
 
+        private float _shake, _shakePhase;
+
+        /// <summary>Current damped camera shake amplitude in view units (Epic ATMOSPHERE, ATM-2).</summary>
+        public float ShakeIntensity => _shake;
+
+        public void AddShake(float intensity)
+        {
+            if (intensity > _shake) _shake = intensity;
+        }
+
+        public void ResetShake()
+        {
+            _shake = 0f;
+            _shakePhase = 0f;
+        }
+
+        public void AdvanceShake(float deltaSeconds)
+        {
+            if (_shake <= 0f) return;
+            float dt = SimMath.Max(0f, deltaSeconds);
+            _shakePhase += dt;
+            _shake *= MathF.Exp(-10f * dt);
+            if (_shake < 0.002f) _shake = 0f;
+        }
+
         /// <summary>The view that draws this into a viewport of the given size (pixels).</summary>
         public View ToView(int viewportWidth, int viewportHeight)
-            => new View(_projection, new ViewCamera(Position, viewportHeight / (2f * Size), viewportWidth, viewportHeight)).SnappedToPixels();
+        {
+            var center = Position;
+            if (_shake > 0.001f)
+            {
+                var offset = new Vec2(MathF.Sin(_shakePhase * 43f) * _shake, MathF.Cos(_shakePhase * 37f) * _shake);
+                center = _projection.ToFloor(_projection.ToView(center) + offset);
+            }
+            return new View(_projection, new ViewCamera(center, viewportHeight / (2f * Size), viewportWidth, viewportHeight)).SnappedToPixels();
+        }
 
         private float WholePixelSize(float size)
         {
