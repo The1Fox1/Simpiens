@@ -40,8 +40,23 @@ namespace Simpiens.Client.Tests
             Row(ArtKeys.TileWallFoundations, 102);
             Row(ArtKeys.TileFloorPlanks, 100);
             Row(ArtKeys.TileFloorBare, 100);
+            foreach (var kind in GroundSprites.Kinds) // the grounds' tiles (Epic PLACES plan 4, L.1), marked as the floor
+                for (int v = 0; v < GroundSprites.Variants; v++) Row(ArtKeys.Ground(kind, v), 100);
+            foreach (var kind in GroundSprites.Kinds) // their fringes (L.2), marked as the floor
+                for (int side = 0; side < 4; side++) Row(ArtKeys.Fringe(kind, (FloorSide)side), 100);
+            for (int side = 0; side < 4; side++) Row(ArtKeys.WallFoot((FloorSide)side), 100); // the walls' foot shadows (L.2), marked as the floor
+            foreach (var kind in GroundSprites.Kinds) // the walls dressed (L.5), marked as walls
+                for (int v = 1; v <= WallSprites.Variants; v++) { Row(ArtKeys.WallDressed(kind, false, v), 102); Row(ArtKeys.WallDressed(kind, true, v), 102); }
+            for (int size = 0; size < AmbientSprites.SmokeSizes; size++) Row(ArtKeys.Smoke(size), 111); // ambient life (L.6), marked as props
+            foreach (var kind in GroundSprites.Kinds)
+                for (int v = 0; v < AmbientSprites.MoteVariants; v++) Row(ArtKeys.Mote(kind, v), 111);
+            foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), marked as a prop
+                foreach (var look in ScatterSprites.LooksOf(kind))
+                    for (int v = 0; v < look.Variants; v++) Row(ArtKeys.Scatter(kind, look.Class, v), 111);
+            foreach (var row in Simpiens.Simulation.World.LandmarkTable.All) Row(ArtKeys.Landmark(row.ArtKey), 111); // set pieces (L.7), marked as props
             Row(ArtKeys.DecorSign, 111); // a building's sign (B.4), marked as a prop
             foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All) if (row.Beds.Count == 0) Row(ArtKeys.Furniture(row.ArtKey), 111); // furniture (F.5), marked as a prop
+            foreach (var row in Simpiens.Simulation.Places.DecorTable.All) Row(ArtKeys.Decor(row.ArtKey), 111); // decor (Epic PLACES plan 4, E.1), marked as a prop
             Row(ArtKeys.Missing, 109); // never drawn on a shipped map
             Row(ArtKeys.Node("ration"), 110);
             Row(ArtKeys.Node("iron-ore"), 110);
@@ -68,7 +83,15 @@ namespace Simpiens.Client.Tests
             var scene = new WorldScene { Mode = new ViewMode("marked", TopDownProjection.Instance, Marked()) };
             scene.Build(sim.Host.Current.Map, frames, 0f, selection);
 
-            var items = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => i.Sheet == DrawSheet.World).ToList();
+            // A rug lies on the floor at its footprint, not the catalogue's size (Epic PLACES plan 4, E.2)
+            var map = sim.Host.Current.Map;
+            var floor = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => i.Sheet == DrawSheet.World && i.OnFloor).ToList();
+            var rugs = map.DecorSlots.Where(s => s.Piece != Simpiens.Simulation.Places.DecorKind.None && Simpiens.Simulation.Places.DecorTable.Get(s.Piece).LiesFlat
+                && scene.Fog.Visibility(s.Position, 0f) > 0f).Select(s => s.FootprintOf(s.Piece)).ToList();
+            Assert.NotEmpty(rugs);
+            Assert.Equal(rugs.Select(r => (r.Center.X, r.Center.Y, r.Width, r.Height)).OrderBy(r => r).ToList(), floor.Select(i => (i.X, i.Y, i.Width, i.Height)).OrderBy(r => r).ToList());
+
+            var items = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => i.Sheet == DrawSheet.World && !i.OnFloor).ToList();
             Assert.NotEmpty(items);
             var marks = items.Select(item =>
             {

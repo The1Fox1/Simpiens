@@ -65,6 +65,18 @@ namespace Simpiens.Client.Tests
         }
     }
 
+    /// <summary>The decor in its slots the scene draws (Epic PLACES plan 4, E.2): every slot's piece the fog doesn't hide.</summary>
+    internal static class SceneDecor
+    {
+        public static int Shown(Simpiens.Simulation.World.MapDefinition map, Simpiens.Presentation.WorldScene scene)
+        {
+            int shown = 0;
+            for (int i = 0; i < map.DecorSlots.Count; i++)
+                if (map.DecorSlots[i].Piece != Simpiens.Simulation.Places.DecorKind.None && scene.Fog.Visibility(map.DecorSlots[i].Position, 0f) > 0f) shown++;
+            return shown;
+        }
+    }
+
     internal static class SceneStations
     {
         public static int Shown(LocalSimulation sim, Simpiens.Presentation.WorldScene scene)

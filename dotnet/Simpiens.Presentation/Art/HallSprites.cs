@@ -11,9 +11,9 @@ namespace Simpiens.Presentation.Art
     /// </summary>
     public static class HallSprites
     {
-        public const string Kitchen = "Prop_Kitchen", BrewBarrel = "Prop_BrewBarrel";
+        public const string Kitchen = "Prop_Kitchen", BrewBarrel = "Prop_BrewBarrel", TrainingDummy = "Prop_TrainingDummy";
 
-        private static readonly List<PixelSprite> _all = new List<PixelSprite>(2);
+        private static readonly List<PixelSprite> _all = new List<PixelSprite>(3);
 
         public static IReadOnlyList<PixelSprite> All => _all;
 
@@ -35,6 +35,10 @@ namespace Simpiens.Presentation.Art
             { 'k', new Rgba32(70, 72, 78) },    // a hoop
             { 'p', new Rgba32(176, 140, 70) },  // the brass tap
             { 'w', new Rgba32(96, 60, 30) },    // the cradle's wood
+            { 'W', new Rgba32(128, 82, 42) },   // timber, lit
+            { 't', new Rgba32(214, 186, 112) }, // straw, lit
+            { 'T', new Rgba32(168, 138, 70) },  // straw, dark
+            { 'r', new Rgba32(161, 98, 7) },    // rope
         };
 
         private static readonly string[] KitchenPattern =
@@ -77,10 +81,31 @@ namespace Simpiens.Presentation.Art
             "................",
         };
 
+        private static readonly string[] TrainingDummyPattern =
+        {
+            "................",
+            "......OOOO......",
+            ".....OtTtTO.....",
+            ".....OtTtTO.....",
+            "......OrrO......",
+            "..OOOOOWwOOOOO..",
+            ".OWwwwwwwwwwwwO.",
+            "..OOOOTtTtOOOO..",
+            ".....OtTtTO.....",
+            ".....OrrrrO.....",
+            ".....OtTtTO.....",
+            "......OwwO......",
+            "....OOOWwOOO....",
+            "....OwwWWwwO....",
+            "....OOOOOOOO....",
+            "................",
+        };
+
         static HallSprites()
         {
             Add(Kitchen, KitchenPattern);
             Add(BrewBarrel, BrewBarrelPattern);
+            Add(TrainingDummy, TrainingDummyPattern);
         }
 
         private static void Add(string name, string[] rows)

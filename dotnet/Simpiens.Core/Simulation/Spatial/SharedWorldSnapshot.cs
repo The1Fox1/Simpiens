@@ -169,6 +169,28 @@ namespace Simpiens.Simulation.Spatial
         /// <summary>Whether the map's station <paramref name="stationIndex"/> stands built.</summary>
         public bool IsStationBuilt(int stationIndex) => stationIndex >= 0 && stationIndex < 64 && (BuiltStationMask & (1UL << stationIndex)) != 0;
 
+        /// <summary>Which of the map's training dummies currently hold a crawler (bit i = station i, Epic PLACES plan 4, Y.2).</summary>
+        public ulong OccupiedStationMask { get; private set; }
+        public void SetOccupiedStations(ulong mask) => OccupiedStationMask = mask;
+
+        /// <summary>Whether the map's station <paramref name="stationIndex"/> is currently held for drill.</summary>
+        public bool IsStationOccupied(int stationIndex) => stationIndex >= 0 && stationIndex < 64 && (OccupiedStationMask & (1UL << stationIndex)) != 0;
+
+        private readonly sbyte[] _beauty = new sbyte[Simpiens.Simulation.World.MapDefinition.MaxBuildings];
+
+        /// <summary>Copies each building's beauty (Epic PLACES plan 4, E.3), a place per building, with zero heap allocations.</summary>
+        public void SetBeauty(ReadOnlySpan<sbyte> beauty)
+        {
+            Array.Clear(_beauty);
+            beauty.Slice(0, SimMath.Min(beauty.Length, _beauty.Length)).CopyTo(_beauty);
+        }
+
+        /// <summary>The beauty of the map's building <paramref name="building"/> (Epic PLACES plan 4, E.3, D4); 0 for one the map hasn't.</summary>
+        public int BeautyOf(int building) => (uint)building < (uint)_beauty.Length ? _beauty[building] : 0;
+
+        /// <summary>The beauty of the map's venue <paramref name="venue"/>'s place: its building's, or 0 in a zone (D4).</summary>
+        public int VenueBeauty(int venue) => Simpiens.Simulation.Places.PlaceRules.VenueBeauty(Map, venue, _beauty);
+
         /// <summary>Which of the map's venues are open (bit i = venue i, Epic LIFE-1 plan 2, L2.3, D13): in their hours, their station standing.</summary>
         public uint OpenVenueMask { get; private set; }
         public void SetOpenVenues(uint mask) => OpenVenueMask = mask;

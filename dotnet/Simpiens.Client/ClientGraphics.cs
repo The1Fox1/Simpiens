@@ -24,13 +24,13 @@ namespace Simpiens.Client
         {
             Device = device;
             _batch = new SpriteBatch(device);
-            // By DrawSheet value, from the sheets' table; a smooth sheet (the fog's cloud) takes no gutter, so linear sampling
-            // clamps at its own edge
+            // By DrawSheet value, from the sheets' table; the fog's lone cloud takes no gutter, so linear sampling clamps at its own
+            // edge (SpriteSheets.Gutter)
             _sheets = new SpriteAtlas[SpriteSheets.All.Count];
             foreach (var sheet in SpriteSheets.All)
             {
                 bool smooth = SpriteSheets.Smooth(sheet);
-                _sheets[(int)sheet] = new SpriteAtlas(device, SpriteSheets.Contents(sheet), smooth, gutter: smooth ? 0 : 2, order);
+                _sheets[(int)sheet] = new SpriteAtlas(device, SpriteSheets.Contents(sheet), smooth, gutter: SpriteSheets.Gutter(sheet), order);
             }
             Renderer = new WorldRenderer(_batch, _sheets);
             Icons = new IconAtlas(device);

@@ -22,10 +22,13 @@ namespace Simpiens.Presentation.Art
         /// </summary>
         public static SpriteSheet World { get; } = new SpriteSheet(DrawSheet.World, ProceduralSprites.All.Concat(IsometricSprites.All).Append(MissingArt.Sprite)
             .Concat(ItemSprites.World).Concat(WornSprites.All).Concat(HazardSprites.All).Concat(CaravanSprites.All).Concat(CreatureSprites.All).Concat(ShotSprites.All)
-            .Concat(BarSprites.All).Concat(GateSprites.All).Concat(BadgeSprites.All).Concat(ActivitySprites.All).Concat(BuildingSprites.All).Concat(FurnitureSprites.All).Concat(HallSprites.All).Concat(People.BodySlots.All));
+            .Concat(BarSprites.All).Concat(GateSprites.All).Concat(BadgeSprites.All).Concat(ActivitySprites.All).Concat(BuildingSprites.All).Concat(FurnitureSprites.All).Concat(HallSprites.All).Concat(DecorSprites.All).Concat(GroundSprites.All).Concat(ShadowSprites.All).Concat(ScatterSprites.All).Concat(WallSprites.All).Concat(AmbientSprites.All).Concat(LandmarkSprites.All).Concat(People.BodySlots.All));
 
-        /// <summary>The fog's cloud, sampled smoothly.</summary>
+        /// <summary>The fog's cloud, sampled smoothly: alone, so linear sampling clamps at its own edge.</summary>
         public static SpriteSheet Fog { get; } = new SpriteSheet(DrawSheet.Fog, new[] { FogCloud.Sprite });
+
+        /// <summary>The night's shade and the lights' glow (Epic PLACES plan 4, N.1–N.2), sampled smoothly, each in a clear gutter.</summary>
+        public static SpriteSheet Night { get; } = new SpriteSheet(DrawSheet.Night, NightSprites.All);
 
         /// <summary>A hard cutscene's still backdrops.</summary>
         public static SpriteSheet Backdrop { get; } = new SpriteSheet(DrawSheet.Backdrop, CutsceneArt.Backdrops);
@@ -40,11 +43,18 @@ namespace Simpiens.Presentation.Art
             DrawSheet.Fog => Fog,
             DrawSheet.Backdrop => Backdrop,
             DrawSheet.Icons => Icons,
+            DrawSheet.Night => Night,
             _ => throw new ArgumentOutOfRangeException(nameof(sheet), sheet, "No such sprite sheet."),
         };
 
         /// <summary>Sampled smoothly (the fog's cloud, stretched over a sector); pixel art is point-sampled.</summary>
-        public static bool Smooth(DrawSheet sheet) => sheet == DrawSheet.Fog;
+        public static bool Smooth(DrawSheet sheet) => sheet == DrawSheet.Fog || sheet == DrawSheet.Night;
+
+        /// <summary>
+        /// The clear texels after each sprite of <paramref name="sheet"/>: 2 for pixel art; none for the fog's lone cloud, so linear sampling
+        /// clamps at its own edge; 2 for the night's sprites, so a glow fades into clear where it meets the shade.
+        /// </summary>
+        public static int Gutter(DrawSheet sheet) => sheet == DrawSheet.Fog ? 0 : 2;
 
         /// <summary>Every sheet, by value.</summary>
         public static IReadOnlyList<DrawSheet> All { get; } = (DrawSheet[])Enum.GetValues(typeof(DrawSheet));

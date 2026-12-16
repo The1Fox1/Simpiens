@@ -188,6 +188,11 @@ namespace Simpiens.Client
                 _session.DashboardModel.OpenStation(station); // a station opens its window (Epic 10 Part 2, W1.6a)
                 return;
             }
+            if (picked != default && BuildingPick.TryIndex(picked, _session.Simulation.Host.Current?.Map, out int building))
+            {
+                _session.DashboardModel.OpenBuilding(building); // a building's sign opens its window (Epic PLACES plan 4, W.3, D11)
+                return;
+            }
             _session.Selection.ClickAt(View.ScreenToFloor(screen), picked);
         }
 

@@ -56,7 +56,14 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
-        public void OnlyTheFogIsSampledSmoothly()
-            => Assert.Equal(new[] { DrawSheet.Fog }, SpriteSheets.All.Where(SpriteSheets.Smooth));
+        public void OnlyTheFogAndTheNightAreSampledSmoothly()
+        {
+            Assert.Equal(new[] { DrawSheet.Fog, DrawSheet.Night }, SpriteSheets.All.Where(SpriteSheets.Smooth));
+            // The fog's cloud alone, with no gutter, so linear sampling clamps at its own edge; the night's sprites in clear gutters (Epic PLACES plan 4, N.1)
+            Assert.Single(SpriteSheets.Fog);
+            Assert.Equal(0, SpriteSheets.Gutter(DrawSheet.Fog));
+            Assert.Equal(2, SpriteSheets.Gutter(DrawSheet.Night));
+            Assert.Equal(2, SpriteSheets.Gutter(DrawSheet.World));
+        }
     }
 }

@@ -84,7 +84,7 @@ namespace Simpiens.Testing.Economy
         {
             var o = NewOutpost(treasury: 250);
             var tuning = o.Sim.Economy.Workshops;
-            Expect(o, 7, WorkshopRules.Check.NoStation, "no station 7 on Floor 1");
+            Expect(o, o.Sim.Workshops.Count, WorkshopRules.Check.NoStation, $"no station {o.Sim.Workshops.Count} on Floor 1");
             Expect(o, o.Forge, WorkshopRules.Check.CannotPay, "250g can't pay 300g");
             Assert(WorkshopRules.Describe(WorkshopRules.Check.CannotPay, o.Sim.Workshops, o.Forge, tuning) == "The stall can't pay the 300g to build the forge.", "The refusal says why.");
             Assert(o.Treasury == 250 && o.Ledger.TotalSinkedGold == 0 && !o.Sim.Workshops[o.Forge].Built, "A refusal changes nothing.");
@@ -250,7 +250,7 @@ namespace Simpiens.Testing.Economy
             var workshops = o.Sim.Workshops;
             Assert(WorkshopRules.CheckOrder(workshops, o.Forge, ItemType.ToolPickaxe, 2) == WorkshopRules.Check.NotBuilt, "An unbuilt forge takes no order.");
             workshops.Build(o.Sim, o.Forge, 0);
-            Assert(WorkshopRules.CheckOrder(workshops, 7, ItemType.ToolPickaxe, 2) == WorkshopRules.Check.NoStation, "No station 7.");
+            Assert(WorkshopRules.CheckOrder(workshops, workshops.Count, ItemType.ToolPickaxe, 2) == WorkshopRules.Check.NoStation, $"No station {workshops.Count}.");
             Assert(WorkshopRules.CheckOrder(workshops, o.Forge, ItemType.Ration, 2) == WorkshopRules.Check.NotThisStationsRecipe
                 && WorkshopRules.Describe(WorkshopRules.Check.NotThisStationsRecipe, workshops, o.Forge, tuning) == "That isn't made at the forge.", "A ration isn't the forge's to make, and the refusal says so.");
 

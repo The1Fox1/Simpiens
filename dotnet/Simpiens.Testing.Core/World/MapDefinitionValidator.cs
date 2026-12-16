@@ -36,9 +36,9 @@ namespace Simpiens.Testing.World
         }
 
         /// <summary>
-        /// A zone of several rectangles (Epic PLACES plan 2, M.2, D10; the epic's F5): an L of two parts holds what is in either part and
-        /// not its notch, its box is round both, its travel target is its main part's centre; a building stands inside one part; the
-        /// builder refuses parts that overlap or don't touch, and a zone of several that starts uncharted or is a hazard.
+        /// A zone of several rectangles (Epic PLACES plan 2, M.2, D10; uncharted &amp; hazardous enabled in plan 4): an L of two parts
+        /// holds what is in either part and not its notch, its box is round both, its travel target is its main part's centre; a
+        /// building stands inside one part; uncharted and hazardous multi-part zones build; overlapping or disconnected parts are refused.
         /// </summary>
         private void ValidateZonesOfSeveralRectangles()
         {
@@ -55,9 +55,11 @@ namespace Simpiens.Testing.World
                 "A building stands inside one of its parts.");
             ExpectRefused(() => Map(main, new RectF(-10f, -5f, 10f, 15f)).Build(), "parts that overlap");
             ExpectRefused(() => Map(main, new RectF(-10f, 5f, 10f, 5f)).Build(), "a part that touches none of the others");
-            ExpectRefused(() => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Uncharted.", new[] { main, arm }, startsExplored: false).Build(), "a zone of several, uncharted");
-            ExpectRefused(() => new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Foul.", new[] { main, arm }, hazard: new SectorHazard(HazardKind.FoulAir, 1f)).Build(), "a zone of several, a hazard");
-            TestLog.Log("[PASS] Test 10: A zone of several rectangles holds its parts and not its notch; a building stands in one part; overlapping, unconnected, uncharted or hazardous parts are refused.");
+            var uncharted = new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Uncharted.", new[] { main, arm }, startsExplored: false).Build().Sectors[0];
+            Assert(!uncharted.StartsExplored && uncharted.PartCount == 2, "A zone of several rectangles may start uncharted.");
+            var hazardous = new MapDefinitionBuilder("L", new RectF(-20f, -20f, 40f, 40f)).Sector(1, "L", "Foul.", new[] { main, arm }, hazard: new SectorHazard(HazardKind.FoulAir, 1f)).Build().Sectors[0];
+            Assert(hazardous.Hazard.IsHazardous && hazardous.PartCount == 2, "A zone of several rectangles may be hazardous.");
+            TestLog.Log("[PASS] Test 10: A zone of several rectangles holds its parts and not its notch; uncharted & hazardous parts build; overlapping or disconnected parts are refused.");
         }
 
         private static void ExpectRefused(System.Func<MapDefinition> build, string what)
@@ -337,20 +339,24 @@ namespace Simpiens.Testing.World
                 Assert(DoorWidth(grid, garden, s) == 0, $"(t) The Garden opens onto the square alone, not {s.Name}.");
             }
             var kinds = new HashSet<StationKind>();
+            int dummies = 0;
             for (int i = 0; i < def.Stations.Count; i++)
             {
                 var station = def.Stations[i];
-                // The workshop row's stations; the drill yard in the guildhall (Epic 11, S3.4, D10)
+                // The workshop row's stations; the drill yard and its training dummies in the guildhall (Epic 11, S3.4; Epic PLACES plan 4, Y.1)
                 bool inHall = station.Kind == StationKind.Bar || station.Kind == StationKind.Kitchen || station.Kind == StationKind.BrewBarrel;
-                int home = station.Kind == StationKind.DrillYard ? Floor1Layout.GuildhallSectorId : inHall ? Floor1Layout.SquareSectorId : Floor1Layout.WorkshopRowSectorId;
+                bool inGuild = station.Kind == StationKind.DrillYard || station.Kind == StationKind.TrainingDummy;
+                int home = inGuild ? Floor1Layout.GuildhallSectorId : inHall ? Floor1Layout.SquareSectorId : Floor1Layout.WorkshopRowSectorId;
                 Assert(!inHall || hall.Contains(station.Position), $"(i) Station '{station.Key}' stands in the tavern hall.");
                 Assert(def.FindSector(station.Position).Id == home, $"(i) Station '{station.Key}' stands in sector {home}.");
                 Assert(grid.TryGetRegion(station.Position, out int r) && r == hubRegion, $"(i) Station '{station.Key}' at {station.Position} is reachable from the Hub.");
-                Assert(station.Radius > 0f && kinds.Add(station.Kind), $"(i) Station '{station.Key}': a radius, and the only {station.Kind}.");
+                if (station.Kind == StationKind.TrainingDummy) { Assert(station.Radius > 0f, $"(i) Station '{station.Key}': a radius."); dummies++; kinds.Add(station.Kind); }
+                else Assert(station.Radius > 0f && kinds.Add(station.Kind), $"(i) Station '{station.Key}': a radius, and the only {station.Kind}.");
             }
             Assert(kinds.Contains(StationKind.Forge) && kinds.Contains(StationKind.Still) && kinds.Contains(StationKind.DrillYard) && kinds.Contains(StationKind.Bar)
-                && kinds.Contains(StationKind.Kitchen) && kinds.Contains(StationKind.BrewBarrel) && def.Stations.Count == 6,
-                "(i) Floor 1 has a forge and a still (Q2), the guildhall's drill yard (Epic 11, S3.4), and the tavern hall's bar, kitchen and barrel (Epic PLACES plan 2).");
+                && kinds.Contains(StationKind.Kitchen) && kinds.Contains(StationKind.BrewBarrel) && dummies == Floor1Layout.YardDummies.Count
+                && def.Stations.Count == 6 + Floor1Layout.YardDummies.Count,
+                "(i) Floor 1 has a forge and a still (Q2), the guildhall's drill yard and three training dummies (Epic 11, S3.4; Epic PLACES plan 4, Y.1), and the tavern hall's bar, kitchen and barrel (Epic PLACES plan 2).");
 
             // (e) building twice gives identical walkability and region labels
             var again = Rasterized(def);

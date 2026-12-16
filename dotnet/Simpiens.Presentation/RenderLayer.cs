@@ -21,6 +21,10 @@ namespace Simpiens.Presentation
         Shadow = 7,
         /// <summary>A mark lying on the floor, under whoever stands on it: a station's empty plot (Epic 10 Part 2).</summary>
         FloorMark = 8,
+        /// <summary>The night's shade over the world at dusk and at night (Epic PLACES plan 4, N.1).</summary>
+        Night = 9,
+        /// <summary>A light's glow over the night's shade (N.2).</summary>
+        Light = 10,
     }
 
     /// <summary>
@@ -46,6 +50,10 @@ namespace Simpiens.Presentation
         public const int Fog = 10;
         public const int Crawlers = 20;
         public const int Selection = 25;
+        /// <summary>The night's shade (Epic PLACES plan 4, N.1): over everything in the world, under the map's text.</summary>
+        public const int Night = 27;
+        /// <summary>The lights' glows (N.2): over the night's shade.</summary>
+        public const int Light = 28;
         /// <summary>The map's text: drawn after the world, in screen space (<see cref="MapLabelLayout"/>), so always on top.</summary>
         public const int Labels = 30;
     }

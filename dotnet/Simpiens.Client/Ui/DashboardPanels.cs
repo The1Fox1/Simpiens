@@ -29,7 +29,8 @@ namespace Simpiens.Client.Ui
 
 
         private readonly DashboardModel _model;
-        private readonly ContainerRuntime _sectorsList, _dossierDetails;
+        private readonly GraphicalUiElement _sectorsList;
+        private readonly ContainerRuntime _dossierDetails;
         private readonly GraphicalUiElement _residentsList, _eventsList, _affinitiesList;
         private readonly TextRuntime _sectorTitle, _sectorDescription, _residentsEmpty, _eventsEmpty, _dossierEmpty, _dossierName, _dossierBadge, _goal, _action, _affinitiesEmpty;
         private readonly TextRuntime _groups, _recruitText; // Epic 10 G4
@@ -71,6 +72,7 @@ namespace Simpiens.Client.Ui
         private const float ResidentsHeight = 240f, ResidentHeight = 46f, ResidentSpacing = 6f;
         private readonly RectangleRuntime _dossierBadgeFill;
         private readonly List<Card> _sectorCards = new List<Card>(16), _residentCards = new List<Card>(16);
+        private readonly List<BuildingCard> _buildingCards = new List<BuildingCard>(16);
         private readonly List<TextRuntime> _eventRows = new List<TextRuntime>(SectorPanelModel.MaxEvents), _affinityRows = new List<TextRuntime>(16);
         private readonly List<(ContainerRuntime Row, ContainerRuntime FaceBox, SpriteRuntime Face)> _affinityFaces = new List<(ContainerRuntime, ContainerRuntime, SpriteRuntime)>(16);
         private readonly DriveBar _health, _hunger, _energy, _social, _frustration;
@@ -92,10 +94,12 @@ namespace Simpiens.Client.Ui
             };
             UiParts.AddFill(Root, UiStyle.Backdrop);
 
-            // Column 1: the facility's sectors
+            // Column 1: the facility's sectors and their buildings (Epic PLACES plan 4, W.2, D10)
             var sectors = Panel(Outer + Margin, SectorsWidth, "THE FLOOR", out var sectorsBody);
+            sectorsBody.HeightUnits = DimensionUnitType.RelativeToParent;
+            sectorsBody.Height = -2f * Inner;
             sectors.Children.Add(sectorsBody);
-            _sectorsList = Stack(sectorsBody, 6f);
+            _sectorsList = Scroll(sectorsBody, 0f, 4f, fill: true);
             Root.Children.Add(sectors);
 
             // Column 2: the selected sector
@@ -490,8 +494,11 @@ namespace Simpiens.Client.Ui
             set => Root.Visible = value;
         }
 
-        /// <summary>The sector cards and resident cards in use, top to bottom.</summary>
+        /// <summary>The sector cards, buildings and resident cards in use, top to bottom.</summary>
         public IReadOnlyList<Card> SectorCards => _sectorCards;
+        public IReadOnlyList<BuildingCard> BuildingCards => _buildingCards;
+        public Action<int> FindBuildingOnMap { get; set; }
+        public Action<int> OpenBuilding { get; set; }
         public IReadOnlyList<Card> ResidentCards => _residentCards;
         public int ResidentsShown { get; private set; }
         public int EventsShown { get; private set; }
@@ -532,14 +539,35 @@ namespace Simpiens.Client.Ui
             if (!IsShown) return;
             var panel = _model.Sectors;
 
-            // Sectors
+            // Sectors and each zone's buildings (Epic PLACES plan 4, W.2, D10)
             var rows = panel.Sectors;
+            var buildings = panel.Buildings;
             while (_sectorCards.Count < rows.Count)
             {
                 var card = new Card(38f);
                 card.Root.Click += (_, _) => { if (card.SectorId >= 0) _model.SelectSector(card.SectorId); Bind(); };
                 _sectorCards.Add(card);
-                _sectorsList.Children.Add(card.Root);
+            }
+            while (_buildingCards.Count < buildings.Count)
+            {
+                var card = new BuildingCard();
+                card.Root.Click += (_, _) => { if (card.BuildingIndex >= 0) FindBuildingOnMap?.Invoke(card.BuildingIndex); };
+                card.OpenButton.Click += (_, _) => { if (card.BuildingIndex >= 0) OpenBuilding?.Invoke(card.BuildingIndex); };
+                _buildingCards.Add(card);
+            }
+            if (FloorLayoutChanged(rows, buildings))
+            {
+                _sectorsList.Children.Clear();
+                int b = 0;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    _sectorsList.Children.Add(_sectorCards[i].Root);
+                    while (b < buildings.Count && buildings[b].SectorId == rows[i].SectorId)
+                    {
+                        _sectorsList.Children.Add(_buildingCards[b].Root);
+                        b++;
+                    }
+                }
             }
             for (int i = 0; i < _sectorCards.Count; i++)
             {
@@ -554,6 +582,14 @@ namespace Simpiens.Client.Ui
                 card.Badge.Color = row.Shrouded ? UiStyle.TextSecondary : UiStyle.Accent;
                 card.BadgeFill.FillColor = row.Shrouded ? UiParts.Alpha(UiStyle.TextMuted, 0.25f) : UiStyle.Inset;
                 card.Style(row.Selected ? UiStyle.Border : row.Shrouded ? UiStyle.Shrouded : UiStyle.Card, row.Selected ? UiStyle.Accent : row.Shrouded ? UiStyle.ShroudedBorder : UiStyle.CardBorder, row.Selected);
+            }
+            for (int i = 0; i < _buildingCards.Count; i++)
+            {
+                var card = _buildingCards[i];
+                card.Root.Visible = i < buildings.Count;
+                if (i >= buildings.Count) continue;
+                var brow = buildings[i];
+                card.Bind(brow);
             }
 
             // The selected sector
@@ -648,7 +684,7 @@ namespace Simpiens.Client.Ui
             _social.Set(dossier.Social);
             _frustration.Set(dossier.Frustration);
             UiParts.SetText(_goal, dossier.Goal);
-            UiParts.SetText(_action, dossier.Action);
+            UiParts.SetText(_action, PlaceTexts.WithDoing(dossier.Action, dossier.Place));
             // Affinities as rows (Epic UI-Beta B4): the peer's face, then its line
             var affinities = dossier.AffinityRows;
             for (int i = 0; i < affinities.Count; i++)
@@ -935,6 +971,70 @@ namespace Simpiens.Client.Ui
                 _bar.Visible = selected;
                 _bar.FillColor = bar ?? UiStyle.Accent;
                 Selected = selected;
+            }
+        }
+
+        private bool FloorLayoutChanged(IReadOnlyList<SectorRow> rows, IReadOnlyList<BuildingRow> buildings)
+        {
+            if (_sectorsList.Children.Count != rows.Count + buildings.Count) return true;
+            for (int i = 0; i < rows.Count; i++) if (_sectorCards[i].SectorId != rows[i].SectorId) return true;
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                if (_buildingCards[i].BuildingIndex != buildings[i].BuildingIndex || _buildingCards[i].SectorId != buildings[i].SectorId) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A building row indented under its zone in THE FLOOR (Epic PLACES plan 4, W.2, D10).</summary>
+        public sealed class BuildingCard
+        {
+            private const float SingleHeight = 26f, BusinessHeight = 40f;
+            private readonly RectangleRuntime _fill, _outline, _bar;
+
+            public BuildingCard()
+            {
+                Root = new ContainerRuntime { X = 12f, WidthUnits = DimensionUnitType.RelativeToParent, Width = -12f, Height = SingleHeight, HasEvents = true };
+                _fill = new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Inset, WidthUnits = DimensionUnitType.RelativeToParent, HeightUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = 0f };
+                _outline = new RectangleRuntime { IsFilled = false, StrokeWidth = 1, StrokeColor = UiStyle.CardBorder, WidthUnits = DimensionUnitType.RelativeToParent, HeightUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = 0f };
+                _bar = new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Accent, Width = 3f, HeightUnits = DimensionUnitType.RelativeToParent, Height = 0f };
+                Root.Children.Add(_fill);
+                Root.Children.Add(_outline);
+                Root.Children.Add(_bar);
+                Name = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.SmallBold);
+                Name.X = 10f;
+                Name.Y = 6f;
+                Root.Children.Add(Name);
+                Owner = UiParts.Text(string.Empty, UiStyle.Accent, UiText.Small);
+                Owner.X = 10f;
+                Owner.Y = 21f;
+                Owner.Visible = false;
+                Root.Children.Add(Owner);
+                OpenButton = UiParts.Button("Open", 44f, 20f, UiText.Small);
+                OpenButton.Visual.XUnits = GeneralUnitType.PixelsFromLarge;
+                OpenButton.Visual.XOrigin = HorizontalAlignment.Right;
+                OpenButton.Visual.X = -6f;
+                UiParts.CentreVertically(OpenButton.Visual);
+                Root.Children.Add(OpenButton.Visual);
+            }
+
+            public ContainerRuntime Root { get; }
+            public TextRuntime Name { get; }
+            public TextRuntime Owner { get; }
+            public Button OpenButton { get; }
+            public int BuildingIndex { get; private set; } = -1;
+            public int SectorId { get; private set; } = -1;
+
+            internal void Bind(BuildingRow row)
+            {
+                BuildingIndex = row.BuildingIndex;
+                SectorId = row.SectorId;
+                UiParts.SetText(Name, row.Name);
+                Name.Color = row.IsLot ? UiStyle.TextMuted : UiStyle.TextLight;
+                _bar.FillColor = row.IsBusiness ? UiStyle.Accent : row.IsLot ? UiStyle.CardBorder : UiStyle.TextSecondary;
+                bool hasOwner = row.Owner.Length > 0;
+                Owner.Visible = hasOwner;
+                if (hasOwner) UiParts.SetText(Owner, row.Owner);
+                Root.Height = hasOwner ? BusinessHeight : SingleHeight;
             }
         }
 

@@ -28,18 +28,27 @@ namespace Simpiens.Client.Tests
         private static int Stub(byte material) => material == Timber ? Sprite(BuildingSprites.IsoTimberWallLow) : material == Foundations ? Sprite(BuildingSprites.IsoFoundations) : SpriteSheets.World.IndexOf(IsometricSprites.LowWall);
         private static int FromAbove(byte material) => material == Timber ? Sprite(BuildingSprites.TimberWall) : material == Foundations ? Sprite(BuildingSprites.Foundations) : SpriteSheets.World.IndexOf(ProceduralSprites.WallSprite);
 
+        // A stone wall dressed for its zone's ground (Epic PLACES plan 4, L.5) is drawn as its dressed variant, standing or cut away as the plain one
+        private static int Dressed(WorldScene scene, int tile, WallShape shape)
+            => SpriteSheets.World.IndexOf(WallSprites.Get(scene.Dressing.WallKindOf(tile), shape, scene.Dressing.WallVariantOf(tile)));
+        private static int Standing(WorldScene scene, int tile) => scene.Dressing.WallVariantOf(tile) > 0 ? Dressed(scene, tile, WallShape.Full) : Standing(scene.Tiles.Tiles[tile].Material);
+        private static int Stub(WorldScene scene, int tile) => scene.Dressing.WallVariantOf(tile) > 0 ? Dressed(scene, tile, WallShape.Low) : Stub(scene.Tiles.Tiles[tile].Material);
+        private static int FromAbove(WorldScene scene, int tile) => scene.Dressing.WallVariantOf(tile) > 0 ? Dressed(scene, tile, WallShape.Flat) : FromAbove(scene.Tiles.Tiles[tile].Material);
+
         private static (int Full, int Low) Walls(WorldScene scene)
         {
             var walls = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => DrawSortKey.Role(i.SortKey) == DrawRole.Wall).ToList();
-            var standing = new[] { SpriteSheets.World.IndexOf(IsometricSprites.Wall), Sprite(BuildingSprites.IsoTimberWall) };
-            var stubs = new[] { SpriteSheets.World.IndexOf(IsometricSprites.LowWall), Sprite(BuildingSprites.IsoTimberWallLow) };
+            var standing = new[] { SpriteSheets.World.IndexOf(IsometricSprites.Wall), Sprite(BuildingSprites.IsoTimberWall) }
+                .Concat(WallSprites.All.Where(w => w.Name.StartsWith("Wall_Full_")).Select(SpriteSheets.World.IndexOf)).ToArray();
+            var stubs = new[] { SpriteSheets.World.IndexOf(IsometricSprites.LowWall), Sprite(BuildingSprites.IsoTimberWallLow) }
+                .Concat(WallSprites.All.Where(w => w.Name.StartsWith("Wall_Low_")).Select(SpriteSheets.World.IndexOf)).ToArray();
             return (walls.Count(w => standing.Contains(w.SpriteIndex)), walls.Count(w => stubs.Contains(w.SpriteIndex)));
         }
 
-        private static byte MaterialAt(WorldScene scene, float x, float y)
+        private static int TileAt(WorldScene scene, float x, float y)
         {
             var tiles = scene.Tiles;
-            return tiles.Tiles.Single(t => t.Kind == TileKind.Wall && tiles.CellCentre(t.X, t.Y) == new Vec2(x, y)).Material;
+            return Enumerable.Range(0, tiles.Tiles.Count).Single(i => tiles.Tiles[i].Kind == TileKind.Wall && tiles.CellCentre(tiles.Tiles[i].X, tiles.Tiles[i].Y) == new Vec2(x, y));
         }
 
         [Fact]
@@ -49,13 +58,14 @@ namespace Simpiens.Client.Tests
             var tiles = scene.Tiles;
             var walls = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => DrawSortKey.Role(i.SortKey) == DrawRole.Wall).ToList();
             int standing = 0;
-            foreach (var tile in tiles.Tiles.Where(t => t.Kind == TileKind.Wall))
+            foreach (int i in Enumerable.Range(0, tiles.Tiles.Count).Where(i => tiles.Tiles[i].Kind == TileKind.Wall))
             {
+                var tile = tiles.Tiles[i];
                 var centre = tiles.CellCentre(tile.X, tile.Y);
                 var item = walls.Single(w => w.X == centre.X && w.Y == centre.Y);
                 // Behind, in the fixed isometric view (depth x + y): the cells one step down in x, in y, or both
                 bool floorBehind = tiles.IsFloor(tile.X - 1, tile.Y) || tiles.IsFloor(tile.X, tile.Y - 1) || tiles.IsFloor(tile.X - 1, tile.Y - 1);
-                Assert.Equal(floorBehind ? Stub(tile.Material) : Standing(tile.Material), item.SpriteIndex);
+                Assert.Equal(floorBehind ? Stub(scene, i) : Standing(scene, i), item.SpriteIndex);
                 if (!floorBehind) standing++;
             }
             Assert.InRange(standing, 1, walls.Count - 1); // the far walls stand, the rest are stubs
@@ -74,7 +84,7 @@ namespace Simpiens.Client.Tests
             {
                 var scene = Outpost(ViewMode.TopDown, style);
                 Assert.All(Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => DrawSortKey.Role(i.SortKey) == DrawRole.Wall),
-                    w => Assert.Equal(FromAbove(MaterialAt(scene, w.X, w.Y)), w.SpriteIndex));
+                    w => Assert.Equal(FromAbove(scene, TileAt(scene, w.X, w.Y)), w.SpriteIndex));
             }
         }
 

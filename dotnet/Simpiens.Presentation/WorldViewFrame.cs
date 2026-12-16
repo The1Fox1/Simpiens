@@ -131,6 +131,8 @@ namespace Simpiens.Presentation
         private readonly bool[] _charted = new bool[256];
         private readonly List<ChronicleEvent> _events = new List<ChronicleEvent>(8);
         private Simpiens.Simulation.Combat.ShotRecord[] _shots = new Simpiens.Simulation.Combat.ShotRecord[8];
+        private readonly Simpiens.Simulation.Places.DecorKind[] _decor = new Simpiens.Simulation.Places.DecorKind[Simpiens.Simulation.World.MapDefinition.MaxDecorSlots];
+        private readonly sbyte[] _beauty = new sbyte[Simpiens.Simulation.World.MapDefinition.MaxBuildings];
         private bool _knowsCharting;
 
         /// <summary>The tick the frame was captured at.</summary>
@@ -172,6 +174,15 @@ namespace Simpiens.Presentation
         /// <summary>What has happened to the world that stays happened (Epic 10 Part 3, K10.5c): the gate's breach.</summary>
         public Simpiens.Simulation.World.WorldFlags WorldFlags { get; private set; }
 
+        /// <summary>Whether the decor in place was captured (Epic PLACES plan 4, E.5); without it the map's first pieces stand.</summary>
+        public bool KnowsDecor { get; private set; }
+
+        /// <summary>The piece in the map's decor slot <paramref name="slot"/> at the end of the tick (none for an empty slot or one past the map's).</summary>
+        public Simpiens.Simulation.Places.DecorKind DecorIn(int slot) => (uint)slot < (uint)_decor.Length ? _decor[slot] : Simpiens.Simulation.Places.DecorKind.None;
+
+        /// <summary>The beauty of the map's building <paramref name="building"/> at the end of the tick (0 when the decor wasn't captured).</summary>
+        public int BeautyOf(int building) => (uint)building < (uint)_beauty.Length ? _beauty[building] : 0;
+
         /// <summary>The descent gate is breached (K10.5c): drawn open, and its cutscene played once (K10.5d).</summary>
         public bool GateBreached => (WorldFlags & Simpiens.Simulation.World.WorldFlags.GateBreached) != 0;
 
@@ -181,16 +192,30 @@ namespace Simpiens.Presentation
         /// <summary>Whether the sector with this id was charted (false when no charting was captured).</summary>
         public bool IsCharted(int sectorId) => _knowsCharting && sectorId >= 0 && sectorId < _charted.Length && _charted[sectorId];
 
+        /// <summary>The decor in place and each building's beauty (Epic PLACES plan 4, E.5), copied without allocating.</summary>
+        private void CaptureDecor(Simpiens.Simulation.Places.DecorService decor)
+        {
+            KnowsDecor = decor != null;
+            System.Array.Clear(_decor);
+            System.Array.Clear(_beauty);
+            if (decor == null) return;
+            var pieces = decor.Pieces;
+            for (int i = 0; i < pieces.Length && i < _decor.Length; i++) _decor[i] = pieces[i];
+            var beauties = decor.Beauties;
+            for (int i = 0; i < beauties.Length && i < _beauty.Length; i++) _beauty[i] = beauties[i];
+        }
+
         /// <summary>
         /// Copies <paramref name="entities"/>, the charting of <paramref name="sectors"/> (null: unknown) and the tick's
         /// chronicle <paramref name="events"/> at <paramref name="tick"/>.
         /// </summary>
         public void Capture(IReadOnlyList<WorldEntity> entities, ISectorRegistry sectors, long tick, uint epoch, IReadOnlyList<ChronicleEvent> events = null, IReadOnlyList<TradeStallData> stalls = null, WorkshopService workshops = null,
             in CaravanState caravan = default, IReadOnlyList<Simpiens.Simulation.Combat.ShotRecord> shots = null, Simpiens.Simulation.World.WorldFlags flags = default,
-            Simpiens.Simulation.Places.BusinessService businesses = null)
+            Simpiens.Simulation.Places.BusinessService businesses = null, Simpiens.Simulation.Places.DecorService decor = null)
         {
             Caravan = caravan;
             WorldFlags = flags;
+            CaptureDecor(decor);
             ShotCount = 0;
             if (shots != null)
             {
@@ -476,7 +501,7 @@ namespace Simpiens.Presentation
             var route = sectors?.Map?.CaravanRoute;
             uint interval = caravanInterval != 0 ? caravanInterval : _simulation?.Economy != null ? _simulation.Economy.Supply.RestockIntervalTicks : 0u;
             var caravan = route != null ? Simpiens.Simulation.Economy.Caravan.At(tick, interval, route) : default;
-            _current.Capture(entities, sectors, tick, _epoch, events, stalls, workshops, caravan, _simulation?.Creatures?.ShotsThisTick, _simulation?.WorldFlags ?? default, _simulation?.Businesses);
+            _current.Capture(entities, sectors, tick, _epoch, events, stalls, workshops, caravan, _simulation?.Creatures?.ShotsThisTick, _simulation?.WorldFlags ?? default, _simulation?.Businesses, _simulation?.Decor);
         }
 
         /// <summary>The events the chronicle recorded since the last capture, oldest first (it holds the newest first).</summary>

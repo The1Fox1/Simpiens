@@ -29,6 +29,7 @@ namespace Simpiens.Cognition.Planning.Handlers
                 if (walked != IntentResult.Success) return walked;
                 if ((yard.Position - node.Position).SqrMagnitude > reach) return IntentResult.PathBlocked;
             }
+            if (!context.TryClaimDrill(drill.StationIndex, node.Id)) return IntentResult.TargetMissing; // one crawler a dummy (Epic PLACES plan 4, Y.2, D8)
 
             agent.VisualState = AgentVisualState.Harvesting; // the harvest's swing reads as a blow at the post
             agent.LastDrilledAt = context.CurrentTick;
@@ -41,6 +42,7 @@ namespace Simpiens.Cognition.Planning.Handlers
                     new PracticeSource(PracticeKind.Yard, SkillRules.YardCeiling));
             }
             if (state.ElapsedTime < DayClock.SecondsPerHour) return IntentResult.InProgress;
+            context.ReleaseDrill(drill.StationIndex, node.Id);
             agent.VisualState = AgentVisualState.Idle;
             return IntentResult.Success;
         }

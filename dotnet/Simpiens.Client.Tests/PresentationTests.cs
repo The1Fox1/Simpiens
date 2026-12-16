@@ -201,7 +201,8 @@ namespace Simpiens.Client.Tests
         // Garden a room further on (170 floor tiles more), the rock beside it, 48 by 12 (650 rock tiles more), and their walls; Epic PLACES
         // plan 2 (M.3) re-laid it round the outpost square: the guildhall 12 deep (the floor 6 units further south, the rock under the
         // workshop row and the Gallery), the square's buildings' walls, the Garden moved off-centre, and the rooms the square narrowed
-        internal const int PinnedFloor = 2117, PinnedRock = 1550, PinnedWalls = 475;
+        // Epic PLACES plan 4 (The Winding Delve, 2026-12-14): outer zones stepped into two-part layouts with staggered doors and spurs.
+        internal const int PinnedFloor = 2239, PinnedRock = 2010, PinnedWalls = 600;
     }
 
     public class TopDownProjectionTests
@@ -254,7 +255,7 @@ namespace Simpiens.Client.Tests
             int textAndFog = Enumerable.Range(0, scene.Items.Count).Count(i => DrawSortKey.Layer(scene.Items[i].SortKey) is RenderLayer.Labels or RenderLayer.Fog);
             int hazards = scene.Hazards.Spots.Count(s => s.Kind != Simpiens.Simulation.World.HazardKind.FallingRock || HazardEffects.LocalSeconds(s, 0f) >= 0f); // the hazards' animations at 0 s (Epic 10 Part 2, D69): every hazard sector is charted
             Assert.Equal(scene.Tiles.Tiles.Count + props + crawlers + SceneStalls.ShownPieces(sim) + SceneStations.Shown(sim, scene) + hazards + SceneSigns.Shown(sim.Host.Current.Map, scene)
-                + SceneFurniture.Shown(sim.Host.Current.Map, scene), scene.Items.Count - textAndFog); // and the furniture (F.5) // and the stall with its goods (graphics V5), the stations (Epic 10 Part 2), the buildings' signs (Epic PLACES plan 1, B.4)
+                + SceneFurniture.Shown(sim.Host.Current.Map, scene) + SceneDecor.Shown(sim.Host.Current.Map, scene) + scene.Dressing.LastDrawn, scene.Items.Count - textAndFog); // and the living floor's dressing (Epic PLACES plan 4, phase L) // and the decor (Epic PLACES plan 4, E.2) // and the furniture (F.5) // and the stall with its goods (graphics V5), the stations (Epic 10 Part 2), the buildings' signs (Epic PLACES plan 1, B.4)
 
             int previousLayer = int.MinValue;
             for (int i = 0; i < scene.Items.Count; i++)

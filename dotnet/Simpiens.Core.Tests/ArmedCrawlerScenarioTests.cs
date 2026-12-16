@@ -27,7 +27,7 @@ namespace Simpiens.Core.Tests
         /// </summary>
     public class ArmedCrawlerScenarioTests
     {
-        private static readonly ulong Seed = ScenarioSeed.Or(1); // 20261009 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
+        private static readonly ulong Seed = ScenarioSeed.Or(2); // 1 until re-picked at Epic PLACES plan 4's M.1: tavern beauty moved its moment; 20261009 before
         private const long Horizon = 4 * DayClock.TicksPerDay;
 
         [Fact]

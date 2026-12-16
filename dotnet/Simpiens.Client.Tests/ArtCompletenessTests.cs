@@ -120,9 +120,24 @@ namespace Simpiens.Client.Tests
                 used.Add(catalog.Id(ArtKeys.TileWallLowOf(m)));
             }
             foreach (Simpiens.Simulation.Places.FloorMaterial m in System.Enum.GetValues(typeof(Simpiens.Simulation.Places.FloorMaterial))) used.Add(catalog.Id(ArtKeys.TileFloorOf(m)));
+            foreach (var kind in GroundSprites.Kinds) // the grounds' tiles (Epic PLACES plan 4, L.1)
+                for (int v = 0; v < GroundSprites.Variants; v++) used.Add(catalog.Id(ArtKeys.Ground(kind, v)));
+            foreach (var kind in GroundSprites.Kinds) // and their fringes (L.2)
+                for (int side = 0; side < 4; side++) used.Add(catalog.Id(ArtKeys.Fringe(kind, (FloorSide)side)));
+            for (int side = 0; side < 4; side++) used.Add(catalog.Id(ArtKeys.WallFoot((FloorSide)side))); // the walls' foot shadows (L.2)
+            foreach (var kind in GroundSprites.Kinds) // the walls dressed (L.5)
+                for (int v = 1; v <= WallSprites.Variants; v++) { used.Add(catalog.Id(ArtKeys.WallDressed(kind, false, v))); used.Add(catalog.Id(ArtKeys.WallDressed(kind, true, v))); }
+            for (int size = 0; size < AmbientSprites.SmokeSizes; size++) used.Add(catalog.Id(ArtKeys.Smoke(size))); // ambient life (L.6)
+            foreach (var kind in GroundSprites.Kinds)
+                for (int v = 0; v < AmbientSprites.MoteVariants; v++) used.Add(catalog.Id(ArtKeys.Mote(kind, v)));
+            foreach (var kind in GroundSprites.Kinds) // the scatter (L.4)
+                foreach (var look in ScatterSprites.LooksOf(kind))
+                    for (int v = 0; v < look.Variants; v++) used.Add(catalog.Id(ArtKeys.Scatter(kind, look.Class, v)));
+            foreach (var row in Simpiens.Simulation.World.LandmarkTable.All) used.Add(catalog.Id(ArtKeys.Landmark(row.ArtKey))); // set pieces (L.7)
             used.Add(catalog.Id(ArtKeys.DecorSign)); // a building's sign (B.4)
             foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All)
                 if (row.Beds.Count == 0) used.Add(catalog.Id(ArtKeys.Furniture(row.ArtKey))); // furniture (F.5); a bunk is its bed's
+            foreach (var row in Simpiens.Simulation.Places.DecorTable.All) used.Add(catalog.Id(ArtKeys.Decor(row.ArtKey))); // decor (Epic PLACES plan 4, E.1)
             used.Add(catalog.Id(ArtKeys.PropStall));
             used.Add(catalog.Id(ArtKeys.PropCaravan)); // the caravan walking the map (Epic 10 Part 2, D70)
             used.Add(new EntityVisuals(catalog).Cairn); // a body (Epic 10 Part 3, K5.8b)

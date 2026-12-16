@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Simpiens.Entities;
 using Simpiens.Presentation.Art;
 using Simpiens.Presentation.Art.People;
+using Simpiens.Presentation.Dressing;
 using Simpiens.Simulation;
 using Simpiens.Simulation.Items;
 using Simpiens.Simulation.Economy;
@@ -34,7 +35,8 @@ namespace Simpiens.Presentation
     /// </summary>
     public sealed class WorldScene
     {
-        private MapTileLayer _tiles;
+        private DressingLayer _dressing; // the map's tiles and how they are dressed (Epic PLACES plan 4, phase L), built once per map
+        private readonly ScenePen _pen;
         private uint _epoch; // the world the fog and the poses were loaded for (review A5)
 
         public DrawList Items { get; } = new DrawList();
@@ -49,16 +51,10 @@ namespace Simpiens.Presentation
             set
             {
                 _catalog = value ?? throw new ArgumentNullException(nameof(value));
-                _rock = value.Id(ArtKeys.TileRock);
                 _sign = value.Id(ArtKeys.DecorSign);
                 foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All) // furniture by kind (Epic PLACES plan 1, F.5); a bunk is drawn by its bed's entity
                     _furniture[(int)row.Kind] = row.Beds.Count > 0 ? ArtId.None : value.Id(ArtKeys.Furniture(row.ArtKey));
-                for (int m = 0; m < _wallBy.Length; m++) // buildings' walls and floors by material (Epic PLACES plan 1, B.3)
-                {
-                    _wallBy[m] = value.Id(ArtKeys.TileWallOf((Simpiens.Simulation.Places.WallMaterial)m));
-                    _lowBy[m] = value.Id(ArtKeys.TileWallLowOf((Simpiens.Simulation.Places.WallMaterial)m));
-                }
-                for (int m = 0; m < _floorBy.Length; m++) _floorBy[m] = value.Id(ArtKeys.TileFloorOf((Simpiens.Simulation.Places.FloorMaterial)m));
+                foreach (var row in Simpiens.Simulation.Places.DecorTable.All) _decor[(int)row.Kind] = value.Id(ArtKeys.Decor(row.ArtKey)); // decor by kind (Epic PLACES plan 4, E.2)
                 _ring = value.Id(ArtKeys.SelectionRing);
                 _shadow = value.TryId(ArtKeys.CrawlerShadow, out var shadow) ? shadow : ArtId.None;
                 _bar = value.TryId(ArtKeys.FxBar, out var bar) ? bar : ArtId.None;
@@ -99,8 +95,8 @@ namespace Simpiens.Presentation
         private ArtCatalog _catalog;
         private ArtId _sign;
         private readonly ArtId[] _furniture = new ArtId[16]; // by FurnitureKind
-        private ArtId _rock, _ring, _shadow, _caravan, _bar, _gate, _gateOpen;
-        private readonly ArtId[] _wallBy = new ArtId[3], _lowBy = new ArtId[3], _floorBy = new ArtId[3]; // by WallMaterial, FloorMaterial
+        private readonly ArtId[] _decor = new ArtId[16]; // by DecorKind
+        private ArtId _ring, _shadow, _caravan, _bar, _gate, _gateOpen;
         private readonly ArtId[] _badges = new ArtId[5]; // by PartyRole (Epic 11, S5.8)
         private ArtId _namedBadge; // a named creature's mark (Epic 11, S7.7)
         private readonly ArtId[] _activities = new ArtId[Simpiens.Simulation.Life.ActivityTable.Capacity]; // what a crawler is doing with its free time, by Activity (Epic LIFE-1 plan 3, V.4)
@@ -109,7 +105,11 @@ namespace Simpiens.Presentation
         /// <summary>Where and when the hazards' animations play (Epic 10 Part 2, the stretch, D69).</summary>
         public HazardEffects Hazards { get; } = new HazardEffects();
 
-        public WorldScene() => Catalog = TopDownArtTable.Catalog;
+        public WorldScene()
+        {
+            _pen = new ScenePen(Items);
+            Catalog = TopDownArtTable.Catalog;
+        }
 
         /// <summary>How walls in front of rooms are drawn; only a catalogue with a stub (isometric) shows a difference.</summary>
         public WallStyle WallStyle { get; set; } = WallStyle.Cutaway;
@@ -128,7 +128,27 @@ namespace Simpiens.Presentation
         public List<WorldLabel> Labels { get; } = new List<WorldLabel>(16);
 
         /// <summary>The tiles of the map last built, or null before the first build.</summary>
-        public MapTileLayer Tiles => _tiles;
+        public MapTileLayer Tiles => _dressing?.Tiles;
+
+        /// <summary>How the map last built is dressed (Epic PLACES plan 4, phase L), or null before the first build.</summary>
+        public DressingLayer Dressing => _dressing;
+
+        /// <summary>
+        /// A review switch (Epic PLACES plan 4, L.0): every ground dressed, its row live or still under review, for a look at the whole floor
+        /// before each ground is tuned. Off in the game; a capture turns it on. Changing it dresses the map afresh.
+        /// </summary>
+        public bool DressEveryGround
+        {
+            get => _dressEveryGround;
+            set
+            {
+                if (value == _dressEveryGround) return;
+                _dressEveryGround = value;
+                _dressing = null;
+            }
+        }
+
+        private bool _dressEveryGround;
 
         /// <summary>Each crawler's displayed state across frames.</summary>
         public CrawlerAppearance Appearance { get; } = new CrawlerAppearance();
@@ -185,11 +205,12 @@ namespace Simpiens.Presentation
             Items.Clear();
             Labels.Clear();
             var frame = frames?.Current;
-            for (int r = 0; r < _layers.Length; r++) _layers[r] = Projection.LayerOf((DrawRole)r);
+            _pen.Begin(Projection);
             if (map != null)
             {
-                if (_tiles == null || !ReferenceEquals(_tiles.Map, map)) _tiles = MapTileLayer.Build(map); // derived from the map alone
-                AddTiles(_tiles);
+                if (_dressing == null || !ReferenceEquals(_dressing.Map, map)) _dressing = DressingLayer.Build(MapTileLayer.Build(map), _dressEveryGround); // derived from the map alone
+                _dressing.Resolve(_catalog);
+                AddTiles(_dressing);
                 AddRoomNames(map);
                 Fog.Draw(Items, viewSeconds, Projection);
                 Fog.AddLabels(Labels, viewSeconds);
@@ -197,6 +218,8 @@ namespace Simpiens.Presentation
                 AddHazardEffects(map, viewSeconds);
                 AddBuildings(map, viewSeconds);
                 AddFurniture(map, viewSeconds);
+                AddDecor(map, frame, viewSeconds);
+                _dressing.Draw(_pen, Fog, viewSeconds); // the layers laid over the floor (phase L)
             }
 
             if (frame != null)
@@ -216,6 +239,11 @@ namespace Simpiens.Presentation
             AddShots(viewSeconds);
 
             if (selection != null) AddSelection(selection, viewSeconds);
+            if (map != null && frame != null)
+            {
+                AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
+                AddLights(map, frame, viewSeconds); // and its lights (N.2)
+            }
 
             if (cullTo.Projection != null) Items.Cull(cullTo);
             Items.Sort();
@@ -393,7 +421,7 @@ namespace Simpiens.Presentation
                 if (building.IsLot) continue;
                 float shown = Fog.Visibility(building.Sign, viewSeconds);
                 if (shown <= 0f) continue;
-                Add(DrawRole.Prop, Projection.Depth(building.Sign), _catalog.Piece(_sign, viewSeconds), building.Sign, Shown(White, shown));
+                Add(DrawRole.Prop, Projection.Depth(building.Sign), _catalog.Piece(_sign, viewSeconds), building.Sign, Shown(White, shown)).Pick = Items.Pickable(BuildingPick.Of(i));
                 string title = building.Row.Title;
                 if (Fog.Covers(building.SectorId) || ZoneBears(map, building.SectorId, title)) continue;
                 Labels.Add(new WorldLabel(title, building.Sign + _catalog.NameOffset, LabelKind.Building, Shown(Rgba32.From(BuildingNameColor), shown), _catalog.NameHeight, building.SectorId));
@@ -417,6 +445,106 @@ namespace Simpiens.Presentation
                 bool stands = piece.Row.Blocks;
                 Add(stands ? DrawRole.Prop : DrawRole.FloorMark, stands ? Projection.Depth(piece.Position) : 0f, _catalog.Piece(art, viewSeconds), piece.Position, Shown(White, shown));
             }
+        }
+
+        /// <summary>
+        /// The decor in its slots (Epic PLACES plan 4, E.2; what the frame saw in place since E.5): a piece that stands (a lantern, a banner on its wall) stands as a prop, sorted
+        /// by depth; a rug lies on the floor at its footprint with the floor marks, under whoever walks over it. Faded with the fog.
+        /// </summary>
+        private void AddDecor(MapDefinition map, WorldViewFrame frame, float viewSeconds)
+        {
+            var slots = map.DecorSlots;
+            bool captured = frame != null && frame.KnowsDecor;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i];
+                var piece = captured ? frame.DecorIn(i) : slot.Piece; // what the frame saw in place, else the map's first piece (E.5)
+                var row = Simpiens.Simulation.Places.DecorTable.Get(piece);
+                if (row == null) continue;
+                var art = _decor[(int)piece];
+                if (art.IsNone) continue;
+                float shown = Fog.Visibility(slot.Position, viewSeconds);
+                if (shown <= 0f) continue;
+                if (!row.LiesFlat)
+                {
+                    Add(DrawRole.Prop, Projection.Depth(slot.Position), _catalog.Piece(art, viewSeconds), slot.Position, Shown(White, shown));
+                    continue;
+                }
+                // A rug lies on the floor at its footprint, under the floor transform as the fog's cloud does
+                var footprint = slot.FootprintOf(piece);
+                ref var item = ref Add(DrawRole.FloorMark, 0f, _catalog.Piece(art, viewSeconds), footprint.Center, Shown(White, shown));
+                item.OnFloor = true;
+                item.Width = footprint.Width;
+                item.Height = footprint.Height;
+                item.PivotX = 0.5f;
+                item.PivotY = 0.5f;
+                item.SnapToPixel = false;
+            }
+        }
+
+        /// <summary>How far past the map's playable bounds the night's shade reaches, in world units: over the walls' rise at its edges.</summary>
+        public const float NightMargin = 8f;
+
+        private static readonly int ShadeSprite = Art.SpriteSheets.Night.IndexOf(Art.NightSprites.Shade);
+
+        /// <summary>
+        /// The night (Epic PLACES plan 4, N.1, D7): from the frame's tick, a shade of the night's colour laid on the floor over the whole
+        /// map and past its edges, under the floor transform as the fog's cloud is; drawn after the world and under the map's text.
+        /// Nothing by day, so a daytime picture is as before.
+        /// </summary>
+        private void AddNight(MapDefinition map, long tick)
+        {
+            var shade = NightTint.ShadeAt(tick);
+            if (shade.A == 0) return;
+            var bounds = map.PlayableBounds;
+            ref var item = ref _pen.AddSprite(DrawRole.Night, 0f, ShadeSprite, bounds.Center.X, bounds.Center.Y,
+                bounds.Width + 2f * NightMargin, bounds.Height + 2f * NightMargin, shade, DrawSheet.Night);
+            item.OnFloor = true;
+        }
+
+        private static readonly int GlowSprite = Art.SpriteSheets.Night.IndexOf(Art.NightSprites.Glow);
+
+        /// <summary>
+        /// The lights at night (Epic PLACES plan 4, N.2, D7): over the night's shade, a warm glow round each light, as deep as the night: the
+        /// decor in place that gives light (its row's reach and colour), the hearth's fire and each built station's lamp
+        /// (<see cref="NightLights"/>: art data by art key). A light in an uncharted sector is hidden with what stands there.
+        /// </summary>
+        private void AddLights(MapDefinition map, WorldViewFrame frame, float viewSeconds)
+        {
+            float darkness = NightTint.DarknessAt(frame.Tick);
+            if (darkness <= 0f) return;
+            var slots = map.DecorSlots;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var row = Simpiens.Simulation.Places.DecorTable.Get(frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece);
+                if (row != null && row.Lights) AddGlow(slots[i].Position, row.LightRadius, Rgba32.From(row.LightColour), darkness, viewSeconds);
+            }
+            for (int i = 0; i < frame.Count; i++)
+            {
+                ref readonly var entity = ref frame[i];
+                if (entity.Type == EntityType.Anchor && NightLights.TryOf(ArtKeys.PropHearth, out float radius, out var colour)) AddGlow(entity.Position, radius, colour, darkness, viewSeconds);
+            }
+            for (int i = 0; i < frame.StationCount; i++)
+            {
+                ref readonly var station = ref frame.Station(i);
+                if (station.Built && NightLights.TryOf(ArtKeys.Station(station.Kind, built: true), out float radius, out var colour)) AddGlow(station.Position, radius, colour, darkness, viewSeconds);
+            }
+            var landmarks = map.Landmarks;
+            for (int i = 0; i < landmarks.Count; i++)
+            {
+                if (landmarks[i].Row is { Lights: true } row) AddGlow(landmarks[i].Position, row.LightRadius, Rgba32.From(row.LightColour), darkness, viewSeconds);
+            }
+        }
+
+        /// <summary>A glow of <paramref name="colour"/> reaching <paramref name="radius"/> round <paramref name="at"/>, laid on the floor, as deep as the night.</summary>
+        private void AddGlow(Vec2 at, float radius, Rgba32 colour, float darkness, float viewSeconds)
+        {
+            float shown = Fog.Visibility(at, viewSeconds);
+            if (shown <= 0f) return;
+            byte alpha = (byte)SimMath.RoundToInt(darkness * NightLights.GlowAlpha * shown * 255f);
+            ref var item = ref _pen.AddSprite(DrawRole.Light, 0f, GlowSprite, at.X, at.Y, 2f * radius, 2f * radius,
+                new Rgba32(colour.R, colour.G, colour.B, alpha), DrawSheet.Night);
+            item.OnFloor = true;
         }
 
         /// <summary>Whether a label of the map in zone <paramref name="sectorId"/> already reads <paramref name="title"/>.</summary>
@@ -577,22 +705,22 @@ namespace Simpiens.Presentation
             Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(art, viewSeconds), position, Shown(White, shown));
         }
 
-        private void AddTiles(MapTileLayer tiles)
+        /// <summary>The map's tiles, each drawn as its dressing says (Epic PLACES plan 4, phase L): floors and rock lying, walls standing or cut away.</summary>
+        private void AddTiles(DressingLayer dressing)
         {
-            var rock = _catalog.Piece(_rock, 0f);
+            var tiles = dressing.Tiles;
             var stands = WallsStanding(tiles);
             var list = tiles.Tiles;
             for (int i = 0; i < list.Count; i++)
             {
                 var tile = list[i];
                 var centre = tiles.CellCentre(tile.X, tile.Y);
-                int material = tile.Material < _wallBy.Length ? tile.Material : 0; // a building's walls and floor by their material (Epic PLACES plan 1, B.3)
                 switch (tile.Kind)
                 {
-                    case TileKind.Floor: Add(DrawRole.Floor, 0f, _catalog.Piece(_floorBy[material], 0f), centre, Rgba32.From(tile.Tint)); break;
-                    case TileKind.Rock: Add(DrawRole.Rock, 0f, rock, centre, White); break;
+                    case TileKind.Floor: Add(DrawRole.Floor, 0f, _catalog.Piece(dressing.Art(i), 0f), centre, dressing.Tint(i)).FlipX = dressing.Flip(i); break;
+                    case TileKind.Rock: Add(DrawRole.Rock, 0f, _catalog.Piece(dressing.Art(i), 0f), centre, White); break;
                     // Walls stand: in isometric they interleave with crawlers by depth (in top-down they never overlap)
-                    default: Add(DrawRole.Wall, Projection.Depth(centre), _catalog.Piece(Stands(stands, i) ? _wallBy[material] : _lowBy[material], 0f), centre, White); break;
+                    default: Add(DrawRole.Wall, Projection.Depth(centre), _catalog.Piece(Stands(stands, i) ? dressing.Art(i) : dressing.Low(i), 0f), centre, White); break;
                 }
             }
         }
@@ -640,7 +768,7 @@ namespace Simpiens.Presentation
             {
                 var sector = map.Sectors[s];
                 if (!sector.Hazard.IsHazardous || Fog.Covers(sector.Id)) continue;
-                var at = sector.Bounds.Center;
+                var at = sector.Part(0).Center;
                 for (int i = 0; i < map.Labels.Count; i++)
                 {
                     if (sector.Contains(map.Labels[i].Position)) { at = map.Labels[i].Position; break; }
@@ -716,17 +844,8 @@ namespace Simpiens.Presentation
 
         private bool FloorBehind(MapTileLayer tiles, int x, int y, float depth) => tiles.IsFloor(x, y) && Projection.Depth(tiles.CellCentre(x, y)) < depth;
 
-        private readonly int[] _layers = new int[(int)DrawRole.FloorMark + 1]; // each role's layer, this build
-
-        /// <summary>Adds <paramref name="piece"/> standing at <paramref name="at"/> as an item of <paramref name="role"/>, in the layer the projection gives that role.</summary>
-        private ref DrawItem Add(DrawRole role, float depth, in ArtPiece piece, Vec2 at, Rgba32 tint, float rotation = 0f)
-        {
-            ref var item = ref Items.Add(_layers[(int)role], role, depth, piece.Sprite, at.X, at.Y, piece.Width, piece.Height, tint, rotation, piece.Sheet);
-            item.PivotX = piece.PivotX;
-            item.PivotY = piece.PivotY;
-            item.SnapToPixel = role is DrawRole.Prop or DrawRole.Crawler or DrawRole.Shadow or DrawRole.Selection or DrawRole.FloorMark; // standing pieces (F19)
-            return ref item;
-        }
+        /// <summary>Adds <paramref name="piece"/> standing at <paramref name="at"/> as an item of <paramref name="role"/>, through the scene's pen (<see cref="ScenePen.Add"/>).</summary>
+        private ref DrawItem Add(DrawRole role, float depth, in ArtPiece piece, Vec2 at, Rgba32 tint, float rotation = 0f) => ref _pen.Add(role, depth, piece, at, tint, rotation);
 
         private const float DegreesToRadians = MathF.PI / 180f;
         private static readonly Rgba32 White = new Rgba32(255, 255, 255, 255);

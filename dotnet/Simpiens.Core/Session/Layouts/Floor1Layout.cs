@@ -1,34 +1,36 @@
 using System.Collections.Generic;
 using Simpiens.Simulation.Economy;
 using Simpiens.Simulation.Items;
+using Simpiens.Simulation.Places;
 using Simpiens.Simulation.World;
 
 namespace Simpiens.Core.Session.Layouts
 {
     /// <summary>
-    /// The Outpost Floor (Epic MAP Revision 2, §2.2): one connected floor where crawlers work, sell, eat, socialize
-    /// and sleep. Near work sectors start explored; the two frontier sectors start shrouded, sit behind the near
-    /// sectors, and hold richer nodes. Re-laid round the Outpost Square (Epic PLACES plan 2, M.3, D11: B, drawn without
-    /// perfect geometry, the producer's P3): the hub, the tavern's room and the bunkhouse's became one zone of three
-    /// rectangles, the tavern hall, the bunkhouse and an empty lot standing in it. The square took its room from its
-    /// neighbours where they had some to spare (four from the Ore Quarry, two each from the Deep Seam, the Sump and the
-    /// Overgrowth), so no room moved; the guildhall deepened for the barracks (S2).
+    /// The Outpost Floor (Epic MAP Revision 2, §2.2; Epic PLACES plan 2, M.3; re-laid outside the Outpost Square as
+    /// "The Winding Delve" in Epic PLACES plan 4): one connected floor where crawlers work, sell, eat, socialize and sleep.
+    /// Every outer zone uses stepped two-part geometry, staggered doorways, asymmetric resource nodes/lairs, and carved
+    /// rock spurs while leaving the Outpost Square and its buildings intact.
     ///
-    ///  x: -40      -24    -12-10   -1  4  8 10 13   24
-    ///   y 29                         +-------+          the Garden, off-centre over the square's north-east,
-    ///                                |Garden |          reached from the square by its own door
-    ///   y 18   +----------+--------+-----D--+---------+
-    ///          |Old Stair D Deep   |[Hall]   |Overgr. |  the tavern hall in the square's north-west, the way to
-    ///   y  6   +-gate-----+--D--+--+  Square +-+--D----+  the Garden east of it
-    ///          |  (rock)  | Ore D[lot] $   * D  Herb   |  the stall ($) and the hearth (*) in the open; the lot
-    ///   y -6   |          +--D--+-+[Bunks]  +---D-----+  in the west, the bunkhouse in the south
-    ///          |          | The Sump|   yard |  Glow   |
-    ///   y-12   |          |         +-+--D---+  Caves  |
-    ///          |          |           |RoadGate|        |
-    ///   y-18   |          +---D-------+---D----+--------+
-    ///          |          | Drowned   |Workshop D  Guild |  the guildhall 12 deep, the barracks in its east
-    ///   y-24   +----------+-Gallery---+--Row---+  hall  |
-    ///   y-30                                   +--------+
+    ///  x: -42   -32   -26   -20   -12 -10  -1   4  8 10 15    22   28
+    ///   y 29                                +-------+
+    ///   y 25                                |Garden +--+
+    ///   y 22                +---------------+          |
+    ///   y 20                | Deep Seam     +----+--D--+-------+
+    ///   y 17 +------+-------+  (hollow)     | [Hall]    | Over-+---+
+    ///        | Old  |       D               |           |growth|   |
+    ///   y  9 | Stair|       +----+---D------+  Square   +--+--D+---+
+    ///   y  6 +gate--+       |Ore |     #    D           | Herb     |
+    ///   y  3 +------+       |Quar+-+        | [lot] $ * D  Grove   +--+
+    ///   y -1                +------+--------+           |    #        |
+    ///   y -4                       +----D---+[Bunks]    +-------D-----+--+
+    ///   y -8                +------+  Sump  |  yard  +--+ Glow     #     |
+    ///   y-12                |   #  |        +-+--D---+  |  Caves         |
+    ///   y-18         +------+---+--D---+      |RoadGate |      #         |
+    ///   y-20         | Drowned  |      +------+----D----+--+-------------+
+    ///   y-25         |  Gallery |      | Workshop  D  Guild|    |
+    ///   y-30         +----------+      +-----------+  hall |[Barracks]|
+    ///                                              +-------+----------+
     ///
     /// Wall centre lines sit on whole units; every doorway leaves at least 3 walkable cells after body inflation.
     /// </summary>
@@ -96,6 +98,11 @@ namespace Simpiens.Core.Session.Layouts
         /// <summary>The guildhall's drill yard (Epic 11, S3.4, D10): in the hall's west half, inside the door.</summary>
         public const string DrillYard = "guildhall.yard";
 
+        /// <summary>The training dummies standing in the guildhall's yard (Epic PLACES plan 4, Y.1, D8), their venue's seats.</summary>
+        public const float DummyRadius = 1.0f;
+        public static readonly IReadOnlyList<Vec2> YardDummies = new[] { new Vec2(10.0f, -24.8f), new Vec2(12.5f, -25.2f), new Vec2(10.8f, -27.2f) };
+        public static string YardDummy(int index) => $"guildhall.dummy.{index + 1}";
+
         /// <summary>The tavern hall's stations (Epic PLACES plan 2, T.2, T.4, T.5): the bar, the kitchen, the brew barrel.</summary>
         public const string Bar = "tavern.bar", Kitchen = "tavern.kitchen", BrewBarrel = "tavern.barrel";
 
@@ -137,19 +144,19 @@ namespace Simpiens.Core.Session.Layouts
         /// <summary>Doorway centres (on wall centre lines), the buildings' main doors among them. Validators and scenarios read doors from here.</summary>
         public static readonly IReadOnlyList<Vec2> Doors = new[]
         {
-            new Vec2(-16f, 6f),   // Deep Seam - Ore Quarry
-            new Vec2(-3f, 8f),    // the tavern hall's door, onto the square (Epic PLACES plan 2, M.3; the tavern room's until then)
-            new Vec2(16f, 6f),    // Overgrowth - Herb Grove
+            new Vec2(-23f, 9f),   // Deep Seam - Ore Quarry
+            new Vec2(-3f, 8f),    // the tavern hall's door, onto the square (Epic PLACES plan 2, M.3)
+            new Vec2(15f, 6f),    // Overgrowth - Herb Grove
             new Vec2(-12f, 3f),   // Ore Quarry - Square, beside the stall
-            new Vec2(8f, 3f),     // Square - Herb Grove
-            new Vec2(-3f, -6f),   // the bunkhouse's door, onto the square (M.3; the hub's door into its room until then)
+            new Vec2(8f, 1f),     // Square - Herb Grove
+            new Vec2(-3f, -6f),   // the bunkhouse's door, onto the square (M.3)
             new Vec2(4f, -12f),   // Square - Road Gate: the yard inside the gate
-            new Vec2(-16f, -6f),  // Ore Quarry - The Sump
-            new Vec2(16f, -6f),   // Herb Grove - Glow Caves
-            new Vec2(-16f, -18f), // The Sump - The Drowned Gallery (Epic 10 G5)
+            new Vec2(-16f, -4f),  // Ore Quarry - The Sump
+            new Vec2(23f, -8f),   // Herb Grove - Glow Caves
+            new Vec2(-23f, -18f), // The Sump - The Drowned Gallery (Epic 10 G5)
             new Vec2(4f, -18f),   // Road Gate - Workshop Row (Epic 10 Part 2): the lane runs on from the gate
-            new Vec2(8f, -21f),   // Workshop Row - Guildhall: the row's whole east end (M.3, D12; three cells wide until then)
-            new Vec2(-24f, 9f),   // Deep Seam - Old Stair (Epic 10 Part 3, K10.1): low in the Deep Seam's west wall, clear of the hollow's reach
+            new Vec2(8f, -21f),   // Workshop Row - Guildhall
+            new Vec2(-26f, 13f),  // Deep Seam - Old Stair (Epic 10 Part 3, K10.1)
             new Vec2(7f, 18f),    // Square - Garden (M.3): at the end of the way past the hall
         };
 
@@ -165,165 +172,240 @@ namespace Simpiens.Core.Session.Layouts
 
         private static MapDefinition Build(System.Action<MapDefinitionBuilder> more = null)
         {
-            // The floor grew west for the Old Stair (Epic 10 Part 3, K10.1), north for the Garden (Epic LIFE-1 plan 2, T.2), and south for
-            // the guildhall (Epic PLACES plan 2, M.3): it may grow past what a window shows whole (the producer, 2026-11-24); the camera
-            // frames it at 1:1 and pans
-            var b = new MapDefinitionBuilder("Floor1", new RectF(-40f, -30f, 64f, 60f));
+            // Playable bounds encompass the L-shaped outer zones ("The Winding Delve", Epic PLACES plan 4)
+            var b = new MapDefinitionBuilder("Floor1", new RectF(-42f, -32f, 70f, 62f));
 
-            // --- The top line, y = 18: the Old Stair's and the Deep Seam's tops, the square's north wall with the Garden's door (x 4..10),
-            // the Overgrowth's top ---
-            b.WallRun(new Vec2(-40f, 18f), new Vec2(4f, 18f));
-            b.WallRun(new Vec2(10f, 18f), new Vec2(24f, 18f));
-            // The Garden (M.3): off-centre over the square's north-east, a room of its own; beside it the north strip is rock
+            // --- Garden (x: -1..11, y: 18..29 & x: 11..15, y: 18..25) ---
             b.WallRun(new Vec2(-1f, 18f), new Vec2(-1f, 29f));
-            b.WallRun(new Vec2(13f, 18f), new Vec2(13f, 29f));
-            b.WallRun(new Vec2(-1f, 29f), new Vec2(13f, 29f));
-            b.Wall(new RectF(-40f, 18f, 39f, 12f));
-            b.Wall(new RectF(13f, 18f, 11f, 12f));
-            b.Wall(new RectF(-1f, 29f, 14f, 1f));
+            b.WallRun(new Vec2(-1f, 29f), new Vec2(11f, 29f));
+            b.WallRun(new Vec2(11f, 25f), new Vec2(11f, 29f));
+            b.WallRun(new Vec2(11f, 25f), new Vec2(15f, 25f));
+            b.WallRun(new Vec2(15f, 18f), new Vec2(15f, 25f));
+            b.WallRun(new Vec2(10f, 18f), new Vec2(15f, 18f)); // Square-Garden door gap x: 4..10
 
-            // --- The Old Stair (Epic 10 Part 3, K10.1): at the floor's west edge, its one door low in the Deep Seam's west wall (y 6..12),
-            // out of the beetle hollow's reach; below it, solid rock ---
-            b.WallRun(new Vec2(-24f, -24f), new Vec2(-24f, 6f));
-            b.WallRun(new Vec2(-24f, 12f), new Vec2(-24f, 17f));
-            b.WallRun(new Vec2(-40f, 6f), new Vec2(-24f, 6f));
-            b.WallRun(new Vec2(-40f, 6f), new Vec2(-40f, 17f));
-            b.Wall(new RectF(-40f, -30f, 16f, 36f));
-
-            // --- y = 6: the Deep Seam over the Ore Quarry (door x -19..-13) and over the square's west end (x -12..-10); the Herb Grove under
-            // the square's north-east corner (x 8..10) and under the Overgrowth (door x 13..19) ---
-            b.WallRun(new Vec2(-24f, 6f), new Vec2(-19f, 6f));
-            b.WallRun(new Vec2(-13f, 6f), new Vec2(-10f, 6f));
-            b.WallRun(new Vec2(8f, 6f), new Vec2(13f, 6f));
-            b.WallRun(new Vec2(19f, 6f), new Vec2(24f, 6f));
-            // The square's north part between the Deep Seam (x -10) and the Overgrowth (x 10): no doors to the frontier
+            // --- Outpost Square north & west / east margins ---
+            b.WallRun(new Vec2(-10f, 18f), new Vec2(4f, 18f));
             b.WallRun(new Vec2(-10f, 6f), new Vec2(-10f, 18f));
             b.WallRun(new Vec2(10f, 6f), new Vec2(10f, 18f));
-            // Its middle part: the Ore Quarry's door (y 0..6), beside the stall, and the Herb Grove's (y 0..6)
-            b.WallRun(new Vec2(-12f, -6f), new Vec2(-12f, 0f));
-            b.WallRun(new Vec2(8f, -6f), new Vec2(8f, 0f));
+            b.WallRun(new Vec2(-12f, 6f), new Vec2(-10f, 6f));
+            b.WallRun(new Vec2(-12f, -16f), new Vec2(-12f, 0f)); // Square-Quarry door gap y: 0..6; extends south to seal Sump east wall
+            b.WallRun(new Vec2(8f, 4f), new Vec2(8f, 6f));
+            b.WallRun(new Vec2(8f, 6f), new Vec2(10f, 6f));
+            b.WallRun(new Vec2(8f, -18f), new Vec2(8f, -2f)); // Square-HerbGrove door gap y: -2..4; seals GlowCaves west wall
 
-            // --- y = -6: the Ore Quarry over the Sump (door x -19..-13), and the Sump under the square's west end (x -12..-10); the Herb
-            // Grove over the Glow Caves (door x 13..19). Between x -10 and 8 the square runs on south: the line is open, but for the
-            // bunkhouse's and the lot's walls ---
-            b.WallRun(new Vec2(-24f, -6f), new Vec2(-19f, -6f));
-            b.WallRun(new Vec2(-13f, -6f), new Vec2(-10f, -6f));
-            b.WallRun(new Vec2(8f, -6f), new Vec2(13f, -6f));
-            b.WallRun(new Vec2(19f, -6f), new Vec2(24f, -6f));
-
-            // --- The square's south part, the yard inside the Road Gate (y -12..-6), the Sump on its west, the Glow Caves on its east; the
-            // Road Gate below it, its door in line with the lane ---
-            b.WallRun(new Vec2(-10f, -18f), new Vec2(-10f, -6f));
-            b.WallRun(new Vec2(8f, -18f), new Vec2(8f, -6f));
-            b.WallRun(new Vec2(-10f, -12f), new Vec2(1f, -12f));
+            // --- Square south & Road Gate (x: -6..8, y: -18..-12) ---
+            b.WallRun(new Vec2(-12f, -6f), new Vec2(-10f, -6f));
+            b.WallRun(new Vec2(-10f, -12f), new Vec2(-10f, -6f));
+            b.WallRun(new Vec2(-10f, -12f), new Vec2(1f, -12f)); // Square-Gate door gap x: 1..7
             b.WallRun(new Vec2(7f, -12f), new Vec2(8f, -12f));
-            b.WallRun(new Vec2(-8f, -18f), new Vec2(-8f, -12f));
-            b.Wall(new RectF(-10f, -18f, 2f, 6f));
+            b.WallRun(new Vec2(-6f, -18f), new Vec2(-6f, -12f));
+            b.WallRun(new Vec2(-10f, -18f), new Vec2(1f, -18f)); // Gate-Workshop door gap x: 1..7
+            b.WallRun(new Vec2(7f, -18f), new Vec2(14f, -18f));
 
-            // --- y = -18: the Sump over the Drowned Gallery (door x -19..-13); the Road Gate over the workshop row (door x 1..7, the lane);
-            // the Glow Caves over the guildhall, solid: the guildhall is reached only through the workshop row, never through a hazard ---
-            b.WallRun(new Vec2(-24f, -18f), new Vec2(-19f, -18f));
-            b.WallRun(new Vec2(-13f, -18f), new Vec2(1f, -18f));
-            b.WallRun(new Vec2(7f, -18f), new Vec2(24f, -18f));
+            // --- Workshop Row (x: -10..8, y: -25..-18) & Guildhall (x: 8..14, y: -29..-18 & x: 14..25, y: -30..-19) ---
+            b.WallRun(new Vec2(-10f, -25f), new Vec2(-10f, -18f));
+            b.WallRun(new Vec2(-10f, -25f), new Vec2(8f, -25f));
+            b.WallRun(new Vec2(8f, -29f), new Vec2(8f, -24f)); // Workshop-Guildhall door gap y: -24..-18
+            b.WallRun(new Vec2(8f, -29f), new Vec2(14f, -29f));
+            b.WallRun(new Vec2(14f, -30f), new Vec2(14f, -29f));
+            b.WallRun(new Vec2(14f, -30f), new Vec2(25f, -30f));
+            b.WallRun(new Vec2(25f, -30f), new Vec2(25f, -19f));
+            b.WallRun(new Vec2(14f, -19f), new Vec2(28f, -19f));
+            b.WallRun(new Vec2(14f, -19f), new Vec2(14f, -18f));
 
-            // --- The bottom rows: the Drowned Gallery and the workshop row, 6 deep (y -24..-18); the guildhall 12 deep (y -30..-18, S2), open
-            // to the workshop row along the row's whole east end; rock under the row and the Gallery ---
-            b.WallRun(new Vec2(-8f, -24f), new Vec2(-8f, -18f));
-            b.WallRun(new Vec2(-24f, -24f), new Vec2(8f, -24f));
-            b.WallRun(new Vec2(8f, -30f), new Vec2(8f, -24f));
-            b.WallRun(new Vec2(8f, -30f), new Vec2(24f, -30f));
-            b.WallRun(new Vec2(24f, -30f), new Vec2(24f, 17f));
-            b.Wall(new RectF(-24f, -30f, 32f, 6f));
+            // --- Old Stair (x: -34..-26, y: 9..19 & x: -42..-34, y: 3..17) ---
+            b.WallRun(new Vec2(-42f, 3f), new Vec2(-42f, 17f));
+            b.WallRun(new Vec2(-42f, 17f), new Vec2(-34f, 17f));
+            b.WallRun(new Vec2(-34f, 17f), new Vec2(-34f, 19f));
+            b.WallRun(new Vec2(-34f, 19f), new Vec2(-26f, 19f));
+            b.WallRun(new Vec2(-42f, 3f), new Vec2(-34f, 3f));
+            b.WallRun(new Vec2(-34f, 3f), new Vec2(-34f, 9f));
+            b.WallRun(new Vec2(-34f, 9f), new Vec2(-26f, 9f));
 
-            // --- Sectors (rectangles meet on wall centre lines; no overlaps) ---
-            // The Outpost Square (M.3, D11): its middle part first, the old hub taking four units of the quarry; its north part, the tavern's
-            // quarter, two of the Deep Seam's and two of the Overgrowth's; its south part, the yard inside the gate, two of the Sump's. Its
-            // travel target is the open ground between the stall and the hearth
+            // --- Deep Seam (x: -20..-10, y: 6..20 & x: -26..-20, y: 9..22) ---
+            b.WallRun(new Vec2(-26f, 16f), new Vec2(-26f, 22f)); // Seam-Stair door gap y: 10..16
+            b.WallRun(new Vec2(-26f, 9f), new Vec2(-26f, 10f));
+            b.WallRun(new Vec2(-26f, 22f), new Vec2(-20f, 22f));
+            b.WallRun(new Vec2(-20f, 20f), new Vec2(-20f, 22f));
+            b.WallRun(new Vec2(-20f, 20f), new Vec2(-10f, 20f));
+            b.WallRun(new Vec2(-10f, 18f), new Vec2(-10f, 20f));
+            b.WallRun(new Vec2(-20f, 6f), new Vec2(-12f, 6f));   // solid boundary above Quarry P0
+            b.WallRun(new Vec2(-20f, 6f), new Vec2(-20f, 9f));   // step edge between Quarry P0 and P1
+
+            // --- Ore Quarry (x: -20..-12, y: -4..6 & x: -26..-20, y: -1..9) — door [0] gap open across x: -26..-20 on y = 9 ---
+            b.WallRun(new Vec2(-26f, -1f), new Vec2(-26f, 9f));
+            b.WallRun(new Vec2(-26f, -1f), new Vec2(-20f, -1f));
+            b.WallRun(new Vec2(-20f, -4f), new Vec2(-20f, -1f));
+            b.WallRun(new Vec2(-20f, -4f), new Vec2(-19f, -4f)); // Quarry-Sump door gap x: -19..-13
+            b.WallRun(new Vec2(-13f, -4f), new Vec2(-12f, -4f));
+            b.WallRun(new Vec2(-22f, -1f), new Vec2(-22f, 1f));  // natural rock spur in Ore Quarry wing
+
+            // --- The Sump (x: -20..-12, y: -16..-4 & x: -26..-20, y: -18..-8) ---
+            b.WallRun(new Vec2(-26f, -8f), new Vec2(-20f, -8f));
+            b.WallRun(new Vec2(-20f, -8f), new Vec2(-20f, -4f));
+            b.WallRun(new Vec2(-26f, -18f), new Vec2(-26f, -8f)); // seals Sump P1 west
+            b.WallRun(new Vec2(-20f, -18f), new Vec2(-20f, -16f));
+            b.WallRun(new Vec2(-20f, -16f), new Vec2(-12f, -16f)); // south of Sump P0
+
+            // --- The Drowned Gallery (x: -26..-14, y: -24..-18 & x: -32..-26, y: -25..-18) — door [9] gap open across x: -26..-20 on y = -18 ---
+            b.WallRun(new Vec2(-32f, -18f), new Vec2(-26f, -18f));
+            b.WallRun(new Vec2(-20f, -18f), new Vec2(-14f, -18f));
+            b.WallRun(new Vec2(-32f, -25f), new Vec2(-32f, -18f));
+            b.WallRun(new Vec2(-32f, -25f), new Vec2(-26f, -25f));
+            b.WallRun(new Vec2(-26f, -25f), new Vec2(-26f, -24f));
+            b.WallRun(new Vec2(-26f, -24f), new Vec2(-14f, -24f));
+            b.WallRun(new Vec2(-14f, -24f), new Vec2(-14f, -18f));
+
+            // --- Overgrowth (x: 10..22, y: 6..18 & x: 22..28, y: 8..21) ---
+            b.WallRun(new Vec2(10f, 18f), new Vec2(22f, 18f));
+            b.WallRun(new Vec2(22f, 18f), new Vec2(22f, 21f));
+            b.WallRun(new Vec2(22f, 21f), new Vec2(28f, 21f));
+            b.WallRun(new Vec2(28f, 8f), new Vec2(28f, 21f));
+            b.WallRun(new Vec2(22f, 8f), new Vec2(28f, 8f));
+            b.WallRun(new Vec2(22f, 6f), new Vec2(22f, 8f));
+            b.WallRun(new Vec2(18f, 6f), new Vec2(22f, 6f));   // Overgrowth-Grove door gap x: 12..18
+            b.WallRun(new Vec2(10f, 6f), new Vec2(12f, 6f));
+
+            // --- Herb Grove (x: 8..19, y: -6..6 & x: 19..26, y: -8..4) ---
+            b.WallRun(new Vec2(19f, 4f), new Vec2(19f, 6f));
+            b.WallRun(new Vec2(19f, 4f), new Vec2(26f, 4f));
+            b.WallRun(new Vec2(26f, -8f), new Vec2(26f, 4f));
+            b.WallRun(new Vec2(8f, -6f), new Vec2(19f, -6f));   // solid boundary above Glow Caves P0
+            b.WallRun(new Vec2(19f, -8f), new Vec2(19f, -6f));  // step edge between Glow Caves P0 and Grove P1
+            b.WallRun(new Vec2(19f, -8f), new Vec2(20f, -8f));  // Grove-Caves door gap x: 20..26
+            b.WallRun(new Vec2(21f, 2f), new Vec2(21f, 4f));    // natural rock spur in Herb Grove wing
+
+            // --- Glow Caves (x: 8..19, y: -16..-6 & x: 19..28, y: -19..-8) ---
+            b.WallRun(new Vec2(26f, -8f), new Vec2(28f, -8f));
+            b.WallRun(new Vec2(28f, -19f), new Vec2(28f, -8f));
+            b.WallRun(new Vec2(8f, -16f), new Vec2(19f, -16f));
+            b.WallRun(new Vec2(19f, -19f), new Vec2(19f, -16f));
+            b.WallRun(new Vec2(22f, -19f), new Vec2(22f, -17f)); // natural rock spur in Glow Caves wing
+
+            // --- Solid rock filling every exterior void inside PlayableBounds (-42..28, -32..30) ---
+            b.Wall(new RectF(-42f, 17f, 8f, 13f));
+            b.Wall(new RectF(-34f, 19f, 8f, 11f));
+            b.Wall(new RectF(-26f, 22f, 6f, 8f));
+            b.Wall(new RectF(-20f, 20f, 10f, 10f));
+            b.Wall(new RectF(-10f, 18f, 9f, 12f));
+            b.Wall(new RectF(-1f, 29f, 16f, 1f));
+            b.Wall(new RectF(11f, 25f, 17f, 5f));
+            b.Wall(new RectF(15f, 21f, 13f, 4f));
+            b.Wall(new RectF(15f, 18f, 7f, 3f));
+            b.Wall(new RectF(19f, 4f, 3f, 2f));
+            b.Wall(new RectF(22f, 4f, 4f, 4f));
+            b.Wall(new RectF(26f, -8f, 2f, 16f));
+            b.Wall(new RectF(25f, -32f, 3f, 13f));
+            b.Wall(new RectF(-42f, -32f, 10f, 35f));
+            b.Wall(new RectF(-34f, -32f, 2f, 41f));
+            b.Wall(new RectF(-32f, -18f, 6f, 27f));
+            b.Wall(new RectF(-32f, -32f, 6f, 7f));
+            b.Wall(new RectF(-26f, -8f, 6f, 7f));
+            b.Wall(new RectF(-26f, -32f, 6f, 8f));
+            b.Wall(new RectF(-20f, -18f, 8f, 2f));
+            b.Wall(new RectF(-20f, -32f, 6f, 8f));
+            b.Wall(new RectF(-14f, -32f, 4f, 14f));
+            b.Wall(new RectF(-12f, -18f, 2f, 12f));
+            b.Wall(new RectF(-10f, -18f, 4f, 6f));
+            b.Wall(new RectF(-10f, -32f, 18f, 7f));
+            b.Wall(new RectF(8f, -18f, 6f, 2f));
+            b.Wall(new RectF(14f, -19f, 5f, 3f));
+            b.Wall(new RectF(8f, -32f, 6f, 3f));
+            b.Wall(new RectF(14f, -32f, 11f, 2f));
+
+            // --- Sectors (13 stepped zones; rectangles meet on wall centre lines; no overlaps) ---
             b.Sector(SquareSectorId, "Outpost Square", "The outpost's square: the stall, the common hearth, the tavern hall and the bunkhouse, round an open yard.",
                 new[] { new RectF(-12f, -6f, 20f, 12f), new RectF(-10f, 6f, 20f, 12f), new RectF(-10f, -12f, 18f, 6f) }, new Vec2(-2f, 0.5f), 1f);
             b.Sector(GardenSectorId, "Garden", "Ration plots that regrow between harvests: the outpost's baseline food.",
-                new RectF(-1f, 18f, 14f, 11f)); // off-centre over the square's north-east since Epic PLACES plan 2's M.3
-            b.Sector(OreQuarrySectorId, "Ore Quarry", "Worked iron veins a short walk west of the square.",
-                new RectF(-24f, -6f, 12f, 12f));
-            b.Sector(HerbGroveSectorId, "Herb Grove", "Medicinal herb patches a short walk east of the square.",
-                new RectF(8f, -6f, 16f, 12f));
+                new[] { new RectF(-1f, 18f, 12f, 11f), new RectF(11f, 18f, 4f, 7f) });
+            b.Sector(OreQuarrySectorId, "Ore Quarry", "Worked iron veins stepping northwest of the square.",
+                new[] { new RectF(-20f, -4f, 8f, 10f), new RectF(-26f, -1f, 6f, 10f) });
+            b.Sector(HerbGroveSectorId, "Herb Grove", "Medicinal herb patches winding east of the square.",
+                new[] { new RectF(8f, -6f, 11f, 12f), new RectF(19f, -8f, 7f, 12f) });
             b.Sector(DeepSeamSectorId, "Deep Seam", "Uncharted rich iron seams beyond the quarry.",
-                new RectF(-24f, 6f, 14f, 12f), new Vec2(-16f, 12f), 1f, startsExplored: false); // its travel target where it was: two units narrower, its centre moved toward the hollow (M.3)
-            b.Sector(OvergrowthSectorId, "Overgrowth", "Uncharted overgrown ruins beyond the grove, thick with herbs.",
-                new RectF(10f, 6f, 14f, 12f), new Vec2(16f, 12f), 1f, startsExplored: false); // likewise: its centre moved into the warren's reach (M.3)
+                new[] { new RectF(-20f, 6f, 10f, 14f), new RectF(-26f, 9f, 6f, 13f) }, new Vec2(-18f, 12f), 1f, startsExplored: false);
+            b.Sector(OvergrowthSectorId, "Overgrowth", "Uncharted overgrown ruins curling beyond the grove, thick with herbs.",
+                new[] { new RectF(10f, 6f, 12f, 12f), new RectF(22f, 8f, 6f, 13f) }, new Vec2(15f, 11f), 1f, startsExplored: false);
             b.Sector(RoadGateSectorId, "Road Gate", "Where the road meets the outpost; crawlers arrive here.",
-                new RectF(-8f, -18f, 16f, 6f));
+                new RectF(-6f, -18f, 14f, 6f));
             b.Sector(SumpSectorId, "The Sump", "A flooded pit under the quarry. Its foul air sickens whoever lingers; glowstone crusts its walls.",
-                new RectF(-24f, -18f, 14f, 12f), hazard: SumpHazard);
-            b.Sector(GlowCavesSectorId, "Glow Caves", "Unstable caves under the grove, lit by glowstone. Loose rock falls on whoever stays.",
-                new RectF(8f, -18f, 16f, 12f), hazard: GlowCavesHazard);
-            b.Sector(DrownedGallerySectorId, "The Drowned Gallery", "A flooded gallery below the Sump, its air thick with water. Too dangerous to go alone; a rich glowstone seam rewards a party.",
-                new RectF(-24f, -24f, 16f, 6f), hazard: DrownedGalleryHazard);
+                new[] { new RectF(-20f, -16f, 8f, 12f), new RectF(-26f, -18f, 6f, 10f) }, hazard: SumpHazard);
+            b.Sector(GlowCavesSectorId, "Glow Caves", "Stepped crystal caverns under the grove, lit by glowstone. Loose rock falls on whoever stays.",
+                new[] { new RectF(8f, -16f, 11f, 10f), new RectF(19f, -19f, 9f, 11f) }, hazard: GlowCavesHazard);
+            b.Sector(DrownedGallerySectorId, "The Drowned Gallery", "A long flooded drift below the Sump. Too dangerous to go alone; a rich glowstone seam rewards a party.",
+                new[] { new RectF(-26f, -24f, 12f, 6f), new RectF(-32f, -25f, 6f, 7f) }, hazard: DrownedGalleryHazard);
             b.Sector(WorkshopRowSectorId, "Workshop Row", "Plots for a forge and a still, where trusted hands turn the stall's salvage into tools, gear and draughts.",
-                new RectF(-8f, -24f, 16f, 6f), facility: true);
+                new RectF(-10f, -25f, 18f, 7f), facility: true);
             b.Sector(GuildhallSectorId, "Guildhall", "The guild's own hall past the workshop row: its barracks, where members sleep, and a yard by the door.",
-                new RectF(8f, -30f, 16f, 12f), facility: true);
-            // The Old Stair (Epic 10 Part 3, K10.1, Q13): at the floor's west edge, reached through the Deep Seam, uncharted at the
-            // start; its survey point inside the door, out of the web's reach and sight
-            b.Sector(OldStairSectorId, "The Old Stair", "An ancient stairwell at the floor's edge, sealed by a great gate. Spinners web its approach, and something of stone keeps the gate.",
-                new RectF(-40f, 6f, 16f, 12f), new Vec2(-26.5f, 9f), 1.5f, startsExplored: false); // a radius, so the anchor is the scouts' target (K10.6: the centre lies in the web's reach)
+                new[] { new RectF(14f, -30f, 11f, 11f), new RectF(8f, -29f, 6f, 11f) }, facility: true);
+            b.Sector(OldStairSectorId, "The Old Stair", "A bent ancient stairwell at the floor's west edge, sealed by a great gate. Spinners web its approach, and something of stone keeps the gate.",
+                new[] { new RectF(-34f, 9f, 8f, 10f), new RectF(-42f, 3f, 8f, 14f) }, new Vec2(-27.8f, 13.5f), 1.5f, startsExplored: false);
+
+            // --- The zones' grounds (Epic PLACES plan 4, L.1) ---
+            b.Ground(SquareSectorId, GroundKind.Worked)
+             .Ground(GardenSectorId, GroundKind.Garden)
+             .Ground(OreQuarrySectorId, GroundKind.Rubble, density: 135)
+             .Ground(DeepSeamSectorId, GroundKind.Rubble, density: 70)
+             .Ground(HerbGroveSectorId, GroundKind.Overgrown)
+             .Ground(OvergrowthSectorId, GroundKind.Overgrown, density: 150)
+             .Ground(RoadGateSectorId, GroundKind.Dirt)
+             .Ground(SumpSectorId, GroundKind.Damp)
+             .Ground(GlowCavesSectorId, GroundKind.Crystal)
+             .Ground(DrownedGallerySectorId, GroundKind.Damp, density: 60)
+             .Ground(WorkshopRowSectorId, GroundKind.Worked, density: 140)
+             .Ground(GuildhallSectorId, GroundKind.Worked, density: 70)
+             .Ground(OldStairSectorId, GroundKind.Ancient);
 
             // --- The square: the stall and the hearth in the open, east of the bunkhouse ---
             b.Poi(Stall, PoiKind.Stall, new Vec2(-6f, 2.5f), 3.0f);
             b.Poi(Hearth, PoiKind.Hearth, new Vec2(1.5f, -2.5f), 3.0f);
 
-            // --- The buildings (Epic PLACES plan 2, M.3, D9, D11, D12; P3): no two of a size, set back unevenly, their doors off-centre.
-            // The tavern hall against the square's north-west walls, its door on its south side; the bunkhouse in the yard's south-west
-            // corner, its door on its north side, where the old bunkhouse stood; the empty lot in the square's west corner against it,
-            // its door facing the stall; the barracks in the guildhall's south-east corner, its door facing the yard ---
+            // --- The buildings ---
             b.Building(TavernHall, Simpiens.Simulation.Places.BuildingKind.TavernHall, TavernHallFootprint, Doors[1]);
             b.Building(BunkhouseBuilding, Simpiens.Simulation.Places.BuildingKind.Bunkhouse, new RectF(-10f, -12f, 11f, 6f), Doors[5]);
             b.Lot(SquareLot, new RectF(-12f, -6f, 6f, 6f), new Vec2(-6f, -3f));
-            b.Building(Barracks, Simpiens.Simulation.Places.BuildingKind.Barracks, new RectF(14f, -30f, 10f, 7f), new Vec2(18f, -23f));
+            b.Building(Barracks, Simpiens.Simulation.Places.BuildingKind.Barracks, new RectF(15f, -30f, 10f, 7f), new Vec2(19f, -23f));
 
-            // --- The bunkhouse's bunks (furniture since Epic PLACES plan 1, F.2, D13): two rows of six, 1.5 apart, the walkable strip along
-            // the door's wall kept free (a sleeper lies in its bunk for hours: Epic 10 Part 2, T4.2) and an aisle between the rows ---
+            // --- The bunkhouse's bunks ---
             for (int i = 0; i < BunkCount; i++)
             {
                 b.Furniture($"bunk.{i + 1}", Simpiens.Simulation.Places.FurnitureKind.Bunk, new Vec2(-8.5f + (i % 6) * 1.5f, i < 6 ? -8.5f : -10.5f));
             }
 
-            // --- The barracks: two rows of four, laid out as the bunkhouse is, a bunk kept for each member (Epic 10 Part 2, W5.2, D62) ---
+            // --- The barracks' bunks ---
             for (int i = 0; i < GuildBunkCount; i++)
             {
-                b.Furniture($"barracks.{i + 1}", Simpiens.Simulation.Places.FurnitureKind.GuildBunk, new Vec2(16f + (i % 4) * 1.5f, i < 4 ? -25.5f : -27.5f));
+                b.Furniture($"barracks.{i + 1}", Simpiens.Simulation.Places.FurnitureKind.GuildBunk, new Vec2(17f + (i % 4) * 1.5f, i < 4 ? -25.5f : -27.5f));
             }
 
-            // --- The trade caravan's way in (Epic 10 Part 2, the stretch, D70): from the Road Gate's south end up the lane, through the
-            // gate's door, across the yard to the stall's east side; out the same way ---
+            // --- The trade caravan's way in ---
             b.CaravanRoute(new Vec2(4f, -16.5f), Doors[6], new Vec2(5f, 0f), new Vec2(-3.5f, 2f));
 
-            // --- Workshop row: where the forge and the still may be built (Epic 10 Part 2), west of the lane ---
+            // --- Workshop row ---
             b.Station(Forge, StationKind.Forge, new Vec2(-5f, -21f), StationRadius);
             b.Station(Still, StationKind.Still, new Vec2(-1f, -21f), StationRadius);
 
-            // --- The guildhall's yard (Epic 11, S3.4, D10): a drill yard may be built there, inside the hall's door, west of the barracks ---
+            // --- The guildhall's yard ---
             b.Station(DrillYard, StationKind.DrillYard, new Vec2(11.5f, -26f), StationRadius);
 
-            // --- The tavern hall's stations (Epic PLACES plan 2, D9): the bar on its east side, the kitchen in its north-east corner, the brew
-            // barrel in its north-west ---
+            // --- The tavern hall's stations ---
             b.Station(Bar, StationKind.Bar, new Vec2(1.5f, 10.5f), StationRadius);
             b.Station(Kitchen, StationKind.Kitchen, new Vec2(1.5f, 16.3f), StationRadius);
             b.Station(BrewBarrel, StationKind.BrewBarrel, new Vec2(-8.3f, 16.3f), StationRadius);
 
-            // --- Venues (Epic LIFE-1 plan 2, L2.3, D13): where free time goes, what each offers, its seats. The hearth's fireside is
-            // GatherAtAnchor's; Recreate takes the rest. Open at all hours (D26), the yard while the drill yard stands, for the guild's
-            // members ---
+            // --- The guildhall yard's dummies (after the tavern's stations so saved indices stay aligned) ---
+            for (int i = 0; i < YardDummies.Count; i++) b.Station(YardDummy(i), StationKind.TrainingDummy, YardDummies[i], DummyRadius);
+
+            // --- Venues ---
             b.Venue(HearthVenue, new Vec2(1.5f, -2.5f), 3f, null, new[] { Simpiens.Simulation.Life.Activity.Fireside });
             b.Venue(StallVenue, new Vec2(-6f, 2.5f), 3f, new[] { new Vec2(-8f, 3.8f), new Vec2(-6.7f, 4.2f), new Vec2(-5.3f, 4.2f), new Vec2(-4f, 3.8f) },
-                new[] { Simpiens.Simulation.Life.Activity.Browse }); // browsed from the north: the lot's wall is close on its south
-            b.Venue(GardenVenue, new Vec2(6f, 24f), 6f,
-                new[] { new Vec2(0.5f, 20f), new Vec2(1f, 27f), new Vec2(6f, 27.5f), new Vec2(11f, 27f), new Vec2(11.5f, 20.5f), new Vec2(9.5f, 19.5f) },
+                new[] { Simpiens.Simulation.Life.Activity.Browse });
+            b.Venue(GardenVenue, new Vec2(6f, 23.5f), 6f,
+                new[] { new Vec2(0.5f, 20f), new Vec2(1f, 27f), new Vec2(6f, 27.5f), new Vec2(9.5f, 26f), new Vec2(13f, 23f), new Vec2(11f, 19.5f) },
                 new[] { Simpiens.Simulation.Life.Activity.Walk });
-            b.Venue(YardVenue, new Vec2(11.5f, -26f), 2f, new[] { new Vec2(10.3f, -26f), new Vec2(12.7f, -26f) },
+            b.Venue(YardVenue, new Vec2(11.5f, -26f), 2.5f, new[] { YardDummies[0], YardDummies[1], YardDummies[2] },
                 new[] { Simpiens.Simulation.Life.Activity.Spar }, access: VenueAccess.GuildMembers, station: DrillYard);
-            // The tavern (in its hall since M.3): two tables of four; open while its bar stands and its keeper is at it on shift. Its seats
-            // are its stools (Epic PLACES plan 1, F.3, D14)
+
             for (int t = 0; t < TavernTables.Count; t++) b.Furniture($"tavern.table.{t + 1}", Simpiens.Simulation.Places.FurnitureKind.Table, TavernTables[t]);
             var stools = new string[TavernStools.Count];
             for (int s = 0; s < TavernStools.Count; s++)
@@ -331,68 +413,94 @@ namespace Simpiens.Core.Session.Layouts
                 stools[s] = TavernStool(s);
                 b.Furniture(stools[s], Simpiens.Simulation.Places.FurnitureKind.Stool, TavernStools[s]);
             }
-            b.Venue(TavernVenue, new Vec2(-4f, 13f), 5f, null, // round its stools and their seats' reach (F.4): company counts within it
+            b.Venue(TavernVenue, new Vec2(-4f, 13f), 5f, null,
                 new[] { Simpiens.Simulation.Life.Activity.Ale, Simpiens.Simulation.Life.Activity.Supper, Simpiens.Simulation.Life.Activity.Dice },
                 station: Bar, seatedOn: stools);
 
-            // --- Road Gate spawn points: two rows of six ---
+            // --- Decor slots ---
+            b.DecorSlot("tavern.decor.door", TavernHall, DecorPlace.Wall, new Vec2(-6.7f, 8.9f), DecorKind.Lantern);
+            b.DecorSlot("tavern.decor.rug", TavernHall, DecorPlace.Floor, new Vec2(-4.1f, 13.1f), DecorKind.Rug);
+            b.DecorSlot("tavern.decor.north", TavernHall, DecorPlace.Wall, new Vec2(-4.6f, 17.1f), DecorKind.Banner);
+            b.DecorSlot("tavern.decor.west", TavernHall, DecorPlace.Wall, new Vec2(-9.1f, 13.4f));
+            b.DecorSlot("tavern.decor.corner", TavernHall, DecorPlace.Corner, new Vec2(-9f, 9f));
+            b.DecorSlot("tavern.decor.east", TavernHall, DecorPlace.Wall, new Vec2(2.1f, 13.6f));
+            b.DecorSlot("bunkhouse.decor.door", BunkhouseBuilding, DecorPlace.Wall, new Vec2(-7.4f, -6.9f), DecorKind.Lantern);
+            b.DecorSlot("bunkhouse.decor.west", BunkhouseBuilding, DecorPlace.Wall, new Vec2(-9.1f, -9.3f));
+            b.DecorSlot("bunkhouse.decor.corner", BunkhouseBuilding, DecorPlace.Corner, new Vec2(0f, -11f));
+            b.DecorSlot("barracks.decor.east", Barracks, DecorPlace.Wall, new Vec2(24.1f, -27.4f), DecorKind.Banner);
+            b.DecorSlot("barracks.decor.corner", Barracks, DecorPlace.Corner, new Vec2(16f, -29f));
+
+            // --- Road Gate spawn points ---
             for (int i = 0; i < SpawnPointCount; i++)
             {
-                b.Poi($"gate.spawn.{i + 1}", PoiKind.SpawnPoint, new Vec2(-5f + (i % 6) * 2f, i < 6 ? -14f : -16f));
+                b.Poi($"gate.spawn.{i + 1}", PoiKind.SpawnPoint, new Vec2(-4f + (i % 6) * 1.8f, i < 6 ? -14f : -16f));
             }
 
-            // --- Resources: near sectors (explored); the Garden's plots strewn, not in a row ---
+            // --- Resources: asymmetric plots/veins matching the stepped rooms ---
             b.Node("garden.1", new Vec2(2f, 23f), ItemType.Ration, FoodPlotYield, FoodRegrowTicks);
             b.Node("garden.2", new Vec2(4.5f, 21f), ItemType.Ration, FoodPlotYield, FoodRegrowTicks);
             b.Node("garden.3", new Vec2(8f, 21.5f), ItemType.Ration, FoodPlotYield, FoodRegrowTicks);
-            b.Node("garden.4", new Vec2(10.5f, 24.5f), ItemType.Ration, FoodPlotYield, FoodRegrowTicks);
-            b.Node("quarry.1", new Vec2(-20f, 2f), ItemType.IronOre, 3, OreRegrowTicks);
-            b.Node("quarry.2", new Vec2(-16f, -2f), ItemType.IronOre, 3, OreRegrowTicks);
-            b.Node("quarry.3", new Vec2(-14.5f, 2.5f), ItemType.IronOre, 3, OreRegrowTicks); // in from the wall the square took (M.3)
-            b.Node("grove.1", new Vec2(12f, 2f), ItemType.MedicinalHerb, 3, HerbRegrowTicks);
-            b.Node("grove.2", new Vec2(16f, -2f), ItemType.MedicinalHerb, 3, HerbRegrowTicks);
-            b.Node("grove.3", new Vec2(20f, 2f), ItemType.MedicinalHerb, 3, HerbRegrowTicks);
-            // --- Resources: frontier sectors (shrouded, richer) ---
-            b.Node("seam.1", new Vec2(-20f, 14f), ItemType.IronOre, 6, OreRegrowTicks);
-            b.Node("seam.2", new Vec2(-16f, 10f), ItemType.IronOre, 6, OreRegrowTicks);
-            b.Node("seam.3", new Vec2(-12f, 14f), ItemType.IronOre, 6, OreRegrowTicks);
-            b.Node("overgrowth.1", new Vec2(12f, 14f), ItemType.MedicinalHerb, 6, HerbRegrowTicks);
-            b.Node("overgrowth.2", new Vec2(16f, 10f), ItemType.MedicinalHerb, 6, HerbRegrowTicks);
-            b.Node("overgrowth.3", new Vec2(20f, 14f), ItemType.MedicinalHerb, 6, HerbRegrowTicks);
-            // --- Resources: hazard sectors (Epic 10 G2): the rare salvage, for whoever dares ---
-            b.Node("sump.1", new Vec2(-20f, -10f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
-            b.Node("sump.2", new Vec2(-13f, -14f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
-            b.Node("sump.3", new Vec2(-20f, -15f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
-            b.Node("caves.1", new Vec2(20f, -10f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
-            b.Node("caves.2", new Vec2(13f, -14f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
-            b.Node("caves.3", new Vec2(20f, -15f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
-            b.Node(GallerySeam, new Vec2(-21f, -21f), ItemType.Glowstone, GallerySeamYield, GlowstoneRegrowTicks); // only an expedition works it (D11)
+            b.Node("garden.4", new Vec2(12.5f, 21.5f), ItemType.Ration, FoodPlotYield, FoodRegrowTicks);
+            b.Node("quarry.1", new Vec2(-23.5f, 3.5f), ItemType.IronOre, 3, OreRegrowTicks);
+            b.Node("quarry.2", new Vec2(-18.5f, -1.5f), ItemType.IronOre, 3, OreRegrowTicks);
+            b.Node("quarry.3", new Vec2(-14.5f, 3.0f), ItemType.IronOre, 3, OreRegrowTicks);
+            b.Node("grove.1", new Vec2(12f, 2.5f), ItemType.MedicinalHerb, 3, HerbRegrowTicks);
+            b.Node("grove.2", new Vec2(17.5f, -2.0f), ItemType.MedicinalHerb, 3, HerbRegrowTicks);
+            b.Node("grove.3", new Vec2(23.5f, 1.0f), ItemType.MedicinalHerb, 3, HerbRegrowTicks);
 
-            // --- Lairs (Epic 10 Part 3, K2.1; Q5): rats in the Overgrowth, beetles in the Deep Seam, each in its far corner, in sight of one
-            // node (overgrowth.3, seam.1) and out of reach of the other two ---
-            b.Lair(RatWarren, Simpiens.Simulation.Creatures.CreatureKind.BurrowRat, new Vec2(21f, 16f), boss: Simpiens.Simulation.Creatures.CreatureKind.Matriarch); // the Matriarch heads it (K10.2a, Q13)
-            b.Lair(BeetleHollow, Simpiens.Simulation.Creatures.CreatureKind.StoneBeetle, new Vec2(-21f, 16f));
-            // The Old Stair (K10.1): the spinners' web on the approach, whose reach the way from the door to the gate crosses (the survey
-            // point stays 9 from its heart, out of its reach and sight); the Gatekeeper before the gate, which it guards: charted with the
-            // sector, and emptied for good it breaches the gate (Q13)
-            b.Lair(SpinnerWeb, Simpiens.Simulation.Creatures.CreatureKind.CaveSpinner, new Vec2(-34f, 14f));
-            b.Lair(GateLair, Simpiens.Simulation.Creatures.CreatureKind.Gatekeeper, new Vec2(-37f, 9.5f), guardsGate: true);
-            b.Poi(DescentGate, PoiKind.DescentGate, new Vec2(-39f, 9.5f), 1.5f); // inside the room, so its fog hides the gate until it is charted (K10.5c)
+            // --- Resources: frontier sectors ---
+            b.Node("seam.1", new Vec2(-13f, 15f), ItemType.IronOre, 6, OreRegrowTicks);
+            b.Node("seam.2", new Vec2(-22.5f, 11.5f), ItemType.IronOre, 6, OreRegrowTicks);
+            b.Node("seam.3", new Vec2(-22.5f, 19.5f), ItemType.IronOre, 6, OreRegrowTicks);
+            b.Node("overgrowth.1", new Vec2(13f, 14.5f), ItemType.MedicinalHerb, 6, HerbRegrowTicks);
+            b.Node("overgrowth.2", new Vec2(18f, 9.5f), ItemType.MedicinalHerb, 6, HerbRegrowTicks);
+            b.Node("overgrowth.3", new Vec2(24.5f, 14f), ItemType.MedicinalHerb, 6, HerbRegrowTicks);
 
-            // --- Labels (zone names near each zone's top edge; the buildings are named by their signs) ---
+            // --- Resources: hazard sectors ---
+            b.Node("sump.1", new Vec2(-14.5f, -7.5f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
+            b.Node("sump.2", new Vec2(-23.5f, -11.5f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
+            b.Node("sump.3", new Vec2(-16f, -13.5f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
+            b.Node("caves.1", new Vec2(24.5f, -11.5f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
+            b.Node("caves.2", new Vec2(11f, -10.5f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
+            b.Node("caves.3", new Vec2(25.0f, -16.5f), ItemType.Glowstone, 1, GlowstoneRegrowTicks);
+            b.Node(GallerySeam, new Vec2(-29.5f, -21.5f), ItemType.Glowstone, GallerySeamYield, GlowstoneRegrowTicks);
+
+            // --- Lairs & descent gate ---
+            b.Lair(RatWarren, Simpiens.Simulation.Creatures.CreatureKind.BurrowRat, new Vec2(24.5f, 17.5f), boss: Simpiens.Simulation.Creatures.CreatureKind.Matriarch);
+            b.Lair(BeetleHollow, Simpiens.Simulation.Creatures.CreatureKind.StoneBeetle, new Vec2(-14.5f, 17.5f));
+            b.Lair(SpinnerWeb, Simpiens.Simulation.Creatures.CreatureKind.CaveSpinner, new Vec2(-37f, 11.5f));
+            b.Lair(GateLair, Simpiens.Simulation.Creatures.CreatureKind.Gatekeeper, new Vec2(-38.5f, 6.5f), guardsGate: true);
+            b.Poi(DescentGate, PoiKind.DescentGate, new Vec2(-40.5f, 6.5f), 1.5f);
+
+            // --- Labels ---
             b.Label("Outpost Square", new Vec2(0f, 4.6f), new Rgba(0.95f, 0.85f, 0.4f));
-            b.Label("Garden", new Vec2(6f, 27.6f), new Rgba(0.45f, 0.9f, 0.45f));
-            b.Label("Ore Quarry", new Vec2(-18f, 4.6f), new Rgba(0.95f, 0.55f, 0.2f));
-            b.Label("Herb Grove", new Vec2(16f, 4.6f), new Rgba(0.45f, 0.9f, 0.8f));
-            b.Label("Deep Seam", new Vec2(-17f, 16.6f), new Rgba(0.8f, 0.5f, 0.3f));
-            b.Label("Overgrowth", new Vec2(17f, 16.6f), new Rgba(0.35f, 0.75f, 0.6f));
-            b.Label("Road Gate", new Vec2(0f, -13.4f), new Rgba(0.8f, 0.8f, 0.8f));
-            b.Label("The Sump", new Vec2(-17f, -7.4f), new Rgba(0.65f, 0.7f, 0.35f));
-            b.Label("Glow Caves", new Vec2(16f, -7.4f), new Rgba(0.55f, 0.85f, 1f));
-            b.Label("The Drowned Gallery", new Vec2(-16f, -19.4f), new Rgba(0.35f, 0.6f, 0.8f));
-            b.Label("Workshop Row", new Vec2(-3f, -19.4f), new Rgba(0.95f, 0.7f, 0.45f));
-            b.Label("Guildhall", new Vec2(13f, -19.4f), new Rgba(0.75f, 0.65f, 0.95f));
-            b.Label("The Old Stair", new Vec2(-32f, 16.6f), new Rgba(0.7f, 0.62f, 0.55f));
+            b.Label("Garden", new Vec2(5f, 27.6f), new Rgba(0.45f, 0.9f, 0.45f));
+            b.Label("Ore Quarry", new Vec2(-17f, 4.6f), new Rgba(0.95f, 0.55f, 0.2f));
+            b.Label("Herb Grove", new Vec2(14.5f, 4.6f), new Rgba(0.45f, 0.9f, 0.8f));
+            b.Label("Deep Seam", new Vec2(-17f, 18.4f), new Rgba(0.8f, 0.5f, 0.3f));
+            b.Label("Overgrowth", new Vec2(16f, 16.4f), new Rgba(0.35f, 0.75f, 0.6f));
+            b.Label("Road Gate", new Vec2(0.5f, -13.4f), new Rgba(0.8f, 0.8f, 0.8f));
+            b.Label("The Sump", new Vec2(-17f, -5.6f), new Rgba(0.65f, 0.7f, 0.35f));
+            b.Label("Glow Caves", new Vec2(14.5f, -7.4f), new Rgba(0.55f, 0.85f, 1f));
+            b.Label("The Drowned Gallery", new Vec2(-20f, -19.4f), new Rgba(0.35f, 0.6f, 0.8f));
+            b.Label("Workshop Row", new Vec2(-2f, -19.4f), new Rgba(0.95f, 0.7f, 0.45f));
+            b.Label("Guildhall", new Vec2(14.5f, -21.4f), new Rgba(0.75f, 0.65f, 0.95f));
+            b.Label("The Old Stair", new Vec2(-31.5f, 17.4f), new Rgba(0.7f, 0.62f, 0.55f));
+
+            // --- Set pieces ---
+            b.Landmark("landmark.well", LandmarkKind.Well, new Vec2(1.5f, 4.5f));
+            b.Landmark("landmark.barrow", LandmarkKind.Wheelbarrow, new Vec2(8.5f, 25.5f));
+            b.Landmark("landmark.cart", LandmarkKind.MineCart, new Vec2(-24.5f, 1.5f));
+            b.Landmark("landmark.shoring", LandmarkKind.CollapsedTimber, new Vec2(-18.5f, 14.5f));
+            b.Landmark("landmark.stump", LandmarkKind.MossyStump, new Vec2(10.5f, -4.5f));
+            b.Landmark("landmark.pillar", LandmarkKind.RuinPillar, new Vec2(20.5f, 15.5f));
+            b.Landmark("landmark.waystone", LandmarkKind.Waystone, new Vec2(-4.5f, -15.0f));
+            b.Landmark("landmark.grate", LandmarkKind.DrainGrate, new Vec2(-24.5f, -9.5f));
+            b.Landmark("landmark.spire", LandmarkKind.CrystalSpire, new Vec2(10.5f, -13.5f));
+            b.Landmark("landmark.sunken-pillar", LandmarkKind.RuinPillar, new Vec2(-16.5f, -21.5f), flip: true);
+            b.Landmark("landmark.lumber", LandmarkKind.TimberStack, new Vec2(1.5f, -23.0f));
+            b.Landmark("landmark.rack", LandmarkKind.WeaponRack, new Vec2(22.5f, -21.0f));
+            b.Landmark("landmark.statue", LandmarkKind.FallenStatue, new Vec2(-30.5f, 15.5f));
 
             more?.Invoke(b);
             return b.Build();

@@ -72,6 +72,7 @@ namespace Simpiens.Simulation
         private readonly Market _market;
         private readonly Lodging _lodging;
         private readonly Seating _seating = new Seating(); // who sits where (Epic PLACES plan 1, F.6)
+        private readonly Drilling _drilling = new Drilling(); // who drills at which dummy (Epic PLACES plan 4, Y.2)
         private readonly SocialDynamics _social;
         private EconomyTuning _economy = EconomyTuning.Default;
 
@@ -114,6 +115,11 @@ namespace Simpiens.Simulation
         /// calls it once its crawlers stand, after the ledger's baseline; a load restores its owners instead.
         /// </summary>
         public void OpenBusinesses() => Businesses.DrawOwners(this, Workshops, _worldRegistry?.ActiveEntities, Seed, _clock != null ? (uint)_clock.CurrentTick : 0u);
+
+        private readonly Simpiens.Simulation.Places.DecorService _decor = new Simpiens.Simulation.Places.DecorService();
+
+        /// <summary>The loaded map's decor in place and each building's beauty from it (Epic PLACES plan 4, E.3).</summary>
+        public Simpiens.Simulation.Places.DecorService Decor => _decor.Follow(_sectors?.Map);
 
         private readonly Simpiens.Simulation.Creatures.CreatureService _creatures = new Simpiens.Simulation.Creatures.CreatureService();
 
@@ -904,6 +910,15 @@ namespace Simpiens.Simulation
                 case InfluenceCommandType.SetShifts:
                     Workshops.SetShifts(this, influence.SetShifts.CrawlerId, influence.SetShifts.Shifts);
                     break;
+
+                // Decor (Epic PLACES plan 4, E.5, D6)
+                case InfluenceCommandType.PlaceDecor:
+                    Decor.Place(this, influence.PlaceDecor.SlotIndex, influence.PlaceDecor.Kind, (uint)currentTick);
+                    break;
+
+                case InfluenceCommandType.TakeOutDecor:
+                    Decor.TakeOut(influence.TakeOutDecor.SlotIndex, (uint)currentTick);
+                    break;
             }
         }
 
@@ -1102,6 +1117,7 @@ namespace Simpiens.Simulation
             }
 
             _seating.Validate(_activeIntents); // a seat stays taken only while its holder sits there (Epic PLACES plan 1, F.6)
+            _drilling.Validate(_activeIntents); // a dummy stays taken only while its holder drills there (Epic PLACES plan 4, Y.2)
 
             // Generate the thread-safe global snapshot for any cognitive agents that poll this frame
             if (_spatialPartition != null && _worldRegistry != null)
@@ -1113,9 +1129,11 @@ namespace Simpiens.Simulation
                 _spatialPartition.SetNamedLairs(namedLow, namedHigh); // the lairs a named creature leads, by its rank (Epic 11, S7.2)
                 ulong built = Workshops.BuiltMask;
                 _spatialPartition.SetBuiltStations(built); // the stations standing: a drill yard (Epic 11, S3.4)
+                _spatialPartition.SetOccupiedStations(_drilling.OccupiedMask); // the dummies with a crawler at them (Epic PLACES plan 4, Y.2)
                 _spatialPartition.SetOpenVenues(Simpiens.Simulation.World.VenueRules.OpenMask(Map, currentTick, built, Workshops.KeptMask(this, (uint)currentTick))); // the venues open (Epic LIFE-1 plan 2, L2.3, T.4)
                 _spatialPartition.SetPiles(Piles.Piles); // the items on the ground (K4.3b)
                 _spatialPartition.SetBusinesses(Businesses); // the businesses' shelves (Epic PLACES plan 3, B.4)
+                _spatialPartition.SetBeauty(Decor.Beauties); // each building's beauty (Epic PLACES plan 4, E.3)
                 _spatialPartition.SetHunts(_market.Hunts); // the hunts' parties (K6.2)
                 ValidateBunkOccupancy();
                 _spatialPartition.SetOccupiedBunks(_lodging.OccupiedBunks);

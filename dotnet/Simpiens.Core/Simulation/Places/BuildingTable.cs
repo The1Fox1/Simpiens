@@ -112,6 +112,12 @@ namespace Simpiens.Simulation.Places
         /// <summary>A business's owner in the player's words (Epic PLACES plan 3, L.1, D12): "innkeeper"; empty for a building that is no business.</summary>
         public string OwnerWord { get; }
 
+        /// <summary>
+        /// How many decor slots a building of this kind has at most (Epic PLACES plan 4, E.2, D3): the map places them, on its walls,
+        /// in its corners and on its floor, each holding one piece that fits it. None on an empty lot.
+        /// </summary>
+        public byte DecorSlots { get; init; }
+
         /// <summary>Whether a building of this kind may hold a station of <paramref name="station"/>'s kind.</summary>
         public bool CanHost(Simpiens.Simulation.Items.StationKind station) => System.Array.IndexOf(_hosts, station) >= 0;
 
@@ -139,12 +145,12 @@ namespace Simpiens.Simulation.Places
                 new BuildingKindDefinition(BuildingKind.None, "empty lot", "Empty Lot", "Foundations where a building may stand.",
                     LotSize.Small, WallMaterial.Foundations, FloorMaterial.Bare, "lot"),
                 new BuildingKindDefinition(BuildingKind.Bunkhouse, "bunkhouse", "Bunkhouse", "Bunks where the outpost's residents sleep.",
-                    LotSize.Medium, WallMaterial.Timber, FloorMaterial.Planks, "bunkhouse"),
+                    LotSize.Medium, WallMaterial.Timber, FloorMaterial.Planks, "bunkhouse") { DecorSlots = 3 },
                 new BuildingKindDefinition(BuildingKind.Barracks, "barracks", "Barracks", "The guild's bunks, one kept for each member.",
-                    LotSize.Small, WallMaterial.Timber, FloorMaterial.Planks, "barracks"),
+                    LotSize.Small, WallMaterial.Timber, FloorMaterial.Planks, "barracks") { DecorSlots = 2 },
                 new BuildingKindDefinition(BuildingKind.TavernHall, "tavern hall", "Tavern Hall", "Where the outpost drinks, eats and plays dice of an evening.",
                     LotSize.Large, WallMaterial.Timber, FloorMaterial.Planks, "tavern-hall", businessHours: Simpiens.Simulation.Workshops.ShiftBlocks.EveningShift, ownerWord: "innkeeper", Simpiens.Simulation.Items.StationKind.Bar,
-                    Simpiens.Simulation.Items.StationKind.Kitchen, Simpiens.Simulation.Items.StationKind.BrewBarrel),
+                    Simpiens.Simulation.Items.StationKind.Kitchen, Simpiens.Simulation.Items.StationKind.BrewBarrel) { DecorSlots = 6 },
             };
             int capacity = 0;
             foreach (var row in rows) capacity = Math.Max(capacity, (int)row.Kind + 1);

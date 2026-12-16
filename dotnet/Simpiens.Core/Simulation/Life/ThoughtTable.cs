@@ -80,6 +80,10 @@ namespace Simpiens.Simulation.Life
         EarnedARest = 37,
         /// <summary>Seated at a business's table, it waited and nobody served it (Epic PLACES plan 3, V.1, D8).</summary>
         WaitedUnserved = 38,
+        /// <summary>A spell ended at a venue in a pleasant place, beauty 3 or more (Epic PLACES plan 4, E.4, D5).</summary>
+        APleasantRoom = 39,
+        /// <summary>A spell ended at a venue in a dreary place, beauty -3 or less.</summary>
+        ADrearyRoom = 40,
     }
 
     /// <summary>What a thought is about: a need met or missed, an event in its life, or another crawler.</summary>
@@ -206,6 +210,8 @@ namespace Simpiens.Simulation.Life
                 new ThoughtDefinition(Thought.TriedSomewhereNew, "TriedSomewhereNew", "Somewhere new", 4, 24, 1, 1f, ThoughtKind.Event),
                 new ThoughtDefinition(Thought.EarnedARest, "EarnedARest", "Earned a rest", 4, 24, 1, 1f, ThoughtKind.Event), // plan 3's R.5, D33
                 new ThoughtDefinition(Thought.WaitedUnserved, "WaitedUnserved", "Waited and nobody served me", -2, 6, 1, 1f, ThoughtKind.Event), // Epic PLACES plan 3, V.1, D8
+                new ThoughtDefinition(Thought.APleasantRoom, "APleasantRoom", "A pleasant room", 2, 6, 1, 1f, ThoughtKind.Event), // Epic PLACES plan 4, E.4, D5
+                new ThoughtDefinition(Thought.ADrearyRoom, "ADrearyRoom", "A dreary room", -1, 6, 1, 1f, ThoughtKind.Event),
             };
             var byId = new ThoughtDefinition[Capacity];
             foreach (var row in rows)

@@ -78,8 +78,21 @@ namespace Simpiens.Presentation.Dashboard
 
         public int StationCount => Workshops?.Count ?? 0;
 
-        /// <summary>A station's tab: "Forge", "Still".</summary>
-        public string TabName(int index) => (uint)index < (uint)StationCount ? Capitalised(WorkshopRules.StationName(Workshops[index].Kind)) : string.Empty;
+        /// <summary>A station's tab: "Forge", "Still", or "Dummy 1" when the map holds several of its kind.</summary>
+        public string TabName(int index)
+        {
+            if ((uint)index >= (uint)StationCount) return string.Empty;
+            var kind = Workshops[index].Kind;
+            string name = Capitalised(WorkshopRules.StationName(kind));
+            int total = 0, ordinal = 0;
+            for (int i = 0; i < StationCount; i++)
+            {
+                if (Workshops[i].Kind != kind) continue;
+                total++;
+                if (i <= index) ordinal++;
+            }
+            return total > 1 ? Invariant($"{name} {ordinal}") : name;
+        }
 
         public string Title { get; private set; } = string.Empty;
         public string Description { get; private set; } = string.Empty;
@@ -399,7 +412,7 @@ namespace Simpiens.Presentation.Dashboard
             ArtisanHasPortrait = agent != null && agent.Look.IsComplete;
             ArtisanPortrait = ArtisanHasPortrait ? PortraitKey.Of(id, agent, _moods, Tick) : default;
             Asks = agent != null ? SkillTexts.Asks(contract.Wage, WorkshopRules.AskingWage(agent, tuning, _context.Simulation.Economy.Guild)) : string.Empty;
-            ArtisanDoing = agent != null ? PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null) : string.Empty;
+            ArtisanDoing = agent != null ? PlaceTexts.WithDoing(PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null), PlaceTexts.Of(_context.Sectors?.Map, node.Position)) : string.Empty;
             if (contract.OnBreak) ArtisanState = Invariant($"Energy {agent?.Energy ?? 0:F0} · on a break until rested");
             else if (ShiftBlocks.Covers(contract.Shifts, Tick)) ArtisanState = Invariant($"Energy {agent?.Energy ?? 0:F0} · on shift");
             else ArtisanState = Invariant($"Energy {agent?.Energy ?? 0:F0} · {OffShiftText(contract.Shifts)}");

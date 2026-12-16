@@ -19,7 +19,7 @@ namespace Simpiens.Core.Tests
     /// </summary>
     public class FlightTests
     {
-        private static readonly Vec2 NearTheWarren = new Vec2(20f, 14f); // overgrowth.3, 2.2 from the warren's heart
+        private static readonly Vec2 NearTheWarren = new Vec2(24.5f, 15.3f); // 2.2 from the warren's heart
 
         [Fact]
         public void AStruckCrawlerFleesClearOfTheReachAndGoesAboutItsDay()

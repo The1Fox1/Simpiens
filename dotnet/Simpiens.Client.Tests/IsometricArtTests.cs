@@ -96,7 +96,7 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
-        public void TheWorldSheetHoldsThe16x16ArtThenThePlaceholdersThenTheMissingArtThenTheItemsThenTheWornThenTheHazardsThenTheCaravanThenTheCreaturesThenTheShotsThenTheBadgesThenTheActivitiesThenTheBuildingsThenTheFurnitureThenTheHallsStationsThenTheBodies()
+        public void TheWorldSheetHoldsThe16x16ArtThenThePlaceholdersThenTheMissingArtThenTheItemsThenTheWornThenTheHazardsThenTheCaravanThenTheCreaturesThenTheShotsThenTheBadgesThenTheActivitiesThenTheBuildingsThenTheFurnitureThenTheHallsStationsThenTheDecorThenTheGroundsThenTheShadowsThenTheScatterThenTheWallsThenTheAmbientLifeThenTheBodies()
         {
             var world = SpriteSheets.World;
             int missing = ProceduralSprites.All.Count + IsometricSprites.All.Count;
@@ -111,10 +111,24 @@ namespace Simpiens.Client.Tests
             int buildings = activities + ActivitySprites.All.Count; // what a crawler is doing (Epic LIFE-1 plan 3, V.4)
             int furniture = buildings + BuildingSprites.All.Count; // buildings' walls, floors and signs (Epic PLACES plan 1, B.3–B.4)
             int hall = furniture + FurnitureSprites.All.Count; // furniture (F.5)
-            int bodies = hall + HallSprites.All.Count; // the tavern hall's kitchen and barrel (Epic PLACES plan 2, V.1)
+            int decor = hall + HallSprites.All.Count; // the tavern hall's kitchen and barrel (Epic PLACES plan 2, V.1)
+            int grounds = decor + DecorSprites.All.Count; // decor (Epic PLACES plan 4, E.1)
+            int shadows = grounds + GroundSprites.All.Count; // the grounds' tiles and fringes (L.1–L.2)
+            int scatter = shadows + ShadowSprites.All.Count; // the walls' foot shadows (L.2)
+            int walls = scatter + ScatterSprites.All.Count; // the scatter (L.4)
+            int ambient = walls + WallSprites.All.Count; // the walls dressed (L.5)
+            int landmarks = ambient + AmbientSprites.All.Count; // ambient life's motes and smoke (L.6)
+            int bodies = landmarks + LandmarkSprites.All.Count; // set pieces (L.7)
+            for (int i = 0; i < LandmarkSprites.All.Count; i++) Assert.Same(LandmarkSprites.All[i], world[landmarks + i]);
+            for (int i = 0; i < AmbientSprites.All.Count; i++) Assert.Same(AmbientSprites.All[i], world[ambient + i]);
+            for (int i = 0; i < WallSprites.All.Count; i++) Assert.Same(WallSprites.All[i], world[walls + i]);
+            for (int i = 0; i < ScatterSprites.All.Count; i++) Assert.Same(ScatterSprites.All[i], world[scatter + i]);
+            for (int i = 0; i < ShadowSprites.All.Count; i++) Assert.Same(ShadowSprites.All[i], world[shadows + i]);
+            for (int i = 0; i < GroundSprites.All.Count; i++) Assert.Same(GroundSprites.All[i], world[grounds + i]);
             for (int i = 0; i < BuildingSprites.All.Count; i++) Assert.Same(BuildingSprites.All[i], world[buildings + i]);
             for (int i = 0; i < FurnitureSprites.All.Count; i++) Assert.Same(FurnitureSprites.All[i], world[furniture + i]);
             for (int i = 0; i < HallSprites.All.Count; i++) Assert.Same(HallSprites.All[i], world[hall + i]);
+            for (int i = 0; i < DecorSprites.All.Count; i++) Assert.Same(DecorSprites.All[i], world[decor + i]);
             for (int i = 0; i < BadgeSprites.All.Count; i++) Assert.Same(BadgeSprites.All[i], world[badges + i]);
             for (int i = 0; i < ActivitySprites.All.Count; i++) Assert.Same(ActivitySprites.All[i], world[activities + i]);
             for (int i = 0; i < BarSprites.All.Count; i++) Assert.Same(BarSprites.All[i], world[bars + i]);

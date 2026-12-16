@@ -32,6 +32,29 @@ namespace Simpiens.Presentation.Art
         public const string TileFloorPlanks = "tile/floor/planks";
         public const string TileFloorBare = "tile/floor/bare";
 
+        /// <summary>A ground kind's floor tile, by its variant (Epic PLACES plan 4, L.1): "tile/ground/rubble/3".</summary>
+        public static string Ground(Simpiens.Simulation.World.GroundKind kind, int variant) => "tile/ground/" + kind.ToString().ToLowerInvariant() + "/" + variant;
+
+        /// <summary>A ground kind's fringe reaching into a cell from one side (L.2): "tile/fringe/garden/east".</summary>
+        public static string Fringe(Simpiens.Simulation.World.GroundKind kind, FloorSide side) => "tile/fringe/" + kind.ToString().ToLowerInvariant() + "/" + side.ToString().ToLowerInvariant();
+
+        /// <summary>A wall's foot shadow over a floor cell, by the side the wall stands on (L.2): "tile/shadow/north".</summary>
+        public static string WallFoot(FloorSide side) => "tile/shadow/" + side.ToString().ToLowerInvariant();
+
+        /// <summary>A stone wall dressed for its zone's ground (L.5), standing full or cut away to a stub: "tile/wall/dressed/rubble/2".</summary>
+        public static string WallDressed(Simpiens.Simulation.World.GroundKind kind, bool low, int variant)
+            => (low ? "tile/wall-low/dressed/" : "tile/wall/dressed/") + kind.ToString().ToLowerInvariant() + "/" + variant;
+
+        /// <summary>A ground's mote by its shape (L.6): "fx/mote/rubble/1".</summary>
+        public static string Mote(Simpiens.Simulation.World.GroundKind kind, int variant) => "fx/mote/" + kind.ToString().ToLowerInvariant() + "/" + variant;
+
+        /// <summary>A puff of smoke by its size (L.6): "fx/smoke/2".</summary>
+        public static string Smoke(int size) => "fx/smoke/" + size;
+
+        /// <summary>A piece of scatter by its ground, class and variant (L.4): "dress/rubble/pebbles/2".</summary>
+        public static string Scatter(Simpiens.Simulation.World.GroundKind kind, ScatterClass scatter, int variant)
+            => "dress/" + kind.ToString().ToLowerInvariant() + "/" + scatter.ToString().ToLowerInvariant() + "/" + variant;
+
         /// <summary>A standing building's sign, beside its main door (Epic PLACES plan 1, B.4, D10).</summary>
         public const string DecorSign = "decor/sign";
 
@@ -39,6 +62,16 @@ namespace Simpiens.Presentation.Art
 
         /// <summary>A piece of furniture by its kind's art key (Epic PLACES plan 1, F.5): <c>furniture/table</c> (setup only: builds a string).</summary>
         public static string Furniture(string artKey) => FurniturePrefix + artKey;
+
+        public const string DecorPrefix = "decor/";
+
+        /// <summary>A piece of decor by its kind's art key (Epic PLACES plan 4, E.1): <c>decor/lantern</c> (setup only: builds a string). The sign is <see cref="DecorSign"/>.</summary>
+        public static string Decor(string artKey) => DecorPrefix + artKey;
+
+        public const string LandmarkPrefix = "landmark/";
+
+        /// <summary>A set piece by its kind's art key (Epic PLACES plan 4, L.7): <c>landmark/well</c> (setup only: builds a string).</summary>
+        public static string Landmark(string artKey) => LandmarkPrefix + artKey;
         public const string PropHearth = "prop/hearth";
         public const string PropBunk = "prop/bunk";
         /// <summary>The trade stall, with its goods on display (graphics V5).</summary>
@@ -62,6 +95,8 @@ namespace Simpiens.Presentation.Art
         public const string PropBrewBarrel = "prop/brew-barrel";
         /// <summary>The kitchen (Epic PLACES plan 2, T.5; drawn at V.1).</summary>
         public const string PropKitchen = "prop/kitchen";
+        /// <summary>A training dummy in the guildhall's yard (Epic PLACES plan 4, Y.1, D8).</summary>
+        public const string PropTrainingDummy = "prop/training-dummy";
 
         /// <summary>A station's art: its own once built, the plot before.</summary>
         public static string Station(StationKind kind, bool built) => !built ? PropStationPlot : (int)kind < StationKeys.Length && StationKeys[(int)kind] != null ? StationKeys[(int)kind] : PropStationPlot;

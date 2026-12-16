@@ -113,7 +113,7 @@ namespace Simpiens.Core.Tests
             member.Position = map.Venues[yard].Position;
             crawlers[4].Position = map.Venues[yard].Seats[1];
             Assert.True(Leisure.Score(Context(sim, member), yard, Activity.Spar, out int seat) > 0f, "Two members at the yard: a bout.");
-            Assert.Equal(0, seat); // the other spot is taken
+            Assert.Equal(2, seat); // the other spot is taken, so it takes the next closest dummy
         }
 
         /// <summary>Variety and curiosity (L2.7, D15, Q8): a group had of late palls, more for the curious; a venue not yet tried draws the curious; every resident has a curiosity drawn, most of them moderate.</summary>
@@ -146,6 +146,47 @@ namespace Simpiens.Core.Tests
             var residents = sim.Host.CrawlerStates.Where(c => !c.IsDrifter).ToList();
             Assert.All(residents, c => Assert.True(c.Life.Curiosity != 0f || c == crawler, "Curiosity drawn at spawn."));
             Assert.True(residents.Count(c => System.Math.Abs(c.Life.Curiosity) < 0.6f) >= residents.Count / 2, "Most are moderate.");
+        }
+
+        [Fact]
+        public void APleasantPlaceDrawsMoreADrearyOneLess()
+        {
+            // A hall with a walk inside it and one in the open, the crawler as far from each (Epic PLACES plan 4, E.4, D5)
+            var b = new Simpiens.Simulation.World.MapDefinitionBuilder("Yard", new RectF(-30f, -30f, 60f, 60f));
+            b.Sector(1, "Yard", "", new RectF(-20f, -20f, 40f, 40f));
+            b.Building("hall", Simpiens.Simulation.Places.BuildingKind.Bunkhouse, new RectF(-6f, -4f, 12f, 8f), new Vec2(0f, -4f));
+            b.Venue("inside", new Vec2(0f, 0f), 2f, new[] { new Vec2(1f, 0f) }, new[] { Activity.Walk });
+            b.Venue("outside", new Vec2(0f, 12f), 2f, new[] { new Vec2(1f, 12f) }, new[] { Activity.Walk });
+            var map = b.Build();
+            var snapshot = new SharedWorldSnapshot(60, 60, 1f, 4, _ => { });
+            snapshot.SetMap(map);
+            snapshot.SetOpenVenues(0b11u);
+            snapshot.SetExploredSectors(ulong.MaxValue);
+            snapshot.SetEconomy(Simpiens.Simulation.Economy.EconomyTuning.Default);
+
+            using var sim = Outpost();
+            var crawler = Resident(sim);
+            crawler.Personality = new AgentPersonality(0f, 0f, 0f, 0f, 0f);
+            crawler.Position = new Vec2(1f, 6f);
+            float Inside() => Leisure.Score(crawler.CreateContext(snapshot, 1u), 0, Activity.Walk, out _);
+            float outside = Leisure.Score(crawler.CreateContext(snapshot, 1u), 1, Activity.Walk, out _);
+            Assert.True(outside > 0f);
+
+            Assert.Equal(outside, Inside(), 5); // a neutral place, beauty 0: the same
+            var beauty = new sbyte[Simpiens.Simulation.World.MapDefinition.MaxBuildings];
+            beauty[0] = 10;
+            snapshot.SetBeauty(beauty);
+            Assert.Equal(1.25f, Inside() / outside, 3); // a room at beauty 10 draws a quarter more (BeautyWeight 0.25)
+            beauty[0] = 4;
+            snapshot.SetBeauty(beauty);
+            Assert.Equal(1.1f, Inside() / outside, 3); // a pleasant one, 4: a tenth more
+            beauty[0] = -10;
+            snapshot.SetBeauty(beauty);
+            Assert.Equal(0.75f, Inside() / outside, 3); // a dreary one less
+            Assert.Equal(outside, Leisure.Score(crawler.CreateContext(snapshot, 1u), 1, Activity.Walk, out _), 5); // the open's 0, whatever the hall's
+
+            snapshot.SetEconomy(Simpiens.Simulation.Economy.EconomyTuning.Default.WithLife(Simpiens.Simulation.Economy.EconomyTuning.Default.Life.WithBeautyWeight(0f)));
+            Assert.Equal(outside, Inside(), 5); // no weight: beauty weighs nothing
         }
 
         [Fact]

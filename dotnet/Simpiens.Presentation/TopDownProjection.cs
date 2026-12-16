@@ -32,6 +32,8 @@ namespace Simpiens.Presentation
             {
                 case DrawRole.Floor: return RenderLayer.Floor;
                 case DrawRole.Rock: return RenderLayer.Rock;
+                case DrawRole.Night: return RenderLayer.Night; // over the world, under the map's text (Epic PLACES plan 4, N.1)
+                case DrawRole.Light: return RenderLayer.Light;
                 case DrawRole.Wall: return RenderLayer.Walls;
                 case DrawRole.Prop: return RenderLayer.Props;
                 case DrawRole.Fog: return RenderLayer.Fog;

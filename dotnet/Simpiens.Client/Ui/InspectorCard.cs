@@ -139,7 +139,7 @@ namespace Simpiens.Client.Ui
             bool crawler = !inspector.IsCreature;
             _hunger.Visible = _energy.Visible = _social.Visible = _frustration.Visible = crawler;
             if (OpenDossierButton.Visual.Visible != crawler) OpenDossierButton.Visual.Visible = crawler;
-            UiParts.SetText(_action, inspector.Action);
+            UiParts.SetText(_action, PlaceTexts.WithDoing(inspector.Action, inspector.Place));
             if (FollowButton.Text != inspector.FollowText) FollowButton.Text = inspector.FollowText;
             bool portrait = (inspector.HasPortrait || inspector.IsCreature) && _portraits != null;
             if (Portrait.Visible != portrait) Portrait.Visible = portrait;

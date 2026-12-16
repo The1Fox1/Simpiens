@@ -16,6 +16,8 @@ namespace Simpiens.Presentation
         Backdrop = 2,
         /// <summary>The items' menu icons (graphics V3.6): drawn by the dashboard, never by the world's renderer.</summary>
         Icons = 3,
+        /// <summary>The night's shade and the lights' glow (Epic PLACES plan 4, N.1–N.2), sampled smoothly, each sprite in a clear gutter.</summary>
+        Night = 4,
     }
 
     /// <summary>

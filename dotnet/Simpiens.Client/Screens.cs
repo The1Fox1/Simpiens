@@ -92,6 +92,7 @@ namespace Simpiens.Client
         public void LoadContent()
         {
             Dashboard = new DashboardView(_game.Ui, _game.Session.DashboardModel, _game.Options.DashboardRefreshSeconds, _game.Graphics.Icons, _game.Graphics.Portraits, _game.Options.UiMotion, _game.Options.PlaytestTools);
+            _game.Session.DashboardModel.FocusRequested += at => { _game.World.ReleaseCamera(); _game.World.Rig.Pan(at - _game.World.Rig.Position); };
             Scenes = new DynamicSceneView(_game);
             Scenes.LoadContent();
             Help = new KeyHelpOverlay(_game.Ui);

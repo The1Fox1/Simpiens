@@ -1,3 +1,4 @@
+using Simpiens.Presentation.Dressing;
 using System.Collections.Generic;
 using Simpiens.Entities;
 
@@ -40,6 +41,36 @@ namespace Simpiens.Presentation.Art
                 DisplaySlots = new[] { (new Vec2(-0.69f, -0.22f), 0f), (new Vec2(-0.23f, -0.22f), 0f), (new Vec2(0.23f, -0.22f), 0f), (new Vec2(0.69f, -0.22f), 0f) },
                 DisplayPicture = ItemPicture.Carried,
             };
+            foreach (var kind in GroundSprites.Kinds) // the grounds' tiles, by variant (Epic PLACES plan 4, L.1)
+                for (int v = 0; v < GroundSprites.Variants; v++) art.Add(ArtKeys.Ground(kind, v), Sheet, new[] { GroundSprites.Name(kind, v, isometric: false) }, 1f, 1f, Art);
+            foreach (var kind in GroundSprites.Kinds) // and their fringes where two grounds meet (L.2)
+                for (int side = 0; side < 4; side++) art.Add(ArtKeys.Fringe(kind, (FloorSide)side), Sheet, new[] { GroundSprites.FringeName(kind, (FloorSide)side, isometric: false) }, 1f, 1f, Art);
+            for (int side = 0; side < 4; side++) art.Add(ArtKeys.WallFoot((FloorSide)side), Sheet, new[] { ShadowSprites.Name((FloorSide)side, isometric: false) }, 1f, 1f, Art); // the walls' foot shadows (L.2)
+            foreach (var kind in GroundSprites.Kinds) // the stone walls dressed for their zone's ground (L.5): top-down's are flat, standing or not
+                for (int v = 1; v <= WallSprites.Variants; v++)
+                {
+                    art.Add(ArtKeys.WallDressed(kind, low: false, v), Sheet, new[] { WallSprites.Name(kind, WallShape.Flat, v) }, 1f, 1f, Art);
+                    art.Add(ArtKeys.WallDressed(kind, low: true, v), Sheet, new[] { WallSprites.Name(kind, WallShape.Flat, v) }, 1f, 1f, Art);
+                }
+            for (int size = 0; size < AmbientSprites.SmokeSizes; size++) // ambient life's smoke and motes (L.6), a pixel a pixel, hung at their height
+            {
+                var sprite = SpriteFor(AmbientSprites.SmokeName(size));
+                art.Add(ArtKeys.Smoke(size), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
+            }
+            foreach (var kind in GroundSprites.Kinds)
+                for (int v = 0; v < AmbientSprites.MoteVariants; v++)
+                {
+                    var sprite = SpriteFor(AmbientSprites.MoteName(kind, v));
+                    art.Add(ArtKeys.Mote(kind, v), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
+                }
+            foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), a pixel a pixel, centred on its point
+                foreach (var look in ScatterSprites.LooksOf(kind))
+                    for (int v = 0; v < look.Variants; v++)
+                    {
+                        var sprite = ScatterSprites.Get(kind, look.Class, v);
+                        art.Add(ArtKeys.Scatter(kind, look.Class, v), Sheet, ScatterSprites.FramesOf(kind, look, v), sprite.Width / Art, sprite.Height / Art, Art,
+                            framesPerSecond: look.Sways ? AmbientLife.SwayFramesPerSecond : 0f); // a plant sways in the wind (L.6)
+                    }
             art.Add(ArtKeys.TileFloor, Sheet, new[] { "Map_Floor" }, 1f, 1f, Art)
                .Add(ArtKeys.TileRock, Sheet, new[] { "Map_Rock" }, 1f, 1f, Art)
                .Add(ArtKeys.TileWall, Sheet, new[] { "Obstacle_StoneWall" }, 1f, 1f, Art)
@@ -56,6 +87,13 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.Furniture("stool"), Sheet, new[] { FurnitureSprites.Stool }, 1f, 1f, Art)
                .Add(ArtKeys.Furniture("chair"), Sheet, new[] { FurnitureSprites.Chair }, 1f, 1f, Art)
                .Add(ArtKeys.Furniture("bench"), Sheet, new[] { FurnitureSprites.Bench }, 2f, 1f, Art)
+               // Decor (Epic PLACES plan 4, E.1): a cell each; the rug seen from above
+               .Add(ArtKeys.Decor("lantern"), Sheet, new[] { DecorSprites.Lantern }, 1f, 1f, Art)
+               .Add(ArtKeys.Decor("torch"), Sheet, new[] { DecorSprites.Torch }, 1f, 1f, Art)
+               .Add(ArtKeys.Decor("banner"), Sheet, new[] { DecorSprites.Banner }, 1f, 1f, Art)
+               .Add(ArtKeys.Decor("rug"), Sheet, new[] { DecorSprites.Rug }, 2f, 1.375f, Art) // laid on the floor at its footprint (E.2)
+               .Add(ArtKeys.Decor("plant"), Sheet, new[] { DecorSprites.Plant }, 1f, 1f, Art)
+               .Add(ArtKeys.Decor("trophy"), Sheet, new[] { DecorSprites.Trophy }, 1f, 1f, Art)
                .Add(ArtKeys.PropHearth, Sheet, new[] { "Anchor_Campfire_0", "Anchor_Campfire_1" }, HearthSize, HearthSize, Art,
                    framesPerSecond: HearthFramesPerSecond, pulseRate: HearthPulseRate, pulseAmplitude: HearthPulseAmplitude)
                .Add(ArtKeys.PropBunk, Sheet, new[] { "Anchor_Bunk" }, BunkSize, BunkSize, Art)
@@ -69,6 +107,7 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.PropBar, Sheet, new[] { "Prop_Bar" }, 1f, 1f, Art) // Epic LIFE-1 plan 2, T.3; the bar since Epic PLACES plan 2, V.1
                .Add(ArtKeys.PropBrewBarrel, Sheet, new[] { HallSprites.BrewBarrel }, 1f, 1f, Art) // Epic PLACES plan 2, V.1
                .Add(ArtKeys.PropKitchen, Sheet, new[] { HallSprites.Kitchen }, 1f, 1f, Art) // Epic PLACES plan 2, V.1
+               .Add(ArtKeys.PropTrainingDummy, Sheet, new[] { HallSprites.TrainingDummy }, 1f, 1f, Art) // Epic PLACES plan 4, Y.1
                .Add(ArtKeys.SelectionRing, Sheet, new[] { "Selection_Ring" }, SelectionRingSize, SelectionRingSize, Art)
                // The trade caravan (Epic 10 Part 2, the stretch, D70): a porter and its cart, walking
                .Add(ArtKeys.PropCaravan, Sheet, HazardSprites.Names(CaravanSprites.Name, CaravanSprites.Frames), 1f, 1f, Art, framesPerSecond: CaravanFramesPerSecond)
@@ -112,6 +151,12 @@ namespace Simpiens.Presentation.Art
                 art.Add(ArtKeys.Item(key, ItemPicture.Map), Sheet, new[] { ItemSprites.MapName(key) }, ItemMapSize, ItemMapSize, Art);
                 art.Add(ArtKeys.Item(key, ItemPicture.Carried), Sheet, new[] { ItemSprites.CarriedName(key) }, CarriedSize, CarriedSize, Art);
             }
+            // Set pieces (Epic PLACES plan 4, L.7): a pixel a pixel, centred on their point
+            foreach (var row in Simpiens.Simulation.World.LandmarkTable.All)
+            {
+                var sprite = LandmarkSprites.Named(IsometricArtTable.LandmarkSpriteName(row.Kind));
+                art.Add(ArtKeys.Landmark(row.ArtKey), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
+            }
             return art.Build();
         }
 
@@ -145,5 +190,12 @@ namespace Simpiens.Presentation.Art
 
         // Last: static fields initialize in the order they are written, and the build reads the rows above
         public static ArtCatalog Catalog { get; } = Build();
+
+        /// <summary>An ambient sprite by its name (L.6).</summary>
+        private static PixelSprite SpriteFor(string name)
+        {
+            foreach (var sprite in AmbientSprites.All) if (sprite.Name == name) return sprite;
+            throw new System.ArgumentException("No ambient sprite " + name);
+        }
     }
 }

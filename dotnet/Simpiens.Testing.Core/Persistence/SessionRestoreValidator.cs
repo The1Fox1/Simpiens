@@ -38,6 +38,7 @@ namespace Simpiens.Testing.Persistence
             ValidateGuildRoundTrips();
             ValidateWorkshopsRoundTrip();
             ValidateBusinessesRoundTrip();
+            ValidateDecorRoundTrip();
             ValidateCreaturesRoundTrip();
             ValidatePilesRoundTrip();
             ValidateChronicleRoundTrips();
@@ -175,6 +176,24 @@ namespace Simpiens.Testing.Persistence
         }
 
         // Epic 10 G4.6: the guild's group, its members' contracts in join order and the cooldowns come back exactly
+        private void ValidateDecorRoundTrip()
+        {
+            var map = Simpiens.Core.Session.Layouts.Floor1Layout.Definition;
+            var decor = new Simpiens.Simulation.Places.DecorService().Follow(map);
+            decor.TakeOut(0, 1u); // the tavern hall's lantern by its door
+            var save = new DecorSave();
+            decor.CaptureTo(save);
+            var bytes = SaveSerializer.Serialize(save);
+            var back = new Simpiens.Simulation.Places.DecorService().Follow(map);
+            back.RestoreFrom(SaveSerializer.Deserialize<DecorSave>(bytes));
+            var again = new DecorSave();
+            back.CaptureTo(again);
+            AssertSameBytes(bytes, SaveSerializer.Serialize(again), "The decor restored from its save");
+            Assert(back.PieceIn(0) == Simpiens.Simulation.Places.DecorKind.None && back.BeautyOf(map.DecorSlots[0].Building) == decor.BeautyOf(map.DecorSlots[0].Building),
+                "A piece taken out stays out, and the beauty is computed again.");
+            TestLog.Log("[PASS] Decor (Epic PLACES plan 4, E.5) restores the piece in each slot, its beauty computed again.");
+        }
+
         private void ValidateWorkshopsRoundTrip()
         {
             var map = Simpiens.Core.Session.Layouts.Floor1Layout.Definition;
@@ -203,7 +222,11 @@ namespace Simpiens.Testing.Persistence
                     {
                         Kind = Simpiens.Simulation.Items.StationKind.BrewBarrel, Built = true, Order = ItemType.Ale, Remaining = Simpiens.Simulation.Workshops.WorkshopRules.KeepStocked,
                         Progress = 1500, InputsTaken = true, Made = 3
-                    }
+                    },
+                    // The guildhall yard's training dummies (Epic PLACES plan 4, Y.1): one standing, two plots
+                    new Simpiens.Simulation.Workshops.StationState { Kind = Simpiens.Simulation.Items.StationKind.TrainingDummy, Built = true },
+                    Simpiens.Simulation.Workshops.StationState.Unbuilt(Simpiens.Simulation.Items.StationKind.TrainingDummy),
+                    Simpiens.Simulation.Workshops.StationState.Unbuilt(Simpiens.Simulation.Items.StationKind.TrainingDummy),
                 },
                 // The forge's artisan, unpaid once, on the day shift and off on a break (W1.2, W1.3), and a crawler who can't
                 // be hired again yet
@@ -220,8 +243,8 @@ namespace Simpiens.Testing.Persistence
             var again = new WorkshopSave();
             workshops.CaptureTo(again);
             AssertSameBytes(SaveSerializer.Serialize(save), SaveSerializer.Serialize(again), "The stations restored from their save");
-            Assert(workshops[0].Built && workshops[0].Progress == 240 && workshops[0].InputsTaken && workshops[0].CrewGroupId == 5 && workshops[1].HeldOutput == 1 && workshops[1].HeldGrade == 1,
-                "A make in progress and a held make, with its grade (Epic 10 Part 2, W4), come back.");
+            Assert(workshops[0].Built && workshops[0].Progress == 240 && workshops[0].InputsTaken && workshops[0].CrewGroupId == 5 && workshops[1].HeldOutput == 1 && workshops[1].HeldGrade == 1 && workshops[6].Built && !workshops[7].Built,
+                "A make in progress, a held make with its grade (Epic 10 Part 2, W4) and the yard's dummies (Epic PLACES plan 4, Y.1) come back.");
             Assert(workshops.Masterpieces.Count == 2 && workshops.Masterpieces.TryGet(1, out var shelved) && shelved.Place == Simpiens.Simulation.Workshops.MasterpiecePlace.Shelf && shelved.OwnerCount == 0
                 && workshops.Masterpieces.TryGet(2, out var worn) && worn.Item == ItemType.RingCoat && worn.Maker == C && worn.OwnerCount == 5 && worn.FirstOwner == A && worn.LastOwner == B
                 && worn.RecentAt(0) == C && worn.Kills == 4 && worn.NamedSlain == 1 && worn.SlainVictim == B && worn.SlainRank == 2 && worn.MadeAt == 9000u,

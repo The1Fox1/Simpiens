@@ -39,6 +39,9 @@ namespace Simpiens.Presentation.Dashboard
         public float Frustration { get; private set; }
         public string Action { get; private set; } = string.Empty;
 
+        /// <summary>Where the crawler stands now (Epic PLACES plan 4, W.1, D9).</summary>
+        public string Place { get; private set; } = string.Empty;
+
         /// <summary>The camera follows it.</summary>
         public bool Following { get; private set; }
 
@@ -85,6 +88,7 @@ namespace Simpiens.Presentation.Dashboard
             Social = agent.Social;
             Frustration = agent.Frustration;
             Action = PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null);
+            Place = PlaceTexts.Of(_context.Sectors?.Map, node.Position);
         }
 
         // A creature (K2.5): its kind, its lair's room, what it does (after whom), its health against its kind's
@@ -97,6 +101,7 @@ namespace Simpiens.Presentation.Dashboard
             if (!IsShown) return;
             IsCreature = true;
             IntentionLine = string.Empty;
+            Place = string.Empty;
             CreatureKind = creature.Kind;
             CrawlerId = node.Id;
             Following = following;

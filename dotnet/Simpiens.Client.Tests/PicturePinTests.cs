@@ -195,12 +195,27 @@ namespace Simpiens.Client.Tests
         // with the render references after a look.
         // Epic PLACES plan 3 M.1 (2026-11-30): the tavern's bar stands from the start, kept by its innkeeper, and its staff and
         // patrons move with it, so the whole-floor views and the zoomed isometric one moved their items; labels unchanged.
-        private static readonly (ulong, ulong) PinnedTick0 = (10429567654697726110UL, 839995223107325015UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (568353109529040469UL, 839995223107325015UL);
+        // Epic PLACES plan 4 E.2 (2026-11-30): Floor 1's first decor (lanterns, a rug on the tavern's floor, banners) is drawn, so every
+        // view showing it moved its items, with the render references after a look; labels unchanged.
+        // Epic PLACES plan 4 L.1 (2026-12-01): every zone of Floor 1 draws its ground's variants, flipped at random and tinted by a slow
+        // noise, so every floor item's sprite, tint and flip moved; the labels' pins unchanged.
+        // L.2 (2026-12-01): the walls' foot shadows and the fringes where two grounds meet are drawn with the floor; items moved, labels not.
+        // L.3 (2026-12-01): the walk lines are worn into the ground, a shade darker; the floor's tints moved, labels not.
+        // L.4 (2026-12-01): the quarry's scatter (and the Deep Seam's, the same ground, under its fog) is drawn; the views showing it moved
+        // their items (the zoomed top-down view, elsewhere, kept its pin), labels not.
+        // L.5 (2026-12-01): the quarry's stone walls (and the Deep Seam's) are dressed, half of them; the walls' sprites moved, labels not.
+        // L.6 (2026-12-01): the hearth's smoke and the quarry's dust motes are drawn in the air; items moved, labels not.
+        // L.0's tuning (2026-12-01): the floor slightly more full and louder, at the producer's word; items moved, labels not.
+        // L.4b–L.6b (2026-12-10): every ground on Floor 1 is live with its scatter, dressed walls and ambient motes; items moved, labels not.
+        // L.7 (2026-12-10): Floor 1's landmarks placed (with CrystalSpire glowing at night); items moved, labels not.
+        // Y.1 (2026-12-11): Floor 1's guildhall yard holds three training dummy plots; whole-floor top-down items moved, labels not.
+        // Plan 4 (The Winding Delve, 2026-12-14): Floor 1 outside the square re-laid with stepped two-part zones, staggered doors and spurs; every view's items and labels moved.
+        private static readonly (ulong, ulong) PinnedTick0 = (2410617683004748005UL, 4279268101777516279UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (9809565670972547071UL, 4279268101777516279UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (14445118147981684460UL, 329636905728478964UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (16603198307073853187UL, 16446039694932027893UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (3502238956715584371UL, 13331721856882663340UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (17843512431690318602UL, 11183433071597199368UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (7566107530028651176UL, 8412684793071653759UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (1895023518732475420UL, 15439760794886685923UL);
     }
 }

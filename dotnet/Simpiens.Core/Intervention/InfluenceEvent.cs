@@ -34,7 +34,10 @@ namespace Simpiens.Intervention
         /// standing with the player at its most, or the crawler downed. Development builds offer it; a server would refuse it
         /// outside a development session.
         /// </summary>
-        Playtest = 17
+        Playtest = 17,
+        /// <summary>Decor (Epic PLACES plan 4, E.5, D6): buy a piece for a building's free decor slot, or take one out (no refund).</summary>
+        PlaceDecor = 18,
+        TakeOutDecor = 19,
     }
 
     /// <summary>What a playtest command does to its crawler.</summary>
@@ -187,6 +190,30 @@ namespace Simpiens.Intervention
             3 => _member3,
             _ => throw new ArgumentOutOfRangeException(nameof(index)),
         };
+    }
+
+    /// <summary>The player buys a piece of decor (Epic PLACES plan 4, E.5, D6) for the map's decor slot at this index.</summary>
+    public readonly struct PlaceDecorCommand
+    {
+        public readonly byte SlotIndex;
+        public readonly Simpiens.Simulation.Places.DecorKind Kind;
+
+        public PlaceDecorCommand(byte slotIndex, Simpiens.Simulation.Places.DecorKind kind)
+        {
+            SlotIndex = slotIndex;
+            Kind = kind;
+        }
+    }
+
+    /// <summary>The player takes the piece out of the map's decor slot at this index (Epic PLACES plan 4, E.5, D6): no refund.</summary>
+    public readonly struct TakeOutDecorCommand
+    {
+        public readonly byte SlotIndex;
+
+        public TakeOutDecorCommand(byte slotIndex)
+        {
+            SlotIndex = slotIndex;
+        }
     }
 
     /// <summary>The player builds a station (Epic 10 Part 2, D10): the one at this index of the map's stations.</summary>
@@ -427,6 +454,8 @@ namespace Simpiens.Intervention
         public readonly SetShiftsCommand SetShifts;
         public readonly SponsorTechniqueCommand SponsorTechnique;
         public readonly PlaytestCommand Playtest;
+        public readonly PlaceDecorCommand PlaceDecor;
+        public readonly TakeOutDecorCommand TakeOutDecor;
 
         public string LegacyCommandName => CommandType switch
         {
@@ -447,6 +476,8 @@ namespace Simpiens.Intervention
             InfluenceCommandType.FormParty => "FormParty",
             InfluenceCommandType.SponsorTechnique => "SponsorTechnique",
             InfluenceCommandType.Playtest => "Playtest",
+            InfluenceCommandType.PlaceDecor => "PlaceDecor",
+            InfluenceCommandType.TakeOutDecor => "TakeOutDecor",
             _ => string.Empty
         };
 
@@ -469,8 +500,12 @@ namespace Simpiens.Intervention
             in RecallExpeditionCommand recallExpedition = default,
             in FormPartyCommand formParty = default,
             in SponsorTechniqueCommand sponsorTechnique = default,
-            in PlaytestCommand playtest = default)
+            in PlaytestCommand playtest = default,
+            in PlaceDecorCommand placeDecor = default,
+            in TakeOutDecorCommand takeOutDecor = default)
         {
+            PlaceDecor = placeDecor;
+            TakeOutDecor = takeOutDecor;
             SponsorTechnique = sponsorTechnique;
             Playtest = playtest;
             RecallExpedition = recallExpedition;
@@ -551,6 +586,18 @@ namespace Simpiens.Intervention
         public static InfluenceEvent CreatePlaytest(string sourceId, EntityId crawlerId, PlaytestAction action)
         {
             return new InfluenceEvent(sourceId, InfluenceCommandType.Playtest, playtest: new PlaytestCommand(crawlerId, action));
+        }
+
+        /// <summary>The player buys <paramref name="kind"/> for the map's decor slot <paramref name="slotIndex"/> (Epic PLACES plan 4, E.5).</summary>
+        public static InfluenceEvent CreatePlaceDecor(string sourceId, byte slotIndex, Simpiens.Simulation.Places.DecorKind kind)
+        {
+            return new InfluenceEvent(sourceId, InfluenceCommandType.PlaceDecor, placeDecor: new PlaceDecorCommand(slotIndex, kind));
+        }
+
+        /// <summary>The player takes the piece out of the map's decor slot <paramref name="slotIndex"/> (Epic PLACES plan 4, E.5).</summary>
+        public static InfluenceEvent CreateTakeOutDecor(string sourceId, byte slotIndex)
+        {
+            return new InfluenceEvent(sourceId, InfluenceCommandType.TakeOutDecor, takeOutDecor: new TakeOutDecorCommand(slotIndex));
         }
 
         public static InfluenceEvent CreateSponsorTechnique(string sourceId, EntityId crawlerId, Simpiens.Simulation.Skills.Technique technique)

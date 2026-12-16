@@ -64,6 +64,10 @@ namespace Simpiens.Testing.World
             Assert(Find(map, Floor1Layout.GardenVenue).Offers(Activity.Walk) && Find(map, Floor1Layout.StallVenue).Offers(Activity.Browse)
                 && Find(map, Floor1Layout.HearthVenue).Offers(Activity.Fireside) && Find(map, Floor1Layout.YardVenue).Offers(Activity.Spar), "Each offers its own.");
             Assert(Find(map, Floor1Layout.YardVenue).Access == VenueAccess.GuildMembers, "The yard is the guild's members'.");
+            var yardVenue = Find(map, Floor1Layout.YardVenue);
+            Assert(yardVenue.Seats.Count == Floor1Layout.YardDummies.Count, "The yard's seats are its training dummies.");
+            for (int i = 0; i < Floor1Layout.YardDummies.Count; i++)
+                Assert(yardVenue.Seats[i] == Floor1Layout.YardDummies[i], $"The yard's seat {i} is dummy {i}.");
             var tavern = Find(map, Floor1Layout.TavernVenue);
             Assert(tavern.Offers(Activity.Ale) && tavern.Offers(Activity.Supper) && tavern.Offers(Activity.Dice) && tavern.Station == Floor1Layout.Bar
                 && tavern.SectorId == Floor1Layout.SquareSectorId && tavern.Seats.Count == 8, "The tavern: ale, supper and dice at eight seats, at its bar, in the square (T.4).");

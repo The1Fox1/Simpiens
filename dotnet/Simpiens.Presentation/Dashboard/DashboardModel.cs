@@ -28,8 +28,9 @@ namespace Simpiens.Presentation.Dashboard
             Bounties = new BountyBoardModel(_context);
             Guild = new GuildModel(_context, Moods);
             Stations = new StationModel(_context, Moods);
+            Buildings = new BuildingModel(_context, Moods);
             Techniques = new TechniqueTreeModel(_context, Moods);
-            _windows = new IDashboardWindow[] { Merchant, Bounties, Guild, Stations, Techniques };
+            _windows = new IDashboardWindow[] { Merchant, Bounties, Guild, Stations, Buildings, Techniques };
             Sectors = new SectorPanelModel(_context, Moods);
             Dossier = new DossierModel(_context, Guild, Moods);
             Inspector = new InspectorModel(_context, Moods);
@@ -55,6 +56,26 @@ namespace Simpiens.Presentation.Dashboard
             PanelsVisible = false;
             _selectedCrawler = crawlerId;
             _selection?.SelectCrawler(crawlerId, follow: true);
+            Refresh();
+        }
+
+        /// <summary>Raised when a click in the floor list asks the camera to look at a point (a building's centre).</summary>
+        public event System.Action<Vec2> FocusRequested;
+
+        /// <summary>
+        /// A click on a building in the floor list (Epic PLACES plan 4, W.2, D10): closes windows and panels, selects the
+        /// building's zone, stops following any crawler, and asks the camera to centre on the building.
+        /// </summary>
+        public void FindBuildingOnMap(int buildingIndex)
+        {
+            var map = _context.Sectors?.Map;
+            if (map == null || (uint)buildingIndex >= (uint)map.Buildings.Count) return;
+            var building = map.Buildings[buildingIndex];
+            CloseAllBut(null);
+            PanelsVisible = false;
+            _selection?.StopFollowing();
+            _selection?.SelectSector(building.SectorId);
+            FocusRequested?.Invoke(building.Footprint.Center);
             Refresh();
         }
 
@@ -87,6 +108,9 @@ namespace Simpiens.Presentation.Dashboard
 
         /// <summary>The station window (Epic 10 Part 2, W1.6a): building, the artisan, its shifts and the order.</summary>
         public StationModel Stations { get; }
+
+        /// <summary>The building window (Epic PLACES plan 4, W.3, D11): owner and staff, hosted stations, beauty and decor.</summary>
+        public BuildingModel Buildings { get; }
 
         /// <summary>A crawler's technique tree (Epic 11, S4.11, D25): its techniques by skill and band, and sponsorship.</summary>
         public TechniqueTreeModel Techniques { get; }
@@ -143,6 +167,13 @@ namespace Simpiens.Presentation.Dashboard
         {
             CloseAllBut(Stations);
             Stations.Open(index);
+        }
+
+        /// <summary>The building window on building <paramref name="index"/> (a click on its sign or its Open button), or the one shown last.</summary>
+        public void OpenBuilding(int index = -1)
+        {
+            CloseAllBut(Buildings);
+            Buildings.Open(index);
         }
 
         /// <summary>
@@ -218,6 +249,7 @@ namespace Simpiens.Presentation.Dashboard
             Bounties.Refresh();
             Guild.Refresh();
             Stations.Refresh();
+            Buildings.Refresh();
             Techniques.Refresh();
             Inspector.Refresh(PanelsVisible ? default : SelectedCrawler, _selection != null && _selection.Following, PanelsVisible ? default : SelectedCreature);
             if (!PanelsVisible) return;

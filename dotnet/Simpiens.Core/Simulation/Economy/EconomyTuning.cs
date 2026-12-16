@@ -246,6 +246,9 @@ namespace Simpiens.Simulation.Economy
         /// <summary>The businesses: the till's seed and the owner's reserve (Epic PLACES plan 3, B.3, D4).</summary>
         public BusinessTuning Business { get; private set; } = BusinessTuning.Default;
 
+        /// <summary>Decor's prices (Epic PLACES plan 4, E.5, D6).</summary>
+        public DecorTuning Decor { get; private set; } = DecorTuning.Default;
+
         /// <summary>
         /// The purse a crawler earns toward: below it, it works for gold (EarnIncomeGoal). 80g, a day's needs and a margin
         /// (Epic 10 Part 2, T4.2, D25; 40g before the 24-hour day).
@@ -314,6 +317,13 @@ namespace Simpiens.Simulation.Economy
         {
             var copy = Copy();
             copy.Business = business;
+            return copy;
+        }
+
+        public EconomyTuning WithDecor(in DecorTuning decor)
+        {
+            var copy = Copy();
+            copy.Decor = decor;
             return copy;
         }
 

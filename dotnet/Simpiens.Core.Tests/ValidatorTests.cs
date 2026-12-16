@@ -246,6 +246,21 @@ namespace Simpiens.Core.Tests
         public void Furniture() => new Simpiens.Testing.World.FurnitureValidator().RunAllValidationTests(); // Epic PLACES plan 1, F.1
 
         [Fact]
+        public void Decor() => new Simpiens.Testing.World.DecorValidator().RunAllValidationTests(); // Epic PLACES plan 4, E.1
+
+        [Fact]
+        public void Ground() => new Simpiens.Testing.World.GroundValidator().RunAllValidationTests(); // Epic PLACES plan 4, L.1
+
+        [Fact]
+        public void Landmarks() => new Simpiens.Testing.World.LandmarkValidator().RunAllValidationTests(); // Epic PLACES plan 4, L.7
+
+        [Fact]
+        public void PlaceBeauty() => new Simpiens.Testing.World.PlaceBeautyValidator().RunAllValidationTests(); // Epic PLACES plan 4, E.3
+
+        [Fact]
+        public void DecorCommands() => new Simpiens.Testing.Economy.DecorCommandValidator().RunAllValidationTests(); // Epic PLACES plan 4, E.5
+
+        [Fact]
         public void Seating() => new Simpiens.Testing.World.SeatingValidator().RunAllValidationTests(); // Epic PLACES plan 1, F.6
 
         [Fact]

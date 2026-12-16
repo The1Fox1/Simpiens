@@ -189,18 +189,28 @@ namespace Simpiens.Hosting
         /// <summary>When it saw the drill yard standing; -1 until then.</summary>
         public long YardBuiltTick { get; private set; } = -1;
 
-        // The yard's build: one command, applied on the next tick, while it stands unbuilt
+        // The yard's build: each training dummy first (50g), then the drill yard, one command at a time while unbuilt (Epic PLACES plan 4, Y.2)
         private void BuildTheYard(GuildService guild, long tick)
         {
-            if (!_buildYard || YardBuiltTick >= 0 || guild.Members.Count == 0) return;
+            if (!_buildYard || guild.Members.Count == 0 || _sim.Simulation.ActiveStalls.Count == 0) return;
             var workshops = _sim.Simulation.Workshops;
-            int yard = workshops.IndexOf(Simpiens.Simulation.Items.StationKind.DrillYard);
-            if (yard < 0) return;
-            if (workshops[yard].Built) { YardBuiltTick = tick; return; }
+            int target = -1;
+            for (int i = 0; i < workshops.Count; i++)
+            {
+                if (workshops[i].Kind != Simpiens.Simulation.Items.StationKind.TrainingDummy) continue;
+                if (workshops[i].Built) { if (YardBuiltTick < 0) YardBuiltTick = tick; continue; }
+                if (target < 0) target = i;
+            }
+            if (target < 0)
+            {
+                int yard = workshops.IndexOf(Simpiens.Simulation.Items.StationKind.DrillYard);
+                if (yard >= 0 && !workshops[yard].Built) target = yard;
+            }
+            if (target < 0) return;
             var host = (Simpiens.Simulation.Workshops.IWorkshopHost)_sim.Simulation;
-            if (workshops.CanBuild(host, yard) != Simpiens.Simulation.Workshops.WorkshopRules.Check.Ok) return;
-            if (_sim.Simulation.ActiveStalls[0].TreasuryGold < _sim.Simulation.Economy.Workshops.CostOf(Simpiens.Simulation.Items.StationKind.DrillYard) + _yardReserve) return;
-            _commands.QueueInfluence(InfluenceEvent.CreateBuildStation(SourceId, (byte)yard));
+            if (workshops.CanBuild(host, target) != Simpiens.Simulation.Workshops.WorkshopRules.Check.Ok) return;
+            if (_sim.Simulation.ActiveStalls[0].TreasuryGold < _sim.Simulation.Economy.Workshops.CostOf(workshops[target].Kind) + _yardReserve) return;
+            _commands.QueueInfluence(InfluenceEvent.CreateBuildStation(SourceId, (byte)target));
         }
 
         /// <summary>
