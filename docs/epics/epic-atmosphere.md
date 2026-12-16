@@ -1,6 +1,6 @@
 # Epic ATMOSPHERE: 2D Lighting, Combat Juice, Zoom & Fog
 
-- **Status**: ACTIVE (2026-12-16). Plan 1 (`ATM-1`) drafted and under way on `feat/atmosphere`.
+- **Status**: COMPLETED (2026-12-16). Delivered across Plans 1–3 (`ATM-1`, `ATM-2`, `ATM-3`, `ATM-G`) on `feat/atmosphere`.
 - **Track**: Independent (Milestone 6A: Playability & Atmosphere Pass, following [Epic UI-6](epic-ui-6.md) and preceding `Epic AUDIO`).
 - **Source**: [Critical Product, UX & Visual Polish Review](../reviews/game-critique-and-polish.md) §3 (2026-12-15), accepted by the producer ("I accept this restructure..."). Also absorbs the desktop whole-step zoom work from [Epic CLIENT](epic-client.md) §4.
 - **Builds on**: `Epic CLIENT` (WorldRenderer, CameraRig, SpriteSheets), `Epic PLACES` (DressingLayer, NightTint, NightLights, Landmarks, Winding Delve fog), `Epic UI-6` (Map-first play).
@@ -55,3 +55,18 @@ Following `Epic UI-6`, the simulation's clarity and diagnostics are surfaced on 
 - Ambient loops, music stems & sound effects → `Epic AUDIO`
 - Title screen, multi-slot saves, onboarding checklist & settings UI → `Epic SHELL`
 - PNG/Aseprite import pipeline, directional facing, bespoke `32×32`+ hero props/bosses & auto-tiled walls → `Epic ART` (`Epic CLIENT M7`)
+
+---
+
+## 5. Delivery & Verification Summary (2026-12-16)
+
+1. **ATM-1 — 2D Lighting & Emissives (`29225044`, `fc6c0c5c`):**
+   - Replaced flat alpha night veiling with a half-resolution `RenderTarget2D` 2D lightmap composited via multiplicative blending (`AmbientAt`: warm dusk, deep indigo night, cool dawn), soft additive light bloom (`DrawRole.Light`), deterministic dual-sine firelight flicker (`NightLights.Flicker`), active `Forge` ember / `Still` glow station pools (`NightLights.TryOfStation`), and `DrawRole.Emissive` glowing cores over flames, lanterns, active stations, crystal spires, and bosses.
+2. **ATM-2 — Combat & Economy Juice (`6fcecb17`, `7b7dc691`, `bd4d4b6b`):**
+   - Added crisp `100ms` warm-white hit-flash (`HurtCoat`) plus compact overhead health pips via `EntityView.CrawlerHealth` (replacing solid red silhouette overlays); generated `Fx_Slash`, `Fx_Spark`, and `Fx_Dust` (`EffectSprites`) rendered through zero-allocation ring-buffered `WorldEffects` (slash arcs, dust/ore/forge/steam/heal/bleed/impact particles, pre-cached floating popups `LabelKind.Popup`); rotated shot trajectories (`atan2`) with trailing spark motes; and damped boss-slam camera micro-shake gated strictly by `ClientOptions.UiMotion`.
+3. **ATM-3 & ATM-G — Crisp Zoom, Labels, Plank Floors & Feathered Fog (`28c5d8e8`, `19b27d24`, `eb822f4d`):**
+   - Added whole-pixel zoom stepping (`CameraRig.ZoomStepped`, gated by `ClientOptions.SnapZoom` in desktop play); `RoomAlphaFactor` zoom fade on `LabelKind.Room`, dark backing pills behind `LabelKind.Hazard`, and landmark-clear label anchoring (`EnsureLabelAnchors`); 4 seamless isometric/top-down plank floor variants (`BuildingSprites.PlankVariants`) gated in `DressingLayer` only on maps with ground lines so `DevMapLayout` remains unchanged; and `64×64` multi-octave feathered fog mist (`FogCloud`).
+4. **Verification Gate:**
+   - Container client suite (`scripts/test-client-in-container.sh`): **689/689** passed (`0` failures), including `AtmosphereLightingTests`, `AtmosphereJuiceTests`, `AtmospherePolishTests` (`AtmG_FullAtmospherePipelineGate`), `AtlasIndependenceTests`, `FrameAllocationTests` (**0 bytes**), and updated `PicturePinTests`.
+   - Core simulation suite (`dotnet test dotnet/Simpiens.Core.Tests --no-restore`): **402/402** passed (`0` failures).
+   - Determinism & compatibility: `golden check` **3/3 exact**, `SessionSaveHeader.CurrentFormatVersion` unchanged at **17**, `Simpiens.slnx` and `Simpiens.Desktop -p:XnaFramework=MonoGame` both build with **0 warnings**.
