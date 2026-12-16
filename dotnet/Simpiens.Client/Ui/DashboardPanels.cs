@@ -46,21 +46,18 @@ namespace Simpiens.Client.Ui
         private string _legendTip;
         private readonly GraphicalUiElement _affinitiesViewer;
         private const float PlaytestRowHeight = 24f, PlaytestLabelWidth = 62f; // the playtest tools' row under the sway, and its label
-        // The feelings' list's height at 720 rows, and what each optional line (the skill notes, the techniques, the legend)
-        // takes from it: its 14-pixel line and the column's 4 of spacing (Epic 11, F16: 70 and 14 until S8.5 overran the frame)
-        private const float AffinitiesHeight = 68f, HeldLineHeight = 18f;
         private readonly SkillLine _skills; // Epic 10 Part 3, K9.5; with passions' flames since Epic 11, S1.6
         private readonly TextRuntime _description, _moodLine; // Epic UI-Beta B3
 
-        // The dossier's tabs (Epic LIFE-1, L1.7, D10): Crawler (its sections before the tabs), Mind and Today
-        private readonly ContainerRuntime _crawlerTab, _mindTab, _todayTab;
-        private readonly TextRuntime _mindMood, _todayEmpty;
-        private readonly GraphicalUiElement _mindList, _todayList;
-        private readonly List<TextRuntime> _mindRows = new List<TextRuntime>(24), _todayRows = new List<TextRuntime>(32);
+        // The dossier's tabs (Epic LIFE-1, L1.7, D10; Epic UI-6, UI6-1): Crawler, Mind, Today and Bonds
+        private readonly ContainerRuntime _crawlerTab, _mindTab, _todayTab, _bondsTab;
+        private readonly TextRuntime _mindMood, _mindWhy, _todayEmpty;
+        private readonly GraphicalUiElement _mindList, _mindDecisionList, _todayList;
+        private readonly List<TextRuntime> _mindRows = new List<TextRuntime>(24), _mindDecisionRows = new List<TextRuntime>(4), _todayRows = new List<TextRuntime>(32);
         private int _tab;
 
-        /// <summary>The Mind and Today tabs' lists: at 720 rows they end above the frame, as the Crawler tab's sway does.</summary>
-        public const float MindListHeight = 290f, TodayListHeight = 330f;
+        /// <summary>The Mind, Today and Bonds tabs' lists: at 720 rows they end inside the frame.</summary>
+        public const float MindListHeight = 148f, TodayListHeight = 306f, BondsListHeight = 300f;
         private const float TabHeight = 18f;
         private readonly PortraitAtlas _portraits;
         private readonly ContainerRuntime _detail, _dossier, _who;
@@ -73,7 +70,9 @@ namespace Simpiens.Client.Ui
         private readonly RectangleRuntime _dossierBadgeFill;
         private readonly List<Card> _sectorCards = new List<Card>(16), _residentCards = new List<Card>(16);
         private readonly List<BuildingCard> _buildingCards = new List<BuildingCard>(16);
-        private readonly List<TextRuntime> _eventRows = new List<TextRuntime>(SectorPanelModel.MaxEvents), _affinityRows = new List<TextRuntime>(16);
+        private readonly Button[] _chronicleFilters = new Button[ChronicleCategories.Filters.Length];
+        private readonly List<(TextRuntime Text, RectangleRuntime Stripe)> _eventRows = new List<(TextRuntime, RectangleRuntime)>(SectorPanelModel.MaxEvents);
+        private readonly List<TextRuntime> _affinityRows = new List<TextRuntime>(16);
         private readonly List<(ContainerRuntime Row, ContainerRuntime FaceBox, SpriteRuntime Face)> _affinityFaces = new List<(ContainerRuntime, ContainerRuntime, SpriteRuntime)>(16);
         private readonly DriveBar _health, _hunger, _energy, _social, _frustration;
 
@@ -122,6 +121,23 @@ namespace Simpiens.Client.Ui
             _residentsList = Scroll(detailBody, ResidentsHeight, ResidentSpacing, out _residentsScroll); // Unity's max-height
             detailBody.Children.Add(Window.Gap(8f));
             detailBody.Children.Add(Window.SubHeader("WHAT HAPPENED HERE"));
+            var filterRow = new ContainerRuntime
+            {
+                ChildrenLayout = ChildrenLayout.LeftToRightStack,
+                StackSpacing = 4f,
+                WidthUnits = DimensionUnitType.RelativeToParent,
+                Width = 0f,
+                Height = 24f,
+            };
+            for (int i = 0; i < ChronicleCategories.Filters.Length; i++)
+            {
+                var filter = ChronicleCategories.Filters[i];
+                var button = UiParts.Button(ChronicleCategories.Label(filter), FilterWidth(filter), 22f, UiText.SmallBold);
+                button.Click += (_, _) => { _model.SetChronicleFilter(filter); Bind(); };
+                _chronicleFilters[i] = button;
+                filterRow.Children.Add(button.Visual);
+            }
+            detailBody.Children.Add(filterRow);
             _eventsEmpty = UiParts.Text("Nothing has happened here yet.", UiStyle.TextMuted, UiText.Small);
             detailBody.Children.Add(_eventsEmpty);
             _eventsList = Scroll(detailBody, 0f, 4f, fill: true);
@@ -170,18 +186,22 @@ namespace Simpiens.Client.Ui
             badge.YOrigin = VerticalAlignment.Top;
             badge.Y = 0f;
             badgeRow.Children.Add(badge);
-            badgeRow.Children.Add(new ContainerRuntime { Width = 4f, Height = 1f });
-            CrawlerTabButton = TabButton("Crawler", 56f, 0);
-            MindTabButton = TabButton("Mind", 42f, 1);
-            TodayTabButton = TabButton("Today", 46f, 2);
-            badgeRow.Children.Add(CrawlerTabButton.Visual);
-            badgeRow.Children.Add(MindTabButton.Visual);
-            badgeRow.Children.Add(TodayTabButton.Visual);
             who.Children.Add(badgeRow);
             _moodLine = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
             who.Children.Add(_moodLine);
             header.Children.Add(who);
             _dossierDetails.Children.Add(header);
+            // The dossier's four tabs (Epic LIFE-1, L1.7; Epic UI-6, UI6-1): Crawler, Mind, Today and Bonds
+            var tabRow = new ContainerRuntime { ChildrenLayout = ChildrenLayout.LeftToRightStack, StackSpacing = 4f, WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, HeightUnits = DimensionUnitType.RelativeToChildren, Height = 0f };
+            CrawlerTabButton = TabButton("Crawler", 64f, 0);
+            MindTabButton = TabButton("Mind", 50f, 1);
+            TodayTabButton = TabButton("Today", 54f, 2);
+            BondsTabButton = TabButton("Bonds", 54f, 3);
+            tabRow.Children.Add(CrawlerTabButton.Visual);
+            tabRow.Children.Add(MindTabButton.Visual);
+            tabRow.Children.Add(TodayTabButton.Visual);
+            tabRow.Children.Add(BondsTabButton.Visual);
+            _dossierDetails.Children.Add(tabRow);
             // The Crawler tab: everything the dossier showed before its tabs
             _crawlerTab = UiParts.Column(4f);
             _crawlerTab.WidthUnits = DimensionUnitType.RelativeToParent;
@@ -243,11 +263,6 @@ namespace Simpiens.Client.Ui
             _goal = IntentRow(intent, "Goal:", 6f);
             _action = IntentRow(intent, "Action:", 24f);
             _crawlerTab.Children.Add(intent);
-            _crawlerTab.Children.Add(Window.Gap(0f));
-            _crawlerTab.Children.Add(Window.SubHeader("FEELINGS (WARMTH / TRUST / FEAR / RESPECT)"));
-            _affinitiesEmpty = UiParts.Text("No relationships yet.", UiStyle.TextMuted, UiText.Small);
-            _crawlerTab.Children.Add(_affinitiesEmpty);
-            _affinitiesList = Scroll(_crawlerTab, AffinitiesHeight, 2f, out _affinitiesViewer); // two rows with faces (UI-Beta B4); it scrolls. Unity's max-height was 120: the guild's lines and the portrait's header took the rest
             _crawlerTab.Children.Add(Window.Gap(0f));
             _crawlerTab.Children.Add(Window.SubHeader("YOUR SWAY"));
             // Whether it would sign on with the guild, then Recruit (Epic 10 G4, D6). Calm Frustration stood beside it until the
@@ -312,8 +327,11 @@ namespace Simpiens.Client.Ui
             _mindTab.Children.Add(Window.SubHeader("MOOD"));
             _mindMood = Wrapped(string.Empty, UiStyle.TextLight, UiText.Body);
             _mindTab.Children.Add(_mindMood);
-            _mindTab.Children.Add(Window.Gap(0f));
-            _mindTab.Children.Add(Window.SubHeader("WHAT WEIGHS ON IT"));
+            _mindTab.Children.Add(Window.SubHeader("WHY THIS GOAL"));
+            _mindWhy = Wrapped(string.Empty, UiStyle.Accent, UiText.Small);
+            _mindTab.Children.Add(_mindWhy);
+            _mindDecisionList = Scroll(_mindTab, 64f, 2f);
+            _mindTab.Children.Add(Window.SubHeader("WHAT WEIGHS ON THEM"));
             _mindList = Scroll(_mindTab, MindListHeight, 2f);
             _dossierDetails.Children.Add(_mindTab);
             // The Today tab: its day since midnight, newest first
@@ -326,6 +344,16 @@ namespace Simpiens.Client.Ui
             _todayTab.Children.Add(_todayEmpty);
             _todayList = Scroll(_todayTab, TodayListHeight, 2f);
             _dossierDetails.Children.Add(_todayTab);
+            // The Bonds tab (Epic UI-6, UI6-1): feelings and relationships at full list height
+            _bondsTab = UiParts.Column(4f);
+            _bondsTab.WidthUnits = DimensionUnitType.RelativeToParent;
+            _bondsTab.Width = 0f;
+            _bondsTab.Visible = false;
+            _bondsTab.Children.Add(Window.SubHeader("FEELINGS (WARMTH / TRUST / FEAR / RESPECT)"));
+            _affinitiesEmpty = UiParts.Text("No relationships yet.", UiStyle.TextMuted, UiText.Small);
+            _bondsTab.Children.Add(_affinitiesEmpty);
+            _affinitiesList = Scroll(_bondsTab, BondsListHeight, 2f, out _affinitiesViewer);
+            _dossierDetails.Children.Add(_bondsTab);
             ShowTab(0);
             dossierBody.Children.Add(_dossierDetails);
             dossier.Children.Add(dossierBody);
@@ -372,18 +400,7 @@ namespace Simpiens.Client.Ui
                 CalmButton.Width = third;
                 MaxTrustButton.Width = third;
                 DownButton.Width = third;
-                // At the smallest portrait (a window of 720 rows) the dossier has no height to spare: the tools' row takes its
-                // height from the feelings' list, as the held line does; a larger window has the room below
-                _playtestTakes = size <= PortraitAtlas.FramedSize * PortraitAtlas.BaseScale ? PlaytestRowHeight + 4f : 0f;
-                FitAffinities();
             }
-        }
-
-        /// <summary>The feelings' list gives a line to each of the held, techniques' and legend's lines shown, and the playtest tools' row its room at 720 rows.</summary>
-        private void FitAffinities()
-        {
-            float height = AffinitiesHeight - (_held.Visible ? HeldLineHeight : 0f) - (_techniquesLine.Visible ? HeldLineHeight : 0f) - (_legendLine.Visible ? HeldLineHeight : 0f) - _playtestTakes;
-            _affinitiesViewer.Height = System.Math.Max(0f, height);
         }
 
         public ContainerRuntime Root { get; }
@@ -395,19 +412,25 @@ namespace Simpiens.Client.Ui
         public Button MaxTrustButton { get; }
         public Button DownButton { get; }
         private bool _playtestTipped;
-        private float _playtestTakes; // what the playtest tools' row takes from the feelings' list
         public Button RecruitButton { get; }
 
-        /// <summary>The dossier's tabs (Epic LIFE-1, L1.7): Crawler, Mind and Today; the open one is lit.</summary>
+        /// <summary>The dossier's tabs (Epic LIFE-1, L1.7; Epic UI-6, UI6-1): Crawler, Mind, Today and Bonds; the open one is lit.</summary>
         public Button CrawlerTabButton { get; }
         public Button MindTabButton { get; }
         public Button TodayTabButton { get; }
+        public Button BondsTabButton { get; }
 
-        /// <summary>The open tab: 0 Crawler, 1 Mind, 2 Today.</summary>
+        /// <summary>The open tab: 0 Crawler, 1 Mind, 2 Today, 3 Bonds.</summary>
         public int TabShown => _tab;
 
         /// <summary>The Mind tab's mood line as shown.</summary>
         public string MindMoodShown => _mindMood.Text;
+
+        /// <summary>The Mind tab's "Why this goal" headline as shown (Epic UI-6, UI6-2).</summary>
+        public string MindWhyShown => _mindWhy.Text;
+
+        /// <summary>The Mind tab's ranked decision lines as shown.</summary>
+        public IEnumerable<string> MindDecisionLinesShown { get { for (int i = 0; i < _mindDecisionRows.Count; i++) if (_mindDecisionRows[i].Visible) yield return _mindDecisionRows[i].Text; } }
 
         /// <summary>The Mind tab's lines as shown.</summary>
         public IEnumerable<string> MindLinesShown { get { for (int i = 0; i < _mindRows.Count; i++) if (_mindRows[i].Visible) yield return _mindRows[i].Text; } }
@@ -421,6 +444,9 @@ namespace Simpiens.Client.Ui
         /// <summary>The Mind tab's list, for the fit test.</summary>
         public GraphicalUiElement MindList => _mindList.Parent as GraphicalUiElement ?? _mindList;
 
+        /// <summary>The Bonds tab's list, for the fit test.</summary>
+        public GraphicalUiElement BondsList => _affinitiesList.Parent as GraphicalUiElement ?? _affinitiesList;
+
         private Button TabButton(string text, float width, int tab)
         {
             var button = UiParts.Button(text, width, TabHeight, UiText.Badge);
@@ -428,16 +454,18 @@ namespace Simpiens.Client.Ui
             return button;
         }
 
-        /// <summary>Opens tab <paramref name="tab"/> (0 Crawler, 1 Mind, 2 Today): only it shows, and its button is lit.</summary>
+        /// <summary>Opens tab <paramref name="tab"/> (0 Crawler, 1 Mind, 2 Today, 3 Bonds): only it shows, and its button is lit.</summary>
         public void ShowTab(int tab)
         {
-            _tab = tab < 0 || tab > 2 ? 0 : tab;
+            _tab = tab < 0 || tab > 3 ? 0 : tab;
             _crawlerTab.Visible = _tab == 0;
             _mindTab.Visible = _tab == 1;
             _todayTab.Visible = _tab == 2;
+            _bondsTab.Visible = _tab == 3;
             StoneSkin.SetActive(CrawlerTabButton, _tab == 0);
             StoneSkin.SetActive(MindTabButton, _tab == 1);
             StoneSkin.SetActive(TodayTabButton, _tab == 2);
+            StoneSkin.SetActive(BondsTabButton, _tab == 3);
         }
 
         // A tab's lines, each a wrapped row from the pool: as many shown as there are lines, the rest hidden
@@ -518,7 +546,12 @@ namespace Simpiens.Client.Ui
         public Action<EntityId> OpenTechniques { get; set; }
 
         /// <summary>The recent events' rows, in order (tests click them).</summary>
-        public GraphicalUiElement EventRowBox(int index) => (GraphicalUiElement)_eventRows[index].Parent;
+        public GraphicalUiElement EventRowBox(int index) => (GraphicalUiElement)_eventRows[index].Text.Parent;
+
+        /// <summary>Chronicle category filter buttons (Epic UI-6, UI6-2).</summary>
+        public Button ChronicleFilterButton(ChronicleFilter filter) => _chronicleFilters[(int)filter];
+        public ChronicleFilter ChronicleFilterShown => _model.Sectors.Filter;
+        public Color EventStripeColor(int index) => _eventRows[index].Stripe.FillColor;
 
         /// <summary>The faces on the residents' cards and the affinities' rows, in order (tests click them).</summary>
         public ContainerRuntime ResidentFace(int index) => _residentCards[index].FaceBox;
@@ -623,16 +656,23 @@ namespace Simpiens.Client.Ui
             ResidentsShown = residents.Count;
             _residentsEmpty.Visible = residents.Count == 0;
 
+            for (int i = 0; i < _chronicleFilters.Length; i++)
+                StoneSkin.SetActive(_chronicleFilters[i], ChronicleCategories.Filters[i] == panel.Filter);
+
             var events = panel.Events;
+            var tiers = panel.EventTiers;
             for (int i = 0; i < events.Count; i++)
             {
                 if (i == _eventRows.Count) _eventRows.Add(EventRow());
-                UiParts.SetText(_eventRows[i], events[i]);
-                ((GraphicalUiElement)_eventRows[i].Parent).Visible = true;
+                UiParts.SetText(_eventRows[i].Text, events[i]);
+                _eventRows[i].Stripe.FillColor = i < tiers.Count ? TierColor(tiers[i]) : UiStyle.Stock;
+                ((GraphicalUiElement)_eventRows[i].Text.Parent).Visible = true;
             }
-            for (int i = events.Count; i < _eventRows.Count; i++) ((GraphicalUiElement)_eventRows[i].Parent).Visible = false;
+            for (int i = events.Count; i < _eventRows.Count; i++) ((GraphicalUiElement)_eventRows[i].Text.Parent).Visible = false;
             EventsShown = events.Count;
             _eventsEmpty.Visible = events.Count == 0;
+            if (events.Count == 0)
+                UiParts.SetText(_eventsEmpty, panel.HasUnfilteredEvents ? "No events match this filter." : "Nothing has happened here yet.");
 
             // The dossier
             var dossier = _model.Dossier;
@@ -663,6 +703,8 @@ namespace Simpiens.Client.Ui
             {
                 var mind = dossier.Mind;
                 UiParts.SetText(_mindMood, mind.Headline);
+                UiParts.SetText(_mindWhy, mind.DecisionHeadline.Length > 0 ? mind.DecisionHeadline : "No recent decision recorded yet.");
+                ShowLines(_mindDecisionList, _mindDecisionRows, mind.Decisions.Count, i => mind.Decisions[i].Text, UiStyle.TextLight);
                 ShowLines(_mindList, _mindRows, mind.Lines.Count, i => mind.Lines[i].Text, UiStyle.TextLight);
             }
             else if (_tab == 2)
@@ -724,9 +766,9 @@ namespace Simpiens.Client.Ui
                 if (!_playtestTipped && Tips != null)
                 {
                     _playtestTipped = true;
-                    Tips.Register(CalmButton.Visual, "Playtest: its frustration calmed to nothing.");
-                    Tips.Register(MaxTrustButton.Visual, "Playtest: its warmth and trust toward you at their most (100).");
-                    Tips.Register(DownButton.Visual, "Playtest: downed where it stands, as by a beetle. In a lair or a hazard it bleeds out unless carried out; elsewhere it counts as a downing survived, and lies until it heals.");
+                    Tips.Register(CalmButton.Visual, "Playtest: their frustration calmed to nothing.");
+                    Tips.Register(MaxTrustButton.Visual, "Playtest: their warmth and trust toward you at their most (100).");
+                    Tips.Register(DownButton.Visual, "Playtest: downed where they stand, as by a beetle. In a lair or a hazard they bleed out unless carried out; elsewhere it counts as a downing survived, and they lie until healed.");
                 }
             }
             UiParts.SetText(_groups, dossier.Groups);
@@ -738,7 +780,6 @@ namespace Simpiens.Client.Ui
                 _held.Visible = held;
                 _techniquesLine.Visible = techniques;
                 _legendLine.Visible = legend;
-                FitAffinities();
             }
             if (legend) UiParts.SetText(_legend, dossier.Legend);
             if (!string.Equals(_legendTip, dossier.LegendTip, System.StringComparison.Ordinal))
@@ -827,7 +868,7 @@ namespace Simpiens.Client.Ui
             return label;
         }
 
-        private TextRuntime EventRow()
+        private (TextRuntime Text, RectangleRuntime Stripe) EventRow()
         {
             var box = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, HeightUnits = DimensionUnitType.RelativeToChildren, Height = 6f, HasEvents = true };
             int index = _eventRows.Count;
@@ -837,7 +878,8 @@ namespace Simpiens.Client.Ui
                 if (index < actors.Count && actors[index] != default) FindOnMap?.Invoke(actors[index]);
             };
             UiParts.AddFill(box, UiStyle.Inset);
-            box.Children.Add(new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Stock, Width = 2f, HeightUnits = DimensionUnitType.RelativeToParent, Height = 0f });
+            var stripe = new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Stock, Width = 2f, HeightUnits = DimensionUnitType.RelativeToParent, Height = 0f };
+            box.Children.Add(stripe);
             var text = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
             text.X = 8f;
             text.Y = 3f;
@@ -845,8 +887,26 @@ namespace Simpiens.Client.Ui
             text.Width = -16f;
             box.Children.Add(text);
             _eventsList.Children.Add(box);
-            return text;
+            return (text, stripe);
         }
+
+        private static float FilterWidth(ChronicleFilter filter) => filter switch
+        {
+            ChronicleFilter.All => 44f,
+            ChronicleFilter.Milestones => 88f,
+            ChronicleFilter.Combat => 68f,
+            ChronicleFilter.Economy => 76f,
+            ChronicleFilter.Guild => 54f,
+            ChronicleFilter.Social => 58f,
+            _ => 60f,
+        };
+
+        private static Color TierColor(ChronicleTier tier) => tier switch
+        {
+            ChronicleTier.Crisis => UiStyle.Danger,
+            ChronicleTier.Notable => UiStyle.Accent,
+            _ => UiStyle.Stock,
+        };
 
         private static TextRuntime IntentRow(ContainerRuntime box, string key, float y)
         {

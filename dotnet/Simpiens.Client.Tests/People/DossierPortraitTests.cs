@@ -24,6 +24,7 @@ namespace Simpiens.Client.Tests.People
             var game = ui.Game;
             var panels = game.Play.Dashboard.Panels;
             var atlas = game.Graphics.Portraits;
+            game.Play.Dashboard.TogglePanels();
             var crawlers = game.Session.Simulation.Registry.ActiveEntities.Where(e => e.Type == EntityType.Pawn).Take(3).ToList();
             foreach (var crawler in crawlers)
             {
@@ -45,6 +46,7 @@ namespace Simpiens.Client.Tests.People
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             ui.Frame();
             var before = game.Session.DashboardModel.Dossier.Portrait;
@@ -69,6 +71,7 @@ namespace Simpiens.Client.Tests.People
             var sim = game.Session.Simulation;
             var crawler = sim.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn && !e.Agent.IsDrifter);
             var look = crawler.Agent.Look;
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             ui.Frame();
             sim.Simulation.Die(crawler, Simpiens.Simulation.DeathCause.Creature, (byte)Simpiens.Simulation.Creatures.CreatureKind.StoneBeetle); // by hand
@@ -112,6 +115,7 @@ namespace Simpiens.Client.Tests.People
             var card = game.Play.Dashboard.Inspector;
             var atlas = game.Graphics.Portraits;
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             game.Session.DashboardModel.SelectSector(Simpiens.Core.Session.Layouts.Floor1Layout.RoadGateSectorId); // where everyone starts
             ui.Frame();

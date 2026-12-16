@@ -77,6 +77,18 @@ namespace Simpiens.Client.Ui
             if (source != _faceShown) Face.SourceRectangle = _faceShown = source;
         }
 
+        /// <summary>Measures the box height needed to show <paramref name="line"/> under <paramref name="speaker"/> without clipping (Epic UI-6, UI6-1).</summary>
+        public float FitHeight(float width, float minHeight, string speaker, string line)
+        {
+            Root.Width = width;
+            UiParts.SetText(Speaker, speaker ?? string.Empty);
+            UiParts.SetText(Line, line ?? string.Empty);
+            Root.UpdateLayout();
+            float textHeight = _column.Y + Speaker.AbsoluteHeight + 6f + Line.AbsoluteHeight + 12f;
+            float faceHeight = Face.Visible ? FaceMargin * 2f + Face.Height : 0f;
+            return System.MathF.Max(minHeight, System.MathF.Max(textHeight, faceHeight));
+        }
+
         /// <summary>Places the box (screen pixels) and shows <paramref name="lettersShown"/> letters of <paramref name="line"/> under <paramref name="speaker"/>.</summary>
         public void Show(float x, float y, float width, float height, string speaker, string line, int lettersShown)
         {

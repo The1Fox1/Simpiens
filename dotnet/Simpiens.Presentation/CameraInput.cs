@@ -37,6 +37,12 @@ namespace Simpiens.Presentation
             PausePressed = pressed[(int)InputAction.Pause],
             SpeedKey = pressed[(int)InputAction.Speed1] ? 1 : pressed[(int)InputAction.Speed2] ? 2 : pressed[(int)InputAction.Speed3] ? 3 : pressed[(int)InputAction.Speed4] ? 4 : 0,
             HelpPressed = pressed[(int)InputAction.Help],
+            OpenMerchantPressed = pressed[(int)InputAction.OpenMerchant],
+            OpenBountiesPressed = pressed[(int)InputAction.OpenBounties],
+            OpenGuildPressed = pressed[(int)InputAction.OpenGuild],
+            OpenWorkshopPressed = pressed[(int)InputAction.OpenWorkshop],
+            OpenBuildingsPressed = pressed[(int)InputAction.OpenBuildings],
+            FollowSelectedPressed = pressed[(int)InputAction.FollowSelected],
         };
 
         public bool Left;
@@ -63,6 +69,13 @@ namespace Simpiens.Presentation
         public int SpeedKey;
         /// <summary>F1 this frame: show or hide the key help (Epic UI-Beta B5).</summary>
         public bool HelpPressed;
+
+        public bool OpenMerchantPressed;
+        public bool OpenBountiesPressed;
+        public bool OpenGuildPressed;
+        public bool OpenWorkshopPressed;
+        public bool OpenBuildingsPressed;
+        public bool FollowSelectedPressed;
     }
 
     /// <summary>
@@ -88,6 +101,10 @@ namespace Simpiens.Presentation
         public bool Clicked;
         public Vec2 ClickScreen;
         public Vec2 ClickWorld;
+        /// <summary>A right click on the map without dragging (opens contextual quick actions, Epic UI-6, UI6-2).</summary>
+        public bool RightClicked;
+        public Vec2 RightClickScreen;
+        public Vec2 RightClickWorld;
         /// <summary>The player moved the camera: stop following the selected crawler.</summary>
         public bool StopFollowing;
     }
@@ -115,9 +132,12 @@ namespace Simpiens.Presentation
         public const float ClickSlopPixels = 6f;
 
         private PointerInput _previous;
-        private bool _clickArmed;
-        private Vec2 _pressPosition;
+        private bool _clickArmed, _rightClickArmed;
+        private Vec2 _pressPosition, _rightPressPosition;
         private bool _dragging;
+
+        /// <summary>True while right/middle drag panning is active.</summary>
+        public bool IsDragging => _dragging;
 
         public CameraInputResult Update(in PointerInput pointer, in KeyInput keys, float deltaSeconds, CameraRig rig, in View view)
         {
@@ -148,6 +168,26 @@ namespace Simpiens.Presentation
                 result.Clicked = true;
                 result.ClickScreen = pointer.Position;
                 result.ClickWorld = view.ScreenToFloor(pointer.Position);
+            }
+
+            // A right click without dragging opens the map context menu
+            bool rightPressed = pointer.Right && !_previous.Right;
+            bool rightReleased = !pointer.Right && _previous.Right;
+            if (rightPressed)
+            {
+                _rightClickArmed = !pointer.OverUi;
+                _rightPressPosition = pointer.Position;
+            }
+            else if (_rightClickArmed && pointer.Right && (pointer.Position - _rightPressPosition).SqrMagnitude > ClickSlopPixels * ClickSlopPixels)
+            {
+                _rightClickArmed = false;
+            }
+            if (rightReleased && _rightClickArmed)
+            {
+                _rightClickArmed = false;
+                result.RightClicked = true;
+                result.RightClickScreen = pointer.Position;
+                result.RightClickWorld = view.ScreenToFloor(pointer.Position);
             }
 
             bool panHeld = pointer.Right || pointer.Middle;

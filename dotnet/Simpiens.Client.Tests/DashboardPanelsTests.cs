@@ -18,11 +18,15 @@ namespace Simpiens.Client.Tests
             => new Vec2(control.AbsoluteLeft + control.ActualWidth * 0.5f, control.AbsoluteTop + control.ActualHeight * 0.5f);
 
         [Fact]
-        public void TheGameStartsOnThePanelsAndTheyKeepClicksOffTheMap()
+        public void TheGameStartsOnTheMapAndThePanelsKeepClicksOffTheMap()
         {
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
-            Assert.True(game.Session.DashboardModel.PanelsVisible, "Unity started on the dashboard.");
+            Assert.False(game.Session.DashboardModel.PanelsVisible, "The game starts on the map view.");
+            Assert.False(game.Play.Dashboard.Panels.IsShown);
+            game.Play.Dashboard.TogglePanels();
+            ui.Frame();
+            Assert.True(game.Session.DashboardModel.PanelsVisible);
             Assert.True(game.Play.Dashboard.Panels.IsShown);
             Assert.Equal(game.Session.Simulation.Sectors.All.Count, game.Play.Dashboard.Panels.SectorCards.Count(c => c.Root.Visible));
 
@@ -37,6 +41,8 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
+            game.Play.Dashboard.TogglePanels();
+            ui.Frame();
             var panels = game.Play.Dashboard.Panels;
 
             var gate = panels.SectorCards.First(c => c.SectorId == Floor1Layout.RoadGateSectorId);
@@ -64,7 +70,6 @@ namespace Simpiens.Client.Tests
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
             ui.Ticks(300);
-            game.Play.Dashboard.TogglePanels();
             ui.Frame();
             // A crawler out of the Road Gate, in a charted sector (the fog hides the rest), with nobody beside it, so the click
             // can only mean it (picking takes what is drawn on top)
@@ -89,6 +94,7 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start(new ClientOptions { PlaytestTools = true }, Width, Height);
             var game = ui.Game;
+            game.Play.Dashboard.TogglePanels();
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             ui.Frame();
@@ -108,6 +114,7 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
+            game.Play.Dashboard.TogglePanels();
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             ui.Frame();
@@ -123,6 +130,7 @@ namespace Simpiens.Client.Tests
         public void TheDashboardLooksAsRecorded()
         {
             var game = Offscreen.Start(new ClientOptions { TicksPerUpdate = 100 }, frames: 3, Width, Height);
+            game.Play.Dashboard.TogglePanels();
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);
             // A crawler in the hub, or the first crawler where it is: where they are at t300 moves with behaviour (W5.2)
             var sectors = game.Session.Simulation.Sectors;
@@ -145,6 +153,7 @@ namespace Simpiens.Client.Tests
         public void TheDossiersTabsLookAsRecorded(int tab, string name)
         {
             var game = Offscreen.Start(new ClientOptions { TicksPerUpdate = 100 }, frames: 40, Width, Height);
+            game.Play.Dashboard.TogglePanels();
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);
             var sectors = game.Session.Simulation.Sectors;
             var pawns = game.Session.Simulation.Registry.ActiveEntities.Where(e => e.Type == EntityType.Pawn).ToList();

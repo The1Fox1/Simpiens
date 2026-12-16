@@ -418,7 +418,7 @@ namespace Simpiens.Simulation.Skills
                 TechniqueStat.Practice => Invariant($"learns {a}% {(v < 0 ? "slower" : "faster")}"),
                 TechniqueStat.Grade => Invariant($"makes as if {a} level{(a == 1 ? "" : "s")} {(v < 0 ? "worse" : "better")}"),
                 TechniqueStat.Heal => Invariant($"medicine heals {a}% {(v < 0 ? "less" : "more")}"),
-                TechniqueStat.Teach => Invariant($"its lessons teach {SkillRules.MentorPercent + a}% of an act, not {SkillRules.MentorPercent}%"),
+                TechniqueStat.Teach => Invariant($"their lessons teach {SkillRules.MentorPercent + a}% of an act, not {SkillRules.MentorPercent}%"),
                 TechniqueStat.Dread => Invariant($"judges a lair {a}% more dangerous"),
                 _ => string.Empty
             };

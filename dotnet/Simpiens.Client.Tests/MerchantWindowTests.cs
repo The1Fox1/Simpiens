@@ -18,7 +18,6 @@ namespace Simpiens.Client.Tests
         private static UiDriver OpenMerchant()
         {
             var ui = UiDriver.Start(width: Width, height: Height);
-            ui.Game.Play.Dashboard.TogglePanels(); // to the map, as a player would to see the outpost
             ui.Frame();
             ui.Click(Centre(ui.Game.Play.Dashboard.Header.MerchantButton));
             Assert.True(ui.Game.Play.Dashboard.Merchant.Window.IsShown);
@@ -122,7 +121,6 @@ namespace Simpiens.Client.Tests
         public void TheMerchantTerminalLooksAsRecorded()
         {
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.TopDown, TicksPerUpdate = 100 }, frames: 3, Width, Height);
-            game.Play.Dashboard.TogglePanels();
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);
             game.Session.DashboardModel.OpenMerchant();
             game.Play.Dashboard.Refresh();

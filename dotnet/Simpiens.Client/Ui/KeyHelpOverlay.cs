@@ -63,6 +63,14 @@ namespace Simpiens.Client.Ui
             Root.Visible = true;
         }
 
+        /// <summary>Closes the key help; false when it wasn't open.</summary>
+        public bool Close()
+        {
+            if (!Root.Visible) return false;
+            Root.Visible = false;
+            return true;
+        }
+
         /// <summary>Every bound action with its keys, in the actions' order: "Pan left: A, Left".</summary>
         public static string Describe(KeyBindings bindings)
         {
@@ -100,6 +108,12 @@ namespace Simpiens.Client.Ui
             InputAction.Speed1 or InputAction.Speed2 or InputAction.Speed3 or InputAction.Speed4
                 => System.FormattableString.Invariant($"Speed {Simpiens.Presentation.Dashboard.HeaderModel.Speeds[action - InputAction.Speed1]:0.#}x"),
             InputAction.Help => "These keys",
+            InputAction.OpenMerchant => "Merchant stall",
+            InputAction.OpenBounties => "Bounty board",
+            InputAction.OpenGuild => "Guild roster",
+            InputAction.OpenWorkshop => "Workshops",
+            InputAction.OpenBuildings => "Buildings",
+            InputAction.FollowSelected => "Follow selected",
             _ => action.ToString(),
         };
 

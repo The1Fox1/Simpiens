@@ -30,7 +30,7 @@ namespace Simpiens.Client.Ui
         private static readonly Microsoft.Xna.Framework.Color Lamplight = UiStyle.Hex(0x5a3c1a); // a thread of light on the lintel's lower edge
 
         private readonly TextRuntime _place, _gold, _bounties, _saveStatus, _tick, _confirmText, _mapLabel, _ledgerLabel;
-        private readonly SpriteRuntime _merchantGlyph, _bountiesGlyph, _guildGlyph, _workshopGlyph, _pauseGlyph, _clockGlyph, _coin;
+        private readonly SpriteRuntime _merchantGlyph, _bountiesGlyph, _guildGlyph, _workshopGlyph, _buildingsGlyph, _pauseGlyph, _clockGlyph, _coin;
 
         /// <summary>The outpost's pulse beside the clock (Epic LIFE-1 plan 3, V.2): its width, its parts, and its words for tests.</summary>
         public const float PulseWidth = 30f;
@@ -90,8 +90,8 @@ namespace Simpiens.Client.Ui
             Root.Children.Add(Line(UiStyle.Hex(0x0d0b09), -1f, fromBottom: true));
             Root.Children.Add(Line(Lamplight, 0f, fromBottom: true));
 
-            var left = UiParts.Row(12f);
-            left.X = 16f;
+            var left = UiParts.Row(8f);
+            left.X = 12f;
             Root.Children.Add(left);
             Left = left;
 
@@ -107,43 +107,48 @@ namespace Simpiens.Client.Ui
             left.Children.Add(identity);
 
             // The outpost: gold, the stall's stock, the bounties, in one plaque; each figure takes hover for its tip
-            left.Children.Add(UiParts.Plaque(out var outpost, Control, padding: 10f, spacing: 10f));
+            left.Children.Add(UiParts.Plaque(out var outpost, Control, padding: 8f, spacing: 8f));
             GoldCounter = Counter(UiKit.Coin, UiStyle.Accent, UiStyle.GoldText, out _gold, out _coin);
             outpost.Children.Add(GoldCounter);
             outpost.Children.Add(Divider());
-            _stock = UiParts.Row(10f);
+            _stock = UiParts.Row(8f);
             outpost.Children.Add(_stock);
             outpost.Children.Add(Divider());
             BountiesCounter = Counter(UiKit.Notice, UiStyle.Bounty, UiStyle.Text, out _bounties);
             outpost.Children.Add(BountiesCounter);
 
             // The windows
-            var windows = UiParts.Row(6f);
-            MerchantButton = UiParts.GlyphButton("Stall", UiKit.Stall, 80f, out _merchantGlyph, Control);
-            BountiesButton = UiParts.GlyphButton("Bounties", UiKit.Notice, 100f, out _bountiesGlyph, Control);
-            GuildButton = UiParts.GlyphButton("Guild 0/4", UiKit.Shield, 104f, out _guildGlyph, Control); // Epic 10 G4, D6
+            var windows = UiParts.Row(4f);
+            MerchantButton = UiParts.GlyphButton("Stall", UiKit.Stall, 72f, out _merchantGlyph, Control);
+            BountiesButton = UiParts.GlyphButton("Bounties", UiKit.Notice, 88f, out _bountiesGlyph, Control);
+            GuildButton = UiParts.GlyphButton("Guild 0/4", UiKit.Shield, 94f, out _guildGlyph, Control); // Epic 10 G4, D6
             windows.Children.Add(MerchantButton.Visual);
             windows.Children.Add(BountiesButton.Visual);
             windows.Children.Add(GuildButton.Visual);
-            WorkshopButton = UiParts.GlyphButton("Workshop", UiKit.Anvil, 108f, out _workshopGlyph, Control); // Epic 10 Part 2, W1.6a
+            WorkshopButton = UiParts.GlyphButton("Workshop", UiKit.Anvil, 94f, out _workshopGlyph, Control); // Epic 10 Part 2, W1.6a
             windows.Children.Add(WorkshopButton.Visual);
+            BuildingsButton = UiParts.GlyphButton("Buildings", UiKit.Building, 92f, out _buildingsGlyph, Control); // Epic UI-6, UI6-1
+            windows.Children.Add(BuildingsButton.Visual);
             left.Children.Add(windows);
 
-            var right = UiParts.Row(12f);
+            var right = UiParts.Row(8f);
             right.XUnits = GeneralUnitType.PixelsFromLarge;
             right.XOrigin = HorizontalAlignment.Right;
-            right.X = -16f;
+            right.X = -12f;
             Root.Children.Add(right);
             Right = right;
 
             // Time: the clock, pause, and a pip per speed
             right.Children.Add(UiParts.Plaque(out var time, Control, padding: 8f, spacing: 6f));
+            ClockBox = UiParts.Row(6f);
+            ClockBox.HasEvents = true;
             _clockGlyph = UiParts.Glyph(UiKit.Sun, UiStyle.Accent);
             UiParts.CentreVertically(_clockGlyph);
-            time.Children.Add(_clockGlyph);
+            ClockBox.Children.Add(_clockGlyph);
             _tick = UiParts.Text("Day 1 · 06:00", UiStyle.Text, UiText.BodyBold);
             UiParts.CentreVertically(_tick);
-            time.Children.Add(_tick);
+            ClockBox.Children.Add(_tick);
+            time.Children.Add(ClockBox);
             // The outpost's pulse (Epic LIFE-1 plan 3, V.2, D38): asleep, at work, at leisure, a share of the residents each
             Pulse = new ContainerRuntime { Width = PulseWidth, Height = 6f };
             UiParts.CentreVertically(Pulse);
@@ -167,10 +172,10 @@ namespace Simpiens.Client.Ui
             time.Children.Add(pips);
 
             // The view switch: Map | Ledger, the one shown lit
-            TabButton = UiParts.Button(string.Empty, 132f, Control);
-            _mapLabel = Half("Map", 33f);
-            _ledgerLabel = Half("Ledger", 99f);
-            _viewLamp = new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Accent, Width = 44f, Height = 2f, XOrigin = HorizontalAlignment.Center, YUnits = GeneralUnitType.PixelsFromLarge, YOrigin = VerticalAlignment.Bottom, Y = -5f, X = 33f };
+            TabButton = UiParts.Button(string.Empty, 116f, Control);
+            _mapLabel = Half("Map", 29f);
+            _ledgerLabel = Half("Ledger", 87f);
+            _viewLamp = new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Accent, Width = 40f, Height = 2f, XOrigin = HorizontalAlignment.Center, YUnits = GeneralUnitType.PixelsFromLarge, YOrigin = VerticalAlignment.Bottom, Y = -5f, X = 29f };
             TabButton.Visual.Children.Add(_mapLabel);
             TabButton.Visual.Children.Add(_ledgerLabel);
             TabButton.Visual.Children.Add(_viewLamp);
@@ -258,6 +263,9 @@ namespace Simpiens.Client.Ui
         /// <summary>The bounties' figure with its notice: it takes hover, for its tip.</summary>
         public ContainerRuntime BountiesCounter { get; }
 
+        /// <summary>The clock glyph + day/time label: takes hover for caravan countdown and daily P&amp;L (Epic UI-6, UI6-3).</summary>
+        public ContainerRuntime ClockBox { get; }
+
         /// <summary>The stock's entries, each an icon and its count: they take hover, for their tips.</summary>
         public IReadOnlyList<ContainerRuntime> StockCounters => _stockBoxes;
 
@@ -274,6 +282,9 @@ namespace Simpiens.Client.Ui
 
         /// <summary>Opens the station window (Epic 10 Part 2, W1.6a) on the station shown last.</summary>
         public Button WorkshopButton { get; }
+
+        /// <summary>Opens the building window (Epic UI-6, UI6-1) on the building shown last.</summary>
+        public Button BuildingsButton { get; }
 
         /// <summary>Opens the menu.</summary>
         public Button MenuButton { get; }
@@ -392,6 +403,8 @@ namespace Simpiens.Client.Ui
             Lit(BountiesButton, _bountiesGlyph, model.Bounties.IsOpen);
             Lit(GuildButton, _guildGlyph, model.Guild.IsOpen);
             Lit(WorkshopButton, _workshopGlyph, model.Stations.IsOpen);
+            Lit(BuildingsButton, _buildingsGlyph, model.Buildings.IsOpen);
+            BuildingsButton.IsEnabled = model.Buildings.BuildingCount > 0;
 
             PauseOffers = header.PauseLabel;
             UiParts.SetGlyph(_pauseGlyph, header.Paused ? UiKit.Play : UiKit.Pause);
@@ -406,7 +419,7 @@ namespace Simpiens.Client.Ui
             bool ledger = model.PanelsVisible;
             _mapLabel.Color = ledger ? UiStyle.TextMuted : UiStyle.TextBright;
             _ledgerLabel.Color = ledger ? UiStyle.TextBright : UiStyle.TextMuted;
-            _viewLamp.X = ledger ? 99f : 33f;
+            _viewLamp.X = ledger ? 87f : 29f;
 
             UiParts.SetText(_saveStatus, model.Saves.Status);
             ShowSaveButtons(model.Saves.Available);

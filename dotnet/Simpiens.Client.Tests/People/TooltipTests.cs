@@ -21,7 +21,7 @@ namespace Simpiens.Client.Tests.People
             Assert.False(tips.Shown, "The tip showed before its delay.");
             tips.Update(Tooltips.Delay * 0.6, 1280, 720);
             Assert.True(tips.Shown);
-            Assert.Equal("Pause or resume the world (P)", tips.Text);
+            Assert.Equal("Pause or resume the world (Space / P)", tips.Text);
             Assert.True(tips.Panel.X >= over.X, "The tip isn't beside the cursor.");
 
             ui.MoveTo(new Vec2(640f, 400f)); // the map

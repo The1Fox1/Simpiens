@@ -27,10 +27,11 @@ namespace Simpiens.Client.Tests
             if (!playtest) traits.RecordTeacher(Skill.Melee, crawlers[1].AgentId); // with the playtest tools at 720 rows, the usual two lines
             crawler.Traits = traits;
             ui.Game.Session.DashboardModel.SelectCrawler(crawler.AgentId);
+            ui.Game.Play.Dashboard.TogglePanels();
             ui.Frame(30);
             var panels = ui.Game.Play.Dashboard.Panels;
             Assert.True((playtest || panels.SkillNotesShown.Length > 0) && panels.TechniquesShown.Length > 0 && panels.LegendShown.Length > 0, "The optional lines show.");
-            Assert.True(panels.AffinitiesShownHeight > 0f || playtest, "The feelings' list keeps some room.");
+            Assert.True(panels.AffinitiesShownHeight > 0f, "The feelings' list keeps full room on Bonds.");
             float frame = panels.Root.AbsoluteTop + panels.Root.AbsoluteHeight - DashboardPanels.Outer - DashboardPanels.Margin;
             var last = playtest ? panels.DownButton.Visual : panels.RecruitButton.Visual;
             Assert.True(Bottom(last) <= frame, $"Inside the frame: the dossier ends at {Bottom(last)}, the frame at {frame}.");

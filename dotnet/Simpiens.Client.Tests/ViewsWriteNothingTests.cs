@@ -24,6 +24,7 @@ namespace Simpiens.Client.Tests
             var before = WorldStateHash.Capture(tick, sim.Host, sim.Simulation, sim.Sectors);
 
             // The panels, a crawler's dossier, both windows
+            game.Play.Dashboard.TogglePanels();
             var crawler = sim.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             driver.Frame(5);

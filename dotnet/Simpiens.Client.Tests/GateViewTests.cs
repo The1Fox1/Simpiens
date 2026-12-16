@@ -96,7 +96,6 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start(new ClientOptions { TicksPerUpdate = 10, StoryScenes = true }, 1280, 720);
             ui.Game.Session.Simulation.Clock.SetTimeMultiplier(1f);
-            ui.Game.Play.Dashboard.TogglePanels(); // to the map
             ui.Frame();
             Assert.False(ui.Game.Screens.Top is CutsceneScreen);
             SlayTheKeeper(ui.Game.Session.Simulation);

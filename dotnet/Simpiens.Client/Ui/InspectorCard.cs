@@ -26,7 +26,7 @@ namespace Simpiens.Client.Ui
 
         private readonly DashboardModel _model;
         private readonly PortraitAtlas _portraits;
-        private readonly TextRuntime _name, _badge, _mood, _action;
+        private readonly TextRuntime _name, _badge, _mood, _action, _why;
         private readonly RectangleRuntime _badgeFill;
         private readonly DashboardPanels.DriveBar _health, _hunger, _energy, _social, _frustration;
         private readonly ContainerRuntime _column;
@@ -84,6 +84,10 @@ namespace Simpiens.Client.Ui
             _frustration = new DashboardPanels.DriveBar(column, "Frustration:", UiStyle.Danger);
             _action = UiParts.Text(string.Empty, UiStyle.Accent, UiText.Small);
             column.Children.Add(_action);
+            _why = UiParts.Text(string.Empty, UiStyle.TextSecondary, UiText.Small);
+            _why.WidthUnits = DimensionUnitType.RelativeToParent;
+            _why.Width = 0f;
+            column.Children.Add(_why);
             var buttons = new ContainerRuntime { ChildrenLayout = ChildrenLayout.LeftToRightStack, StackSpacing = ButtonGap, WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = 34f };
             OpenDossierButton = UiParts.Button("Open dossier", 0f, 28f, UiText.SmallBold);
             OpenDossierButton.Click += (_, _) => _model.OpenDossier();
@@ -119,6 +123,7 @@ namespace Simpiens.Client.Ui
         public Button FollowButton { get; }
         public string NameShown => _name.Text;
         public string MoodShown => _mood.Text;
+        public string WhyShown => _why.Visible ? _why.Text : string.Empty;
 
         public void Bind()
         {
@@ -140,6 +145,10 @@ namespace Simpiens.Client.Ui
             _hunger.Visible = _energy.Visible = _social.Visible = _frustration.Visible = crawler;
             if (OpenDossierButton.Visual.Visible != crawler) OpenDossierButton.Visual.Visible = crawler;
             UiParts.SetText(_action, PlaceTexts.WithDoing(inspector.Action, inspector.Place));
+            string why = crawler ? inspector.WhyLine : string.Empty;
+            UiParts.SetText(_why, why);
+            bool showWhy = why.Length > 0;
+            if (_why.Visible != showWhy) _why.Visible = showWhy;
             if (FollowButton.Text != inspector.FollowText) FollowButton.Text = inspector.FollowText;
             bool portrait = (inspector.HasPortrait || inspector.IsCreature) && _portraits != null;
             if (Portrait.Visible != portrait) Portrait.Visible = portrait;

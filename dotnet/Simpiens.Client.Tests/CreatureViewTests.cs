@@ -298,7 +298,6 @@ namespace Simpiens.Client.Tests
             ChartTheLairs(sim);
             game.RunOneFrame();
             game.RunOneFrame();
-            game.Play.Dashboard.TogglePanels();
             var beetle = sim.Simulation.Creatures.Creatures.First(c => c.Kind == CreatureKind.StoneBeetle);
             game.Session.Selection.SelectCreature(beetle.Id, follow: false);
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);

@@ -41,6 +41,7 @@ namespace Simpiens.Client.Tests
             member.Personality = new Simpiens.Cognition.Contracts.AgentPersonality(0f, 0.2f, 0f, 0f, 0f);
 
             // A resident: its techniques, and Recruit
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(member.AgentId);
             ui.Frame();
             var panels = game.Play.Dashboard.Panels;

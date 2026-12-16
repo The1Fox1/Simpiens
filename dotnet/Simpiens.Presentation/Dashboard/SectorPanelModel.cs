@@ -95,6 +95,7 @@ namespace Simpiens.Presentation.Dashboard
         private readonly List<ResidentRow> _residents = new List<ResidentRow>(32);
         private readonly List<string> _events = new List<string>(MaxEvents);
         private readonly List<EntityId> _eventActors = new List<EntityId>(MaxEvents);
+        private readonly List<ChronicleTier> _eventTiers = new List<ChronicleTier>(MaxEvents);
         private string _lastNarrative;
         private int _repeats;
         private readonly List<WorldEntity> _inZone = new List<WorldEntity>(32);
@@ -118,6 +119,12 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The sector shown in the detail column (the map's first real sector by default).</summary>
         public int SelectedSectorId { get; internal set; } = -1;
 
+        /// <summary>Active chronicle category filter (Epic UI-6, UI6-2).</summary>
+        public ChronicleFilter Filter { get; set; } = ChronicleFilter.All;
+
+        /// <summary>True when the current sector has events even if the active filter hides them all.</summary>
+        public bool HasUnfilteredEvents { get; private set; }
+
         public IReadOnlyList<SectorRow> Sectors => _sectors;
         public IReadOnlyList<BuildingRow> Buildings => _buildings;
         public string Title { get; private set; } = string.Empty;
@@ -127,6 +134,9 @@ namespace Simpiens.Presentation.Dashboard
 
         /// <summary>Each event row's first actor (Epic UI-Beta B5): a click on the row finds it on the map; default for none.</summary>
         public IReadOnlyList<EntityId> EventActors => _eventActors;
+
+        /// <summary>Each event row's signal tier (Epic UI-6, UI6-2): drives its left stripe tint.</summary>
+        public IReadOnlyList<ChronicleTier> EventTiers => _eventTiers;
 
         /// <summary>Keeps the selection while it exists on this map; otherwise picks the map's first real sector (id 0 is transit).</summary>
         internal void EnsureSelection()
@@ -196,15 +206,42 @@ namespace Simpiens.Presentation.Dashboard
 
             _events.Clear();
             _eventActors.Clear();
+            _eventTiers.Clear();
             _chronicle.Clear();
             _context.Chronicle?.GetSectorEvents(SelectedSectorId, _chronicle, MaxEvents);
+            HasUnfilteredEvents = _chronicle.Count > 0;
             uint now = _context.Clock != null ? (uint)_context.Clock.CurrentTick : 0u;
+            string sectorLabel = string.IsNullOrWhiteSpace(selected.Name) ? "this zone" : selected.Name;
             // Grouped (Epic UI-Beta B5): events in a row with the same words are one line, at the newest's time, "×N" after it
             _lastNarrative = null;
             _repeats = 0;
             for (int i = 0; i < _chronicle.Count; i++)
             {
                 var evt = _chronicle[i];
+                if (!ChronicleCategories.Matches(Filter, evt)) continue;
+
+                // Collapse consecutive campfire chatter in All view into one summary line (Epic UI-6, UI6-2)
+                if (Filter == ChronicleFilter.All && ChronicleCategories.IsChatter(evt.EventType))
+                {
+                    int end = i;
+                    int count = 1;
+                    while (end + 1 < _chronicle.Count && ChronicleCategories.IsChatter(_chronicle[end + 1].EventType))
+                    {
+                        end++;
+                        count++;
+                    }
+                    if (count >= 2)
+                    {
+                        CloseGroup();
+                        _lastNarrative = null;
+                        _events.Add(Invariant($"{RelativeTimeFormatter.Format(evt.SimulationTick, now)} Campfire chatter in {sectorLabel} ({count} exchanges)"));
+                        _eventActors.Add(evt.ActorAId);
+                        _eventTiers.Add(ChronicleTier.Routine);
+                        i = end;
+                        continue;
+                    }
+                }
+
                 string narrative = _context.Formatter != null ? _context.Formatter.FormatEvent(evt) : Invariant($"{evt.EventType} (Sector {evt.SectorId})");
                 if (narrative == _lastNarrative)
                 {
@@ -215,6 +252,7 @@ namespace Simpiens.Presentation.Dashboard
                 _lastNarrative = narrative;
                 _events.Add($"{RelativeTimeFormatter.Format(evt.SimulationTick, now)} {narrative}");
                 _eventActors.Add(evt.ActorAId);
+                _eventTiers.Add(ChronicleCategories.TierOf(evt));
             }
             CloseGroup();
         }

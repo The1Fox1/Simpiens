@@ -356,6 +356,9 @@ namespace Simpiens.Cognition
         /// <summary>Why the current intent was chosen (main-thread copy of AgentIntent.Decision).</summary>
         public Simpiens.Cognition.Contracts.DecisionSummary LastDecision { get; set; }
 
+        /// <summary>Most recent decision with ranked GOAP goal alternatives (read-only UI telemetry; never saved).</summary>
+        public Simpiens.Cognition.Contracts.DecisionSummary LastRankedDecision { get; set; }
+
         // GOAP Deliberative Planning State
         public GoapPlan ActivePlan { get; } = new GoapPlan(16);
         public GoapPlan ScratchPlan { get; } = new GoapPlan(16);
@@ -800,6 +803,7 @@ namespace Simpiens.Cognition
             HasActiveIntent = false;
             IsEvaluating = false;
             LastDecision = default;
+            LastRankedDecision = default;
             _baseVisualState = AgentVisualState.Idle;
         }
 

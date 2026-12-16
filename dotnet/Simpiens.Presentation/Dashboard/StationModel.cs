@@ -11,6 +11,14 @@ using static System.FormattableString;
 
 namespace Simpiens.Presentation.Dashboard
 {
+    /// <summary>Tabs grouping stations in the station window (Epic UI-6, UI6-1).</summary>
+    public enum StationGroup : byte
+    {
+        Workshops = 0,
+        TrainingYard = 1,
+        Businesses = 2,
+    }
+
     /// <summary>A resident who would take the work at the shown station now, at its ask (Epic 10 Part 2, W1.6a).</summary>
     public sealed class StationCandidateRow
     {
@@ -76,7 +84,49 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The station shown: its index in the map's stations, which the commands name.</summary>
         public int Index { get; private set; }
 
+        /// <summary>The station group shown on the top tab row (Epic UI-6, UI6-1).</summary>
+        public StationGroup ActiveGroup { get; private set; }
+
         public int StationCount => Workshops?.Count ?? 0;
+
+        /// <summary>Which group tab owns station <paramref name="index"/>, from the station's role and ownership.</summary>
+        public StationGroup GroupOf(int index)
+        {
+            var workshops = Workshops;
+            if (workshops == null || (uint)index >= (uint)workshops.Count) return StationGroup.Workshops;
+            var row = StationTable.Get(workshops[index].Kind);
+            if (workshops.IsBusinessStation(index) || row.Work == StationWork.Serve) return StationGroup.Businesses;
+            if (row.Work == StationWork.Practise) return StationGroup.TrainingYard;
+            return StationGroup.Workshops;
+        }
+
+        public static string GroupLabel(StationGroup group) => group switch
+        {
+            StationGroup.Workshops => "Workshops",
+            StationGroup.TrainingYard => "Training Yard",
+            StationGroup.Businesses => "Businesses",
+            _ => group.ToString(),
+        };
+
+        public bool HasStationsInGroup(StationGroup group)
+        {
+            for (int i = 0; i < StationCount; i++)
+                if (GroupOf(i) == group) return true;
+            return false;
+        }
+
+        /// <summary>Switches to the first station in <paramref name="group"/>.</summary>
+        public void ShowGroup(StationGroup group)
+        {
+            ActiveGroup = group;
+            for (int i = 0; i < StationCount; i++)
+            {
+                if (GroupOf(i) != group) continue;
+                if (i != Index) Show(i);
+                else Refresh();
+                return;
+            }
+        }
 
         /// <summary>A station's tab: "Forge", "Still", or "Dummy 1" when the map holds several of its kind.</summary>
         public string TabName(int index)
@@ -175,6 +225,7 @@ namespace Simpiens.Presentation.Dashboard
         public void Open(int index = -1)
         {
             if (index >= 0) Index = index;
+            ActiveGroup = GroupOf(Index);
             IsOpen = true;
             Feedback = Feedback.None;
             _artisanShown = default; // the steppers load from the contract
@@ -188,6 +239,7 @@ namespace Simpiens.Presentation.Dashboard
         {
             if ((uint)index >= (uint)StationCount || index == Index) return;
             Index = index;
+            ActiveGroup = GroupOf(Index);
             Feedback = Feedback.None;
             _artisanShown = default;
             Refresh();
@@ -198,6 +250,7 @@ namespace Simpiens.Presentation.Dashboard
             var workshops = Workshops;
             if (!IsOpen || workshops == null || workshops.Count == 0) return;
             if ((uint)Index >= (uint)workshops.Count) Index = 0;
+            ActiveGroup = GroupOf(Index);
             var tuning = Tuning;
             var state = workshops[Index];
             string station = WorkshopRules.StationName(state.Kind);

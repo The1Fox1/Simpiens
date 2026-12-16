@@ -39,6 +39,9 @@ namespace Simpiens.Presentation.Dashboard
         public float Frustration { get; private set; }
         public string Action { get; private set; } = string.Empty;
 
+        /// <summary>Compact one-line summary of why the crawler chose its current goal (Epic UI-6, UI6-2; §3A #10b); empty for creatures.</summary>
+        public string WhyLine { get; private set; } = string.Empty;
+
         /// <summary>Where the crawler stands now (Epic PLACES plan 4, W.1, D9).</summary>
         public string Place { get; private set; } = string.Empty;
 
@@ -88,6 +91,7 @@ namespace Simpiens.Presentation.Dashboard
             Social = agent.Social;
             Frustration = agent.Frustration;
             Action = PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null);
+            WhyLine = DecisionTexts.HeadlineOf(agent);
             Place = PlaceTexts.Of(_context.Sectors?.Map, node.Position);
         }
 
@@ -98,6 +102,7 @@ namespace Simpiens.Presentation.Dashboard
             var creature = node?.Creature;
             var kind = creature?.Definition;
             IsShown = kind != null;
+            WhyLine = string.Empty;
             if (!IsShown) return;
             IsCreature = true;
             IntentionLine = string.Empty;

@@ -200,7 +200,7 @@ namespace Simpiens.Presentation
         /// <paramref name="viewSeconds"/> drives the animations and fades. With <paramref name="cullTo"/>, what can't land in
         /// that view's viewport is dropped before sorting (<see cref="DrawList.Cull"/>).
         /// </summary>
-        public void Present(MapDefinition map, WorldViewFrames frames, float viewSeconds, WorldSelection selection = null, in View cullTo = default)
+        public void Present(MapDefinition map, WorldViewFrames frames, float viewSeconds, WorldSelection selection = null, in View cullTo = default, EntityId hovered = default)
         {
             Items.Clear();
             Labels.Clear();
@@ -239,6 +239,7 @@ namespace Simpiens.Presentation
             AddShots(viewSeconds);
 
             if (selection != null) AddSelection(selection, viewSeconds);
+            if (hovered != default) AddHover(map, frames, selection, hovered, viewSeconds);
             if (map != null && frame != null)
             {
                 AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
@@ -271,6 +272,42 @@ namespace Simpiens.Presentation
             => shown >= 1f ? colour : new Rgba32(colour.R, colour.G, colour.B, (byte)(colour.A * shown));
 
         private static readonly Rgba32 NameColor = Rgba32.From(new Rgba(1f, 0.92f, 0.55f));
+        private static readonly Rgba32 HoverRingColor = new Rgba32(255, 240, 200, 165);
+
+        /// <summary>Soft highlight ring beneath whatever interactive world element is under the cursor (zero alloc).</summary>
+        private void AddHover(MapDefinition map, WorldViewFrames frames, WorldSelection selection, EntityId hovered, float viewSeconds)
+        {
+            if (hovered == default || _ring.IsNone) return;
+            if (selection != null && selection.Selected == hovered) return;
+            var frame = frames?.Current;
+            Vec2 at = default;
+            bool found = false;
+            if (frames != null && frames.TryGetDrawnPosition(hovered, out at))
+            {
+                found = true;
+            }
+            else if (frame != null)
+            {
+                for (int i = 0; i < frame.StallCount && !found; i++)
+                {
+                    if (frame.Stall(i).StallEntityId == hovered) { at = frame.Stall(i).Position; found = true; }
+                }
+                if (!found && StationPick.TryIndex(hovered, frame, out int station))
+                {
+                    at = frame.Station(station).Position;
+                    found = true;
+                }
+                if (!found && map != null && BuildingPick.TryIndex(hovered, map, out int building))
+                {
+                    at = map.Buildings[building].Sign;
+                    found = true;
+                }
+            }
+            if (!found) return;
+            float shown = Fog.Visibility(at, viewSeconds);
+            if (shown <= 0f) return;
+            Add(DrawRole.Selection, 0f, _catalog.Piece(_ring, viewSeconds), at, Shown(HoverRingColor, shown));
+        }
 
         /// <summary>The fallen lie on their side (K5.8a): a quarter turn.</summary>
         public const float LyingDegrees = 90f;

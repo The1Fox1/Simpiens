@@ -15,6 +15,8 @@ namespace Simpiens.Client.Ui
     {
         /// <summary>Seconds over an element before its tip shows.</summary>
         public const double Delay = 0.5;
+        /// <summary>Seconds over an interactive world element before its hover tooltip shows.</summary>
+        public const double WorldDelay = 0.2;
 
         private const float Offset = 18f, Padding = 8f;
 
@@ -23,6 +25,9 @@ namespace Simpiens.Client.Ui
         private readonly TextRuntime _text;
         private GraphicalUiElement _over;
         private double _since;
+        private EntityId _worldTarget;
+        private string _worldTip = string.Empty;
+        private double _worldSince;
 
         public Tooltips(UiLayer ui)
         {
@@ -49,6 +54,20 @@ namespace Simpiens.Client.Ui
             else _tips[element] = tip;
         }
 
+        /// <summary>Sets the world hover tip for <paramref name="target"/> (empty/null hides it).</summary>
+        public void SetWorldTip(EntityId target, string text)
+        {
+            text ??= string.Empty;
+            if (_worldTarget == target && string.Equals(_worldTip, text, System.StringComparison.Ordinal)) return;
+            if (_worldTarget != target || text.Length == 0)
+            {
+                _worldTarget = target;
+                _worldSince = 0;
+                if (_over == null) Panel.Visible = false;
+            }
+            _worldTip = text;
+        }
+
         /// <summary>After the UI's update: what the cursor is over, how long, and the tip if it is due.</summary>
         public void Update(double seconds, int screenWidth, int screenHeight)
         {
@@ -60,10 +79,26 @@ namespace Simpiens.Client.Ui
                 Panel.Visible = false;
                 return;
             }
-            if (over == null) return;
-            _since += seconds;
-            if (_since < Delay || !over.Visible) return;
-            UiParts.SetText(_text, _tips[over]);
+            if (over != null)
+            {
+                _since += seconds;
+                if (_since < Delay || !over.Visible) return;
+                ShowAtCursor(_tips[over], screenWidth, screenHeight);
+                return;
+            }
+            if (_worldTip.Length == 0)
+            {
+                Panel.Visible = false;
+                return;
+            }
+            _worldSince += seconds;
+            if (_worldSince < WorldDelay) return;
+            ShowAtCursor(_worldTip, screenWidth, screenHeight);
+        }
+
+        private void ShowAtCursor(string tip, int screenWidth, int screenHeight)
+        {
+            UiParts.SetText(_text, tip);
             float x = _ui.Cursor.X + Offset, y = _ui.Cursor.Y + Offset;
             float width = _text.AbsoluteWidth + Padding * 2f, height = _text.AbsoluteHeight + Padding * 2f;
             Panel.X = MathHelper.Clamp(x, 0f, System.Math.Max(0f, screenWidth - width));

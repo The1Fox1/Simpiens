@@ -153,7 +153,6 @@ namespace Simpiens.Client.Tests
             var ui = UiDriver.Start(new ClientOptions { TicksPerUpdate = 2 }, 1280, 720);
             ui.Game.Session.Simulation.Clock.SetTimeMultiplier(1f);
             ui.Game.Session.Scenes.Add(SceneTrigger.OnInteraction(Chat(), once: false, cooldownTicks: 0, ChronicleEventType.CampfireGossip));
-            ui.Game.Play.Dashboard.TogglePanels(); // to the map, as a player would to watch the outpost
             ui.Frame();
             return ui;
         }
@@ -212,7 +211,28 @@ namespace Simpiens.Client.Tests
             var head = game.World.View.WorldToScreen(at, game.World.Mode.Catalog.NameHeight + 0.25f);
             var view = game.Play.Scenes;
             Assert.InRange(bubble.Root.X + view.BubbleWidth / 2f, head.X - 1f, head.X + 1f);
-            Assert.InRange(bubble.Root.Y + view.BubbleHeight, head.Y - 1f, head.Y + 1f);
+            Assert.InRange(bubble.Root.Y + bubble.Root.Height, head.Y - 1f, head.Y + 1f);
+        }
+
+        [Fact]
+        public void WrappedBubbleExpandsHeightWithoutClipping()
+        {
+            var ui = UiDriver.Start(new ClientOptions { TicksPerUpdate = 2 }, 1280, 720);
+            var longChat = new CutsceneBuilder("test-long-chat", CutsceneKind.Dynamic)
+                .Actors("talker", "listener")
+                .Focus("talker")
+                .Say("talker", "Only that nobody's come back from down those stairs since the caravan rolled in past the quarry last winter.")
+                .Build();
+            ui.Game.Session.Scenes.Add(SceneTrigger.OnInteraction(longChat, once: false, cooldownTicks: 0, ChronicleEventType.CampfireGossip));
+            ui.Frame();
+            var (talker, _) = StartChat(ui);
+            ui.Frame(2);
+            var view = ui.Game.Play.Scenes;
+            Assert.True(view.Bubble.Shown);
+            Assert.True(view.Bubble.Root.Height > view.BubbleHeight, $"Expected wrapped height > {view.BubbleHeight}, got {view.Bubble.Root.Height}.");
+            Assert.True(view.Bubble.Root.Y >= Simpiens.Client.DynamicSceneView.Margin);
+            Assert.True(view.Bubble.Root.Y + view.Bubble.Root.Height <= 720f - Simpiens.Client.DynamicSceneView.Margin);
+            AssertOverHead(ui.Game, talker, view.Bubble);
         }
 
         [Fact]

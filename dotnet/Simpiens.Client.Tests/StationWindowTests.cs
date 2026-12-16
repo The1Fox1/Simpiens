@@ -95,7 +95,6 @@ namespace Simpiens.Client.Tests
             var workshops = game.Session.Simulation.Simulation.Workshops;
             int still = workshops.IndexOf(StationKind.Still);
             var at = workshops.DefinitionAt(still).Position;
-            game.Play.Dashboard.TogglePanels(); // the game starts on the dashboard: Tab to the map
             game.World.Rig.ZoomAt(at, 0.3f);
             game.World.Rig.Pan(at - game.World.Rig.Position);
             ui.Frame();
@@ -103,6 +102,34 @@ namespace Simpiens.Client.Tests
             Assert.True(game.Session.DashboardModel.Stations.IsOpen, "A click on the still's plot opens the station window.");
             Assert.Equal(still, game.Session.DashboardModel.Stations.Index);
             Assert.StartsWith("The Alchemy Still", game.Play.Dashboard.Stations.StatusText);
+        }
+
+        [Fact]
+        public void GroupTabsSwitchBetweenWorkshopsTrainingYardAndBusinesses()
+        {
+            var ui = Start();
+            var dashboard = ui.Game.Play.Dashboard;
+            var model = ui.Game.Session.DashboardModel.Stations;
+            var workshops = ui.Game.Session.Simulation.Simulation.Workshops;
+            int forge = workshops.IndexOf(StationKind.Forge);
+            int yard = workshops.IndexOf(StationKind.DrillYard);
+            int bar = workshops.IndexOf(StationKind.Bar);
+
+            ui.Click(Centre(dashboard.Header.WorkshopButton));
+            var window = dashboard.Stations;
+            Assert.Equal(Simpiens.Presentation.Dashboard.StationGroup.Workshops, model.ActiveGroup);
+            Assert.True(window.Tab(forge).IsVisible);
+            Assert.False(window.Tab(yard).IsVisible);
+
+            ui.Click(Centre(window.GroupTab(Simpiens.Presentation.Dashboard.StationGroup.TrainingYard)));
+            Assert.Equal(Simpiens.Presentation.Dashboard.StationGroup.TrainingYard, model.ActiveGroup);
+            Assert.True(window.Tab(yard).IsVisible);
+            Assert.False(window.Tab(forge).IsVisible);
+
+            ui.Click(Centre(window.GroupTab(Simpiens.Presentation.Dashboard.StationGroup.Businesses)));
+            Assert.Equal(Simpiens.Presentation.Dashboard.StationGroup.Businesses, model.ActiveGroup);
+            Assert.True(window.Tab(bar).IsVisible);
+            Assert.False(window.Tab(yard).IsVisible);
         }
     }
 }

@@ -185,7 +185,6 @@ namespace Simpiens.Client.Tests
             var ui = UiDriver.Start(new ClientOptions { TicksPerUpdate = 1 }, Width, Height);
             var game = ui.Game;
             game.Session.Simulation.Clock.SetTimeMultiplier(1f); // TicksPerUpdate runs a tick a frame
-            game.Play.Dashboard.TogglePanels();
             ui.Frame(5);
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
             ui.Click(game.World.View.WorldToScreen(crawler.Position));
@@ -233,7 +232,6 @@ namespace Simpiens.Client.Tests
             var options = new ClientOptions { View = ViewMode.TopDown, TicksPerUpdate = 100, ConfigureServices = services => Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ISessionDefinition>(services, new CanaryPenSession()) };
             var game = Offscreen.Start(options, frames: 1, Width, Height);
             game.Session.DashboardModel.Sessions.Switch();
-            game.Play.Dashboard.TogglePanels();
             for (int i = 0; i < 3; i++) game.RunOneFrame();
             Assert.Equal(CanaryPenSession.SessionId, game.Session.Simulation.Host.Current.Id);
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);

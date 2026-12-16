@@ -86,7 +86,6 @@ namespace Simpiens.Client.Tests
         public void TheHeaderOverTheIsometricMapLooksAsRecorded()
         {
             var game = Outpost(3);
-            game.Play.Dashboard.TogglePanels();
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);
             game.Play.Dashboard.Refresh();
             Compare("render-iso-header-t300", game, withUi: true);
@@ -97,7 +96,6 @@ namespace Simpiens.Client.Tests
         public void TheInspectorOverTheIsometricMapLooksAsRecorded()
         {
             var game = Outpost(3);
-            game.Play.Dashboard.TogglePanels();
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == Simpiens.Simulation.Spatial.EntityType.Pawn);
             game.Session.Selection.SelectCrawler(crawler.Id, follow: false);
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);
@@ -112,7 +110,6 @@ namespace Simpiens.Client.Tests
             var options = new ClientOptions { View = ViewMode.Isometric, TicksPerUpdate = 100, ConfigureServices = services => Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ISessionDefinition>(services, new CanaryPenSession()) };
             var game = Offscreen.Start(options, frames: 1, Width, Height);
             game.Session.DashboardModel.Sessions.Switch();
-            game.Play.Dashboard.TogglePanels();
             for (int i = 0; i < 3; i++) game.RunOneFrame();
             Assert.Equal(CanaryPenSession.SessionId, game.Session.Simulation.Host.Current.Id);
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);

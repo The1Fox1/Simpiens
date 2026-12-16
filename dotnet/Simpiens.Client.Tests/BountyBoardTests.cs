@@ -44,7 +44,6 @@ namespace Simpiens.Client.Tests
         private static UiDriver BoardOverTheMap()
         {
             var ui = UiDriver.Start(width: Width, height: Height);
-            ui.Game.Play.Dashboard.TogglePanels();
             ui.Frame();
             ui.Click(Centre(ui.Game.Play.Dashboard.Header.BountiesButton));
             Assert.True(ui.Game.Play.Dashboard.Bounties.Window.IsShown);
@@ -64,7 +63,7 @@ namespace Simpiens.Client.Tests
             var board = game.Play.Dashboard.Bounties;
             int overgrowth = Floor1Layout.OvergrowthSectorId;
 
-            Choose(ui, board.TypeBox, nameof(BountyType.ScoutSector));
+            Choose(ui, board.TypeBox, BountyBoardModel.FormatType(BountyType.ScoutSector));
             Assert.False(board.ItemFieldsShown, "Scout has no item or quantity.");
             var uncharted = sectors.All.Where(s => !sectors.IsExplored(s.Id)).Select(s => (int)s.Id).OrderBy(i => i).ToArray();
             Assert.Equal(uncharted, game.Session.DashboardModel.Bounties.SectorChoiceIds.OrderBy(i => i).ToArray());
@@ -125,7 +124,7 @@ namespace Simpiens.Client.Tests
 
             Assert.True(board.ItemFieldsShown);
             Choose(ui, board.SectorBox, "Ore Quarry");
-            Choose(ui, board.ItemBox, nameof(ItemType.IronOre));
+            Choose(ui, board.ItemBox, ItemTexts.Of(ItemType.IronOre).MerchantName);
             ui.Click(Centre(board.PostButton));
             ui.Ticks(1);
             Assert.Equal(before + 1, game.Session.Simulation.Simulation.ActiveBounties.Count);
@@ -146,7 +145,6 @@ namespace Simpiens.Client.Tests
         public void TheBountyBoardLooksAsRecorded()
         {
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.TopDown, TicksPerUpdate = 100 }, frames: 3, Width, Height);
-            game.Play.Dashboard.TogglePanels();
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);
             game.Session.DashboardModel.OpenBounties();
             game.Play.Dashboard.Refresh();

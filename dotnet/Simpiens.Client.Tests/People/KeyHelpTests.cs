@@ -22,7 +22,7 @@ namespace Simpiens.Client.Tests.People
             Assert.Contains("Speed 10x: 4", text);
             Assert.Contains("These keys: F1", text);
             bindings.Bind(Microsoft.Xna.Framework.Input.Keys.Q, InputAction.Pause);
-            Assert.Contains("Pause: P, Q", KeyHelpOverlay.Describe(bindings)); // a rebinding shows
+            Assert.Contains("Pause: Space, P, Q", KeyHelpOverlay.Describe(bindings)); // a rebinding shows
         }
 
         [Fact]
@@ -34,7 +34,7 @@ namespace Simpiens.Client.Tests.People
             help.Toggle(KeyBindings.Default());
             ui.Frame();
             Assert.True(help.Shown);
-            Assert.Contains("Dashboard or map: Tab", help.Text);
+            Assert.Contains("Dashboard or map: Tab, L", help.Text);
             help.Toggle(KeyBindings.Default());
             Assert.False(help.Shown);
         }

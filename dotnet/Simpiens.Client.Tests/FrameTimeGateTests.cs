@@ -38,7 +38,6 @@ namespace Simpiens.Client.Tests
         {
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.Isometric, TicksPerUpdate = 1 }, frames: 0);
             game.RunOneFrame();
-            game.Play.Dashboard.TogglePanels(); // the map with the header over it
             AssertInsideTheBudget(game, "isometric at 800x600");
         }
 
@@ -48,7 +47,6 @@ namespace Simpiens.Client.Tests
         {
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.Isometric, TicksPerUpdate = 1 }, frames: 0);
             game.RunOneFrame();
-            game.Play.Dashboard.TogglePanels();
             var crawler = System.Linq.Enumerable.First(game.Session.Simulation.Registry.ActiveEntities, e => e.Type == Simpiens.Simulation.Spatial.EntityType.Pawn);
             game.Session.Selection.SelectCrawler(crawler.Id, follow: true);
             game.RunOneFrame();
@@ -61,6 +59,7 @@ namespace Simpiens.Client.Tests
         public void TheDashboardWithFacesDrawsFarInsideTheFrameBudget()
         {
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.Isometric, TicksPerUpdate = 1 }, frames: 0, width: 1280, height: 720);
+            game.Play.Dashboard.TogglePanels();
             game.RunOneFrame();
             game.Session.DashboardModel.SelectSector(Simpiens.Core.Session.Layouts.Floor1Layout.RoadGateSectorId); // every crawler, at the start
             var crawler = System.Linq.Enumerable.First(game.Session.Simulation.Registry.ActiveEntities, e => e.Type == Simpiens.Simulation.Spatial.EntityType.Pawn);

@@ -206,7 +206,7 @@ namespace Simpiens.Simulation.Workshops
                 case Check.Business: return $"The {station} is a business's: its owner builds, staffs and orders it.";
                 case Check.NoCrawler: return "There is no such crawler here.";
                 case Check.Drifter: return $"{name} is passing through: drifters don't take work.";
-                case Check.Downed: return $"{name} is downed; ask again once it's back on its feet.";
+                case Check.Downed: return $"{name} is downed; ask again once they're back on their feet.";
                 case Check.GuildMember: return $"{name} is in the guild: one role at a time.";
                 case Check.AlreadyAnArtisan: return $"{name} already works a station.";
                 case Check.NotYetTrusted:

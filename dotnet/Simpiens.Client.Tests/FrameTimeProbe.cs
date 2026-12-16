@@ -21,7 +21,6 @@ namespace Simpiens.Client.Tests
         {
             var game = Offscreen.Start(new ClientOptions { View = view == "isometric" ? ViewMode.Isometric : ViewMode.TopDown, TicksPerUpdate = 1 }, frames: 0);
             game.RunOneFrame();
-            game.Play.Dashboard.TogglePanels(); // the map, with the header over it (the game starts on the panels, as Unity did)
             for (int i = 0; i < 300; i++) game.RunOneFrame(); // warm up, a crowd on the move
             game.Timings.Clear();
             const int frames = 300;
@@ -49,12 +48,12 @@ namespace Simpiens.Client.Tests
             for (int i = 0; i < 300; i++) game.RunOneFrame();
             game.Timings.Clear();
             var crawler = System.Linq.Enumerable.First(game.Session.Simulation.Registry.ActiveEntities, e => e.Type == Simpiens.Simulation.Spatial.EntityType.Pawn);
-            if (panels) game.Session.DashboardModel.SelectCrawler(crawler.Id);
-            else
+            if (panels)
             {
                 game.Play.Dashboard.TogglePanels();
-                game.Session.DashboardModel.OpenBounties();
+                game.Session.DashboardModel.SelectCrawler(crawler.Id);
             }
+            else game.Session.DashboardModel.OpenBounties();
             const int frames = 300;
             var watch = Stopwatch.StartNew();
             for (int i = 0; i < frames; i++)

@@ -26,16 +26,16 @@ namespace Simpiens.Presentation.Dashboard
             [typeof(PurchaseProvisionsGoal)] = "Buy provisions",
             [typeof(OutfitForDangerGoal)] = "Gear up for danger",
             [typeof(EquipForWorkGoal)] = "Get a pickaxe for the work",
-            [typeof(ArmForFightGoal)] = "Arm itself against the vermin", // Epic 10 Part 3, K3.3
+            [typeof(ArmForFightGoal)] = "Arm themselves against the vermin", // Epic 10 Part 3, K3.3
             [typeof(CollectLootGoal)] = "Pick up what lies on the ground", // Epic 10 Part 3, K4.3
             [typeof(RescueGoal)] = "Save a fallen friend", // K5.3
             [typeof(HuntGoal)] = "Hunt a lair for the bounty", // K6.2
             [typeof(CarryMedicineGoal)] = "Carry a draught into danger",
-            [typeof(StudyGoal)] = "Buy a primer for a craft it loves", // Epic 11, S3.3
-            [typeof(ReadManualGoal)] = "Read its primer",
+            [typeof(StudyGoal)] = "Buy a primer for a craft they love", // Epic 11, S3.3
+            [typeof(ReadManualGoal)] = "Read their primer",
             [typeof(DrillGoal)] = "Drill at the yard", // Epic 11, S3.4
             [typeof(RecreateGoal)] = "Enjoy some free time", // Epic LIFE-1 plan 2, L2.6
-            [typeof(FulfilWantGoal)] = "Do what it wants", // W.3
+            [typeof(FulfilWantGoal)] = "Do what they want", // W.3
             [typeof(RestGoal)] = "Rest",
             [typeof(SatiateHungerGoal)] = "Satisfy hunger",
             [typeof(SocializeGoal)] = "Socialize",
@@ -51,7 +51,7 @@ namespace Simpiens.Presentation.Dashboard
             [typeof(ReadManualAction)] = "Reading by the hearth",
             [typeof(DrillAction)] = "Drilling at the yard", // Epic 11, S3.4
             [typeof(RecreateAction)] = "Enjoying some free time", // Epic LIFE-1 plan 2, L2.6
-            [typeof(FulfilWantAction)] = "Doing what it wanted", // W.3
+            [typeof(FulfilWantAction)] = "Doing what they wanted", // W.3
             [typeof(ClaimBountyAction)] = "Claiming a bounty",
             [typeof(ClaimGatherBountyAction)] = "Claiming a gather bounty",
             [typeof(ClaimScoutBountyAction)] = "Claiming a scout bounty",
@@ -71,7 +71,7 @@ namespace Simpiens.Presentation.Dashboard
             [typeof(SleepAtBunkAction)] = "Sleeping",
             [typeof(TravelToAnchorAction)] = "Going to the hearth",
             [typeof(TravelToBunkAction)] = "Going to bed",
-            [typeof(TravelToDirectiveAction)] = "Going to a directive's site",
+            [typeof(TravelToDirectiveAction)] = "Heading to their assignment",
             [typeof(WorkExpeditionNodeAction)] = "Working a seam on an expedition",
             [typeof(WorkStationAction)] = "Working a shift at the station",
             [typeof(TravelToPeerAction)] = "Going to a peer",
@@ -85,11 +85,67 @@ namespace Simpiens.Presentation.Dashboard
             [typeof(FightForPartyAction)] = "Fighting for the party",
         };
 
-        /// <summary>The goal in words, or "(None)".</summary>
-        public static string Goal(GoapGoal goal) => goal != null ? Of(goal.GetType()) : "(None)";
+        /// <summary>The goal in words, or "Free time".</summary>
+        public static string Goal(GoapGoal goal) => goal != null ? Of(goal.GetType()) : "Free time";
 
-        /// <summary>The action in words, or "(Idle)".</summary>
-        public static string Action(GoapAction action) => action != null ? Of(action.GetType()) : "(Idle)";
+        /// <summary>The goal's <see cref="GoapGoal.Name"/> string in player prose.</summary>
+        public static string GoalName(string goalName)
+        {
+            if (string.IsNullOrEmpty(goalName)) return "Free time";
+            return GoalNamesByName.TryGetValue(goalName, out var name) ? name : Words(goalName);
+        }
+
+        /// <summary>Translates a <see cref="Simpiens.Cognition.Contracts.DecisionSummary.Source"/> string into player prose.</summary>
+        public static string DecisionSource(string source)
+        {
+            if (string.IsNullOrEmpty(source)) return "Taking a breather";
+            return source switch
+            {
+                "GOAP new plan" => "Planned goal",
+                "GOAP step" => "Following plan",
+                "GOAP fallback" => "Fallback plan",
+                "GoapCognitiveEvaluator" => "Planned goal",
+                "SurvivalUtilityEvaluator" => "Urgent survival need",
+                "AltruismEvaluator" => "Helping a companion",
+                "MentalBreakEvaluator" => "Overwhelmed",
+                "ExhaustionCollapse" => "Exhaustion collapse",
+                "FrustrationEvaluator" => "Frustration",
+                "AmbientWanderEvaluator" => "Wandering freely",
+                "Tier-3 fallback" => "Wandering freely",
+                "Tier-3 idle" => "Taking a breather",
+                _ => Words(source),
+            };
+        }
+
+        private static readonly Dictionary<string, string> GoalNamesByName = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["AidCompanion"] = "Aid a companion",
+            ["ArmForFight"] = "Arm themselves against the vermin",
+            ["CarryMedicine"] = "Carry a draught into danger",
+            ["CollectLoot"] = "Pick up what lies on the ground",
+            ["ComplyDirective"] = "Follow the group's directive",
+            ["Drill"] = "Drill at the yard",
+            ["EarnIncome"] = "Earn income",
+            ["EquipForWork"] = "Get a pickaxe for the work",
+            ["FulfilWant"] = "Do what they want",
+            ["FulfillBounty"] = "Fulfill a bounty",
+            ["GatherAtAnchor"] = "Gather at the hearth",
+            ["Hunt"] = "Hunt a lair for the bounty",
+            ["LeaveOutpost"] = "Move on",
+            ["LiquidateSalvage"] = "Sell salvage",
+            ["OutfitForDanger"] = "Gear up for danger",
+            ["PurchaseProvisions"] = "Buy provisions",
+            ["ReadManual"] = "Read their primer",
+            ["Recreate"] = "Enjoy some free time",
+            ["Rescue"] = "Save a fallen friend",
+            ["Rest"] = "Rest",
+            ["SatiateHunger"] = "Satisfy hunger",
+            ["Socialize"] = "Socialize",
+            ["Study"] = "Buy a primer for a craft they love",
+        };
+
+        /// <summary>The action in words, or "Taking a breather".</summary>
+        public static string Action(GoapAction action) => action != null ? Of(action.GetType()) : "Taking a breather";
 
         /// <summary>True when the table names <paramref name="type"/> (tests: every goal and action is named).</summary>
         public static bool IsNamed(Type type) => Names.ContainsKey(type);

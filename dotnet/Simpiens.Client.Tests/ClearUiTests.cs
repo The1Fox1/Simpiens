@@ -147,7 +147,6 @@ namespace Simpiens.Client.Tests
             ui.Ticks(60);
             var dashboard = ui.Game.Play.Dashboard;
             dashboard.CloseWindow();
-            dashboard.TogglePanels(); // the map
             ui.Frame();
             Assert.True(dashboard.Tracker.IsShown);
             Assert.StartsWith("The Matriarch's brood: ", dashboard.Tracker.FightText);

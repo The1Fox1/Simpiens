@@ -35,6 +35,7 @@ namespace Simpiens.Client.Tests
                 ui.Ticks(100);
             }
             var candidate = crawlers.First(s => model.Guild.CanRecruit(s.AgentId)).AgentId;
+            ui.Game.Play.Dashboard.TogglePanels();
             model.SelectCrawler(candidate);
             ui.Frame();
             Assert.StartsWith("Will join", panels.RecruitShown);
@@ -127,7 +128,7 @@ namespace Simpiens.Client.Tests
             Assert.True(roster.RecallButton.IsEnabled);
 
             Assert.True(dashboard.CloseWindow());
-            dashboard.TogglePanels(); // the map
+            dashboard.TogglePanels(); // back to the map
             ui.Frame();
             Assert.True(dashboard.Tracker.IsShown, "The tracker shows on the map while the party is out.");
             Assert.Matches("^(Mustering at the stall|Marching to The Drowned Gallery) · ", dashboard.Tracker.StageText);
@@ -233,7 +234,6 @@ namespace Simpiens.Client.Tests
             Assert.StartsWith("Party 1: ", dashboard.Guild.OutLine(0));
             Assert.StartsWith("Party 2: ", dashboard.Guild.OutLine(1));
             dashboard.CloseWindow();
-            dashboard.TogglePanels(); // the map
             ui.Frame();
             var first = dashboard.Trackers[0].Root;
             var second = dashboard.Trackers[1].Root;
@@ -255,10 +255,36 @@ namespace Simpiens.Client.Tests
             ui.Click(Centre(dashboard.Guild.DispatchButton));
             ui.Ticks(100);
             dashboard.CloseWindow();
-            dashboard.TogglePanels();
+            dashboard.TogglePanels(); // back to the map
             ui.Frame();
             Assert.True(dashboard.Tracker.IsShown);
             RenderTests.CompareWithReference("render-outpost-expedition", FrameCapture.Capture(ui.Game, Width, Height), Width, Height);
+        }
+
+        [Fact]
+        public void GuildDoingTruncatesCleanlyBeforeStandingColumn()
+        {
+            var ui = SignEight();
+            var game = ui.Game;
+            var sim = (Simpiens.Simulation.SimulationManager)game.Session.Simulation.Simulation;
+            var first = game.Session.Simulation.Host.CrawlerStates.First(s => sim.Guild.IsMember(s.AgentId));
+            var skills = first.Skills;
+            skills.Set(Simpiens.Simulation.Skills.Skill.Melee, 9);
+            first.Skills = skills;
+            var traits = first.Traits;
+            traits.SetCalling(Simpiens.Simulation.Skills.Calling.Warden);
+            traits.SetEpithet(Simpiens.Simulation.Skills.Epithet.KindSlayer, (byte)Simpiens.Simulation.Creatures.CreatureKind.StoneBeetle, default);
+            first.Traits = traits;
+            ui.Click(Centre(game.Play.Dashboard.Header.GuildButton));
+            ui.Frame();
+            var roster = game.Play.Dashboard.Guild;
+            string doing = game.Session.DashboardModel.Guild.Rows[0].Doing;
+            var label = roster.DoingLabel(0);
+            var health = roster.HealthLabel(0);
+            Assert.True(doing.Length > 20);
+            Assert.True(label.AbsoluteLeft + label.AbsoluteWidth < health.AbsoluteLeft,
+                $"Doing '{label.Text}' ({label.AbsoluteLeft + label.AbsoluteWidth}) should end before Health ({health.AbsoluteLeft}).");
+            Assert.EndsWith("...", label.Text);
         }
 
         [Fact]

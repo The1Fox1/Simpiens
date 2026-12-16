@@ -1,8 +1,11 @@
+using System;
 using System.Collections.Generic;
+using Simpiens.Cognition;
 using Simpiens.Intervention;
 using Simpiens.Simulation.Economy;
 using Simpiens.Simulation.Guild;
 using Simpiens.Simulation.Items;
+using Simpiens.Simulation.World;
 using static System.FormattableString;
 
 namespace Simpiens.Presentation.Dashboard
@@ -161,6 +164,8 @@ namespace Simpiens.Presentation.Dashboard
 
         /// <summary>"Send 4 to The Drowned Gallery for 4 glowstone", or why not.</summary>
         public string DispatchText { get; private set; } = string.Empty;
+        public string ReadinessText { get; private set; } = string.Empty;
+        public FeedbackTone ReadinessTone { get; private set; } = FeedbackTone.None;
         public bool CanDispatch { get; private set; }
         public bool CanRecall => Guild != null && Guild.Parties[PartySlot - 1].IsOut && _context.Intervention != null;
         public Feedback Feedback { get; private set; } = Feedback.None;
@@ -326,6 +331,8 @@ namespace Simpiens.Presentation.Dashboard
                 for (int i = 0; i < members.Count; i++) _party.Add(members[i].CrawlerId);
             }
             PartyText = _party.Count == 0 ? Invariant($"Party {PartySlot}") : Invariant($"Party {PartySlot} · {_party.Count}");
+            ReadinessText = string.Empty;
+            ReadinessTone = FeedbackTone.None;
             if (guild == null || host == null || _context.Intervention == null || _targets.Count == 0)
             {
                 CanDispatch = false;
@@ -338,12 +345,115 @@ namespace Simpiens.Presentation.Dashboard
                 DispatchText = Invariant($"Party {PartySlot} has no members: choose them on the Members tab.");
                 return;
             }
+            ComputeReadiness(guild, host);
             var check = guild.CanDispatch(host, Order());
             CanDispatch = check == GuildRules.Check.Ok;
             DispatchText = CanDispatch
                 ? (IsClear ? Invariant($"Send party {PartySlot}, {_party.Count} strong, to clear {LairName(_targets[_target].Id)}.")
                     : Invariant($"Send party {PartySlot}, {_party.Count} strong, to {TargetName} for {Goal}.")) + DraughtsInStock(host)
                 : GuildRules.Describe(check, string.Empty, null, guild, Tick, (_context.Simulation.Economy ?? EconomyTuning.Default).Guild);
+        }
+
+        private void ComputeReadiness(GuildService guild, IGuildHost host)
+        {
+            float healthSum = 0f;
+            int validMembers = 0;
+            for (int i = 0; i < _party.Count; i++)
+            {
+                if (!host.TryGetCrawler(_party[i], out var c)) continue;
+                healthSum += c.Health;
+                validMembers++;
+            }
+            if (validMembers == 0) return;
+            float avgHealth = healthSum / validMembers;
+
+            Span<GearGift> gifts = stackalloc GearGift[_party.Count * EquipmentSlots.Capacity];
+            int giftCount = 0;
+            var stock = host.ActiveStalls.Count > 0 ? host.ActiveStalls[0] : default;
+
+            if (IsClear)
+            {
+                if (Outfit && host.ActiveStalls.Count > 0)
+                    GuildRules.PlanArms(guild, host, _party, ref stock, gifts, ref giftCount, Shooters);
+
+                int armed = 0, ranged = 0;
+                for (int i = 0; i < _party.Count; i++)
+                {
+                    if (!host.TryGetCrawler(_party[i], out var crawler) || crawler.Inventory == null) continue;
+                    bool memberArmed = Vitality.IsArmed(crawler.Inventory);
+                    bool memberRanged = CrawlerStats.Get(crawler.Inventory, StatKind.Range, 0f) > 0f;
+                    for (int g = 0; g < giftCount; g++)
+                    {
+                        if (gifts[g].Crawler != _party[i]) continue;
+                        if (HasAttack(gifts[g].Item)) memberArmed = true;
+                        if (GuildRules.HasRange(gifts[g].Item)) memberRanged = true;
+                    }
+                    if (memberArmed) armed++;
+                    if (memberRanged) ranged++;
+                }
+
+                byte lairIdx = _targets[_target].Id;
+                int foes = host.Lairs != null && lairIdx < host.Lairs.Count ? host.Lairs[lairIdx].Alive : 0;
+                bool boss = _context.Simulation?.Creatures?.IsBossAlive(lairIdx) == true;
+                string foeText = boss
+                    ? Invariant($"Boss + {Math.Max(0, foes - 1)} foes")
+                    : Invariant($"{foes} {(foes == 1 ? "foe" : "foes")}");
+                string rangedText = ranged > 0 ? Invariant($" ({ranged} ranged)") : string.Empty;
+                ReadinessText = armed < _party.Count
+                    ? Invariant($"Readiness: {armed}/{_party.Count} armed{rangedText}, avg health {avgHealth:F0}% vs {foeText} — {_party.Count - armed} unarmed!")
+                    : Invariant($"Readiness: {armed}/{_party.Count} armed{rangedText}, avg health {avgHealth:F0}% vs {foeText}.");
+                ReadinessTone = armed == 0 ? FeedbackTone.Error : armed < _party.Count || avgHealth < 70f ? FeedbackTone.Notice : FeedbackTone.Ok;
+                return;
+            }
+
+            var hazard = GuildRules.HazardOf(host, _targets[_target].Id);
+            if (Outfit && host.ActiveStalls.Count > 0)
+                GuildRules.PlanOutfit(guild, host, _party, hazard, OutfitRound.Both, ref stock, gifts, ref giftCount);
+
+            int protectedCount = 0;
+            for (int i = 0; i < _party.Count; i++)
+            {
+                if (!host.TryGetCrawler(_party[i], out var crawler) || crawler.Inventory == null) continue;
+                bool ok = CrawlerStats.HazardResistance(crawler.Inventory, hazard) > 0f;
+                if (!ok)
+                {
+                    var need = OutfitNeed.Against(hazard);
+                    for (int g = 0; g < giftCount; g++)
+                    {
+                        if (gifts[g].Crawler != _party[i]) continue;
+                        if (Outfitting.Gain(crawler.Inventory, need, gifts[g].Slot, Outfitting.NewPiece(gifts[g].Item, Grades.Standard)) > 0f)
+                        {
+                            ok = true;
+                            break;
+                        }
+                    }
+                }
+                if (ok) protectedCount++;
+            }
+
+            string hazardLabel = hazard switch
+            {
+                HazardKind.FoulAir => "Foul Air",
+                HazardKind.FallingRock => "Falling Rock",
+                HazardKind.Flooding => "Flooding",
+                _ => "hazard",
+            };
+            ReadinessText = protectedCount < _party.Count
+                ? Invariant($"Readiness: {protectedCount}/{_party.Count} protected vs {hazardLabel}, avg health {avgHealth:F0}% — {_party.Count - protectedCount} unprotected!")
+                : Invariant($"Readiness: {protectedCount}/{_party.Count} protected vs {hazardLabel}, avg health {avgHealth:F0}%.");
+            ReadinessTone = protectedCount == 0 ? FeedbackTone.Error : protectedCount < _party.Count || avgHealth < 70f ? FeedbackTone.Notice : FeedbackTone.Ok;
+        }
+
+        private static bool HasAttack(ItemType item)
+        {
+            var equipment = ItemCatalog.Get(item)?.Equipment;
+            if (equipment == null) return false;
+            for (int i = 0; i < equipment.ModifierCount; i++)
+            {
+                var m = equipment.GetModifier(i);
+                if (m.Stat == StatKind.Attack && m.Value > 0f) return true;
+            }
+            return false;
         }
 
         private DispatchExpeditionCommand Order() =>

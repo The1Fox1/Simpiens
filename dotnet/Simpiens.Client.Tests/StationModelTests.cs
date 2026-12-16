@@ -304,5 +304,29 @@ namespace Simpiens.Client.Tests
             sim.Step(1);
             Assert.False(sim.Simulation.Workshops[0].Built);
         }
+
+        [Fact]
+        public void StationModelGroupsStationsAndSwitchesGroups()
+        {
+            using var sim = Outpost();
+            var model = new DashboardModel(DashboardContext.From(sim.Services));
+            var station = model.Stations;
+            int forge = sim.Simulation.Workshops.IndexOf(StationKind.Forge);
+            int yard = sim.Simulation.Workshops.IndexOf(StationKind.DrillYard);
+            int bar = sim.Simulation.Workshops.IndexOf(StationKind.Bar);
+
+            Assert.Equal(StationGroup.Workshops, station.GroupOf(forge));
+            Assert.Equal(StationGroup.TrainingYard, station.GroupOf(yard));
+            Assert.Equal(StationGroup.Businesses, station.GroupOf(bar));
+
+            model.OpenStation(forge);
+            Assert.Equal(StationGroup.Workshops, station.ActiveGroup);
+            station.ShowGroup(StationGroup.TrainingYard);
+            Assert.Equal(StationGroup.TrainingYard, station.ActiveGroup);
+            Assert.Equal(StationGroup.TrainingYard, station.GroupOf(station.Index));
+            station.ShowGroup(StationGroup.Businesses);
+            Assert.Equal(StationGroup.Businesses, station.ActiveGroup);
+            Assert.Equal(StationGroup.Businesses, station.GroupOf(station.Index));
+        }
     }
 }

@@ -39,7 +39,7 @@ namespace Simpiens.Client
             SaveGame = new SaveGameService(Simulation.Host, Options.SaveDirectory ?? ClientOptions.DefaultSaveDirectory());
             var context = DashboardContext.From(Simulation.Services, SaveGame, HostCommands);
             context.ShowDebugIds = Options.ShowDebugIds;
-            DashboardModel = new DashboardModel(context, Selection);
+            DashboardModel = new DashboardModel(context, Selection) { PanelsVisible = false };
             Simulation.Host.SessionChanged += OnSessionChanged;
         }
 

@@ -23,6 +23,7 @@ namespace Simpiens.Client.Tests
             ThoughtRules.Think(ref life, Thought.SleptInABunk, default, (uint)now);
             crawler.Life = life;
             ui.Game.Session.DashboardModel.SelectCrawler(crawler.AgentId);
+            ui.Game.Play.Dashboard.TogglePanels();
             ui.Frame(10);
             var panels = ui.Game.Play.Dashboard.Panels;
             Assert.Equal(0, panels.TabShown); // the Crawler tab first, as the dossier was
@@ -35,7 +36,13 @@ namespace Simpiens.Client.Tests
 
             panels.ShowTab(2);
             ui.Frame(5);
+            Assert.Equal(2, panels.TabShown);
             Assert.Contains(panels.TodayLinesShown, l => l.EndsWith("Slept in a bunk"));
+
+            panels.ShowTab(3);
+            ui.Frame(5);
+            Assert.Equal(3, panels.TabShown);
+            Assert.True(panels.BondsList.Visible);
 
             panels.ShowTab(0);
             ui.Frame(2);
@@ -46,17 +53,19 @@ namespace Simpiens.Client.Tests
         [Theory]
         [InlineData(1)]
         [InlineData(2)]
+        [InlineData(3)]
         public void EachTabFitsAt720Rows(int tab)
         {
             var ui = UiDriver.Start(new ClientOptions(), 1280, 720);
             var crawler = ui.Game.Session.Simulation.Host.CrawlerStates.First(c => !c.IsDrifter);
             ui.Game.Session.DashboardModel.SelectCrawler(crawler.AgentId);
+            ui.Game.Play.Dashboard.TogglePanels();
             ui.Frame(10);
             var panels = ui.Game.Play.Dashboard.Panels;
             panels.ShowTab(tab);
             ui.Frame(5);
             float frame = panels.Root.AbsoluteTop + panels.Root.AbsoluteHeight - DashboardPanels.Outer - DashboardPanels.Margin;
-            var list = tab == 1 ? panels.MindList : panels.TodayList;
+            var list = tab == 1 ? panels.MindList : tab == 2 ? panels.TodayList : panels.BondsList;
             Assert.True(Bottom(list) <= frame, $"Inside the frame: the tab's list ends at {Bottom(list)}, the frame at {frame}.");
         }
 

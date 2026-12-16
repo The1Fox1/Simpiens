@@ -24,7 +24,8 @@ namespace Simpiens.Presentation.Dashboard
             _context = context ?? new DashboardContext();
             _selection = selection;
             Header = new HeaderModel(_context);
-            Merchant = new MerchantModel(_context);
+            Cashflow = new EconomyLedgerModel(_context);
+            Merchant = new MerchantModel(_context, Cashflow);
             Bounties = new BountyBoardModel(_context);
             Guild = new GuildModel(_context, Moods);
             Stations = new StationModel(_context, Moods);
@@ -34,6 +35,9 @@ namespace Simpiens.Presentation.Dashboard
             Sectors = new SectorPanelModel(_context, Moods);
             Dossier = new DossierModel(_context, Guild, Moods);
             Inspector = new InspectorModel(_context, Moods);
+            Alerts = new AlertModel(this, _context);
+            ContextMenu = new ContextMenuModel(this, _context);
+            Minimap = new MinimapModel(this, _context);
             Saves = new SaveSlotModel(_context.SaveGame, _context.HostCommands);
             Sessions = new SessionSwitchModel(_context.Sessions, _context.HostCommands);
             if (_selection != null) _selection.Changed += OnSelectionChanged;
@@ -42,8 +46,54 @@ namespace Simpiens.Presentation.Dashboard
 
         public DashboardContext Context => _context;
 
+        /// <summary>Daily P&amp;L cashflow ledger, caravan countdown and wage forecast (Epic UI-6, UI6-3).</summary>
+        public EconomyLedgerModel Cashflow { get; }
+
         /// <summary>The map inspector (Epic UI-Beta B4): the selected crawler's card while the panels are hidden.</summary>
         public InspectorModel Inspector { get; }
+
+        /// <summary>Map-view alert rail (Epic UI-6, UI6-2).</summary>
+        public AlertModel Alerts { get; }
+
+        /// <summary>Map right-click quick-action menu (Epic UI-6, UI6-2).</summary>
+        public ContextMenuModel ContextMenu { get; }
+
+        /// <summary>Compact bottom-right corner minimap (Epic UI-6, UI6-3).</summary>
+        public MinimapModel Minimap { get; }
+
+        /// <summary>Selects and centres the camera on a creature on the map (used by right-click Follow creature).</summary>
+        public void SelectCreatureFollow(EntityId creatureId)
+        {
+            if (creatureId == default || _context.Registry?.GetEntity(creatureId)?.Creature == null) return;
+            CloseAllBut(null);
+            ContextMenu.Close();
+            PanelsVisible = false;
+            _selection?.SelectCreature(creatureId, follow: true);
+            Refresh();
+        }
+
+        /// <summary>Closes any open context menu, stops following and pans the camera to <paramref name="world"/> (used by minimap click-to-pan).</summary>
+        public void FocusPoint(Vec2 world)
+        {
+            ContextMenu.Close();
+            _selection?.StopFollowing();
+            FocusRequested?.Invoke(world);
+            Refresh();
+        }
+
+        /// <summary>Closes windows/panels and centres the camera on sector <paramref name="sectorId"/>.</summary>
+        public void FocusSector(int sectorId)
+        {
+            var sectors = _context.Sectors;
+            if (sectors == null || !sectors.TryGetSector(sectorId, out var sector)) return;
+            CloseAllBut(null);
+            ContextMenu.Close();
+            PanelsVisible = false;
+            _selection?.StopFollowing();
+            _selection?.SelectSector(sectorId);
+            FocusRequested?.Invoke(sector.Bounds.Center);
+            Refresh();
+        }
 
         /// <summary>
         /// A click on a crawler's face anywhere (Epic UI-Beta B4, D4): the windows and panels close and the map shows it,
@@ -53,6 +103,7 @@ namespace Simpiens.Presentation.Dashboard
         {
             if (crawlerId == default || _context.Registry?.GetEntity(crawlerId)?.Agent == null) return;
             CloseAllBut(null);
+            ContextMenu.Close();
             PanelsVisible = false;
             _selectedCrawler = crawlerId;
             _selection?.SelectCrawler(crawlerId, follow: true);
@@ -72,6 +123,7 @@ namespace Simpiens.Presentation.Dashboard
             if (map == null || (uint)buildingIndex >= (uint)map.Buildings.Count) return;
             var building = map.Buildings[buildingIndex];
             CloseAllBut(null);
+            ContextMenu.Close();
             PanelsVisible = false;
             _selection?.StopFollowing();
             _selection?.SelectSector(building.SectorId);
@@ -119,7 +171,7 @@ namespace Simpiens.Presentation.Dashboard
         public SaveSlotModel Saves { get; }
         public SessionSwitchModel Sessions { get; }
 
-        /// <summary>The three panels over the map (Tab). Unity started with them shown.</summary>
+        /// <summary>The three panels over the map (Tab / L). The game client opens on the map (<see cref="ClientSession"/>).</summary>
         public bool PanelsVisible { get; set; } = true;
 
         /// <summary>Counts the sessions this model has seen replaced (respawn, switch, load): a view that sees it move shows the new one at once.</summary>
@@ -141,6 +193,7 @@ namespace Simpiens.Presentation.Dashboard
         public void TogglePanels()
         {
             PanelsVisible = !PanelsVisible;
+            ContextMenu.Close();
             Refresh();
         }
 
@@ -210,6 +263,24 @@ namespace Simpiens.Presentation.Dashboard
             else OpenBounties();
         }
 
+        public void ToggleBuildings()
+        {
+            if (Buildings.BuildingCount == 0) return;
+            if (Buildings.IsOpen) Buildings.Close();
+            else OpenBuilding();
+        }
+
+        /// <summary>True when any modal dashboard window (Stall, Bounties, Guild, Station, Building, Techniques) is open.</summary>
+        public bool AnyWindowOpen
+        {
+            get
+            {
+                for (int i = 0; i < _windows.Length; i++)
+                    if (_windows[i].IsOpen) return true;
+                return false;
+            }
+        }
+
         /// <summary>Closes the open window, if any (Esc); false when none was open.</summary>
         public bool CloseWindow()
         {
@@ -222,6 +293,7 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>One window at a time: closes every window but <paramref name="keep"/> (none for null).</summary>
         private void CloseAllBut(IDashboardWindow keep)
         {
+            ContextMenu?.Close();
             for (int i = 0; i < _windows.Length; i++) if (!ReferenceEquals(_windows[i], keep)) _windows[i].Close();
         }
 
@@ -230,6 +302,13 @@ namespace Simpiens.Presentation.Dashboard
         {
             Sectors.SelectedSectorId = sectorId;
             _selection?.SelectSector(sectorId);
+            Refresh();
+        }
+
+        /// <summary>Sets the chronicle category filter (Epic UI-6, UI6-2).</summary>
+        public void SetChronicleFilter(ChronicleFilter filter)
+        {
+            Sectors.Filter = filter;
             Refresh();
         }
 
@@ -244,7 +323,8 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>Re-reads what is shown (Unity did this at 10 Hz): the header and open windows always, the panels while visible.</summary>
         public void Refresh()
         {
-            Header.Refresh();
+            Cashflow.Refresh();
+            Header.Refresh(Cashflow.HeaderTip);
             Merchant.Refresh();
             Bounties.Refresh();
             Guild.Refresh();
@@ -252,6 +332,7 @@ namespace Simpiens.Presentation.Dashboard
             Buildings.Refresh();
             Techniques.Refresh();
             Inspector.Refresh(PanelsVisible ? default : SelectedCrawler, _selection != null && _selection.Following, PanelsVisible ? default : SelectedCreature);
+            if (!PanelsVisible) Alerts.Refresh();
             if (!PanelsVisible) return;
             Sectors.Refresh(SelectedCrawler);
             Dossier.Refresh(DossierCrawler);
@@ -263,9 +344,15 @@ namespace Simpiens.Presentation.Dashboard
             _selectedCrawler = default;
             _lastCrawler = _shownDead = default;
             CloseAllBut(null);
+            Alerts.Reset();
+            Cashflow.Reset();
+            Minimap.Reset();
+            ContextMenu.Close();
             Bounties.Reset();
+            Sectors.Filter = ChronicleFilter.All;
             Sectors.SelectedSectorId = -1;
             Sectors.EnsureSelection();
+            Sectors.Refresh(SelectedCrawler);
             SessionVersion++;
             Refresh();
         }

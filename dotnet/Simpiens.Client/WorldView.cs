@@ -76,6 +76,12 @@ namespace Simpiens.Client
         /// <summary>What the controls asked for in the last update (a click, a stop to following).</summary>
         public CameraInputResult LastInput { get; private set; }
 
+        /// <summary>Entity, stall, station or building sign under the cursor during the last update (Epic UI-6, UI6-2).</summary>
+        public EntityId HoveredEntity { get; private set; }
+
+        /// <summary>True while right/middle drag panning is active.</summary>
+        public bool IsDragging => Controls.IsDragging;
+
         /// <summary>
         /// The crawler a dynamic scene sent the camera to, or default (M3 design D9). The player keeps control (producer
         /// P8): their own pan, Home, or following a crawler of their own takes the camera back.
@@ -140,13 +146,20 @@ namespace Simpiens.Client
                 Rig.SetAspect(aspect);
 
                 LastInput = default;
+                HoveredEntity = default;
                 if (hasInput)
                 {
-                    LastInput = Controls.Update(pointer, keys, cameraSeconds, Rig, Rig.ToView(viewportWidth, viewportHeight));
+                    var currentView = Rig.ToView(viewportWidth, viewportHeight);
+                    LastInput = Controls.Update(pointer, keys, cameraSeconds, Rig, currentView);
                     if (LastInput.StopFollowing)
                     {
                         selection.StopFollowing();
                         ReleaseCamera(); // the player's own pan takes the camera back from a scene
+                    }
+                    if (!pointer.OverUi && View.Projection != null && !Controls.IsDragging)
+                    {
+                        WorldPicker.TryPick(Scene.Items, View, pointer.Position, out var hovered);
+                        HoveredEntity = hovered;
                     }
                     if (LastInput.Clicked) ClickMap(LastInput.ClickScreen);
                 }
@@ -215,7 +228,7 @@ namespace Simpiens.Client
 
             var map = _session.Simulation.Host.Current?.Map;
             View = Rig.ToView(width, height);
-            Scene.Present(map, _session.Frames, _session.ViewSeconds, _session.Selection, View); // culled to the view
+            Scene.Present(map, _session.Frames, _session.ViewSeconds, _session.Selection, View, HoveredEntity); // culled to the view
             if (map == null) return;
 
             _graphics.Renderer.Draw(Scene.Items, View);

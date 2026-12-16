@@ -35,6 +35,7 @@ namespace Simpiens.Client.Tests
                 var game = ui.Game;
 
                 // The panels with a dossier
+                game.Play.Dashboard.TogglePanels();
                 var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
                 game.Session.DashboardModel.SelectCrawler(crawler.Id);
                 ui.Ticks(300);

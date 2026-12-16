@@ -17,7 +17,6 @@ namespace Simpiens.Client.Tests
         private static UiDriver MapView()
         {
             var ui = UiDriver.Start(width: Width, height: Height);
-            ui.Game.Play.Dashboard.TogglePanels(); // Unity started on the dashboard: Tab to the map
             ui.Frame();
             Assert.False(ui.Game.Session.DashboardModel.PanelsVisible);
             return ui;
@@ -135,10 +134,61 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
+        public void SpacePausesWindowHotkeysToggleAndEscClosesHelpFirst()
+        {
+            var ui = MapView();
+            var game = ui.Game;
+            var model = game.Session.DashboardModel;
+
+            // Space pauses / resumes (host commands apply at the start of the next frame)
+            Assert.True(model.Header.Paused);
+            ui.Script.Keys = new KeyInput { PausePressed = true };
+            ui.Frame();
+            ui.Script.Keys = default;
+            ui.Frame();
+            Assert.False(model.Header.Paused);
+            ui.Script.Keys = new KeyInput { PausePressed = true };
+            ui.Frame();
+            ui.Script.Keys = default;
+            ui.Frame();
+            Assert.True(model.Header.Paused);
+
+            // M, B, G, R, H hotkeys + Buildings header button
+            ui.Script.Keys = new KeyInput { OpenMerchantPressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.True(model.Merchant.IsOpen);
+            ui.Script.Keys = new KeyInput { OpenBountiesPressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.True(model.Bounties.IsOpen && !model.Merchant.IsOpen);
+            ui.Script.Keys = new KeyInput { OpenGuildPressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.True(model.Guild.IsOpen && !model.Bounties.IsOpen);
+            ui.Script.Keys = new KeyInput { OpenWorkshopPressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.True(model.Stations.IsOpen && !model.Guild.IsOpen);
+            ui.Script.Keys = new KeyInput { OpenBuildingsPressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.True(model.Buildings.IsOpen && !model.Stations.IsOpen);
+            ui.Click(Centre(game.Play.Dashboard.Header.BuildingsButton));
+            Assert.False(model.Buildings.IsOpen);
+
+            // F toggles camera follow on selected crawler
+            var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
+            game.Session.Selection.SelectCrawler(crawler.Id, follow: false);
+            ui.Frame();
+            ui.Script.Keys = new KeyInput { FollowSelectedPressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.True(game.Session.Selection.Following);
+            Assert.Equal("Stop following", game.Play.Dashboard.Inspector.FollowButton.Text);
+
+            // Esc closes Help before stopping camera follow
+            ui.Script.Keys = new KeyInput { HelpPressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.True(game.Play.Help.Shown);
+            ui.Script.Keys = new KeyInput { EscapePressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.False(game.Play.Help.Shown);
+            Assert.True(game.Session.Selection.Following);
+            ui.Script.Keys = new KeyInput { EscapePressed = true }; ui.Frame(); ui.Script.Keys = default;
+            Assert.False(game.Session.Selection.Following);
+        }
+
+        [Fact]
         public void TheHeaderOverTheMapLooksAsRecorded()
         {
             var game = Offscreen.Start(new ClientOptions { View = ViewMode.TopDown, TicksPerUpdate = 100 }, frames: 3, Width, Height);
-            game.Play.Dashboard.TogglePanels();
             game.Session.Simulation.Clock.SetTimeMultiplier(1f);
             game.Play.Dashboard.Refresh();
             RenderTests.CompareWithReference("render-outpost-header-t300", FrameCapture.Capture(game, Width, Height), Width, Height);

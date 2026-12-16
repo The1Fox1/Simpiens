@@ -500,7 +500,7 @@ namespace Simpiens.Simulation.Guild
             {
                 case Check.NoCrawler: return "There is no such crawler here.";
                 case Check.Drifter: return $"{name} is passing through: drifters don't sign on.";
-                case Check.Downed: return $"{name} is downed; ask again once it's back on its feet.";
+                case Check.Downed: return $"{name} is downed; ask again once they're back on their feet.";
                 case Check.AlreadyMember: return $"{name} is already in the guild.";
                 case Check.WorksAStation: return $"{name} works a station: one role at a time.";
                 case Check.NotYetTrusted:
@@ -509,7 +509,7 @@ namespace Simpiens.Simulation.Guild
                 case Check.GuildFull: return $"The guild is full ({guild.Members.Count} of {tuning.MaxMembers}).";
                 case Check.CoolingDown:
                     uint left = guild.CooldownUntil(crawler.AgentId) - tick;
-                    return $"{name} left the guild recently; it can sign again in {DayClock.SpanText(left)}.";
+                    return $"{name} left the guild recently; they can sign again in {DayClock.SpanText(left)}.";
                 case Check.WageTooLow: return $"{name} asks at least {AskingWage(crawler, tuning)}g a visit.";
                 case Check.WageOutOfRange: return $"A wage is 1 to {tuning.MaxWage}g a visit.";
                 case Check.NoStall: return "There is no stall to pay the signing fee from.";

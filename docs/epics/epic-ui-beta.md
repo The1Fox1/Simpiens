@@ -1,6 +1,6 @@
 # Epic UI-Beta: Crawler Identity and the Interface Pass
 
-- **Status**: ACTIVE (2026-11-02). B2 to B5 and the UI polish are merged into `main` as one PR, #22 (2026-11-04). B2, bodies on the map, is done (2026-11-03, `feat/ui-beta-b2`, §10); the producer's look passed. B3, portraits and the dossier, is done (2026-11-03, `feat/ui-beta-b3`, §10). B4, faces everywhere, is done (2026-11-03, `feat/ui-beta-b4`, §10). B5, the interface pass, is done (2026-11-03, `feat/ui-beta-b5`, §10). The producer's looks at B3 to B5 passed (2026-11-03). The UI polish, Lantern & Stone, is done (2026-11-03, `feat/ui-polish`, §10), in this epic by default, between B5 and B6; its look passed. B2–B5 were worked under the producer's overnight directive (2026-11-02), each with a plan written before its work. B6, the gate, remains. PAUSED from 2026-10-30, after B0 and B1, merged as PR #17 (§10), while Epic 10 Part 1 ran. What exists: §10; what doesn't: B6 (§4). Status is owned by [ROADMAP.md](../ROADMAP.md). Decisions and deviations: `.agents/architecture_history.md`. B0–B1's working plan was deleted at close-out (2026-10-30); its findings are in §10.
+- **Status**: COMPLETED (2026-12-15). B0 and B1 merged as PR #17 (2026-10-30). B2 to B5 and the UI polish (Lantern & Stone) merged into `main` as PR #22 (2026-11-04); every look passed. **B6 (the gate) closed on 2026-12-15 inside [Epic UI-6](epic-ui-6.md) (`LiveClientGateTests`, `feat/ui-6`)**; producer play session invited on PR review. Status is owned by [ROADMAP.md](../ROADMAP.md). Decisions and deviations: `.agents/architecture_history.md`. Working plans were deleted at close-out.
 - **Track**: Track B: UI / UX & Player Interface. An interstitial, as UI-Alpha was: Epic UI-4 and UI-5 keep their places with Epic 10's Parts 2 and 3.
 - **Source**: the Claude Doc "Epic UI-Beta: Crawler Identity and the Interface Pass (draft)" (2026-10-29, Hearthlight added 2026-10-30), with the producer's answers below.
 - **Builds on**: Epic CLIENT (the KNI client; the graphics work's sprite kit, art catalogues and icon atlas), Epic 10 Part 1 (drifters, health, gear).
@@ -384,4 +384,9 @@ The spike is test-only (`Simpiens.Client.Tests/People/`). It draws every look in
   - On the producer's screen (3440 × 1440 at a 1.05 Wayland scale: 1372 logical rows), a 2560 × 1440 window can't fit, and SDL reports the whole screen as usable, so the game can't tell beforehand.
 - **Left for later:** §8.
 - **Gate:** every commit built with 0 warnings and passed `dotnet test` (at the end, core 143 and client 438). The pinned image was 438/438 exact at the end, with renders and art pins re-recorded in their own commits. Golden 3/3. MonoGame compiles.
+
+### B6 (closed 2026-12-15 in [Epic UI-6](epic-ui-6.md), `feat/ui-6`)
+- **Folded into Epic UI-6 (`UI6-3` / `UI6-G`):** closed on `feat/ui-6` (`1d5e8508`, `e200c181`) by `LiveClientGateTests` running live on the uninjected `OutpostSession`.
+- **Proves:** game opens on isometric Map view with HeaderBar fitting `1280×720`, `1920×1080`, and `2240×1260`; crawlers and newly arriving drifters render bodies and Hearthlight portraits keyed identically (`PortraitKey.Of`) from their saved `CrawlerLook` and live mood; clicking, hovering, and right-clicking entities and building signs open Inspector / context actions / Dossier; Alert Rail, P&L diagnostics, Minimap pan, and quick-save/load all work end-to-end.
+- **Producer play session:** invited as part of reviewing PR from `feat/ui-6` into `main`.
 

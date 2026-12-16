@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.Xna.Framework.Input;
 using Simpiens.Client.Ui;
 using Simpiens.Presentation;
 
@@ -69,6 +70,10 @@ namespace Simpiens.Client
     public sealed class PlayScreen : IScreen
     {
         private readonly SimpiensGame _game;
+        private EntityId _lastHovered;
+        private float _hoverRefresh;
+        private bool _handCursor;
+        private string _lastClockTip;
 
         public PlayScreen(SimpiensGame game) => _game = game ?? throw new ArgumentNullException(nameof(game));
 
@@ -99,22 +104,27 @@ namespace Simpiens.Client
             // Tooltips (Epic UI-Beta B5): over everything, on the header's and the inspector's buttons
             Tooltips = new Tooltips(_game.Ui);
             Dashboard.Panels.Tips = Tooltips; // the dossier's techniques line (Epic 11, S4.9)
+            Dashboard.ContextMenu.Tips = Tooltips;
+            Dashboard.MinimapSource = () => (_game.Session.Frames.Current, _game.World.View);
+            Dashboard.Refresh();
             var header = Dashboard.Header;
             Tooltips.Register(header.GoldCounter, "Gold in the stall's treasury");
             Tooltips.Register(header.BountiesCounter, "Bounties on the board");
             var stock = Dashboard.Model.Header.Stock;
             for (int i = 0; i < header.StockCounters.Count && i < stock.Count; i++)
                 Tooltips.Register(header.StockCounters[i], $"{Simpiens.Presentation.ItemTexts.Of(stock[i].Item).StockWord} in the stall");
-            Tooltips.Register(header.MerchantButton.Visual, "The stall: its prices and stock");
-            Tooltips.Register(header.BountiesButton.Visual, "The bounty board: post and cancel bounties");
-            Tooltips.Register(header.GuildButton.Visual, "The guild roster: members, wages and expeditions");
+            Tooltips.Register(header.MerchantButton.Visual, "The stall: its prices and stock (M)");
+            Tooltips.Register(header.BountiesButton.Visual, "The bounty board: post and cancel bounties (B)");
+            Tooltips.Register(header.GuildButton.Visual, "The guild roster: members, wages and expeditions (G)");
+            Tooltips.Register(header.WorkshopButton.Visual, "Workshops and businesses: stations, shifts and orders (R)");
+            Tooltips.Register(header.BuildingsButton.Visual, "Buildings: owners, beauty and decor (H)");
             Tooltips.Register(header.MenuButton.Visual, "Save, load, key help and the window's size");
             Tooltips.Register(header.SaveButton.Visual, "Quick-save the outpost");
             Tooltips.Register(header.LoadButton.Visual, "Load the quick-save");
-            Tooltips.Register(header.PauseButton.Visual, "Pause or resume the world (P)");
+            Tooltips.Register(header.PauseButton.Visual, "Pause or resume the world (Space / P)");
             for (int i = 0; i < header.SpeedButtons.Count; i++)
                 Tooltips.Register(header.SpeedButtons[i].Visual, $"Run the world at {Simpiens.Presentation.Dashboard.HeaderModel.SpeedText(i)} ({i + 1})");
-            Tooltips.Register(header.TabButton.Visual, "The map or the ledger (Tab)");
+            Tooltips.Register(header.TabButton.Visual, "The map or the ledger (Tab / L)");
             header.KeyHelpButton.Click += (_, _) => Help?.Toggle((_game.Input as ClientInput)?.Bindings);
             for (int i = 0; i < header.WindowSizeButtons.Count; i++)
             {
@@ -123,8 +133,8 @@ namespace Simpiens.Client
             }
             header.FullScreenButton.Click += (_, _) => _game.RequestFullScreen(!_game.IsFullScreen);
             Tooltips.Register(header.FullScreenButton.Visual, "Fill the screen, or go back to the window");
-            Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Its dossier: drives, plan, affinities");
-            Tooltips.Register(Dashboard.Inspector.FollowButton.Visual, "The camera follows it, or stops (Esc stops too)");
+            Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Their dossier: drives, plan, bonds");
+            Tooltips.Register(Dashboard.Inspector.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
             _game.Ui.Root.Children.Add(Tooltips.Panel);
         }
 
@@ -176,19 +186,85 @@ namespace Simpiens.Client
                 if (ui.IsOwner && Dashboard != null)
                 {
                     if (keys.TabPressed) Dashboard.TogglePanels();
+                    if (keys.OpenMerchantPressed) { Dashboard.Model.ToggleMerchant(); Dashboard.Refresh(); }
+                    if (keys.OpenBountiesPressed) { Dashboard.Model.ToggleBounties(); Dashboard.Refresh(); }
+                    if (keys.OpenGuildPressed) { Dashboard.Model.ToggleGuild(); Dashboard.Refresh(); }
+                    if (keys.OpenWorkshopPressed) { Dashboard.Model.ToggleStations(); Dashboard.Refresh(); }
+                    if (keys.OpenBuildingsPressed) { Dashboard.Model.ToggleBuildings(); Dashboard.Refresh(); }
+                    if (keys.FollowSelectedPressed) { Dashboard.Model.ToggleFollow(); Dashboard.Refresh(); }
                     if (keys.PausePressed) Dashboard.Model.Header.TogglePause();
                     if (keys.SpeedKey > 0) Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1);
-                    if (keys.EscapePressed && Dashboard.CloseWindow()) keys.EscapePressed = false; // Esc closes a window before it stops the camera
+                    if (keys.EscapePressed && (Help?.Close() == true || Dashboard.CloseWindow())) keys.EscapePressed = false; // Esc closes help or a window before it stops the camera
                 }
             }
 
             var viewport = _game.GraphicsDevice.Viewport;
             FitPortraits(viewport.Height);
             _game.World.Update(cameraSeconds, viewport.Width, viewport.Height, pointer, keys, active);
+            if (ui.IsOwner)
+            {
+                if (active && Dashboard != null)
+                {
+                    var last = _game.World.LastInput;
+                    if (Dashboard.Model.ContextMenu.IsOpen && !pointer.OverUi && last.Clicked)
+                    {
+                        Dashboard.Model.ContextMenu.Close();
+                        Dashboard.Refresh();
+                    }
+                    if (last.RightClicked && !Dashboard.Model.PanelsVisible)
+                    {
+                        Simpiens.Presentation.WorldPicker.TryPick(_game.World.Scene.Items, _game.World.View, last.RightClickScreen, out var picked);
+                        Dashboard.Model.ContextMenu.OpenAt(last.RightClickScreen, last.RightClickWorld, picked, _game.Session.Frames.Current, _game.Session.Selection.Following);
+                        Dashboard.Refresh();
+                    }
+                }
+                UpdateWorldHover(seconds, active);
+            }
             if (ui.IsOwner) Scenes?.Update(seconds, cameraSeconds, keys);
             if (ui.IsOwner) Dashboard?.Update(seconds);
+            if (ui.IsOwner && Dashboard != null)
+            {
+                string clockTip = Dashboard.Model.Header.ClockTip;
+                if (!string.Equals(clockTip, _lastClockTip, StringComparison.Ordinal))
+                {
+                    _lastClockTip = clockTip;
+                    Tooltips?.Register(Dashboard.Header.ClockBox, string.IsNullOrEmpty(clockTip) ? null : clockTip);
+                }
+            }
             if (ui.IsOwner) Dashboard?.Header.BindWindowSize(viewport.Width, viewport.Height, _game.IsFullScreen);
             if (ui.IsOwner) Tooltips?.Update(seconds, viewport.Width, viewport.Height); // real time: a tip shows paused too
+        }
+
+        private void UpdateWorldHover(float seconds, bool active)
+        {
+            var hovered = active && Dashboard != null && !Dashboard.Model.PanelsVisible && !Dashboard.Model.ContextMenu.IsOpen
+                ? _game.World.HoveredEntity
+                : default;
+            bool wantHand = active && hovered != default;
+            if (wantHand != _handCursor)
+            {
+                _handCursor = wantHand;
+                Mouse.SetCursor(wantHand ? MouseCursor.Hand : MouseCursor.Arrow);
+            }
+            if (hovered == default)
+            {
+                if (_lastHovered != default)
+                {
+                    _lastHovered = default;
+                    _hoverRefresh = 0f;
+                    Tooltips?.SetWorldTip(default, null);
+                }
+                return;
+            }
+            _hoverRefresh += seconds;
+            if (hovered != _lastHovered || _hoverRefresh >= 0.25f)
+            {
+                _lastHovered = hovered;
+                _hoverRefresh = 0f;
+                string tip = Simpiens.Presentation.Dashboard.MapHoverTexts.Describe(
+                    Dashboard.Model.Context, _game.Session.Frames.Current, hovered, Dashboard.Model.Moods);
+                Tooltips?.SetWorldTip(hovered, tip);
+            }
         }
 
         public void Draw(int width, int height) => _game.World.Draw(width, height);

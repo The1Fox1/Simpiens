@@ -25,6 +25,7 @@ namespace Simpiens.Client.Tests
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
             crawler.Agent.Inventory.TryEquip(new ItemInstance(TestCatalogs.Boots, 1, 15, durability: 300)); // by hand
             crawler.Agent.Inventory.TryEquip(new ItemInstance(ItemType.HardHat, 1, 60, durability: 1500));
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             game.Play.Dashboard.Refresh();
             ui.Frame();

@@ -14,7 +14,7 @@ namespace Simpiens.Client.Tests.People
             var model = game.Session.DashboardModel;
             ui.Ticks(2 * Simpiens.Simulation.DayClock.TicksPerHour); // the Hub's first trades (on the 24-hour day, from about t370)
             model.SelectSector(Simpiens.Core.Session.Layouts.Floor1Layout.SquareSectorId);
-            game.Play.Dashboard.Refresh();
+            game.Play.Dashboard.TogglePanels();
             ui.Frame();
             var events = model.Sectors.Events;
             Assert.NotEmpty(events);
@@ -46,7 +46,6 @@ namespace Simpiens.Client.Tests.People
         public void AClickOnTheStallOpensTheMerchantTerminal(string mode)
         {
             var game = Offscreen.Start(new ClientOptions { View = mode == "top-down" ? ViewMode.TopDown : ViewMode.Isometric }, frames: 2, width: 1280, height: 720);
-            game.Play.Dashboard.TogglePanels(); // the map
             game.RunOneFrame();
             var frame = game.Session.Frames.Current;
             Assert.True(frame.StallCount > 0);
