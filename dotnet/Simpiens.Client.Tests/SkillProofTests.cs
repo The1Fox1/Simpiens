@@ -25,6 +25,7 @@ namespace Simpiens.Client.Tests
             skills.Set(TestCatalogs.Mycology, 6);
             skills.Set(Skill.Smithing, 2);
             crawler.Agent.Skills = skills;
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             game.Play.Dashboard.Refresh();
             ui.Frame();

@@ -64,6 +64,7 @@ namespace Simpiens.Client.Ui
             Header.BountiesButton.Click += (_, _) => { Model.ToggleBounties(); Refresh(); };
             Header.GuildButton.Click += (_, _) => { Model.ToggleGuild(); Refresh(); };
             Header.WorkshopButton.Click += (_, _) => { Model.ToggleStations(); Refresh(); };
+            Header.BuildingsButton.Click += (_, _) => { Model.ToggleBuildings(); Refresh(); };
             Header.TabButton.Click += (_, _) => TogglePanels();
             Header.MenuButton.Click += (_, _) => Header.ToggleMenu();
             Header.SaveButton.Click += (_, _) => { Header.CloseMenu(); Model.Saves.Save(); Refresh(); };

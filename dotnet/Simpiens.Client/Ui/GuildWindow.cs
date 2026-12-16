@@ -24,7 +24,7 @@ namespace Simpiens.Client.Ui
     {
         private static readonly System.Collections.Generic.List<Simpiens.Presentation.Dashboard.SkillTexts.Shown> NoSkills = new System.Collections.Generic.List<Simpiens.Presentation.Dashboard.SkillTexts.Shown>(0);
 
-        public const float Width = 960f;
+        public const float Width = 1000f;
 
         /// <summary>Two lines (Epic 10 Part 2, W5.1), so the guild's eight cards fit a 720-row window.</summary>
         private const float CardHeight = 48f;
@@ -33,7 +33,7 @@ namespace Simpiens.Client.Ui
         private const float WageAbove = -7f, AsksBelow = 10f;
 
         /// <summary>Where a card's middle column (health, standing, gear) begins.</summary>
-        private const float StandingX = 270f;
+        private const float StandingX = 324f;
 
         private readonly GuildModel _model;
         private readonly IconAtlas _icons;
@@ -42,6 +42,10 @@ namespace Simpiens.Client.Ui
         private readonly List<MemberCard> _cards = new List<MemberCard>(8);
         private readonly ContainerRuntime _membersPage, _expeditionsPage;
         private bool _binding;
+
+        /// <summary>The roster's Doing and Health texts on card <paramref name="index"/> (tests).</summary>
+        public TextRuntime DoingLabel(int index) => _cards[index].Doing;
+        public TextRuntime HealthLabel(int index) => _cards[index].Health;
 
         private sealed class MemberCard
         {
@@ -286,16 +290,16 @@ namespace Simpiens.Client.Ui
             card.WageSlider = UiParts.Slider(1, 50, 1);
             card.WageSlider.Visual.WidthUnits = DimensionUnitType.Absolute;
             card.WageSlider.Width = 120f;
-            card.WageSlider.X = 520f;
+            card.WageSlider.X = 570f;
             UiParts.CentreVertically(card.WageSlider.Visual);
             card.Root.Children.Add(card.WageSlider.Visual);
             card.Wage = UiParts.Text(string.Empty, UiStyle.Accent, UiText.BodyBold);
-            card.Wage.X = 650f;
+            card.Wage.X = 700f;
             UiParts.CentreVertically(card.Wage);
             card.Root.Children.Add(card.Wage);
             // What it asks above its wage, in amber under it (Epic 11, S2.5, D8): "asks 7g"
             card.Asks = UiParts.Text(string.Empty, UiStyle.Warning, UiText.Small);
-            card.Asks.X = 650f;
+            card.Asks.X = 700f;
             UiParts.CentreVertically(card.Asks);
             card.Asks.Y = AsksBelow;
             card.Asks.Visible = false;
@@ -353,6 +357,22 @@ namespace Simpiens.Client.Ui
         /// <summary>Beside the name, in warning colour: "Unpaid 2 visits"; nothing while every visit is paid.</summary>
         public static string UnpaidText(int visits) => visits == 0 ? string.Empty : visits == 1 ? "Unpaid 1 visit" : Invariant($"Unpaid {visits} visits");
 
+        private static void TruncateToWidth(TextRuntime label, string value, float maxWidth)
+        {
+            value ??= string.Empty;
+            UiParts.SetText(label, value);
+            if (value.Length <= 3 || label.AbsoluteWidth <= maxWidth) return;
+            int low = 0, high = value.Length - 1;
+            while (low < high)
+            {
+                int mid = (low + high + 1) / 2;
+                UiParts.SetText(label, string.Concat(value.AsSpan(0, mid), "..."));
+                if (label.AbsoluteWidth <= maxWidth) low = mid;
+                else high = mid - 1;
+            }
+            UiParts.SetText(label, low > 0 ? string.Concat(value.AsSpan(0, low).TrimEnd(), "...") : "...");
+        }
+
         /// <summary>The card's party button (Epic 10 Part 2, W5): its party, or none.</summary>
         public static string PartyText(byte party) => party == 0 ? "No party" : Invariant($"Party {party}");
 
@@ -388,7 +408,8 @@ namespace Simpiens.Client.Ui
                 }
                 else if (card.Badge.Visible) card.Badge.Visible = false;
                 UiParts.SetText(card.Name, row.Name);
-                UiParts.SetText(card.Doing, row.Doing);
+                float doingMax = StandingX - (_portraits != null ? 12f + PortraitAtlas.FaceSize + 8f : 12f) - 18f;
+                TruncateToWidth(card.Doing, row.Doing, doingMax);
                 UiParts.SetText(card.Health, row.Downed ? Invariant($"Health {row.Health:F0}% · {DossierModel.DownedBadge}") : Invariant($"Health {row.Health:F0}%"));
                 card.Health.Color = row.Downed ? UiStyle.Danger : UiStyle.TextLight;
                 card.Equipment.Show(row.Equipment, brief: true, suffix: row.Bunk.Length > 0 ? "· " + row.Bunk : string.Empty);

@@ -12,7 +12,6 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start(new ClientOptions { TicksPerUpdate = ticksPerUpdate, DemoScenes = demos }, 1280, 720);
             ui.Game.Session.Simulation.Clock.SetTimeMultiplier(1f);
-            ui.Game.Play.Dashboard.TogglePanels(); // to the map
             ui.Frame();
             return ui;
         }

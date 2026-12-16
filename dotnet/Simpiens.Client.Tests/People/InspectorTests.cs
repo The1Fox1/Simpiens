@@ -20,7 +20,6 @@ namespace Simpiens.Client.Tests.People
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
             var card = game.Play.Dashboard.Inspector;
-            game.Play.Dashboard.TogglePanels(); // the map view
             ui.Frame();
             Assert.False(card.Root.Visible, "A card with nobody selected.");
 
@@ -61,7 +60,6 @@ namespace Simpiens.Client.Tests.People
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
             var card = game.Play.Dashboard.Inspector;
-            game.Play.Dashboard.TogglePanels(); // the map view
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
             game.Session.Selection.SelectCrawler(crawler.Id, follow: false);
             ui.Frame();
@@ -85,7 +83,7 @@ namespace Simpiens.Client.Tests.People
             var model = game.Session.DashboardModel;
             var panels = game.Play.Dashboard.Panels;
             model.SelectSector(Simpiens.Core.Session.Layouts.Floor1Layout.RoadGateSectorId); // where everyone starts
-            game.Play.Dashboard.Refresh();
+            game.Play.Dashboard.TogglePanels();
             ui.Frame();
             Assert.True(model.PanelsVisible);
             Assert.NotEmpty(model.Sectors.Residents);
@@ -99,8 +97,9 @@ namespace Simpiens.Client.Tests.People
             Assert.True(game.Play.Dashboard.Inspector.Root.Visible);
             Assert.Equal(resident, model.Inspector.CrawlerId);
 
-            // From the dossier's affinities: the peer
+            // From the dossier's Bonds tab: the peer
             model.OpenDossier();
+            panels.ShowTab(3);
             game.Play.Dashboard.Refresh();
             ui.Frame();
             var peers = model.Dossier.AffinityRows;

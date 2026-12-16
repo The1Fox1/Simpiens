@@ -66,7 +66,12 @@ namespace Simpiens.Client.Ui
             form.Children.Add(Window.Gap(4f));
 
             form.Children.Add(Label("Kind of work:"));
-            TypeBox = Dropdown(new[] { nameof(BountyType.GatherResource), nameof(BountyType.ScoutSector), nameof(BountyType.Hunt) });
+            TypeBox = Dropdown(new[]
+            {
+                BountyBoardModel.FormatType(BountyType.GatherResource),
+                BountyBoardModel.FormatType(BountyType.ScoutSector),
+                BountyBoardModel.FormatType(BountyType.Hunt),
+            });
             form.Children.Add(TypeBox.Visual);
             TypeBox.SelectionChanged += (_, _) =>
             {
@@ -97,7 +102,7 @@ namespace Simpiens.Client.Ui
             // The items a Gather bounty can ask for, by their catalog names, in the model's order
             var gatherItems = BountyBoardModel.GatherItems;
             var names = new string[gatherItems.Count];
-            for (int i = 0; i < names.Length; i++) names[i] = Simpiens.Simulation.Items.ItemCatalog.NameOf(gatherItems[i]);
+            for (int i = 0; i < names.Length; i++) names[i] = Simpiens.Presentation.ItemTexts.Of(gatherItems[i]).MerchantName;
             ItemBox = Dropdown(names);
             // The chosen item's icon beside the picker (graphics V4); the picker keeps its words
             var picker = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = IconAtlas.Size };

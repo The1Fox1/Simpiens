@@ -51,6 +51,7 @@ namespace Simpiens.Client.Tests
             var model = game.Session.DashboardModel;
             var panels = game.Play.Dashboard.Panels;
             var member = Trusted(game).First();
+            game.Play.Dashboard.TogglePanels();
             model.SelectCrawler(member.AgentId);
             ui.Frame();
             ui.Click(Centre(panels.RecruitButton));

@@ -19,7 +19,7 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The name shown for the player in a crawler's affinities (trades and bounties are with the outpost; Unity printed the id's first characters).</summary>
         public const string PlayerName = "You (the outpost)";
 
-        public const string EmptyText = "Select an agent from the sector roster to view live psychological & biological telemetry.";
+        public const string EmptyText = "Select a crawler to inspect their drives, skills, and bonds.";
 
         /// <summary>The name shown for a peer no longer in the world (Unity printed six characters of its id).</summary>
         public const string UnknownName = "Unknown";
@@ -512,8 +512,8 @@ namespace Simpiens.Presentation.Dashboard
             State = AgentVisualState.Idle;
             Badge = DeadBadge;
             Health = Hunger = Energy = Social = Frustration = 0f;
-            Goal = "(None)";
-            Action = "(Gone)";
+            Goal = "Free time";
+            Action = "Gone";
             Residency = string.Empty;
             Groups = string.Empty;
             RecruitText = string.Empty;

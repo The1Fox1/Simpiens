@@ -43,6 +43,7 @@ namespace Simpiens.Client.Tests
             warden.Traits = traits;
             string name = game.Session.Identity.GetFriendlyName(warden.AgentId);
 
+            game.Play.Dashboard.TogglePanels();
             model.SelectCrawler(warden.AgentId);
             ui.Frame();
             Assert.StartsWith(name + " the Warden", model.Dossier.Name);

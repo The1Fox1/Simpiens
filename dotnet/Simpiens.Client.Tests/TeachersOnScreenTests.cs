@@ -32,6 +32,7 @@ namespace Simpiens.Client.Tests
             int yard = sim.Workshops.IndexOf(StationKind.DrillYard);
             ui.Click(Centre(dashboard.Header.WorkshopButton));
             var window = dashboard.Stations;
+            ui.Click(Centre(window.GroupTab(Simpiens.Presentation.Dashboard.StationGroup.TrainingYard)));
             ui.Click(Centre(window.Tab(yard)));
             Assert.Equal("Drill yard", window.Tab(yard).Text);
             Assert.Equal("The Drill Yard · An empty plot · 200g to build", window.StatusText);
@@ -79,6 +80,7 @@ namespace Simpiens.Client.Tests
             var traits = learner.Traits;
             traits.RecordTeacher(Skill.Mining, teacher.AgentId);
             learner.Traits = traits;
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(learner.AgentId);
             ui.Frame();
             Assert.Equal("Mining taught by " + game.Session.Identity.GetFriendlyName(teacher.AgentId), game.Play.Dashboard.Panels.SkillNotesShown);

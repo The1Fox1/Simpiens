@@ -166,7 +166,7 @@ namespace Simpiens.Client.Tests
             var row = Assert.Single(model.Bounties.Contracts);
             Assert.Equal($"#{bounty.BountyId} - Gather Salvage", row.Title);
             Assert.Equal("OPEN", row.StatusText);
-            Assert.StartsWith("2x IronOre from Ore Quarry | Expires in ", row.Details);
+            Assert.StartsWith("2x Iron ore from Ore Quarry | Expires in ", row.Details);
             Assert.Equal("50 Gold", row.Reward);
             Assert.True(row.CanCancel);
             Assert.Equal("1 ACTIVE", model.Bounties.CountBadge);

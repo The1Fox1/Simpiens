@@ -119,7 +119,7 @@ namespace Simpiens.Presentation.Dashboard
         public SaveSlotModel Saves { get; }
         public SessionSwitchModel Sessions { get; }
 
-        /// <summary>The three panels over the map (Tab). Unity started with them shown.</summary>
+        /// <summary>The three panels over the map (Tab / L). The game client opens on the map (<see cref="ClientSession"/>).</summary>
         public bool PanelsVisible { get; set; } = true;
 
         /// <summary>Counts the sessions this model has seen replaced (respawn, switch, load): a view that sees it move shows the new one at once.</summary>
@@ -210,6 +210,13 @@ namespace Simpiens.Presentation.Dashboard
             else OpenBounties();
         }
 
+        public void ToggleBuildings()
+        {
+            if (Buildings.BuildingCount == 0) return;
+            if (Buildings.IsOpen) Buildings.Close();
+            else OpenBuilding();
+        }
+
         /// <summary>Closes the open window, if any (Esc); false when none was open.</summary>
         public bool CloseWindow()
         {
@@ -266,6 +273,7 @@ namespace Simpiens.Presentation.Dashboard
             Bounties.Reset();
             Sectors.SelectedSectorId = -1;
             Sectors.EnsureSelection();
+            Sectors.Refresh(SelectedCrawler);
             SessionVersion++;
             Refresh();
         }

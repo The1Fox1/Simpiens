@@ -51,6 +51,8 @@ namespace Simpiens.Client.Tests
             var ui = Start();
             var game = ui.Game;
             var dashboard = game.Play.Dashboard;
+            dashboard.TogglePanels();
+            ui.Frame();
             int tavern = IndexOfBuilding(Floor1Layout.TavernHall);
             int bunk = IndexOfBuilding(Floor1Layout.BunkhouseBuilding);
 

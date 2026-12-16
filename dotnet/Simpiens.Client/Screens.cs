@@ -105,16 +105,18 @@ namespace Simpiens.Client
             var stock = Dashboard.Model.Header.Stock;
             for (int i = 0; i < header.StockCounters.Count && i < stock.Count; i++)
                 Tooltips.Register(header.StockCounters[i], $"{Simpiens.Presentation.ItemTexts.Of(stock[i].Item).StockWord} in the stall");
-            Tooltips.Register(header.MerchantButton.Visual, "The stall: its prices and stock");
-            Tooltips.Register(header.BountiesButton.Visual, "The bounty board: post and cancel bounties");
-            Tooltips.Register(header.GuildButton.Visual, "The guild roster: members, wages and expeditions");
+            Tooltips.Register(header.MerchantButton.Visual, "The stall: its prices and stock (M)");
+            Tooltips.Register(header.BountiesButton.Visual, "The bounty board: post and cancel bounties (B)");
+            Tooltips.Register(header.GuildButton.Visual, "The guild roster: members, wages and expeditions (G)");
+            Tooltips.Register(header.WorkshopButton.Visual, "Workshops and businesses: stations, shifts and orders (R)");
+            Tooltips.Register(header.BuildingsButton.Visual, "Buildings: owners, beauty and decor (H)");
             Tooltips.Register(header.MenuButton.Visual, "Save, load, key help and the window's size");
             Tooltips.Register(header.SaveButton.Visual, "Quick-save the outpost");
             Tooltips.Register(header.LoadButton.Visual, "Load the quick-save");
-            Tooltips.Register(header.PauseButton.Visual, "Pause or resume the world (P)");
+            Tooltips.Register(header.PauseButton.Visual, "Pause or resume the world (Space / P)");
             for (int i = 0; i < header.SpeedButtons.Count; i++)
                 Tooltips.Register(header.SpeedButtons[i].Visual, $"Run the world at {Simpiens.Presentation.Dashboard.HeaderModel.SpeedText(i)} ({i + 1})");
-            Tooltips.Register(header.TabButton.Visual, "The map or the ledger (Tab)");
+            Tooltips.Register(header.TabButton.Visual, "The map or the ledger (Tab / L)");
             header.KeyHelpButton.Click += (_, _) => Help?.Toggle((_game.Input as ClientInput)?.Bindings);
             for (int i = 0; i < header.WindowSizeButtons.Count; i++)
             {
@@ -123,8 +125,8 @@ namespace Simpiens.Client
             }
             header.FullScreenButton.Click += (_, _) => _game.RequestFullScreen(!_game.IsFullScreen);
             Tooltips.Register(header.FullScreenButton.Visual, "Fill the screen, or go back to the window");
-            Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Its dossier: drives, plan, affinities");
-            Tooltips.Register(Dashboard.Inspector.FollowButton.Visual, "The camera follows it, or stops (Esc stops too)");
+            Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Their dossier: drives, plan, bonds");
+            Tooltips.Register(Dashboard.Inspector.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
             _game.Ui.Root.Children.Add(Tooltips.Panel);
         }
 
@@ -176,9 +178,15 @@ namespace Simpiens.Client
                 if (ui.IsOwner && Dashboard != null)
                 {
                     if (keys.TabPressed) Dashboard.TogglePanels();
+                    if (keys.OpenMerchantPressed) { Dashboard.Model.ToggleMerchant(); Dashboard.Refresh(); }
+                    if (keys.OpenBountiesPressed) { Dashboard.Model.ToggleBounties(); Dashboard.Refresh(); }
+                    if (keys.OpenGuildPressed) { Dashboard.Model.ToggleGuild(); Dashboard.Refresh(); }
+                    if (keys.OpenWorkshopPressed) { Dashboard.Model.ToggleStations(); Dashboard.Refresh(); }
+                    if (keys.OpenBuildingsPressed) { Dashboard.Model.ToggleBuildings(); Dashboard.Refresh(); }
+                    if (keys.FollowSelectedPressed) { Dashboard.Model.ToggleFollow(); Dashboard.Refresh(); }
                     if (keys.PausePressed) Dashboard.Model.Header.TogglePause();
                     if (keys.SpeedKey > 0) Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1);
-                    if (keys.EscapePressed && Dashboard.CloseWindow()) keys.EscapePressed = false; // Esc closes a window before it stops the camera
+                    if (keys.EscapePressed && (Help?.Close() == true || Dashboard.CloseWindow())) keys.EscapePressed = false; // Esc closes help or a window before it stops the camera
                 }
             }
 

@@ -21,6 +21,7 @@ namespace Simpiens.Client.Tests
             float without;
             {
                 var plain = UiDriver.Start(new ClientOptions(), 1280, 720);
+                plain.Game.Play.Dashboard.TogglePanels();
                 plain.Game.Session.DashboardModel.SelectCrawler(plain.Game.Session.Simulation.Host.CrawlerStates.First(c => !c.IsDrifter).AgentId);
                 plain.Frame(30);
                 without = Bottom(plain.Game.Play.Dashboard.Panels.RecruitButton.Visual);
@@ -28,14 +29,14 @@ namespace Simpiens.Client.Tests
 
             var ui = UiDriver.Start(new ClientOptions { PlaytestTools = true }, 1280, 720);
             var game = ui.Game;
+            game.Play.Dashboard.TogglePanels();
             var crawler = game.Session.Simulation.Host.CrawlerStates.First(c => !c.IsDrifter);
             game.Session.DashboardModel.SelectCrawler(crawler.AgentId);
             ui.Frame(30);
             var panels = game.Play.Dashboard.Panels;
             Assert.NotNull(panels.MaxTrustButton);
             Assert.True(panels.CalmButton.IsEnabled && panels.MaxTrustButton.IsEnabled && panels.DownButton.IsEnabled);
-            // A row under Recruit, its right edge with Recruit's; at 720 rows the dossier no taller than without them (the row
-            // takes its height from the feelings' list)
+            // A row under Recruit, its right edge with Recruit's, ending inside the frame at 720 rows
             var recruit = panels.RecruitButton.Visual;
             var calm = panels.CalmButton.Visual;
             var trust = panels.MaxTrustButton.Visual;
@@ -43,7 +44,8 @@ namespace Simpiens.Client.Tests
             Assert.True(calm.AbsoluteTop >= Bottom(recruit) && trust.AbsoluteTop == calm.AbsoluteTop && down.AbsoluteTop == calm.AbsoluteTop, "Under Recruit, in one row.");
             Assert.True(calm.AbsoluteLeft < trust.AbsoluteLeft && trust.AbsoluteLeft < down.AbsoluteLeft, "Calm, Max Trust, Down.");
             Assert.True(System.Math.Abs(down.AbsoluteLeft + down.AbsoluteWidth - (recruit.AbsoluteLeft + recruit.AbsoluteWidth)) <= 2f, "Its right edge with Recruit's.");
-            Assert.True(Bottom(down) <= without, $"No taller at 720 rows: the tools end at {Bottom(down)}, the dossier without them at {without}.");
+            float frame = panels.Root.AbsoluteTop + panels.Root.AbsoluteHeight - DashboardPanels.Outer - DashboardPanels.Margin;
+            Assert.True(without <= frame && Bottom(down) <= frame, $"Inside the frame at 720 rows: the tools end at {Bottom(down)}, Recruit at {without}, the frame at {frame}.");
 
             ui.Click(Centre(panels.MaxTrustButton.Visual));
             ui.Ticks(1);
@@ -63,6 +65,7 @@ namespace Simpiens.Client.Tests
         public void TheRowIsInsideTheDossier(int width, int height)
         {
             var ui = UiDriver.Start(new ClientOptions { PlaytestTools = true }, width, height);
+            ui.Game.Play.Dashboard.TogglePanels();
             ui.Game.Session.DashboardModel.SelectCrawler(ui.Game.Session.Simulation.Host.CrawlerStates.First(c => !c.IsDrifter).AgentId);
             ui.Frame(30);
             var panels = ui.Game.Play.Dashboard.Panels;

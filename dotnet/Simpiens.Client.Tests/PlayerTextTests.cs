@@ -23,8 +23,8 @@ namespace Simpiens.Client.Tests
             var unnamed = planning.Where(t => !PlanText.IsNamed(t)).Select(t => t.Name).ToList();
             Assert.True(unnamed.Count == 0, "Name these in PlanText: " + string.Join(", ", unnamed));
 
-            Assert.Equal("(None)", PlanText.Goal(null));
-            Assert.Equal("(Idle)", PlanText.Action(null));
+            Assert.Equal("Free time", PlanText.Goal(null));
+            Assert.Equal("Taking a breather", PlanText.Action(null));
             Assert.Equal("Travel to stall", PlanText.Words("TravelToStallAction")); // a type the table doesn't know yet
             Assert.Equal("Earn income", PlanText.Words("EarnIncomeGoal"));
         }

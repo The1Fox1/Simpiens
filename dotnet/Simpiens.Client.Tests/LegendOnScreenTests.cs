@@ -118,6 +118,7 @@ namespace Simpiens.Client.Tests
             traits.ClearNews(LegendNews.Epithet | LegendNews.Trait | LegendNews.Scar);
             member.Traits = traits;
             member.Memory.SetAffinity(WorldRegistry.PlayerEntityId, new AffinityRecord(60, 80, 0, 0, 1, 0));
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(member.AgentId);
             var sector = game.Session.Simulation.Sectors.GetSectorAt(member.Position); // who is here: its sector's
             if (sector.Id != 0) game.Session.DashboardModel.SelectSector(sector.Id);

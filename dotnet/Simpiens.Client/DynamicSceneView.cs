@@ -120,14 +120,17 @@ namespace Simpiens.Client
             float bubbleWidth = BubbleWidth, bubbleHeight = BubbleHeight, boxHeight = BoxHeight;
             if (TryGetHead(_speaker, viewport.Width, viewport.Height, out var head))
             {
+                float fitted = Bubble.FitHeight(bubbleWidth, bubbleHeight, name, player.Line);
                 float x = MathHelper.Clamp(head.X - bubbleWidth * 0.5f, Margin, viewport.Width - Margin - bubbleWidth);
-                float y = MathHelper.Clamp(head.Y - bubbleHeight, Margin, viewport.Height - Margin - bubbleHeight);
-                Bubble.Show(x, y, bubbleWidth, bubbleHeight, name, player.Line, player.LettersShown);
+                float y = MathHelper.Clamp(head.Y - fitted, Margin, viewport.Height - Margin - fitted);
+                Bubble.Show(x, y, bubbleWidth, fitted, name, player.Line, player.LettersShown);
                 Box.Hide();
             }
             else
             {
-                Box.Show(Margin, viewport.Height - Margin - boxHeight, viewport.Width - 2f * Margin, boxHeight, name, player.Line, player.LettersShown);
+                float boxWidth = viewport.Width - 2f * Margin;
+                float fitted = Box.FitHeight(boxWidth, boxHeight, name, player.Line);
+                Box.Show(Margin, viewport.Height - Margin - fitted, boxWidth, fitted, name, player.Line, player.LettersShown);
                 Bubble.Hide();
             }
         }

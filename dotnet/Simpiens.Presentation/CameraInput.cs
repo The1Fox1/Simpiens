@@ -37,6 +37,12 @@ namespace Simpiens.Presentation
             PausePressed = pressed[(int)InputAction.Pause],
             SpeedKey = pressed[(int)InputAction.Speed1] ? 1 : pressed[(int)InputAction.Speed2] ? 2 : pressed[(int)InputAction.Speed3] ? 3 : pressed[(int)InputAction.Speed4] ? 4 : 0,
             HelpPressed = pressed[(int)InputAction.Help],
+            OpenMerchantPressed = pressed[(int)InputAction.OpenMerchant],
+            OpenBountiesPressed = pressed[(int)InputAction.OpenBounties],
+            OpenGuildPressed = pressed[(int)InputAction.OpenGuild],
+            OpenWorkshopPressed = pressed[(int)InputAction.OpenWorkshop],
+            OpenBuildingsPressed = pressed[(int)InputAction.OpenBuildings],
+            FollowSelectedPressed = pressed[(int)InputAction.FollowSelected],
         };
 
         public bool Left;
@@ -63,6 +69,13 @@ namespace Simpiens.Presentation
         public int SpeedKey;
         /// <summary>F1 this frame: show or hide the key help (Epic UI-Beta B5).</summary>
         public bool HelpPressed;
+
+        public bool OpenMerchantPressed;
+        public bool OpenBountiesPressed;
+        public bool OpenGuildPressed;
+        public bool OpenWorkshopPressed;
+        public bool OpenBuildingsPressed;
+        public bool FollowSelectedPressed;
     }
 
     /// <summary>

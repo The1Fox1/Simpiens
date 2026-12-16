@@ -109,7 +109,7 @@ namespace Simpiens.Narrative
                     return $"{actorA} was overcome in {sector} and limps home.";
 
                 case ChronicleEventType.CrawlerRecovered:
-                    return $"{actorA} is back on its feet.";
+                    return $"{actorA} is back on their feet.";
 
                 case ChronicleEventType.GearWornOut:
                     return $"{actorA}'s hazard gear wore out in {sector}.";
@@ -142,7 +142,7 @@ namespace Simpiens.Narrative
                     return $"The {Station(evt)} was built in {sector}.";
 
                 case ChronicleEventType.ArtisanHired:
-                    return $"{actorA} took up work in {sector}, at {(int)evt.ExtraData}g a visit.";
+                    return (int)evt.ExtraData > 0 ? $"{actorA} took up work in {sector}, at {(int)evt.ExtraData}g a visit." : $"{actorA} opened shop in {sector}.";
 
                 case ChronicleEventType.ArtisanUnpaid:
                     return $"{actorA} went unpaid at the {Station(evt)} this visit.";

@@ -185,7 +185,7 @@ namespace Simpiens.Presentation.Dashboard
         {
             string sectorName = _context.Zones.TryGetZone(bounty.TargetSectorId, out var zone) ? zone.Name : Invariant($"Sector {bounty.TargetSectorId}");
             string task = bounty.Type == BountyType.GatherResource
-                ? Invariant($"{bounty.TargetQuantity}x {bounty.TargetItemType} from {sectorName}")
+                ? Invariant($"{bounty.TargetQuantity}x {ItemTexts.Of(bounty.TargetItemType).MerchantName} from {sectorName}")
                 : bounty.Type == BountyType.Hunt ? HuntTask(bounty, sectorName)
                 : $"Explore & Scout {sectorName}";
             bool canCancel = bounty.Status == BountyStatus.Open || bounty.Status == BountyStatus.Claimed;

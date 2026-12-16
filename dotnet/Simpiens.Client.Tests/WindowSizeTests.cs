@@ -58,7 +58,7 @@ namespace Simpiens.Client.Tests
             Assert.Equal((2240, 1260), (game.GraphicsDevice.Viewport.Width, game.GraphicsDevice.Viewport.Height));
             Assert.Equal(2, LitPip(header));
             Assert.True(header.MenuOpen, "The menu stays open on the new size.");
-            Assert.Equal(2240f - 16f, header.MenuButton.AbsoluteLeft + header.MenuButton.ActualWidth, 0.5f); // the header spans the new width
+            Assert.Equal(2240f - 12f, header.MenuButton.AbsoluteLeft + header.MenuButton.ActualWidth, 0.5f); // the header spans the new width
             var kept = ClientSettings.Load(settings);
             Assert.Equal((2240, 1260), (kept.WindowWidth, kept.WindowHeight));
 
@@ -66,7 +66,7 @@ namespace Simpiens.Client.Tests
             ui.Frame();
             Assert.Equal((1920, 1080), (game.GraphicsDevice.Viewport.Width, game.GraphicsDevice.Viewport.Height));
             Assert.Equal(1, LitPip(header));
-            Assert.Equal(1920f - 16f, header.MenuButton.AbsoluteLeft + header.MenuButton.ActualWidth, 0.5f);
+            Assert.Equal(1920f - 12f, header.MenuButton.AbsoluteLeft + header.MenuButton.ActualWidth, 0.5f);
             Assert.Equal("window=1920x1080\nfullscreen=false\n", File.ReadAllText(settings));
 
             header.BindWindowSize(1500, 900, fullScreen: false); // dragged to a size of its own: no pip lit

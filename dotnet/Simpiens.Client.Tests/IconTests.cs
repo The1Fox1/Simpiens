@@ -84,6 +84,7 @@ namespace Simpiens.Client.Tests
             var crawler = game.Session.Simulation.Host.CrawlerStates[0];
             crawler.Inventory.TryEquip(new Simpiens.Simulation.Economy.ItemInstance(Simpiens.Simulation.Economy.ItemType.HazardGear, 1, 30, durability: 100));
             var model = game.Session.DashboardModel;
+            game.Play.Dashboard.TogglePanels();
             model.SelectCrawler(crawler.AgentId);
             model.OpenMerchant();
             for (int i = 0; i < 3; i++) game.RunOneFrame();

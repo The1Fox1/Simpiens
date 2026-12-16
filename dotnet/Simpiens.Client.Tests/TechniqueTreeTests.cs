@@ -219,6 +219,7 @@ namespace Simpiens.Client.Tests
             member.Personality = new Simpiens.Cognition.Contracts.AgentPersonality(0f, 0.2f, 0f, 0f, 0f);
             member.Memory.SetAffinity(WorldRegistry.PlayerEntityId, new AffinityRecord(60, 80, 0, 0, 1, 0));
             if (sign) Assert.Equal(GuildRules.Check.Ok, sim.Guild.Recruit(sim, member.AgentId, 30, 1));
+            game.Play.Dashboard.TogglePanels();
             game.Session.DashboardModel.SelectCrawler(member.AgentId);
             ui.Frame(30);
             return (ui, member, sim);

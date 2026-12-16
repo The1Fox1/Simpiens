@@ -22,6 +22,8 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
+            game.Play.Dashboard.TogglePanels();
+            ui.Frame();
             var model = game.Session.DashboardModel;
             var map = Floor1Layout.Definition;
 
@@ -49,6 +51,8 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
+            game.Play.Dashboard.TogglePanels();
+            ui.Frame();
             var panels = game.Play.Dashboard.Panels;
             var hall = Floor1Layout.Definition.Buildings.First(b => b.Key == Floor1Layout.TavernHall);
             var card = panels.BuildingCards.First(c => c.Root.Visible && c.Name.Text == "Tavern Hall");

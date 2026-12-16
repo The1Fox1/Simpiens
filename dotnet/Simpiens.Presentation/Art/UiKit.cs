@@ -54,6 +54,7 @@ namespace Simpiens.Presentation.Art
         public const string Lantern = "Ui_Lantern";
         /// <summary>The workshop's glyph (Epic 10 Part 2, W1.6a): an anvil, horn to the left.</summary>
         public const string Anvil = "Ui_Anvil";
+        public const string Building = "Ui_Building";
         /// <summary>A keen passion (Epic 11, S1.6): one flame beside the skill it is for.</summary>
         public const string PassionKeen = "Ui_PassionKeen";
         /// <summary>A burning passion (Epic 11, S1.6): two flames.</summary>
@@ -114,6 +115,7 @@ namespace Simpiens.Presentation.Art
             Glyph(RoleBack, "...###", "....##", "...#.#", "..#...", ".#....", "#....."),
             Glyph(RoleCarrier, "..##..", "..##..", "######", "######", "..##..", "..##.."),
             Glyph(RoleLeader, "..##..", "..##..", "######", ".####.", ".#..#.", "#....#"),
+            Glyph(Building, "..##..", ".####.", "######", ".#..#.", ".#..#.", ".####."),
         };
 
         /// <summary>
