@@ -7,7 +7,7 @@ namespace Simpiens.Presentation
     /// </summary>
     public sealed class ScenePen
     {
-        private readonly int[] _layers = new int[(int)DrawRole.Light + 1]; // each role's layer, this build
+        private readonly int[] _layers = new int[(int)DrawRole.Emissive + 1]; // each role's layer, this build
 
         public ScenePen(DrawList items) => Items = items;
 

@@ -18,6 +18,12 @@ namespace Simpiens.Presentation
         /// <summary>The night's colour: a deep blue.</summary>
         public static readonly Rgba32 Colour = new Rgba32(16, 20, 54, 255);
 
+        /// <summary>2D lightmap ambient colours across the 24-hour cycle (Epic ATMOSPHERE, ATM-1).</summary>
+        public static readonly Rgba32 DayAmbient = new Rgba32(255, 255, 255, 255);
+        public static readonly Rgba32 DuskAmbient = new Rgba32(214, 166, 128, 255);
+        public static readonly Rgba32 NightAmbient = new Rgba32(66, 76, 122, 255);
+        public static readonly Rgba32 DawnAmbient = new Rgba32(186, 174, 204, 255);
+
         /// <summary>The minute of the day at <paramref name="tick"/>, with its fraction (tick 0 is 06:00).</summary>
         public static float MinuteOf(long tick)
         {
@@ -45,6 +51,36 @@ namespace Simpiens.Presentation
             float darkness = DarknessAt(tick);
             return new Rgba32(Colour.R, Colour.G, Colour.B, (byte)SimMath.RoundToInt(darkness * MaxAlpha * 255f));
         }
+
+        /// <summary>2D lightmap ambient colour at <paramref name="minute"/> of the day.</summary>
+        public static Rgba32 Ambient(float minute)
+        {
+            if (minute >= DawnBy && minute < DuskFrom) return DayAmbient;
+            if (minute >= DuskFrom && minute < NightFrom)
+            {
+                float p = (minute - DuskFrom) / (NightFrom - DuskFrom);
+                return p < 0.5f
+                    ? LerpColour(DayAmbient, DuskAmbient, Ease(p * 2f))
+                    : LerpColour(DuskAmbient, NightAmbient, Ease((p - 0.5f) * 2f));
+            }
+            if (minute >= NightTo && minute < DawnBy)
+            {
+                float p = (minute - NightTo) / (DawnBy - NightTo);
+                return p < 0.5f
+                    ? LerpColour(NightAmbient, DawnAmbient, Ease(p * 2f))
+                    : LerpColour(DawnAmbient, DayAmbient, Ease((p - 0.5f) * 2f));
+            }
+            return NightAmbient;
+        }
+
+        /// <summary>2D lightmap ambient colour at <paramref name="tick"/>.</summary>
+        public static Rgba32 AmbientAt(long tick) => Ambient(MinuteOf(tick));
+
+        private static Rgba32 LerpColour(Rgba32 a, Rgba32 b, float t) => new Rgba32(
+            (byte)SimMath.RoundToInt(a.R + (b.R - a.R) * t),
+            (byte)SimMath.RoundToInt(a.G + (b.G - a.G) * t),
+            (byte)SimMath.RoundToInt(a.B + (b.B - a.B) * t),
+            255);
 
         private static float Ease(float t) => t <= 0f ? 0f : t >= 1f ? 1f : t * t * (3f - 2f * t);
     }

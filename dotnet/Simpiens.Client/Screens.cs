@@ -267,7 +267,7 @@ namespace Simpiens.Client
             }
         }
 
-        public void Draw(int width, int height) => _game.World.Draw(width, height);
+        public void Draw(int width, int height) => _game.World.Draw(width, height, _game.RenderDestination);
 
         /// <summary>Portraits grow with the window in whole steps: a new step re-bakes them and lays the dossier, the inspector and who is in the sector out for it.</summary>
         private void FitPortraits(int windowHeight)

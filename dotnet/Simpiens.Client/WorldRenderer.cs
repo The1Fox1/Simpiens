@@ -32,6 +32,9 @@ namespace Simpiens.Client
         private readonly SpriteBatch _batch;
         private readonly SpriteAtlas[] _sheets;
         private readonly BasicEffect _silhouette;
+        private readonly BlendState _multiplyBlend;
+        private readonly BlendState _lightAddBlend;
+        private RenderTarget2D _lightmap;
 
         /// <param name="sheets">One atlas per <see cref="DrawSheet"/>, by its value.</param>
         public WorldRenderer(SpriteBatch batch, SpriteAtlas[] sheets)
@@ -47,20 +50,99 @@ namespace Simpiens.Client
                 FogStart = 0f,
                 FogEnd = 0f, // start and end alike: everything is wholly fogged
             };
+            _multiplyBlend = new BlendState
+            {
+                ColorSourceBlend = Blend.DestinationColor,
+                ColorDestinationBlend = Blend.Zero,
+                ColorBlendFunction = BlendFunction.Add,
+                AlphaSourceBlend = Blend.Zero,
+                AlphaDestinationBlend = Blend.One,
+                AlphaBlendFunction = BlendFunction.Add,
+            };
+            _lightAddBlend = new BlendState
+            {
+                ColorSourceBlend = Blend.SourceAlpha,
+                ColorDestinationBlend = Blend.One,
+                ColorBlendFunction = BlendFunction.Add,
+                AlphaSourceBlend = Blend.Zero,
+                AlphaDestinationBlend = Blend.One,
+                AlphaBlendFunction = BlendFunction.Add,
+            };
         }
 
-        public void Draw(DrawList items, in View camera)
+        /// <summary>
+        /// Renders all <see cref="DrawRole.Light"/> items additively over <paramref name="ambient"/> into a half-resolution 2D
+        /// lightmap target, then restores <paramref name="destination"/> (Epic ATMOSPHERE, ATM-1).
+        /// </summary>
+        public void PrepareLightmap(DrawList items, in View camera, Rgba32 ambient, int width, int height, RenderTarget2D destination)
+        {
+            if (width <= 0 || height <= 0) return;
+            var device = _batch.GraphicsDevice;
+            int mapW = System.Math.Max(1, width / 2);
+            int mapH = System.Math.Max(1, height / 2);
+            if (_lightmap == null || _lightmap.IsDisposed || _lightmap.Width != mapW || _lightmap.Height != mapH)
+            {
+                _lightmap?.Dispose();
+                _lightmap = new RenderTarget2D(device, mapW, mapH, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
+            }
+
+            device.SetRenderTarget(_lightmap);
+            device.Clear(new Color(ambient.R, ambient.G, ambient.B, (byte)255));
+
+            var scale = Matrix.CreateScale((float)mapW / width, (float)mapH / height, 1f);
+            var transform = ToMatrix(camera.FloorToScreen()) * scale;
+            bool opened = false;
+            for (int i = 0; i < items.Count; i++)
+            {
+                ref readonly var item = ref items[i];
+                if (DrawSortKey.Role(item.SortKey) != DrawRole.Light) continue;
+                if (!opened)
+                {
+                    _batch.Begin(SpriteSortMode.Deferred, _lightAddBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, transform);
+                    opened = true;
+                }
+                var atlas = _sheets[(int)item.Sheet];
+                var source = atlas.Source(item.SpriteIndex);
+                var size = new Vector2(item.Width / source.Width, item.Height / source.Height);
+                byte a = (byte)System.Math.Clamp((int)(item.Tint.A * 1.9f), 0, 255);
+                _batch.Draw(atlas.Texture, new Vector2(item.X - item.Width * 0.5f, item.Y - item.Height * 0.5f), source,
+                    new Color(item.Tint.R, item.Tint.G, item.Tint.B, a), 0f, Vector2.Zero, size, SpriteEffects.FlipVertically, 0f);
+            }
+            if (opened) _batch.End();
+
+            device.SetRenderTarget(destination);
+        }
+
+        public void Draw(DrawList items, in View camera, bool hasLightmap = false)
         {
             int open = -1;
-            bool openOnFloor = false, openSilhouette = false;
+            bool openOnFloor = false, openSilhouette = false, openAdditive = false;
             Rgba32 openFill = default;
             var floorToScreen = ToMatrix(camera.FloorToScreen());
             for (int i = 0; i < items.Count; i++)
             {
                 ref readonly var item = ref items[i];
+                var role = hasLightmap ? DrawSortKey.Role(item.SortKey) : DrawRole.Floor;
+                if (hasLightmap && role == DrawRole.Night && _lightmap != null)
+                {
+                    if (open >= 0) { _batch.End(); open = -1; }
+                    _batch.Begin(SpriteSortMode.Deferred, _multiplyBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
+                    _batch.Draw(_lightmap, new Rectangle(0, 0, camera.ViewportWidth, camera.ViewportHeight), Color.White);
+                    _batch.End();
+                    continue;
+                }
+
+                bool additive = hasLightmap && (role == DrawRole.Light || role == DrawRole.Emissive);
+                byte alpha = item.Tint.A;
+                if (hasLightmap && role == DrawRole.Light)
+                {
+                    alpha = (byte)System.Math.Clamp((int)(item.Tint.A * 0.22f), 0, 255);
+                    if (alpha == 0) continue;
+                }
+
                 int sheet = (int)item.Sheet;
                 bool fill = item.Silhouette;
-                if (sheet != open || item.OnFloor != openOnFloor || fill != openSilhouette || (fill && !SameColour(item.Tint, openFill)))
+                if (sheet != open || item.OnFloor != openOnFloor || fill != openSilhouette || additive != openAdditive || (fill && !SameColour(item.Tint, openFill)))
                 {
                     if (open >= 0) _batch.End();
                     // What lies on the floor is drawn in floor units under the view's transform (M3 design D6)
@@ -72,11 +154,13 @@ namespace Simpiens.Client
                     }
                     else
                     {
-                        _batch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, _sheets[sheet].Sampling, DepthStencilState.None, RasterizerState.CullNone, null, transform);
+                        var blend = additive ? _lightAddBlend : BlendState.NonPremultiplied;
+                        _batch.Begin(SpriteSortMode.Deferred, blend, _sheets[sheet].Sampling, DepthStencilState.None, RasterizerState.CullNone, null, transform);
                     }
                     open = sheet;
                     openOnFloor = item.OnFloor;
                     openSilhouette = fill;
+                    openAdditive = additive;
                     openFill = item.Tint;
                 }
 
@@ -87,13 +171,13 @@ namespace Simpiens.Client
                     // From the rectangle's near corner up its height; flipped so the texture's top row lies along its far edge
                     var size = new Vector2(item.Width / source.Width, item.Height / source.Height);
                     _batch.Draw(atlas.Texture, new Vector2(item.X - item.Width * 0.5f, item.Y - item.Height * 0.5f), source,
-                        new Color(item.Tint.R, item.Tint.G, item.Tint.B, item.Tint.A), 0f, Vector2.Zero, size, SpriteEffects.FlipVertically, 0f);
+                        new Color(item.Tint.R, item.Tint.G, item.Tint.B, alpha), 0f, Vector2.Zero, size, SpriteEffects.FlipVertically, 0f);
                     continue;
                 }
                 var quad = ScreenQuad.Of(item, camera);
                 var scale = new Vector2(quad.Width / source.Width, quad.Height / source.Height);
                 var origin = new Vector2(source.Width * item.PivotX, source.Height * item.PivotY);
-                var tint = new Color(item.Tint.R, item.Tint.G, item.Tint.B, item.Tint.A);
+                var tint = new Color(item.Tint.R, item.Tint.G, item.Tint.B, alpha);
                 // World rotation is counter-clockwise with y up; on screen (y down) that is a negative angle
                 _batch.Draw(atlas.Texture, new Vector2(quad.Anchor.X + SampleBias, quad.Anchor.Y + SampleBias), source, tint, -item.Rotation, origin, scale, item.FlipX ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
             }
@@ -114,7 +198,13 @@ namespace Simpiens.Client
             _silhouette.FogColor = new Vector3(colour.R / 255f, colour.G / 255f, colour.B / 255f);
         }
 
-        public void Dispose() => _silhouette.Dispose();
+        public void Dispose()
+        {
+            _silhouette.Dispose();
+            _multiplyBlend.Dispose();
+            _lightAddBlend.Dispose();
+            _lightmap?.Dispose();
+        }
 
         private static bool SameColour(Rgba32 a, Rgba32 b) => a.R == b.R && a.G == b.G && a.B == b.B;
 

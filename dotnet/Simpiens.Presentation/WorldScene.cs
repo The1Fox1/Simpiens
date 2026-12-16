@@ -124,6 +124,12 @@ namespace Simpiens.Presentation
             }
         }
 
+        /// <summary>True when the presented frame needs 2D multiplicative night lighting (dusk, night, or dawn).</summary>
+        public bool HasNightLighting { get; private set; }
+
+        /// <summary>The 2D lightmap ambient colour for the presented frame.</summary>
+        public Rgba32 NightAmbient { get; private set; } = NightTint.DayAmbient;
+
         /// <summary>The map's text this frame: room names, "UNCHARTED", the selected crawler's name (laid out on screen by <see cref="MapLabelLayout"/>).</summary>
         public List<WorldLabel> Labels { get; } = new List<WorldLabel>(16);
 
@@ -204,6 +210,8 @@ namespace Simpiens.Presentation
         {
             Items.Clear();
             Labels.Clear();
+            HasNightLighting = false;
+            NightAmbient = NightTint.DayAmbient;
             var frame = frames?.Current;
             _pen.Begin(Projection);
             if (map != null)
@@ -244,6 +252,7 @@ namespace Simpiens.Presentation
             {
                 AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
                 AddLights(map, frame, viewSeconds); // and its lights (N.2)
+                AddEmissives(map, frame, viewSeconds); // flame cores, lit coals, crystals, boss eyes (ATM-1)
             }
 
             if (cullTo.Projection != null) Items.Cull(cullTo);
@@ -533,6 +542,8 @@ namespace Simpiens.Presentation
         {
             var shade = NightTint.ShadeAt(tick);
             if (shade.A == 0) return;
+            HasNightLighting = true;
+            NightAmbient = NightTint.AmbientAt(tick);
             var bounds = map.PlayableBounds;
             ref var item = ref _pen.AddSprite(DrawRole.Night, 0f, ShadeSprite, bounds.Center.X, bounds.Center.Y,
                 bounds.Width + 2f * NightMargin, bounds.Height + 2f * NightMargin, shade, DrawSheet.Night);
@@ -542,9 +553,9 @@ namespace Simpiens.Presentation
         private static readonly int GlowSprite = Art.SpriteSheets.Night.IndexOf(Art.NightSprites.Glow);
 
         /// <summary>
-        /// The lights at night (Epic PLACES plan 4, N.2, D7): over the night's shade, a warm glow round each light, as deep as the night: the
-        /// decor in place that gives light (its row's reach and colour), the hearth's fire and each built station's lamp
-        /// (<see cref="NightLights"/>: art data by art key). A light in an uncharted sector is hidden with what stands there.
+        /// The lights at night (Epic PLACES plan 4, N.2, D7; Epic ATMOSPHERE, ATM-1): each light adds a warm pool to the 2D
+        /// lightmap with subtle firelight flicker on flames and lamps, plus active lit Forge and Still lights. A light in an
+        /// uncharted sector stays hidden with what stands there.
         /// </summary>
         private void AddLights(MapDefinition map, WorldViewFrame frame, float viewSeconds)
         {
@@ -554,17 +565,19 @@ namespace Simpiens.Presentation
             for (int i = 0; i < slots.Count; i++)
             {
                 var row = Simpiens.Simulation.Places.DecorTable.Get(frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece);
-                if (row != null && row.Lights) AddGlow(slots[i].Position, row.LightRadius, Rgba32.From(row.LightColour), darkness, viewSeconds);
+                if (row != null && row.Lights) AddGlow(slots[i].Position, row.LightRadius * NightLights.Flicker(slots[i].Position, viewSeconds), Rgba32.From(row.LightColour), darkness, viewSeconds);
             }
             for (int i = 0; i < frame.Count; i++)
             {
                 ref readonly var entity = ref frame[i];
-                if (entity.Type == EntityType.Anchor && NightLights.TryOf(ArtKeys.PropHearth, out float radius, out var colour)) AddGlow(entity.Position, radius, colour, darkness, viewSeconds);
+                if (entity.Type == EntityType.Anchor && NightLights.TryOf(ArtKeys.PropHearth, out float radius, out var colour))
+                    AddGlow(entity.Position, radius * NightLights.Flicker(entity.Position, viewSeconds), colour, darkness, viewSeconds);
             }
             for (int i = 0; i < frame.StationCount; i++)
             {
                 ref readonly var station = ref frame.Station(i);
-                if (station.Built && NightLights.TryOf(ArtKeys.Station(station.Kind, built: true), out float radius, out var colour)) AddGlow(station.Position, radius, colour, darkness, viewSeconds);
+                if (NightLights.TryOfStation(station.Kind, station.Built, station.Lit, out float radius, out var colour, out bool flickers))
+                    AddGlow(station.Position, flickers ? radius * NightLights.Flicker(station.Position, viewSeconds) : radius, colour, darkness, viewSeconds);
             }
             var landmarks = map.Landmarks;
             for (int i = 0; i < landmarks.Count; i++)
@@ -582,6 +595,56 @@ namespace Simpiens.Presentation
             ref var item = ref _pen.AddSprite(DrawRole.Light, 0f, GlowSprite, at.X, at.Y, 2f * radius, 2f * radius,
                 new Rgba32(colour.R, colour.G, colour.B, alpha), DrawSheet.Night);
             item.OnFloor = true;
+        }
+
+        /// <summary>Emissive luminous accents rendered additively over the lightmap at night (Epic ATMOSPHERE, ATM-1).</summary>
+        private void AddEmissives(MapDefinition map, WorldViewFrame frame, float viewSeconds)
+        {
+            float darkness = NightTint.DarknessAt(frame.Tick);
+            if (darkness <= 0f) return;
+            var slots = map.DecorSlots;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var row = Simpiens.Simulation.Places.DecorTable.Get(frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece);
+                if (row != null && row.Lights) AddEmissiveCore(slots[i].Position, 0.45f, 9f, Rgba32.From(row.LightColour), darkness, 0.65f, viewSeconds);
+            }
+            for (int i = 0; i < frame.Count; i++)
+            {
+                ref readonly var entity = ref frame[i];
+                if (entity.Type == EntityType.Anchor)
+                {
+                    AddEmissiveCore(entity.Position, 0.25f, 11f * NightLights.Flicker(entity.Position, viewSeconds), NightLights.Fire, darkness, 0.85f, viewSeconds);
+                }
+                else if (entity.IsCreature)
+                {
+                    var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
+                    if (kind != null && kind.IsBoss)
+                        AddEmissiveCore(entity.Position, 0.55f, 8f, NightLights.Ember, darkness, 0.7f, viewSeconds);
+                }
+            }
+            for (int i = 0; i < frame.StationCount; i++)
+            {
+                ref readonly var station = ref frame.Station(i);
+                if (station.Built && station.Lit && NightLights.TryOfStation(station.Kind, true, true, out _, out var colour, out _))
+                    AddEmissiveCore(station.Position, 0.30f, 9f * NightLights.Flicker(station.Position, viewSeconds), colour, darkness, 0.8f, viewSeconds);
+            }
+            var landmarks = map.Landmarks;
+            for (int i = 0; i < landmarks.Count; i++)
+            {
+                if (landmarks[i].Row is { Lights: true } row)
+                    AddEmissiveCore(landmarks[i].Position, 0.45f, 10f, Rgba32.From(row.LightColour), darkness, 0.75f, viewSeconds);
+            }
+        }
+
+        private void AddEmissiveCore(Vec2 at, float z, float sizePixels, Rgba32 colour, float darkness, float strength, float viewSeconds)
+        {
+            float shown = Fog.Visibility(at, viewSeconds);
+            if (shown <= 0f) return;
+            byte alpha = (byte)SimMath.RoundToInt(darkness * shown * strength * 255f);
+            if (alpha == 0) return;
+            ref var item = ref _pen.AddSprite(DrawRole.Emissive, Projection.Depth(at), GlowSprite, at.X, at.Y, sizePixels, sizePixels,
+                new Rgba32(colour.R, colour.G, colour.B, alpha), DrawSheet.Night);
+            item.Z = z;
         }
 
         /// <summary>Whether a label of the map in zone <paramref name="sectorId"/> already reads <paramref name="title"/>.</summary>

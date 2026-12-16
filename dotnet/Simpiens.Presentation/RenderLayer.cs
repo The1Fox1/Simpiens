@@ -25,6 +25,8 @@ namespace Simpiens.Presentation
         Night = 9,
         /// <summary>A light's glow over the night's shade (N.2).</summary>
         Light = 10,
+        /// <summary>Emissive flame cores, forge coals, lantern glass, crystals, and boss eyes at night (Epic ATMOSPHERE, ATM-1).</summary>
+        Emissive = 11,
     }
 
     /// <summary>
@@ -54,6 +56,8 @@ namespace Simpiens.Presentation
         public const int Night = 27;
         /// <summary>The lights' glows (N.2): over the night's shade.</summary>
         public const int Light = 28;
+        /// <summary>Emissive accents (Epic ATMOSPHERE, ATM-1): drawn additively after the night lightmap, under labels.</summary>
+        public const int Emissive = 29;
         /// <summary>The map's text: drawn after the world, in screen space (<see cref="MapLabelLayout"/>), so always on top.</summary>
         public const int Labels = 30;
     }

@@ -219,19 +219,22 @@ namespace Simpiens.Client
         }
 
         /// <summary>
-        /// Draws the map into the bound render target. It presents the scene from the state the last update left and
-        /// changes none (review A6), so two draws, or a capture at another size, never move a fade or a pose.
+        /// Draws the map into <paramref name="destination"/> (or the back buffer when null). It presents the scene from the
+        /// state the last update left and changes none (review A6), preparing any off-screen 2D lightmap before clearing and
+        /// restoring <paramref name="destination"/>.
         /// </summary>
-        public void Draw(int width, int height)
+        public void Draw(int width, int height, RenderTarget2D destination = null)
         {
-            _graphics.Device.Clear(Background);
-
             var map = _session.Simulation.Host.Current?.Map;
             View = Rig.ToView(width, height);
             Scene.Present(map, _session.Frames, _session.ViewSeconds, _session.Selection, View, HoveredEntity); // culled to the view
+            if (map != null && Scene.HasNightLighting)
+                _graphics.Renderer.PrepareLightmap(Scene.Items, View, Scene.NightAmbient, width, height, destination);
+
+            _graphics.Device.Clear(Background);
             if (map == null) return;
 
-            _graphics.Renderer.Draw(Scene.Items, View);
+            _graphics.Renderer.Draw(Scene.Items, View, Scene.HasNightLighting);
             _labelLayout.Layout(Scene.Labels, View, Fonts, _glyphs);
             _graphics.Renderer.DrawGlyphs(_glyphs, _graphics.FontPages);
         }
