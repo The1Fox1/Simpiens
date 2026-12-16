@@ -1,6 +1,6 @@
 # Epic UI-6: Clarity, Alerts & Interface Hygiene
 
-- **Status**: ACTIVE (2026-12-15). Plan 1 (`UI6-1`) drafted and under way on `feat/ui-6`.
+- **Status**: COMPLETED (2026-12-15) on `feat/ui-6`. All three milestones (`UI6-1`, `UI6-2`, `UI6-3` + `UI6-G` / `Epic UI-Beta B6` gate) verified and committed; ready for producer review / play session. Status is owned by [ROADMAP.md](../ROADMAP.md).
 - **Track**: Track B: UI / UX & Player Interface (Milestone 6A: Playability & Atmosphere Pass).
 - **Source**: [Critical Product, UX & Visual Polish Review](../reviews/game-critique-and-polish.md) (2026-12-15), accepted by the producer ("I accept this restructure. Update roadmap, write up the first epic specs and then begin working autonomously for the whole first epic").
 - **Absorbs**: [Epic UI-Beta](epic-ui-beta.md) **B6** (live client gate for crawler identity and the interface pass) and [ROADMAP §3A #10b](../ROADMAP.md) (`"Why?"` agent inspector over `DecisionSummary`).
@@ -69,3 +69,24 @@ This epic closes that gap in three milestones **without changing core simulation
 - Title screen, multi-slot named saves, autosaves, onboarding checklist, settings panel → `Epic SHELL`
 - PNG/Aseprite art pipeline, `32×32`+ hero sprites, directional crawler animations, auto-tiled walls → `Epic ART` (`Epic CLIENT M7`)
 - Hand-authored multi-variant chronicle phrasing / MCP LLM narrator → `Epic N` (or `UI6-2` only deduplicates/tiers existing events)
+
+---
+
+## 5. Delivery & Verification Summary (2026-12-15, `feat/ui-6`)
+
+- **Plan 1 (`UI6-1`)** — Commits `f6fcf51d`, `f117a0a2` (`Ui_Building` art pin), `14181f5e` (container baselines):
+  - Default `PanelsVisible = false` (opens directly on the isometric Outpost Map view); `Space` pause/resume + `M/B/G/R/H/F/L` shortcuts + `Buildings` button (`UiKit.Building` glyph) fitting `1280×720`, `1920×1080`, `2240×1260`.
+  - Eliminated raw enum/jargon leaks (`GatherResource`, `ScoutSector`, `IronOre`, `(None)`, `(Idle)`, `directive's site`, `psychological telemetry`, `0g` innkeeper copy, `"it/its"` → `"they/their"`).
+  - Auto-height dynamic speech bubbles, tidy Guild roster cards, Dossier 4th `Bonds` tab, and grouped Workshop tabs (`Workshops`, `Training Yard`, `Tavern`).
+- **Plan 2 (`UI6-2`)** — Commits `a95a8b7d`, `83619090` (container baselines):
+  - Map hover highlight ring/tint, pointer cursor cue, and rich hover tooltips across crawlers, creatures, stalls, stations, and building signs.
+  - Right-click contextual action menu on the map (scout sector, hunt lair, follow/dossier/recruit crawler, open stall/station/building).
+  - Clickable Map-view Alert Rail (Crisis / Warning / Milestone) and signal-tiered filterable Chronicle (`All / Milestones / Combat / Economy / Guild / Social`) deduplicating routine gossip.
+  - Surfaced `DecisionSummary` top motives in the Dossier Mind tab and Map Inspector (`Why:` line), closing [ROADMAP §3A #10b](../ROADMAP.md).
+- **Plan 3 (`UI6-3` & `UI6-G` / `UI-Beta B6`)** — Commits `1d5e8508`, `e200c181` (container baselines):
+  - `EconomyLedgerModel`: daily P&L breakdown, caravan countdown (`NextCaravanTicks`), and next-visit upkeep + wage forecast in Header tooltip and Stall window.
+  - Real-time item price acceptance/rejection verdicts beside merchant slider rows (`Fair`, `sell`, `buy` signals) and bounty board rejection diagnostics (uncharted sector, low reward, unarmoured hazard, missing armed/bold hunters).
+  - Non-mutating expedition readiness preview (`GuildRules.PlanArms` / `PlanOutfit` against a stall copy vs living foes and hazard kind).
+  - Compact corner Minimap (`MinimapModel` / `MinimapView`) with explored/shrouded/facility/hazard rooms, pooled crawler/party/fight/caravan markers, camera viewport box, and click-to-pan.
+  - `LiveClientGateTests` verifying the full UI-6 and [Epic UI-Beta B6](epic-ui-beta.md) live client gate end-to-end on the real `OutpostSession`.
+- **Verified at close-out:** `scripts/test-client-in-container.sh` **676/676** passed; `dotnet test dotnet/Simpiens.Core.Tests` **402/402** passed; `dotnet run --project dotnet/Simpiens.Host -- golden check` **3/3** exact match; `SessionSaveHeader.CurrentFormatVersion` unchanged (**17**); `dotnet build dotnet/Simpiens.slnx` and `dotnet build dotnet/Simpiens.Desktop -p:XnaFramework=MonoGame` **0 warnings, 0 errors**.
