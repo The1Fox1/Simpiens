@@ -28,8 +28,17 @@ namespace Simpiens.Presentation.Art
         // Timber: a dark outline, lit and shaded boards, a darker beam on top
         private static readonly Rgba32 WoodOutline = new Rgba32(58, 36, 20), WoodLight = new Rgba32(166, 117, 68), Wood = new Rgba32(139, 94, 52),
             WoodDark = new Rgba32(101, 64, 33), WoodBeam = new Rgba32(118, 78, 42);
-        // Plank floor: warm boards, a darker seam between them, knots
-        private static readonly Rgba32 Board = new Rgba32(176, 132, 86), BoardAlt = new Rgba32(164, 121, 78), Seam = new Rgba32(112, 76, 45), Knot = new Rgba32(134, 94, 58);
+        // Plank floor: warm boards, soft seams eliminating repeating-tile moire (ATM-3)
+        private static readonly Rgba32 Board = new Rgba32(174, 131, 86), BoardAlt = new Rgba32(162, 120, 78), BoardWarm = new Rgba32(182, 138, 92),
+            PlankSeam = new Rgba32(138, 98, 62), Seam = new Rgba32(112, 76, 45), Knot = new Rgba32(134, 94, 58);
+
+        public const int PlankVariants = 4;
+
+        private static readonly string[] TopDownPlankNames = { PlankFloor, "Map_Floor_Planks_1", "Map_Floor_Planks_2", "Map_Floor_Planks_3" };
+        private static readonly string[] IsoPlankNames = { IsoPlankFloor, "Iso_Floor_Planks_1", "Iso_Floor_Planks_2", "Iso_Floor_Planks_3" };
+
+        public static string PlankName(bool isometric, int variant)
+            => isometric ? IsoPlankNames[Math.Clamp(variant, 0, PlankVariants - 1)] : TopDownPlankNames[Math.Clamp(variant, 0, PlankVariants - 1)];
         // Bare ground: packed earth with pebbles
         private static readonly Rgba32 Earth = new Rgba32(122, 104, 84), EarthDark = new Rgba32(104, 88, 70), Pebble = new Rgba32(152, 138, 120);
         // Foundations: pale stone and its mortar
@@ -39,13 +48,15 @@ namespace Simpiens.Presentation.Art
         {
             Add(TimberWall, TimberWallFromAbove(), Cell, Cell);
             Add(Foundations, FoundationsFromAbove(), Cell, Cell);
-            Add(PlankFloor, PlanksFromAbove(), Cell, Cell);
+            Add(PlankFloor, PlanksFromAbove(0), Cell, Cell);
+            for (int v = 1; v < PlankVariants; v++) Add(PlankName(false, v), PlanksFromAbove(v), Cell, Cell);
             Add(BareFloor, EarthFromAbove(), Cell, Cell);
             const int w = IsometricSprites.TileWidth, h = IsometricSprites.TileHeight;
             Add(IsoTimberWall, TimberBlock(IsometricSprites.WallRise), w, h + IsometricSprites.WallRise);
             Add(IsoTimberWallLow, TimberBlock(IsometricSprites.LowWallRise), w, h + IsometricSprites.LowWallRise);
             Add(IsoFoundations, StoneBlock(FoundationsRise), w, h + FoundationsRise);
-            Add(IsoPlankFloor, PlanksDiamond(), w, h);
+            Add(IsoPlankFloor, PlanksDiamond(0), w, h);
+            for (int v = 1; v < PlankVariants; v++) Add(PlankName(true, v), PlanksDiamond(v), w, h);
             Add(IsoBareFloor, EarthDiamond(), w, h);
             Add(Sign, FromPattern(SignPattern), Cell, Cell); // B.4
         }
@@ -134,18 +145,26 @@ namespace Simpiens.Presentation.Art
             return pixels;
         }
 
-        /// <summary>Planks from above: four boards a cell, each four pixels deep, a seam under each, joints staggered, a knot here and there.</summary>
-        private static Rgba32[] PlanksFromAbove()
+        /// <summary>Planks from above: four boards a cell with staggered seams, gentle wood variation, and knots.</summary>
+        private static Rgba32[] PlanksFromAbove(int variant)
         {
             var pixels = new Rgba32[Cell * Cell];
+            uint salt = 0x3Du ^ (uint)variant * 0x9E37u;
             for (int y = 0; y < Cell; y++)
             {
                 for (int x = 0; x < Cell; x++)
                 {
                     int board = y / 4;
                     Rgba32 c;
-                    if (y % 4 == 3 || (x + board * 6) % 16 == 0) c = Seam;
-                    else c = IsometricSprites.Hash(x, y, 0x3Du) % 29 == 0 ? Knot : (board & 1) == 0 ? Board : BoardAlt;
+                    if (y % 4 == 3 || (x + board * 6 + variant * 4) % 16 == 0) c = PlankSeam;
+                    else
+                    {
+                        c = IsometricSprites.Hash(x, y, salt) % 31 == 0
+                            ? Knot
+                            : IsometricSprites.Hash(board + variant * 5, variant, salt) % 3 == 0
+                                ? BoardWarm
+                                : (board & 1) == 0 ? Board : BoardAlt;
+                    }
                     pixels[y * Cell + x] = c;
                 }
             }
@@ -227,11 +246,12 @@ namespace Simpiens.Presentation.Art
             return pixels;
         }
 
-        /// <summary>A plank floor's diamond: four boards along one floor axis, a seam between them, joints staggered along them, a joint along the tile's two upper edges as flagstone has.</summary>
-        private static Rgba32[] PlanksDiamond()
+        /// <summary>A plank floor's diamond: continuous boards across tiles without repeating diamond grid borders.</summary>
+        private static Rgba32[] PlanksDiamond(int variant)
         {
             int width = IsometricSprites.TileWidth, height = IsometricSprites.TileHeight;
             var pixels = new Rgba32[width * height];
+            uint salt = 0x3Du ^ (uint)variant * 0x9E37u;
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
@@ -242,10 +262,10 @@ namespace Simpiens.Presentation.Art
                     float s = (a + b) * 0.5f, t = (b - a) * 0.5f;
                     float across = (t + 0.5f) * 4f;
                     int board = Math.Clamp((int)across, 0, 3);
-                    float along = (s + 0.5f) * 2f + board * 0.5f;
-                    bool seam = across - MathF.Floor(across) > 0.8f || along - MathF.Floor(along) > 0.94f;
-                    bool upperEdge = y < height / 2 && !IsometricSprites.InDiamond(x, y - 1, width * 0.5f, height * 0.5f, width, height);
-                    pixels[y * width + x] = upperEdge || seam ? Seam : IsometricSprites.Hash(x, y, 0x3Du) % 31 == 0 ? Knot : (board & 1) == 0 ? Board : BoardAlt;
+                    float along = (s + 0.5f) + board * 0.37f + variant * 0.25f;
+                    bool seam = across - MathF.Floor(across) > 0.86f || along - MathF.Floor(along) > 0.94f;
+                    Rgba32 tone = IsometricSprites.Hash(board + variant * 5, variant, salt) % 3 == 0 ? BoardWarm : (board & 1) == 0 ? Board : BoardAlt;
+                    pixels[y * width + x] = seam ? PlankSeam : IsometricSprites.Hash(x, y, salt) % 37 == 0 ? Knot : tone;
                 }
             }
             return pixels;

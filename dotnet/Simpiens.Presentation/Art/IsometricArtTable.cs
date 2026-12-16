@@ -73,6 +73,9 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.TileWallLowTimber, Sheet, new[] { BuildingSprites.IsoTimberWallLow }, tileW, tileH + IsometricSprites.LowWallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.LowWallRise))
                .Add(ArtKeys.TileWallFoundations, Sheet, new[] { BuildingSprites.IsoFoundations }, tileW, tileH + BuildingSprites.FoundationsRise, pivotY: IsometricSprites.BlockPivotY(tileH, BuildingSprites.FoundationsRise))
                .Add(ArtKeys.TileFloorPlanks, Sheet, new[] { BuildingSprites.IsoPlankFloor }, tileW, tileH)
+               .Add(ArtKeys.TileFloorPlanksVariant(1), Sheet, new[] { BuildingSprites.PlankName(true, 1) }, tileW, tileH)
+               .Add(ArtKeys.TileFloorPlanksVariant(2), Sheet, new[] { BuildingSprites.PlankName(true, 2) }, tileW, tileH)
+               .Add(ArtKeys.TileFloorPlanksVariant(3), Sheet, new[] { BuildingSprites.PlankName(true, 3) }, tileW, tileH)
                .Add(ArtKeys.TileFloorBare, Sheet, new[] { BuildingSprites.IsoBareFloor }, tileW, tileH)
                .Add(ArtKeys.DecorSign, Sheet, new[] { BuildingSprites.Sign }, Standing, Standing, pivotY: FeetPivot) // B.4: standing as the hearth does
                // Furniture (Epic PLACES plan 1, F.5): standing as the hearth does, the bench two cells wide

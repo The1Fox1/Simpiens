@@ -120,6 +120,7 @@ namespace Simpiens.Client.Tests
                 used.Add(catalog.Id(ArtKeys.TileWallLowOf(m)));
             }
             foreach (Simpiens.Simulation.Places.FloorMaterial m in System.Enum.GetValues(typeof(Simpiens.Simulation.Places.FloorMaterial))) used.Add(catalog.Id(ArtKeys.TileFloorOf(m)));
+            for (int v = 0; v < BuildingSprites.PlankVariants; v++) used.Add(catalog.Id(ArtKeys.TileFloorPlanksVariant(v)));
             foreach (var kind in GroundSprites.Kinds) // the grounds' tiles (Epic PLACES plan 4, L.1)
                 for (int v = 0; v < GroundSprites.Variants; v++) used.Add(catalog.Id(ArtKeys.Ground(kind, v)));
             foreach (var kind in GroundSprites.Kinds) // and their fringes (L.2)

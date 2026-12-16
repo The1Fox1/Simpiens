@@ -932,6 +932,7 @@ namespace Simpiens.Presentation
 
         private void AddHazardNotes(MapDefinition map)
         {
+            EnsureLabelAnchors(map);
             for (int s = 0; s < map.Sectors.Count; s++)
             {
                 var sector = map.Sectors[s];
@@ -939,42 +940,84 @@ namespace Simpiens.Presentation
                 var at = sector.Part(0).Center;
                 for (int i = 0; i < map.Labels.Count; i++)
                 {
-                    if (sector.Contains(map.Labels[i].Position)) { at = map.Labels[i].Position; break; }
+                    if (_labelSectors[i] == sector.Id) { at = _labelPositions[i]; break; }
                 }
                 Labels.Add(new WorldLabel(HazardText(sector.Hazard.Kind), at, LabelKind.Hazard, Rgba32.From(HazardColor), sectorId: sector.Id));
             }
         }
 
         /// <summary>
-        /// The map's room names, hung on their points; drawn in screen space (<see cref="MapLabelLayout"/>). Each carries
-        /// the sector it stands in (the first that contains it, in map order), which pairs it with that sector's
-        /// "UNCHARTED".
+        /// The map's room names, hung on their points (shifted off landmarks and building signs when needed); drawn in screen space
+        /// (<see cref="MapLabelLayout"/>). Each carries the sector it stands in (in map order), pairing it with "UNCHARTED".
         /// </summary>
         private void AddRoomNames(MapDefinition map)
         {
-            if (!ReferenceEquals(_labelSectorsMap, map))
-            {
-                _labelSectors = new int[map.Labels.Count];
-                for (int i = 0; i < map.Labels.Count; i++)
-                {
-                    _labelSectors[i] = -1;
-                    for (int s = 0; s < map.Sectors.Count; s++)
-                    {
-                        if (!map.Sectors[s].Contains(map.Labels[i].Position)) continue;
-                        _labelSectors[i] = map.Sectors[s].Id;
-                        break;
-                    }
-                }
-                _labelSectorsMap = map; // derived from the map alone
-            }
+            EnsureLabelAnchors(map);
             for (int i = 0; i < map.Labels.Count; i++)
             {
                 var label = map.Labels[i];
-                Labels.Add(new WorldLabel(label.Text, label.Position, LabelKind.Room, Rgba32.From(label.Color), sectorId: _labelSectors[i]));
+                Labels.Add(new WorldLabel(label.Text, _labelPositions[i], LabelKind.Room, Rgba32.From(label.Color), sectorId: _labelSectors[i]));
             }
         }
 
+        private void EnsureLabelAnchors(MapDefinition map)
+        {
+            if (ReferenceEquals(_labelSectorsMap, map)) return;
+            _labelSectors = new int[map.Labels.Count];
+            _labelPositions = new Vec2[map.Labels.Count];
+            for (int i = 0; i < map.Labels.Count; i++)
+            {
+                int sectorIdx = -1;
+                int sectorId = -1;
+                for (int s = 0; s < map.Sectors.Count; s++)
+                {
+                    if (!map.Sectors[s].Contains(map.Labels[i].Position)) continue;
+                    sectorIdx = s;
+                    sectorId = map.Sectors[s].Id;
+                    break;
+                }
+                _labelSectors[i] = sectorId;
+                var pos = map.Labels[i].Position;
+                if (sectorIdx >= 0 && TooCloseToFeature(map, pos))
+                {
+                    var sector = map.Sectors[sectorIdx];
+                    var best = pos;
+                    float bestClear = MinFeatureDistance(map, pos);
+                    foreach (var offset in new[] { new Vec2(0f, -1.5f), new Vec2(0f, 1.5f), new Vec2(1.5f, 0f), new Vec2(-1.5f, 0f) })
+                    {
+                        var candidate = pos + offset;
+                        if (!sector.Contains(candidate)) continue;
+                        float clear = MinFeatureDistance(map, candidate);
+                        if (clear > bestClear) { bestClear = clear; best = candidate; }
+                    }
+                    pos = best;
+                }
+                _labelPositions[i] = pos;
+            }
+            _labelSectorsMap = map; // derived from the map alone
+        }
+
+        private static bool TooCloseToFeature(MapDefinition map, Vec2 at) => MinFeatureDistance(map, at) < 1.25f;
+
+        private static float MinFeatureDistance(MapDefinition map, Vec2 at)
+        {
+            float min = float.MaxValue;
+            for (int i = 0; i < map.Landmarks.Count; i++)
+            {
+                float d = Vec2.Distance(at, map.Landmarks[i].Position);
+                if (d < min) min = d;
+            }
+            for (int i = 0; i < map.Buildings.Count; i++)
+            {
+                if (map.Buildings[i].IsLot) continue;
+                float d = Vec2.Distance(at, map.Buildings[i].Sign);
+                if (d < min) min = d;
+            }
+            return min;
+        }
+
         private int[] _labelSectors;
+        private Vec2[] _labelPositions;
         private MapDefinition _labelSectorsMap;
 
         private bool Stands(bool[] cutaway, int tile) => WallStyle == WallStyle.Full || (WallStyle == WallStyle.Cutaway && cutaway[tile]);

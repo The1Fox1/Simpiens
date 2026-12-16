@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Simpiens.Presentation;
+using Simpiens.Presentation.Art;
 
 namespace Simpiens.Client
 {
@@ -211,6 +212,30 @@ namespace Simpiens.Client
         /// <summary>The engine-free affine as XNA's row-vector matrix: <c>[x y 0 1] M</c>.</summary>
         private static Matrix ToMatrix(in Affine2 a)
             => new Matrix(a.XX, a.YX, 0f, 0f, a.XY, a.YY, 0f, 0f, 0f, 0f, 1f, 0f, a.OffsetX, a.OffsetY, 0f, 1f);
+
+        private static readonly int LabelPillSprite = SpriteSheets.Night.IndexOf(NightSprites.Shade);
+        private static readonly Color HazardPillBack = new Color(14, 12, 18, 175);
+
+        /// <summary>Draws compact dark translucent backing pills behind visible hazard labels (Epic ATMOSPHERE, ATM-3).</summary>
+        public void DrawLabelPills(List<MapLabelLayout.PlacedLabel> placed)
+        {
+            if (placed == null || placed.Count == 0) return;
+            bool opened = false;
+            var atlas = _sheets[(int)DrawSheet.Night];
+            var source = atlas.Source(LabelPillSprite);
+            for (int i = 0; i < placed.Count; i++)
+            {
+                var p = placed[i];
+                if (!p.Shown || p.Kind != LabelKind.Hazard) continue;
+                if (!opened)
+                {
+                    _batch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone);
+                    opened = true;
+                }
+                _batch.Draw(atlas.Texture, new Rectangle(p.X - 4, p.Y - 2, p.Width + 8, p.Height + 4), source, HazardPillBack);
+            }
+            if (opened) _batch.End();
+        }
 
         /// <summary>
         /// Draws the map's text over it, in screen space: every glyph 1:1 at its whole-pixel place, point-sampled, a batch

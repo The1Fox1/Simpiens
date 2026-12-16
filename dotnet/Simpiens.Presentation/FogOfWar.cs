@@ -211,26 +211,33 @@ namespace Simpiens.Presentation
     }
 
     /// <summary>
-    /// The fog's soft grey cloud: <c>ShroudView</c>'s 32x32 value noise, stretched over each sector and sampled smoothly
-    /// (its own sheet). Tinted dark when drawn.
+    /// The fog's textured mist cloud (Epic ATMOSPHERE, ATM-3): 64x64 multi-octave value noise with a soft feathered edge,
+    /// stretched over each uncharted sector on its own sheet. Tinted dark when drawn.
     /// </summary>
     public static class FogCloud
     {
-        public const int Size = 32;
+        public const int Size = 64;
 
         public static PixelSprite Sprite { get; } = Build();
 
         private static PixelSprite Build()
         {
             var pixels = new Rgba32[Size * Size];
+            float half = (Size - 1) * 0.5f;
             for (int y = 0; y < Size; y++)
             {
                 for (int x = 0; x < Size; x++)
                 {
-                    float n = 0.6f * Noise(x / 8f, y / 8f) + 0.4f * Noise(x / 3f + 17f, y / 3f + 5f);
-                    byte v = (byte)(200 + 55 * n);
-                    // Unity filled rows from the bottom; rows here are from the top
-                    pixels[(Size - 1 - y) * Size + x] = new Rgba32(v, v, v, 255);
+                    float n = 0.55f * Noise(x / 14f, y / 14f)
+                            + 0.30f * Noise(x / 6f + 17f, y / 6f + 5f)
+                            + 0.15f * Noise(x / 2.5f + 31f, y / 2.5f + 11f);
+                    byte v = (byte)(165 + 90 * n);
+                    float edgeX = MathF.Abs(x - half) / half;
+                    float edgeY = MathF.Abs(y - half) / half;
+                    float edge = SimMath.Max(edgeX, edgeY);
+                    float feather = edge <= 0.86f ? 1f : 1f - 0.22f * ((edge - 0.86f) / 0.14f);
+                    byte a = (byte)SimMath.Clamp(SimMath.RoundToInt(feather * 255f), 195, 255);
+                    pixels[(Size - 1 - y) * Size + x] = new Rgba32(v, v, v, a);
                 }
             }
             return new PixelSprite("Map_Fog", Size, Size, pixels);

@@ -31,6 +31,7 @@ namespace Simpiens.Client
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _session.Selection.Changed += OnSelectionChanged;
+            Rig.SnapZoom = _session.Options.SnapZoom;
             Mode = _session.Options.View ?? ViewMode.Isometric;
 
             // The first map framed for the window asked for; updates keep the rig on the real window and later maps,
@@ -266,6 +267,7 @@ namespace Simpiens.Client
 
             _graphics.Renderer.Draw(Scene.Items, View, Scene.HasNightLighting);
             _labelLayout.Layout(Scene.Labels, View, Fonts, _glyphs);
+            _graphics.Renderer.DrawLabelPills(_labelLayout.Placed);
             _graphics.Renderer.DrawGlyphs(_glyphs, _graphics.FontPages);
         }
 

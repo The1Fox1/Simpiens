@@ -51,6 +51,7 @@ more (AGENTS.md, Logging).";
             }
 
             options.UiMotion = true; // windows arrive and figures roll (the UI polish plan, U7)
+            options.SnapZoom = true; // crisp whole art-pixel zoom tiers (Epic ATMOSPHERE, ATM-3)
             options.StoryScenes = true; // the story's hard cutscenes: the breach (Epic 10 Part 3, K10.5d)
             options.SkillScenes = true; // the skills' moments: a technique picked by one of the patron's people (Epic 11, S4.8)
 #if DEBUG

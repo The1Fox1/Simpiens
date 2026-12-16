@@ -80,6 +80,9 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.TileWallLowTimber, Sheet, new[] { BuildingSprites.TimberWall }, 1f, 1f, Art)
                .Add(ArtKeys.TileWallFoundations, Sheet, new[] { BuildingSprites.Foundations }, 1f, 1f, Art)
                .Add(ArtKeys.TileFloorPlanks, Sheet, new[] { BuildingSprites.PlankFloor }, 1f, 1f, Art)
+               .Add(ArtKeys.TileFloorPlanksVariant(1), Sheet, new[] { BuildingSprites.PlankName(false, 1) }, 1f, 1f, Art)
+               .Add(ArtKeys.TileFloorPlanksVariant(2), Sheet, new[] { BuildingSprites.PlankName(false, 2) }, 1f, 1f, Art)
+               .Add(ArtKeys.TileFloorPlanksVariant(3), Sheet, new[] { BuildingSprites.PlankName(false, 3) }, 1f, 1f, Art)
                .Add(ArtKeys.TileFloorBare, Sheet, new[] { BuildingSprites.BareFloor }, 1f, 1f, Art)
                .Add(ArtKeys.DecorSign, Sheet, new[] { BuildingSprites.Sign }, 1f, 1f, Art) // B.4
                // Furniture (Epic PLACES plan 1, F.5): a cell each, the bench two

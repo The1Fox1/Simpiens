@@ -38,7 +38,7 @@ namespace Simpiens.Client.Tests
             Row(ArtKeys.TileWallTimber, 102); // a building's walls and floors, marked as the zone's (Epic PLACES plan 1, B.3)
             Row(ArtKeys.TileWallLowTimber, 102);
             Row(ArtKeys.TileWallFoundations, 102);
-            Row(ArtKeys.TileFloorPlanks, 100);
+            for (int v = 0; v < BuildingSprites.PlankVariants; v++) Row(ArtKeys.TileFloorPlanksVariant(v), 100);
             Row(ArtKeys.TileFloorBare, 100);
             foreach (var kind in GroundSprites.Kinds) // the grounds' tiles (Epic PLACES plan 4, L.1), marked as the floor
                 for (int v = 0; v < GroundSprites.Variants; v++) Row(ArtKeys.Ground(kind, v), 100);
