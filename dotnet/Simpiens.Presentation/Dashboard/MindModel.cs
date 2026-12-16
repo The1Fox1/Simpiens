@@ -43,6 +43,7 @@ namespace Simpiens.Presentation.Dashboard
         }
 
         private readonly List<Line> _lines = new List<Line>(24);
+        private readonly List<DecisionTexts.DecisionRow> _decisions = new List<DecisionTexts.DecisionRow>(4);
 
         public bool HasCrawler { get; private set; }
 
@@ -66,14 +67,21 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The need terms, then the thoughts, each by size, the largest first.</summary>
         public IReadOnlyList<Line> Lines => _lines;
 
+        /// <summary>One-line summary of the crawler's current decision (Epic UI-6, UI6-2; §3A #10b).</summary>
+        public string DecisionHeadline { get; private set; } = string.Empty;
+
+        /// <summary>Ranked goals / active override from <see cref="AgentState.LastDecision"/> and <see cref="AgentState.LastRankedDecision"/>.</summary>
+        public IReadOnlyList<DecisionTexts.DecisionRow> Decisions => _decisions;
+
         /// <summary>Reads <paramref name="agent"/>'s mind at <paramref name="tick"/>, naming the crawlers its thoughts name by <paramref name="nameOf"/>.</summary>
         public void Refresh(AgentState agent, long tick, Func<EntityId, string> nameOf)
         {
             _lines.Clear();
+            _decisions.Clear();
             HasCrawler = agent != null;
             Mood = 0;
             Band = MoodBand.None;
-            MoodText = Reason = ReasonInLine = Headline = string.Empty;
+            MoodText = Reason = ReasonInLine = Headline = DecisionHeadline = string.Empty;
             if (agent == null) return;
 
             var life = agent.Life;
@@ -121,6 +129,8 @@ namespace Simpiens.Presentation.Dashboard
             ReasonInLine = Reason.Length == 0 ? string.Empty
                 : _lines[reason].StartsWithName ? Reason : char.ToLowerInvariant(Reason[0]) + Reason.Substring(1);
             Headline = Reason.Length > 0 ? MoodText + ": " + Reason : MoodText;
+            DecisionTexts.Build(agent, _decisions, out var decisionHeadline);
+            DecisionHeadline = decisionHeadline;
         }
 
         private static string WithoutStacks(string words)

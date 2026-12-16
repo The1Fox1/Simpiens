@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.Xna.Framework.Input;
 using Simpiens.Client.Ui;
 using Simpiens.Presentation;
 
@@ -69,6 +70,9 @@ namespace Simpiens.Client
     public sealed class PlayScreen : IScreen
     {
         private readonly SimpiensGame _game;
+        private EntityId _lastHovered;
+        private float _hoverRefresh;
+        private bool _handCursor;
 
         public PlayScreen(SimpiensGame game) => _game = game ?? throw new ArgumentNullException(nameof(game));
 
@@ -99,6 +103,7 @@ namespace Simpiens.Client
             // Tooltips (Epic UI-Beta B5): over everything, on the header's and the inspector's buttons
             Tooltips = new Tooltips(_game.Ui);
             Dashboard.Panels.Tips = Tooltips; // the dossier's techniques line (Epic 11, S4.9)
+            Dashboard.ContextMenu.Tips = Tooltips;
             var header = Dashboard.Header;
             Tooltips.Register(header.GoldCounter, "Gold in the stall's treasury");
             Tooltips.Register(header.BountiesCounter, "Bounties on the board");
@@ -193,10 +198,61 @@ namespace Simpiens.Client
             var viewport = _game.GraphicsDevice.Viewport;
             FitPortraits(viewport.Height);
             _game.World.Update(cameraSeconds, viewport.Width, viewport.Height, pointer, keys, active);
+            if (ui.IsOwner)
+            {
+                if (active && Dashboard != null)
+                {
+                    var last = _game.World.LastInput;
+                    if (Dashboard.Model.ContextMenu.IsOpen && !pointer.OverUi && last.Clicked)
+                    {
+                        Dashboard.Model.ContextMenu.Close();
+                        Dashboard.Refresh();
+                    }
+                    if (last.RightClicked && !Dashboard.Model.PanelsVisible)
+                    {
+                        Simpiens.Presentation.WorldPicker.TryPick(_game.World.Scene.Items, _game.World.View, last.RightClickScreen, out var picked);
+                        Dashboard.Model.ContextMenu.OpenAt(last.RightClickScreen, last.RightClickWorld, picked, _game.Session.Frames.Current, _game.Session.Selection.Following);
+                        Dashboard.Refresh();
+                    }
+                }
+                UpdateWorldHover(seconds, active);
+            }
             if (ui.IsOwner) Scenes?.Update(seconds, cameraSeconds, keys);
             if (ui.IsOwner) Dashboard?.Update(seconds);
             if (ui.IsOwner) Dashboard?.Header.BindWindowSize(viewport.Width, viewport.Height, _game.IsFullScreen);
             if (ui.IsOwner) Tooltips?.Update(seconds, viewport.Width, viewport.Height); // real time: a tip shows paused too
+        }
+
+        private void UpdateWorldHover(float seconds, bool active)
+        {
+            var hovered = active && Dashboard != null && !Dashboard.Model.PanelsVisible && !Dashboard.Model.ContextMenu.IsOpen
+                ? _game.World.HoveredEntity
+                : default;
+            bool wantHand = active && hovered != default;
+            if (wantHand != _handCursor)
+            {
+                _handCursor = wantHand;
+                Mouse.SetCursor(wantHand ? MouseCursor.Hand : MouseCursor.Arrow);
+            }
+            if (hovered == default)
+            {
+                if (_lastHovered != default)
+                {
+                    _lastHovered = default;
+                    _hoverRefresh = 0f;
+                    Tooltips?.SetWorldTip(default, null);
+                }
+                return;
+            }
+            _hoverRefresh += seconds;
+            if (hovered != _lastHovered || _hoverRefresh >= 0.25f)
+            {
+                _lastHovered = hovered;
+                _hoverRefresh = 0f;
+                string tip = Simpiens.Presentation.Dashboard.MapHoverTexts.Describe(
+                    Dashboard.Model.Context, _game.Session.Frames.Current, hovered, Dashboard.Model.Moods);
+                Tooltips?.SetWorldTip(hovered, tip);
+            }
         }
 
         public void Draw(int width, int height) => _game.World.Draw(width, height);

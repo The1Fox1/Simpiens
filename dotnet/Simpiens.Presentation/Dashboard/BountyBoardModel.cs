@@ -168,6 +168,36 @@ namespace Simpiens.Presentation.Dashboard
             return true;
         }
 
+        /// <summary>Selects a specific named creature in the Hunt picker; false if not listed.</summary>
+        public bool SelectHuntQuarry(EntityId quarry)
+        {
+            if (quarry == default || !TargetsLairs) return false;
+            RebuildSectorChoices();
+            int index = _quarries.IndexOf(quarry);
+            if (index < 0) return false;
+            SelectedSectorIndex = index;
+            return true;
+        }
+
+        /// <summary>Selects the first active lair sitting inside <paramref name="sectorId"/> for Hunt bounties.</summary>
+        public bool SelectHuntForSector(int sectorId)
+        {
+            if (!TargetsLairs || _context.Sectors == null || _context.Simulation?.Creatures == null) return false;
+            RebuildSectorChoices();
+            var lairs = _context.Simulation.Creatures.Lairs;
+            for (int i = 0; i < _sectorIds.Count; i++)
+            {
+                int lairIdx = _sectorIds[i];
+                if (lairIdx < 0 || lairIdx >= lairs.Count) continue;
+                if (_context.Sectors.GetSectorAt(lairs[lairIdx].Definition.Position).Id == sectorId)
+                {
+                    SelectedSectorIndex = i;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public void Refresh()
         {
             int active = _context.Simulation?.ActiveBounties?.Count ?? 0;

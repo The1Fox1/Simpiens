@@ -74,5 +74,15 @@ namespace Simpiens.Client.Tests
             Script.Left = false;
             Frame();
         }
+
+        /// <summary>A right click at a screen point: move there, press, release.</summary>
+        public void RightClick(Vec2 screen)
+        {
+            MoveTo(screen);
+            Script.Right = true;
+            Frame();
+            Script.Right = false;
+            Frame();
+        }
     }
 }

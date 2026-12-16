@@ -51,13 +51,13 @@ namespace Simpiens.Client.Ui
 
         // The dossier's tabs (Epic LIFE-1, L1.7, D10; Epic UI-6, UI6-1): Crawler, Mind, Today and Bonds
         private readonly ContainerRuntime _crawlerTab, _mindTab, _todayTab, _bondsTab;
-        private readonly TextRuntime _mindMood, _todayEmpty;
-        private readonly GraphicalUiElement _mindList, _todayList;
-        private readonly List<TextRuntime> _mindRows = new List<TextRuntime>(24), _todayRows = new List<TextRuntime>(32);
+        private readonly TextRuntime _mindMood, _mindWhy, _todayEmpty;
+        private readonly GraphicalUiElement _mindList, _mindDecisionList, _todayList;
+        private readonly List<TextRuntime> _mindRows = new List<TextRuntime>(24), _mindDecisionRows = new List<TextRuntime>(4), _todayRows = new List<TextRuntime>(32);
         private int _tab;
 
         /// <summary>The Mind, Today and Bonds tabs' lists: at 720 rows they end inside the frame.</summary>
-        public const float MindListHeight = 266f, TodayListHeight = 306f, BondsListHeight = 300f;
+        public const float MindListHeight = 148f, TodayListHeight = 306f, BondsListHeight = 300f;
         private const float TabHeight = 18f;
         private readonly PortraitAtlas _portraits;
         private readonly ContainerRuntime _detail, _dossier, _who;
@@ -70,7 +70,9 @@ namespace Simpiens.Client.Ui
         private readonly RectangleRuntime _dossierBadgeFill;
         private readonly List<Card> _sectorCards = new List<Card>(16), _residentCards = new List<Card>(16);
         private readonly List<BuildingCard> _buildingCards = new List<BuildingCard>(16);
-        private readonly List<TextRuntime> _eventRows = new List<TextRuntime>(SectorPanelModel.MaxEvents), _affinityRows = new List<TextRuntime>(16);
+        private readonly Button[] _chronicleFilters = new Button[ChronicleCategories.Filters.Length];
+        private readonly List<(TextRuntime Text, RectangleRuntime Stripe)> _eventRows = new List<(TextRuntime, RectangleRuntime)>(SectorPanelModel.MaxEvents);
+        private readonly List<TextRuntime> _affinityRows = new List<TextRuntime>(16);
         private readonly List<(ContainerRuntime Row, ContainerRuntime FaceBox, SpriteRuntime Face)> _affinityFaces = new List<(ContainerRuntime, ContainerRuntime, SpriteRuntime)>(16);
         private readonly DriveBar _health, _hunger, _energy, _social, _frustration;
 
@@ -119,6 +121,23 @@ namespace Simpiens.Client.Ui
             _residentsList = Scroll(detailBody, ResidentsHeight, ResidentSpacing, out _residentsScroll); // Unity's max-height
             detailBody.Children.Add(Window.Gap(8f));
             detailBody.Children.Add(Window.SubHeader("WHAT HAPPENED HERE"));
+            var filterRow = new ContainerRuntime
+            {
+                ChildrenLayout = ChildrenLayout.LeftToRightStack,
+                StackSpacing = 4f,
+                WidthUnits = DimensionUnitType.RelativeToParent,
+                Width = 0f,
+                Height = 24f,
+            };
+            for (int i = 0; i < ChronicleCategories.Filters.Length; i++)
+            {
+                var filter = ChronicleCategories.Filters[i];
+                var button = UiParts.Button(ChronicleCategories.Label(filter), FilterWidth(filter), 22f, UiText.SmallBold);
+                button.Click += (_, _) => { _model.SetChronicleFilter(filter); Bind(); };
+                _chronicleFilters[i] = button;
+                filterRow.Children.Add(button.Visual);
+            }
+            detailBody.Children.Add(filterRow);
             _eventsEmpty = UiParts.Text("Nothing has happened here yet.", UiStyle.TextMuted, UiText.Small);
             detailBody.Children.Add(_eventsEmpty);
             _eventsList = Scroll(detailBody, 0f, 4f, fill: true);
@@ -308,7 +327,10 @@ namespace Simpiens.Client.Ui
             _mindTab.Children.Add(Window.SubHeader("MOOD"));
             _mindMood = Wrapped(string.Empty, UiStyle.TextLight, UiText.Body);
             _mindTab.Children.Add(_mindMood);
-            _mindTab.Children.Add(Window.Gap(0f));
+            _mindTab.Children.Add(Window.SubHeader("WHY THIS GOAL"));
+            _mindWhy = Wrapped(string.Empty, UiStyle.Accent, UiText.Small);
+            _mindTab.Children.Add(_mindWhy);
+            _mindDecisionList = Scroll(_mindTab, 64f, 2f);
             _mindTab.Children.Add(Window.SubHeader("WHAT WEIGHS ON THEM"));
             _mindList = Scroll(_mindTab, MindListHeight, 2f);
             _dossierDetails.Children.Add(_mindTab);
@@ -403,6 +425,12 @@ namespace Simpiens.Client.Ui
 
         /// <summary>The Mind tab's mood line as shown.</summary>
         public string MindMoodShown => _mindMood.Text;
+
+        /// <summary>The Mind tab's "Why this goal" headline as shown (Epic UI-6, UI6-2).</summary>
+        public string MindWhyShown => _mindWhy.Text;
+
+        /// <summary>The Mind tab's ranked decision lines as shown.</summary>
+        public IEnumerable<string> MindDecisionLinesShown { get { for (int i = 0; i < _mindDecisionRows.Count; i++) if (_mindDecisionRows[i].Visible) yield return _mindDecisionRows[i].Text; } }
 
         /// <summary>The Mind tab's lines as shown.</summary>
         public IEnumerable<string> MindLinesShown { get { for (int i = 0; i < _mindRows.Count; i++) if (_mindRows[i].Visible) yield return _mindRows[i].Text; } }
@@ -518,7 +546,12 @@ namespace Simpiens.Client.Ui
         public Action<EntityId> OpenTechniques { get; set; }
 
         /// <summary>The recent events' rows, in order (tests click them).</summary>
-        public GraphicalUiElement EventRowBox(int index) => (GraphicalUiElement)_eventRows[index].Parent;
+        public GraphicalUiElement EventRowBox(int index) => (GraphicalUiElement)_eventRows[index].Text.Parent;
+
+        /// <summary>Chronicle category filter buttons (Epic UI-6, UI6-2).</summary>
+        public Button ChronicleFilterButton(ChronicleFilter filter) => _chronicleFilters[(int)filter];
+        public ChronicleFilter ChronicleFilterShown => _model.Sectors.Filter;
+        public Color EventStripeColor(int index) => _eventRows[index].Stripe.FillColor;
 
         /// <summary>The faces on the residents' cards and the affinities' rows, in order (tests click them).</summary>
         public ContainerRuntime ResidentFace(int index) => _residentCards[index].FaceBox;
@@ -623,16 +656,23 @@ namespace Simpiens.Client.Ui
             ResidentsShown = residents.Count;
             _residentsEmpty.Visible = residents.Count == 0;
 
+            for (int i = 0; i < _chronicleFilters.Length; i++)
+                StoneSkin.SetActive(_chronicleFilters[i], ChronicleCategories.Filters[i] == panel.Filter);
+
             var events = panel.Events;
+            var tiers = panel.EventTiers;
             for (int i = 0; i < events.Count; i++)
             {
                 if (i == _eventRows.Count) _eventRows.Add(EventRow());
-                UiParts.SetText(_eventRows[i], events[i]);
-                ((GraphicalUiElement)_eventRows[i].Parent).Visible = true;
+                UiParts.SetText(_eventRows[i].Text, events[i]);
+                _eventRows[i].Stripe.FillColor = i < tiers.Count ? TierColor(tiers[i]) : UiStyle.Stock;
+                ((GraphicalUiElement)_eventRows[i].Text.Parent).Visible = true;
             }
-            for (int i = events.Count; i < _eventRows.Count; i++) ((GraphicalUiElement)_eventRows[i].Parent).Visible = false;
+            for (int i = events.Count; i < _eventRows.Count; i++) ((GraphicalUiElement)_eventRows[i].Text.Parent).Visible = false;
             EventsShown = events.Count;
             _eventsEmpty.Visible = events.Count == 0;
+            if (events.Count == 0)
+                UiParts.SetText(_eventsEmpty, panel.HasUnfilteredEvents ? "No events match this filter." : "Nothing has happened here yet.");
 
             // The dossier
             var dossier = _model.Dossier;
@@ -663,6 +703,8 @@ namespace Simpiens.Client.Ui
             {
                 var mind = dossier.Mind;
                 UiParts.SetText(_mindMood, mind.Headline);
+                UiParts.SetText(_mindWhy, mind.DecisionHeadline.Length > 0 ? mind.DecisionHeadline : "No recent decision recorded yet.");
+                ShowLines(_mindDecisionList, _mindDecisionRows, mind.Decisions.Count, i => mind.Decisions[i].Text, UiStyle.TextLight);
                 ShowLines(_mindList, _mindRows, mind.Lines.Count, i => mind.Lines[i].Text, UiStyle.TextLight);
             }
             else if (_tab == 2)
@@ -826,7 +868,7 @@ namespace Simpiens.Client.Ui
             return label;
         }
 
-        private TextRuntime EventRow()
+        private (TextRuntime Text, RectangleRuntime Stripe) EventRow()
         {
             var box = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, HeightUnits = DimensionUnitType.RelativeToChildren, Height = 6f, HasEvents = true };
             int index = _eventRows.Count;
@@ -836,7 +878,8 @@ namespace Simpiens.Client.Ui
                 if (index < actors.Count && actors[index] != default) FindOnMap?.Invoke(actors[index]);
             };
             UiParts.AddFill(box, UiStyle.Inset);
-            box.Children.Add(new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Stock, Width = 2f, HeightUnits = DimensionUnitType.RelativeToParent, Height = 0f });
+            var stripe = new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Stock, Width = 2f, HeightUnits = DimensionUnitType.RelativeToParent, Height = 0f };
+            box.Children.Add(stripe);
             var text = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
             text.X = 8f;
             text.Y = 3f;
@@ -844,8 +887,26 @@ namespace Simpiens.Client.Ui
             text.Width = -16f;
             box.Children.Add(text);
             _eventsList.Children.Add(box);
-            return text;
+            return (text, stripe);
         }
+
+        private static float FilterWidth(ChronicleFilter filter) => filter switch
+        {
+            ChronicleFilter.All => 44f,
+            ChronicleFilter.Milestones => 88f,
+            ChronicleFilter.Combat => 68f,
+            ChronicleFilter.Economy => 76f,
+            ChronicleFilter.Guild => 54f,
+            ChronicleFilter.Social => 58f,
+            _ => 60f,
+        };
+
+        private static Color TierColor(ChronicleTier tier) => tier switch
+        {
+            ChronicleTier.Crisis => UiStyle.Danger,
+            ChronicleTier.Notable => UiStyle.Accent,
+            _ => UiStyle.Stock,
+        };
 
         private static TextRuntime IntentRow(ContainerRuntime box, string key, float y)
         {

@@ -88,6 +88,62 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The goal in words, or "Free time".</summary>
         public static string Goal(GoapGoal goal) => goal != null ? Of(goal.GetType()) : "Free time";
 
+        /// <summary>The goal's <see cref="GoapGoal.Name"/> string in player prose.</summary>
+        public static string GoalName(string goalName)
+        {
+            if (string.IsNullOrEmpty(goalName)) return "Free time";
+            return GoalNamesByName.TryGetValue(goalName, out var name) ? name : Words(goalName);
+        }
+
+        /// <summary>Translates a <see cref="Simpiens.Cognition.Contracts.DecisionSummary.Source"/> string into player prose.</summary>
+        public static string DecisionSource(string source)
+        {
+            if (string.IsNullOrEmpty(source)) return "Taking a breather";
+            return source switch
+            {
+                "GOAP new plan" => "Planned goal",
+                "GOAP step" => "Following plan",
+                "GOAP fallback" => "Fallback plan",
+                "GoapCognitiveEvaluator" => "Planned goal",
+                "SurvivalUtilityEvaluator" => "Urgent survival need",
+                "AltruismEvaluator" => "Helping a companion",
+                "MentalBreakEvaluator" => "Overwhelmed",
+                "ExhaustionCollapse" => "Exhaustion collapse",
+                "FrustrationEvaluator" => "Frustration",
+                "AmbientWanderEvaluator" => "Wandering freely",
+                "Tier-3 fallback" => "Wandering freely",
+                "Tier-3 idle" => "Taking a breather",
+                _ => Words(source),
+            };
+        }
+
+        private static readonly Dictionary<string, string> GoalNamesByName = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["AidCompanion"] = "Aid a companion",
+            ["ArmForFight"] = "Arm themselves against the vermin",
+            ["CarryMedicine"] = "Carry a draught into danger",
+            ["CollectLoot"] = "Pick up what lies on the ground",
+            ["ComplyDirective"] = "Follow the group's directive",
+            ["Drill"] = "Drill at the yard",
+            ["EarnIncome"] = "Earn income",
+            ["EquipForWork"] = "Get a pickaxe for the work",
+            ["FulfilWant"] = "Do what they want",
+            ["FulfillBounty"] = "Fulfill a bounty",
+            ["GatherAtAnchor"] = "Gather at the hearth",
+            ["Hunt"] = "Hunt a lair for the bounty",
+            ["LeaveOutpost"] = "Move on",
+            ["LiquidateSalvage"] = "Sell salvage",
+            ["OutfitForDanger"] = "Gear up for danger",
+            ["PurchaseProvisions"] = "Buy provisions",
+            ["ReadManual"] = "Read their primer",
+            ["Recreate"] = "Enjoy some free time",
+            ["Rescue"] = "Save a fallen friend",
+            ["Rest"] = "Rest",
+            ["SatiateHunger"] = "Satisfy hunger",
+            ["Socialize"] = "Socialize",
+            ["Study"] = "Buy a primer for a craft they love",
+        };
+
         /// <summary>The action in words, or "Taking a breather".</summary>
         public static string Action(GoapAction action) => action != null ? Of(action.GetType()) : "Taking a breather";
 

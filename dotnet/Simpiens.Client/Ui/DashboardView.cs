@@ -34,6 +34,8 @@ namespace Simpiens.Client.Ui
             ui.Root.Children.Add(trackers);
             Inspector = new InspectorCard(model, portraits); // Epic UI-Beta B4: on the map, under the windows
             ui.Root.Children.Add(Inspector.Root);
+            Alerts = new AlertRail(model, Refresh);
+            ui.Root.Children.Add(Alerts.Root);
             Panels.FindOnMap = FindOnMap;
             Panels.FindBuildingOnMap = b => { Model.FindBuildingOnMap(b); Refresh(); };
             Panels.OpenBuilding = b => { Model.OpenBuilding(b); Refresh(); };
@@ -88,6 +90,8 @@ namespace Simpiens.Client.Ui
             Techniques.Window.Motion = motion;
             Sessions = new SessionSwitchBar(model.Sessions);
             ui.Root.Children.Add(Sessions.Root);
+            ContextMenu = new MapContextMenu(model, Refresh);
+            ui.Root.Children.Add(ContextMenu.Root);
             ui.Root.Children.Add(Header.Menu); // over everything but the tips: the session switch sits where it drops
             Refresh();
         }
@@ -142,6 +146,10 @@ namespace Simpiens.Client.Ui
 
         /// <summary>The map inspector (Epic UI-Beta B4): the selected crawler's card on the map.</summary>
         public InspectorCard Inspector { get; }
+        /// <summary>The top-left map alert rail (Epic UI-6, UI6-2).</summary>
+        public AlertRail Alerts { get; }
+        /// <summary>The right-click quick-action popup on the map (Epic UI-6, UI6-2).</summary>
+        public MapContextMenu ContextMenu { get; }
         public SessionSwitchBar Sessions { get; }
 
         /// <summary>True unless a hard cutscene hid it.</summary>
@@ -163,6 +171,8 @@ namespace Simpiens.Client.Ui
             Techniques.Window.IsShown = false;
             for (int i = 0; i < _trackers.Count; i++) _trackers[i].Root.Visible = false;
             Inspector.Root.Visible = false;
+            Alerts.Root.Visible = false;
+            ContextMenu.Root.Visible = false;
             Sessions.Root.Visible = false;
         }
 
@@ -197,6 +207,7 @@ namespace Simpiens.Client.Ui
         /// <summary>Esc: closes the menu or the open window; false when there was none (then Esc stops the camera following).</summary>
         public bool CloseWindow()
         {
+            if (Model.ContextMenu.IsOpen) { Model.ContextMenu.Close(); Refresh(); return true; }
             if (Header.CloseMenu()) return true;
             if (!Model.CloseWindow()) return false;
             Refresh();
@@ -242,6 +253,8 @@ namespace Simpiens.Client.Ui
             Techniques.Bind();
             for (int i = 0; i < _trackers.Count; i++) _trackers[i].Bind(Model.Guild.Expedition.Trackers[i], mapView: !Model.PanelsVisible);
             Inspector.Bind();
+            Alerts.Bind();
+            ContextMenu.Bind();
             Sessions?.Bind();
         }
     }

@@ -785,6 +785,7 @@ namespace Simpiens.Simulation
                 if (_agentRegistry != null && _agentRegistry.TryGetAgent(intent.AgentId, out var decidingAgent))
                 {
                     decidingAgent.LastDecision = intent.Decision;
+                    if (intent.Decision.Goal1 != null) decidingAgent.LastRankedDecision = intent.Decision;
                 }
 
                 // Register as the current active intent for this agent
