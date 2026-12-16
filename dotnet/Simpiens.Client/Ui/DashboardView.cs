@@ -36,6 +36,8 @@ namespace Simpiens.Client.Ui
             ui.Root.Children.Add(Inspector.Root);
             Alerts = new AlertRail(model, Refresh);
             ui.Root.Children.Add(Alerts.Root);
+            Minimap = new MinimapView(ui, model, Refresh);
+            ui.Root.Children.Add(Minimap.Root);
             Panels.FindOnMap = FindOnMap;
             Panels.FindBuildingOnMap = b => { Model.FindBuildingOnMap(b); Refresh(); };
             Panels.OpenBuilding = b => { Model.OpenBuilding(b); Refresh(); };
@@ -148,6 +150,10 @@ namespace Simpiens.Client.Ui
         public InspectorCard Inspector { get; }
         /// <summary>The top-left map alert rail (Epic UI-6, UI6-2).</summary>
         public AlertRail Alerts { get; }
+        /// <summary>The compact bottom-right corner minimap (Epic UI-6, UI6-3).</summary>
+        public MinimapView Minimap { get; }
+        /// <summary>Optional live frame + camera view provider for <see cref="Minimap"/>.</summary>
+        public System.Func<(Simpiens.Presentation.WorldViewFrame Frame, Simpiens.Presentation.View View)> MinimapSource { get; set; }
         /// <summary>The right-click quick-action popup on the map (Epic UI-6, UI6-2).</summary>
         public MapContextMenu ContextMenu { get; }
         public SessionSwitchBar Sessions { get; }
@@ -172,6 +178,7 @@ namespace Simpiens.Client.Ui
             for (int i = 0; i < _trackers.Count; i++) _trackers[i].Root.Visible = false;
             Inspector.Root.Visible = false;
             Alerts.Root.Visible = false;
+            Minimap.Root.Visible = false;
             ContextMenu.Root.Visible = false;
             Sessions.Root.Visible = false;
         }
@@ -254,6 +261,8 @@ namespace Simpiens.Client.Ui
             for (int i = 0; i < _trackers.Count; i++) _trackers[i].Bind(Model.Guild.Expedition.Trackers[i], mapView: !Model.PanelsVisible);
             Inspector.Bind();
             Alerts.Bind();
+            var (miniFrame, miniView) = MinimapSource != null ? MinimapSource() : default;
+            Minimap.Bind(miniFrame, miniView);
             ContextMenu.Bind();
             Sessions?.Bind();
         }

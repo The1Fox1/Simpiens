@@ -73,6 +73,7 @@ namespace Simpiens.Client
         private EntityId _lastHovered;
         private float _hoverRefresh;
         private bool _handCursor;
+        private string _lastClockTip;
 
         public PlayScreen(SimpiensGame game) => _game = game ?? throw new ArgumentNullException(nameof(game));
 
@@ -104,6 +105,8 @@ namespace Simpiens.Client
             Tooltips = new Tooltips(_game.Ui);
             Dashboard.Panels.Tips = Tooltips; // the dossier's techniques line (Epic 11, S4.9)
             Dashboard.ContextMenu.Tips = Tooltips;
+            Dashboard.MinimapSource = () => (_game.Session.Frames.Current, _game.World.View);
+            Dashboard.Refresh();
             var header = Dashboard.Header;
             Tooltips.Register(header.GoldCounter, "Gold in the stall's treasury");
             Tooltips.Register(header.BountiesCounter, "Bounties on the board");
@@ -219,6 +222,15 @@ namespace Simpiens.Client
             }
             if (ui.IsOwner) Scenes?.Update(seconds, cameraSeconds, keys);
             if (ui.IsOwner) Dashboard?.Update(seconds);
+            if (ui.IsOwner && Dashboard != null)
+            {
+                string clockTip = Dashboard.Model.Header.ClockTip;
+                if (!string.Equals(clockTip, _lastClockTip, StringComparison.Ordinal))
+                {
+                    _lastClockTip = clockTip;
+                    Tooltips?.Register(Dashboard.Header.ClockBox, string.IsNullOrEmpty(clockTip) ? null : clockTip);
+                }
+            }
             if (ui.IsOwner) Dashboard?.Header.BindWindowSize(viewport.Width, viewport.Height, _game.IsFullScreen);
             if (ui.IsOwner) Tooltips?.Update(seconds, viewport.Width, viewport.Height); // real time: a tip shows paused too
         }

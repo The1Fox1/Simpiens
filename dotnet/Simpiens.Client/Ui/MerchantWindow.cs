@@ -25,7 +25,8 @@ namespace Simpiens.Client.Ui
         private readonly System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, Slider> _sliders = new System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, Slider>();
         private readonly System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime> _values = new System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime>();
         private readonly System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime> _hints = new System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime>();
-        private readonly TextRuntime _status, _treasury, _feedback;
+        private readonly System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime> _verdicts = new System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime>();
+        private readonly TextRuntime _status, _treasury, _cashflow, _caravan, _feedback;
         private bool _binding;
         private readonly IconAtlas _icons;
         private readonly System.Collections.Generic.List<SpriteRuntime> _iconViews = new System.Collections.Generic.List<SpriteRuntime>(8);
@@ -50,7 +51,20 @@ namespace Simpiens.Client.Ui
             left.Children.Add(_treasury);
             statusBar.Children.Add(left);
             body.Children.Add(statusBar);
-            body.Children.Add(Window.Gap(14f));
+            body.Children.Add(Window.Gap(6f));
+
+            var cashflowBar = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = 38f };
+            UiParts.AddInset(cashflowBar);
+            _cashflow = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
+            _cashflow.X = 12f;
+            _cashflow.Y = 4f;
+            cashflowBar.Children.Add(_cashflow);
+            _caravan = UiParts.Text(string.Empty, UiStyle.GoldText, UiText.Small);
+            _caravan.X = 12f;
+            _caravan.Y = 20f;
+            cashflowBar.Children.Add(_caravan);
+            body.Children.Add(cashflowBar);
+            body.Children.Add(Window.Gap(8f));
 
             body.Children.Add(Window.SubHeader("PRICES"));
             body.Children.Add(Window.Gap(6f));
@@ -73,9 +87,19 @@ namespace Simpiens.Client.Ui
                 var item = row.Item;
                 _items.Add(item);
                 var rarity = Simpiens.Simulation.Items.ItemCatalog.Get(item)?.Rarity ?? Simpiens.Simulation.Items.ItemRarity.Common;
-                _sliders[item] = AddPriceRow(list, row.Label, UiStyle.RarityText(rarity, UiStyle.TextBright), row.Hint, row.Icon, row.MaxPrice, v => { var current = _model.Row(item); if (current != null) current.Price = v; }, out var value, out var hint);
+                _sliders[item] = AddPriceRow(list, item, row.Label, UiStyle.RarityText(rarity, UiStyle.TextBright), row.Hint, row.Icon, row.MaxPrice, v =>
+                {
+                    var current = _model.Row(item);
+                    if (current != null)
+                    {
+                        current.Price = v;
+                        _model.RefreshPriceSignal(item);
+                        BindVerdict(item);
+                    }
+                }, out var value, out var hint, out var verdict);
                 _values[item] = value;
                 _hints[item] = hint;
+                _verdicts[item] = verdict;
             }
 
             body.Children.Add(Window.Gap(6f));
@@ -118,12 +142,17 @@ namespace Simpiens.Client.Ui
 
         public string StatusText => _status.Text;
         public string TreasuryText => _treasury.Text;
+        public string CashflowText => _cashflow.Text;
+        public string CaravanText => _caravan.Text;
         public string FeedbackText => _feedback.Text;
+
+        /// <summary>A good's live crawler price-acceptance verdict (Epic UI-6, UI6-3).</summary>
+        public string VerdictText(Simpiens.Simulation.Economy.ItemType item) => _verdicts[item].Text;
 
         /// <summary>A good's line under its name: what it is to the stall, and the stall's stock of it.</summary>
         public TextRuntime HintText(Simpiens.Simulation.Economy.ItemType item) => _hints[item];
 
-        private Slider AddPriceRow(GraphicalUiElement body, string title, Color titleColour, string description, string icon, int maxPrice, Action<int> set, out TextRuntime value, out TextRuntime hint)
+        private Slider AddPriceRow(GraphicalUiElement body, Simpiens.Simulation.Economy.ItemType item, string title, Color titleColour, string description, string icon, int maxPrice, Action<int> set, out TextRuntime value, out TextRuntime hint, out TextRuntime verdict)
         {
             var row = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = RowHeight };
             UiParts.AddFill(row, UiStyle.Card);
@@ -136,7 +165,20 @@ namespace Simpiens.Client.Ui
             var labels = UiParts.Column(2f);
             labels.X = 12f + IconAtlas.Size + 10f;
             UiParts.CentreVertically(labels);
-            labels.Children.Add(UiParts.Text(title, titleColour, UiText.BodyBold)); // in its rarity's colour (Epic 10 Part 3, K4.5b)
+            var titleRow = new ContainerRuntime
+            {
+                ChildrenLayout = ChildrenLayout.LeftToRightStack,
+                StackSpacing = 8f,
+                WidthUnits = DimensionUnitType.RelativeToChildren,
+                HeightUnits = DimensionUnitType.RelativeToChildren,
+                Width = 0f,
+                Height = 0f,
+            };
+            titleRow.Children.Add(UiParts.Text(title, titleColour, UiText.BodyBold)); // in its rarity's colour (Epic 10 Part 3, K4.5b)
+            verdict = UiParts.Text(string.Empty, UiStyle.TextSecondary, UiText.SmallBold);
+            verdict.Y = 2f;
+            titleRow.Children.Add(verdict);
+            labels.Children.Add(titleRow);
             hint = UiParts.Text(description, UiStyle.TextMuted, UiText.Small);
             labels.Children.Add(hint);
             row.Children.Add(labels);
@@ -179,6 +221,8 @@ namespace Simpiens.Client.Ui
                 if (row == null) continue;
                 _sliders[_items[i]].Value = row.Price;
                 _values[_items[i]].Text = MerchantModel.PriceText(row.Price);
+                _model.RefreshPriceSignal(_items[i]);
+                BindVerdict(_items[i]);
             }
             _binding = false;
         }
@@ -190,14 +234,34 @@ namespace Simpiens.Client.Ui
             Window.SnapToPixels();
             UiParts.SetText(_status, _model.StallStatus);
             UiParts.SetText(_treasury, _model.Treasury);
+            var cash = _model.Cashflow;
+            UiParts.SetText(_cashflow, cash.DailySummary);
+            _cashflow.Color = cash.NetGold > 0 ? UiStyle.Success : cash.NetGold < 0 ? UiStyle.Danger : UiStyle.TextLight;
+            UiParts.SetText(_caravan, cash.CaravanForecast);
+            _caravan.Color = cash.ShortfallWarning ? UiStyle.Danger : UiStyle.GoldText;
             for (int i = 0; i < _items.Count; i++)
             {
                 var row = _model.Row(_items[i]);
                 if (row != null) UiParts.SetText(_hints[_items[i]], row.Hint + " · " + row.Stock);
                 if (row != null) UiParts.SetIcon(_iconViews[i], _icons, row.Icon); // rimmed for the best grade in stock (W4)
+                BindVerdict(_items[i]);
             }
             UiParts.SetText(_feedback, _model.Feedback.Text);
             _feedback.Color = UiStyle.ToneColor(_model.Feedback.Tone);
+        }
+
+        private void BindVerdict(Simpiens.Simulation.Economy.ItemType item)
+        {
+            var row = _model.Row(item);
+            if (row == null || !_verdicts.TryGetValue(item, out var label)) return;
+            UiParts.SetText(label, row.PriceSignal);
+            label.Color = row.PriceTone switch
+            {
+                PriceVerdictTone.Good => UiStyle.Success,
+                PriceVerdictTone.Caution => UiStyle.Warning,
+                PriceVerdictTone.Bad => UiStyle.Danger,
+                _ => UiStyle.TextSecondary,
+            };
         }
     }
 }

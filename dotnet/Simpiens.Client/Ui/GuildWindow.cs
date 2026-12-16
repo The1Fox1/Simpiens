@@ -37,7 +37,7 @@ namespace Simpiens.Client.Ui
 
         private readonly GuildModel _model;
         private readonly IconAtlas _icons;
-        private readonly TextRuntime _status, _empty, _feedback, _goal, _ruleText, _dispatchText;
+        private readonly TextRuntime _status, _empty, _feedback, _goal, _ruleText, _readiness, _dispatchText;
         private readonly List<TextRuntime> _out = new List<TextRuntime>(2); // a line per party out (Epic 10 Part 2, W5.3b)
         private readonly List<MemberCard> _cards = new List<MemberCard>(8);
         private readonly ContainerRuntime _membersPage, _expeditionsPage;
@@ -149,6 +149,11 @@ namespace Simpiens.Client.Ui
             _expeditionsPage.Children.Add(Window.Gap(6f));
             _ruleText = UiParts.Text(string.Empty, UiStyle.TextSecondary, UiText.Small);
             _expeditionsPage.Children.Add(_ruleText);
+            _readiness = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
+            _readiness.WidthUnits = DimensionUnitType.RelativeToParent;
+            _readiness.Width = 0f;
+            _readiness.Visible = false;
+            _expeditionsPage.Children.Add(_readiness);
             for (int i = 0; i < Simpiens.Simulation.Guild.GuildService.PartySlots; i++)
             {
                 var line = UiParts.Text(string.Empty, UiStyle.Accent, UiText.Small);
@@ -208,6 +213,7 @@ namespace Simpiens.Client.Ui
         public Button DispatchButton { get; }
         public Button RecallButton { get; }
         public string DispatchText => _dispatchText.Text;
+        public string ReadinessText => _readiness.Visible ? _readiness.Text : string.Empty;
 
         /// <summary>Party <paramref name="index"/>'s line while it is out (Epic 10 Part 2, W5.3b).</summary>
         public string OutLine(int index) => _out[index].Text;
@@ -445,6 +451,10 @@ namespace Simpiens.Client.Ui
             if (OutfitButton.Text != outfit) OutfitButton.Text = outfit;
             if (DraughtsButton.Text != expedition.DraughtsText) DraughtsButton.Text = expedition.DraughtsText;
             UiParts.SetText(_ruleText, expedition.RuleText);
+            bool hasReadiness = !string.IsNullOrEmpty(expedition.ReadinessText);
+            UiParts.SetText(_readiness, expedition.ReadinessText);
+            _readiness.Color = UiStyle.ToneColor(expedition.ReadinessTone);
+            if (_readiness.Visible != hasReadiness) _readiness.Visible = hasReadiness;
             for (int i = 0; i < _out.Count; i++)
             {
                 var tracker = expedition.Trackers[i];

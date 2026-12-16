@@ -24,7 +24,8 @@ namespace Simpiens.Presentation.Dashboard
             _context = context ?? new DashboardContext();
             _selection = selection;
             Header = new HeaderModel(_context);
-            Merchant = new MerchantModel(_context);
+            Cashflow = new EconomyLedgerModel(_context);
+            Merchant = new MerchantModel(_context, Cashflow);
             Bounties = new BountyBoardModel(_context);
             Guild = new GuildModel(_context, Moods);
             Stations = new StationModel(_context, Moods);
@@ -36,6 +37,7 @@ namespace Simpiens.Presentation.Dashboard
             Inspector = new InspectorModel(_context, Moods);
             Alerts = new AlertModel(this, _context);
             ContextMenu = new ContextMenuModel(this, _context);
+            Minimap = new MinimapModel(this, _context);
             Saves = new SaveSlotModel(_context.SaveGame, _context.HostCommands);
             Sessions = new SessionSwitchModel(_context.Sessions, _context.HostCommands);
             if (_selection != null) _selection.Changed += OnSelectionChanged;
@@ -43,6 +45,9 @@ namespace Simpiens.Presentation.Dashboard
         }
 
         public DashboardContext Context => _context;
+
+        /// <summary>Daily P&amp;L cashflow ledger, caravan countdown and wage forecast (Epic UI-6, UI6-3).</summary>
+        public EconomyLedgerModel Cashflow { get; }
 
         /// <summary>The map inspector (Epic UI-Beta B4): the selected crawler's card while the panels are hidden.</summary>
         public InspectorModel Inspector { get; }
@@ -53,6 +58,9 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>Map right-click quick-action menu (Epic UI-6, UI6-2).</summary>
         public ContextMenuModel ContextMenu { get; }
 
+        /// <summary>Compact bottom-right corner minimap (Epic UI-6, UI6-3).</summary>
+        public MinimapModel Minimap { get; }
+
         /// <summary>Selects and centres the camera on a creature on the map (used by right-click Follow creature).</summary>
         public void SelectCreatureFollow(EntityId creatureId)
         {
@@ -61,6 +69,15 @@ namespace Simpiens.Presentation.Dashboard
             ContextMenu.Close();
             PanelsVisible = false;
             _selection?.SelectCreature(creatureId, follow: true);
+            Refresh();
+        }
+
+        /// <summary>Closes any open context menu, stops following and pans the camera to <paramref name="world"/> (used by minimap click-to-pan).</summary>
+        public void FocusPoint(Vec2 world)
+        {
+            ContextMenu.Close();
+            _selection?.StopFollowing();
+            FocusRequested?.Invoke(world);
             Refresh();
         }
 
@@ -306,7 +323,8 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>Re-reads what is shown (Unity did this at 10 Hz): the header and open windows always, the panels while visible.</summary>
         public void Refresh()
         {
-            Header.Refresh();
+            Cashflow.Refresh();
+            Header.Refresh(Cashflow.HeaderTip);
             Merchant.Refresh();
             Bounties.Refresh();
             Guild.Refresh();
@@ -327,6 +345,8 @@ namespace Simpiens.Presentation.Dashboard
             _lastCrawler = _shownDead = default;
             CloseAllBut(null);
             Alerts.Reset();
+            Cashflow.Reset();
+            Minimap.Reset();
             ContextMenu.Close();
             Bounties.Reset();
             Sectors.Filter = ChronicleFilter.All;

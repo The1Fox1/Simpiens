@@ -1,7 +1,11 @@
+using System;
 using System.Collections.Generic;
+using Simpiens.Cognition;
+using Simpiens.Cognition.Planning;
 using Simpiens.Intervention;
 using Simpiens.Simulation;
 using Simpiens.Simulation.Economy;
+using Simpiens.Simulation.Items;
 using static System.FormattableString;
 
 namespace Simpiens.Presentation.Dashboard
@@ -16,8 +20,9 @@ namespace Simpiens.Presentation.Dashboard
         public readonly string Details;
         public readonly string Reward;
         public readonly bool CanCancel;
+        public readonly string Diagnostic;
 
-        public BountyRow(ushort bountyId, string title, BountyStatus status, string details, string reward, bool canCancel)
+        public BountyRow(ushort bountyId, string title, BountyStatus status, string details, string reward, bool canCancel, string diagnostic = "")
         {
             BountyId = bountyId;
             Title = title;
@@ -26,6 +31,7 @@ namespace Simpiens.Presentation.Dashboard
             Details = details;
             Reward = reward;
             CanCancel = canCancel;
+            Diagnostic = diagnostic ?? string.Empty;
         }
     }
 
@@ -135,6 +141,9 @@ namespace Simpiens.Presentation.Dashboard
         public IReadOnlyList<BountyRow> Contracts => _rows;
         public string CountBadge { get; private set; } = "0 ACTIVE";
 
+        /// <summary>Advisory diagnostic hint for the currently configured bounty form (Epic UI-6, UI6-3).</summary>
+        public string FormHint { get; private set; } = string.Empty;
+
         public Feedback Feedback { get; private set; } = Feedback.None;
 
         public static string QuantityText(int quantity) => Invariant($"{quantity} Unit{(quantity > 1 ? "s" : "")}");
@@ -205,6 +214,7 @@ namespace Simpiens.Presentation.Dashboard
             if (!IsOpen) return;
 
             RebuildSectorChoices(); // a scout's report may have charted a sector while the board is open
+            RefreshFormHint();
             _rows.Clear();
             var bounties = _context.Simulation?.ActiveBounties;
             if (bounties == null) return;
@@ -214,20 +224,23 @@ namespace Simpiens.Presentation.Dashboard
         private BountyRow ToRow(in BountyContract bounty)
         {
             string sectorName = _context.Zones.TryGetZone(bounty.TargetSectorId, out var zone) ? zone.Name : Invariant($"Sector {bounty.TargetSectorId}");
+            int hunters = 0, lairIndex = -1;
             string task = bounty.Type == BountyType.GatherResource
                 ? Invariant($"{bounty.TargetQuantity}x {ItemTexts.Of(bounty.TargetItemType).MerchantName} from {sectorName}")
-                : bounty.Type == BountyType.Hunt ? HuntTask(bounty, sectorName)
+                : bounty.Type == BountyType.Hunt ? HuntTask(bounty, sectorName, out hunters, out lairIndex)
                 : $"Explore & Scout {sectorName}";
             bool canCancel = bounty.Status == BountyStatus.Open || bounty.Status == BountyStatus.Claimed;
+            string diagnostic = DiagnoseBounty(in bounty, hunters, lairIndex);
             return new BountyRow(bounty.BountyId, Invariant($"#{bounty.BountyId} - {FormatType(bounty.Type)}"), bounty.Status,
-                $"{task} | Expires in {OutpostClock.Span(bounty.ExpirationTick - (_context.Clock?.CurrentTick ?? 0))}", RewardText(bounty.RewardGold), canCancel);
+                $"{task} | Expires in {OutpostClock.Span(bounty.ExpirationTick - (_context.Clock?.CurrentTick ?? 0))}", RewardText(bounty.RewardGold), canCancel, diagnostic);
         }
 
         // A hunt's line (K6.3): the lair's kind, its sector and how many have joined
-        private string HuntTask(in BountyContract bounty, string sectorName)
+        private string HuntTask(in BountyContract bounty, string sectorName, out int hunters, out int lairIndex)
         {
             var hunts = _context.Simulation?.Hunts;
-            int hunters = 0;
+            hunters = 0;
+            lairIndex = -1;
             string kind = "creature";
             if (hunts != null)
             {
@@ -235,11 +248,155 @@ namespace Simpiens.Presentation.Dashboard
                 {
                     if (hunts[i].BountyId != bounty.BountyId) continue;
                     hunters = hunts[i].Count;
+                    lairIndex = hunts[i].LairIndex;
                     kind = hunts[i].Quarry != default ? _context.FriendlyName(hunts[i].Quarry, "a named creature") // its quarry by name (Epic 11, S7.7)
                         : LairWords.Pack(_context.Simulation?.Creatures?.Lairs, hunts[i].LairIndex);
                 }
             }
             return Invariant($"Hunt {kind} of {sectorName} · {hunters} of {HuntRecord.MaxClaimants} hunters");
+        }
+
+        /// <summary>Updates <see cref="FormHint"/> for the currently configured draft form.</summary>
+        public void RefreshFormHint()
+        {
+            FormHint = string.Empty;
+            if (!CanPost || SelectedSectorIndex < 0 || SelectedSectorIndex >= _sectorIds.Count) return;
+
+            var entities = _context.Registry?.ActiveEntities;
+            if (entities == null) return;
+
+            ushort reward = (ushort)Clamp(Reward, MinReward, MaxReward);
+            if (TargetsLairs)
+            {
+                FormHint = DiagnoseHuntLair(_sectorIds[SelectedSectorIndex], draftForm: true);
+                return;
+            }
+
+            byte sectorId = (byte)_sectorIds[SelectedSectorIndex];
+            var item = _type == BountyType.GatherResource ? Item : ItemType.None;
+            byte quantity = (byte)Clamp(Quantity, MinQuantity, MaxQuantity);
+            var preview = new BountyContract(0, _type, sectorId, item, quantity, reward, 0, 1);
+
+            if (_type == BountyType.GatherResource && _context.Sectors != null && !_context.Sectors.IsExplored(sectorId))
+            {
+                FormHint = "Note: sector is uncharted — post a Scout bounty first before crawlers can claim this.";
+                return;
+            }
+
+            CountRewardAcceptance(in preview, out int total, out int accept, out float minAccept);
+            if (total > 0 && accept == 0)
+            {
+                FormHint = Invariant($"Note: 0/{total} crawlers accept {reward}g here (need ~{(int)Math.Ceiling(minAccept)}g+).");
+                return;
+            }
+
+            if (_type == BountyType.GatherResource && _context.Sectors != null
+                && _context.Sectors.TryGetSector(sectorId, out var sector) && sector.Hazard.IsHazardous)
+            {
+                if (!AnyCrawlerCanWorkHazard(sector.Hazard.Kind))
+                    FormHint = "Note: hazardous sector — forge hazard gear or send a guild expedition.";
+            }
+        }
+
+        public string DiagnoseBounty(in BountyContract bounty, int hunters, int lairIndex)
+        {
+            if (bounty.Status != BountyStatus.Open) return string.Empty;
+
+            if (bounty.Type == BountyType.Hunt)
+            {
+                return hunters > 0 ? string.Empty : DiagnoseHuntLair(lairIndex, draftForm: false);
+            }
+
+            if (bounty.Type == BountyType.GatherResource && _context.Sectors != null && !_context.Sectors.IsExplored(bounty.TargetSectorId))
+            {
+                return "Waiting: uncharted sector (post a Scout bounty first)";
+            }
+
+            CountRewardAcceptance(in bounty, out int total, out int accept, out float minAccept);
+            if (total > 0 && accept == 0)
+            {
+                return Invariant($"Unclaimed: reward too low (min ~{(int)Math.Ceiling(minAccept)}g)");
+            }
+
+            if (bounty.Type == BountyType.GatherResource && _context.Sectors != null
+                && _context.Sectors.TryGetSector(bounty.TargetSectorId, out var sector) && sector.Hazard.IsHazardous)
+            {
+                if (!AnyCrawlerCanWorkHazard(sector.Hazard.Kind))
+                    return "Unclaimed: hazard needs gear or a guild expedition";
+            }
+
+            return string.Empty;
+        }
+
+        private void CountRewardAcceptance(in BountyContract bounty, out int total, out int accept, out float minAccept)
+        {
+            total = 0;
+            accept = 0;
+            minAccept = float.MaxValue;
+            var entities = _context.Registry?.ActiveEntities;
+            if (entities == null) return;
+            var economy = _context.Simulation?.Economy ?? EconomyTuning.Default;
+            for (int i = 0; i < entities.Count; i++)
+            {
+                var agent = entities[i]?.Agent;
+                if (agent == null || agent.HasLeft) continue;
+                total++;
+                float min = Considerations.BountyMinimum(agent.Personality, economy, bounty);
+                if (min < minAccept) minAccept = min;
+                if (bounty.RewardGold >= min) accept++;
+            }
+            if (total == 0) minAccept = 0f;
+        }
+
+        private bool AnyCrawlerCanWorkHazard(Simpiens.Simulation.World.HazardKind hazard)
+        {
+            var entities = _context.Registry?.ActiveEntities;
+            if (entities == null) return false;
+            for (int i = 0; i < entities.Count; i++)
+            {
+                var agent = entities[i]?.Agent;
+                if (agent == null || agent.HasLeft) continue;
+                if (agent.Personality.RiskTolerancePercent >= Vitality.VentureRiskTolerancePercent) return true;
+                if (CrawlerStats.HazardResistance(agent.Inventory, hazard) > 0f) return true;
+            }
+            return false;
+        }
+
+        private string DiagnoseHuntLair(int lairIndex, bool draftForm)
+        {
+            var entities = _context.Registry?.ActiveEntities;
+            if (entities == null) return string.Empty;
+
+            int armed = 0, boldArmed = 0, braves = 0;
+            var creatures = _context.Simulation?.Creatures;
+            bool checkBraves = lairIndex >= 0 && creatures != null && lairIndex < creatures.Lairs.Count;
+            bool bossAlive = checkBraves && creatures.IsBossAlive(lairIndex);
+            int leaderRank = checkBraves ? creatures.LeaderRank(lairIndex) : 0;
+
+            for (int i = 0; i < entities.Count; i++)
+            {
+                var agent = entities[i]?.Agent;
+                if (agent == null || agent.HasLeft || agent.IsDrifter) continue;
+                if (!Vitality.IsArmed(agent.Inventory)) continue;
+                armed++;
+                if (agent.Personality.RiskTolerancePercent < Vitality.VentureRiskTolerancePercent) continue;
+                boldArmed++;
+                if (checkBraves && Vitality.BravesLair(
+                    creatures.Lairs[lairIndex].Definition, bossAlive, agent.Skills, agent.Inventory,
+                    agent.Traits, agent.Health, agent.Personality.RiskTolerancePercent, agent.IsDowned, leaderRank,
+                    agent.Traits.GrudgeLair == lairIndex && leaderRank > 0))
+                {
+                    braves++;
+                }
+            }
+
+            if (armed == 0)
+                return draftForm ? "Note: no resident holds a weapon yet (forge blades or bows)." : "No hunters: no resident holds a weapon (forge blades or bows)";
+            if (boldArmed == 0)
+                return draftForm ? "Note: no bold resident holds a weapon yet." : "No hunters: no bold resident is armed";
+            if (checkBraves && braves == 0)
+                return draftForm ? "Note: lair looks too tough for solo hunters — consider a guild clear." : "No hunters: lair too tough for solo hunters (send a guild clear)";
+            return string.Empty;
         }
 
 

@@ -137,6 +137,9 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>What the header's clock shows: the tick when the host shows debug ids, the time of day otherwise.</summary>
         public string Clock => _context.ShowDebugIds ? Tick : TimeOfDay;
 
+        /// <summary>Tooltip for the clock plaque (caravan countdown + today's P&amp;L summary; Epic UI-6, UI6-3).</summary>
+        public string ClockTip { get; private set; } = string.Empty;
+
         /// <summary>The world's clock is stopped: the pause control offers to play.</summary>
         public bool Paused { get; private set; }
 
@@ -169,8 +172,11 @@ namespace Simpiens.Presentation.Dashboard
             _context.HostCommands.Enqueue(HostCommand.SetSpeed(Speeds[step]));
         }
 
-        public void Refresh()
+        public void Refresh() => Refresh(string.Empty);
+
+        public void Refresh(string clockTip)
         {
+            ClockTip = clockTip ?? string.Empty;
             // The food the stall sells, and the resources it buys that aren't hazardous or a creature's (ore, herbs), by the client's words
             bool open = _context.TryGetStall(out var stall);
             GoldAmount = open ? stall.TreasuryGold : 0;

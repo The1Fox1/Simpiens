@@ -140,12 +140,15 @@ namespace Simpiens.Client.Ui
 
             // Time: the clock, pause, and a pip per speed
             right.Children.Add(UiParts.Plaque(out var time, Control, padding: 8f, spacing: 6f));
+            ClockBox = UiParts.Row(6f);
+            ClockBox.HasEvents = true;
             _clockGlyph = UiParts.Glyph(UiKit.Sun, UiStyle.Accent);
             UiParts.CentreVertically(_clockGlyph);
-            time.Children.Add(_clockGlyph);
+            ClockBox.Children.Add(_clockGlyph);
             _tick = UiParts.Text("Day 1 · 06:00", UiStyle.Text, UiText.BodyBold);
             UiParts.CentreVertically(_tick);
-            time.Children.Add(_tick);
+            ClockBox.Children.Add(_tick);
+            time.Children.Add(ClockBox);
             // The outpost's pulse (Epic LIFE-1 plan 3, V.2, D38): asleep, at work, at leisure, a share of the residents each
             Pulse = new ContainerRuntime { Width = PulseWidth, Height = 6f };
             UiParts.CentreVertically(Pulse);
@@ -259,6 +262,9 @@ namespace Simpiens.Client.Ui
 
         /// <summary>The bounties' figure with its notice: it takes hover, for its tip.</summary>
         public ContainerRuntime BountiesCounter { get; }
+
+        /// <summary>The clock glyph + day/time label: takes hover for caravan countdown and daily P&amp;L (Epic UI-6, UI6-3).</summary>
+        public ContainerRuntime ClockBox { get; }
 
         /// <summary>The stock's entries, each an icon and its count: they take hover, for their tips.</summary>
         public IReadOnlyList<ContainerRuntime> StockCounters => _stockBoxes;

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Simpiens.Cognition.Planning;
 using Simpiens.Intervention;
 using Simpiens.Simulation;
 using Simpiens.Simulation.Economy;
@@ -7,6 +9,14 @@ using static System.FormattableString;
 
 namespace Simpiens.Presentation.Dashboard
 {
+    public enum PriceVerdictTone : byte
+    {
+        Neutral = 0,
+        Good = 1,
+        Caution = 2,
+        Bad = 3,
+    }
+
     /// <summary>
     /// One priced good in the merchant terminal: the item, whether the stall buys or sells it, the slider's price and its
     /// range, from <see cref="MerchantModel.MinPrice"/> to <see cref="MaxPrice"/>.
@@ -33,6 +43,10 @@ namespace Simpiens.Presentation.Dashboard
 
         public string Label => ItemTexts.PriceLabel(Item, Role);
         public string Hint => ItemTexts.PriceHint(Item, Role);
+
+        /// <summary>Live crawler price-acceptance verdict (Epic UI-6, UI6-3).</summary>
+        public string PriceSignal { get; internal set; } = string.Empty;
+        public PriceVerdictTone PriceTone { get; internal set; }
 
         /// <summary>The best grade on the shelf (Epic 10 Part 2, W4): what a sale hands out first.</summary>
         public byte Grade { get; internal set; }
@@ -61,9 +75,17 @@ namespace Simpiens.Presentation.Dashboard
         private const int MinRangeTop = 10;
 
         private readonly DashboardContext _context;
+        private readonly EconomyLedgerModel _cashflow;
         private readonly List<MerchantRow> _rows = new List<MerchantRow>(8);
 
-        internal MerchantModel(DashboardContext context) => _context = context;
+        internal MerchantModel(DashboardContext context, EconomyLedgerModel cashflow = null)
+        {
+            _context = context;
+            _cashflow = cashflow ?? new EconomyLedgerModel(context);
+        }
+
+        /// <summary>Daily P&amp;L and caravan countdown shown in the stall header strip (Epic UI-6, UI6-3).</summary>
+        public EconomyLedgerModel Cashflow => _cashflow;
 
         public bool IsOpen { get; private set; }
 
@@ -137,6 +159,78 @@ namespace Simpiens.Presentation.Dashboard
                 }
             }
             Stock = "Stock: " + string.Join(" | ", parts);
+            for (int i = 0; i < rows.Count; i++) RefreshPriceSignal(rows[i]);
+        }
+
+        /// <summary>Re-evaluates how crawlers judge the current slider price for <paramref name="item"/>.</summary>
+        public void RefreshPriceSignal(ItemType item)
+        {
+            var row = Row(item);
+            if (row != null) RefreshPriceSignal(row);
+        }
+
+        private void RefreshPriceSignal(MerchantRow row)
+        {
+            row.PriceSignal = EvaluatePriceSignal(row.Item, row.Role, row.Price, out var tone);
+            row.PriceTone = tone;
+        }
+
+        public string EvaluatePriceSignal(ItemType item, StallRole role, int price, out PriceVerdictTone tone)
+        {
+            tone = PriceVerdictTone.Neutral;
+            var entities = _context.Registry?.ActiveEntities;
+            if (entities == null || role == StallRole.None) return string.Empty;
+
+            if (role == StallRole.Buys && _context.TryGetStall(StallId, out var stall) && stall.InArrears)
+            {
+                tone = PriceVerdictTone.Bad;
+                return "In arrears · not buying";
+            }
+
+            var economy = _context.Simulation?.Economy ?? EconomyTuning.Default;
+            int total = 0, willing = 0, desperate = 0;
+            bool isFood = ItemCatalog.Is(item, ItemCategory.Food);
+            for (int i = 0; i < entities.Count; i++)
+            {
+                var agent = entities[i]?.Agent;
+                if (agent == null || agent.HasLeft) continue;
+                total++;
+                if (role == StallRole.Sells)
+                {
+                    if (isFood)
+                    {
+                        float calm = Considerations.CalmRationValue(agent.Personality, economy);
+                        if (price <= (int)MathF.Round(calm)) willing++;
+                        if (price <= (int)MathF.Round(calm * 1.5f)) desperate++;
+                    }
+                    else
+                    {
+                        float calm = Considerations.CalmGearValue(agent.Personality, economy, item);
+                        if (price <= (int)MathF.Round(calm)) willing++;
+                    }
+                }
+                else
+                {
+                    if (price >= Considerations.MinimumSalePrice(agent.Personality, economy, item)) willing++;
+                }
+            }
+            if (total == 0) return string.Empty;
+
+            if (role == StallRole.Sells)
+            {
+                if (willing == total) { tone = PriceVerdictTone.Good; return "Fair · all buy"; }
+                if (willing >= (total + 1) / 2) { tone = PriceVerdictTone.Neutral; return Invariant($"{willing}/{total} buy"); }
+                if (willing > 0) { tone = PriceVerdictTone.Caution; return Invariant($"Steep · {willing}/{total} buy"); }
+                if (isFood && desperate > 0) { tone = PriceVerdictTone.Bad; return "Gouging · hungry only"; }
+                tone = PriceVerdictTone.Bad;
+                return isFood ? "Too high · nobody buys" : Invariant($"Too high · 0/{total} buy");
+            }
+
+            if (willing == total) { tone = PriceVerdictTone.Good; return "Fair · all sell"; }
+            if (willing >= (total + 1) / 2) { tone = PriceVerdictTone.Neutral; return Invariant($"{willing}/{total} sell"); }
+            if (willing > 0) { tone = PriceVerdictTone.Caution; return Invariant($"Low · {willing}/{total} sell"); }
+            tone = PriceVerdictTone.Bad;
+            return Invariant($"Too low · 0/{total} sell");
         }
 
         /// <summary>"3 in stock", with the best grade on the shelf and the worn pieces waiting (W4): "3 in stock, best Fine, 2 worn".</summary>

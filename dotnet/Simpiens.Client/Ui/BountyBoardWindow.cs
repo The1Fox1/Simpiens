@@ -25,7 +25,7 @@ namespace Simpiens.Client.Ui
         private readonly BountyBoardModel _model;
         private readonly ContainerRuntime _cards;
         private readonly List<BountyCard> _pool = new List<BountyCard>(16);
-        private readonly TextRuntime _count, _empty, _sectorState, _quantityValue, _rewardValue, _durationValue, _feedback;
+        private readonly TextRuntime _count, _empty, _sectorState, _quantityValue, _rewardValue, _durationValue, _formHint, _feedback;
         private readonly ContainerRuntime _itemGroup, _quantityGroup;
         private int _choicesShown = -1;
         private bool _binding;
@@ -77,6 +77,7 @@ namespace Simpiens.Client.Ui
             {
                 if (_binding) return;
                 _model.SetType(TypeBox.SelectedIndex == 1 ? BountyType.ScoutSector : TypeBox.SelectedIndex == 2 ? BountyType.Hunt : BountyType.GatherResource);
+                _model.RefreshFormHint();
                 Bind();
             };
 
@@ -94,6 +95,7 @@ namespace Simpiens.Client.Ui
             {
                 if (_binding) return;
                 _model.SelectedSectorIndex = SectorBox.SelectedIndex;
+                _model.RefreshFormHint();
                 Bind();
             };
 
@@ -113,21 +115,26 @@ namespace Simpiens.Client.Ui
             UiParts.CentreVertically(ItemBox.Visual);
             picker.Children.Add(ItemBox.Visual);
             _itemGroup.Children.Add(picker);
-            ItemBox.SelectionChanged += (_, _) => { if (!_binding && ItemBox.SelectedIndex >= 0) _model.Item = BountyBoardModel.GatherItems[ItemBox.SelectedIndex]; };
+            ItemBox.SelectionChanged += (_, _) => { if (!_binding && ItemBox.SelectedIndex >= 0) { _model.Item = BountyBoardModel.GatherItems[ItemBox.SelectedIndex]; _model.RefreshFormHint(); UiParts.SetText(_formHint, _model.FormHint); _formHint.Visible = _model.FormHint.Length > 0; } };
             form.Children.Add(_itemGroup);
 
             _quantityGroup = FormGroup();
-            QuantitySlider = SliderRow(_quantityGroup, "How many:", BountyBoardModel.MinQuantity, BountyBoardModel.MaxQuantity, 1, v => _model.Quantity = v, BountyBoardModel.QuantityText, out _quantityValue);
+            QuantitySlider = SliderRow(_quantityGroup, "How many:", BountyBoardModel.MinQuantity, BountyBoardModel.MaxQuantity, 1, v => { _model.Quantity = v; _model.RefreshFormHint(); UiParts.SetText(_formHint, _model.FormHint); _formHint.Visible = _model.FormHint.Length > 0; }, BountyBoardModel.QuantityText, out _quantityValue);
             form.Children.Add(_quantityGroup);
-            RewardSlider = SliderRow(form, "Reward, held in escrow:", BountyBoardModel.MinReward, BountyBoardModel.MaxReward, 1, v => _model.Reward = v, BountyBoardModel.RewardText, out _rewardValue);
+            RewardSlider = SliderRow(form, "Reward, held in escrow:", BountyBoardModel.MinReward, BountyBoardModel.MaxReward, 1, v => { _model.Reward = v; _model.RefreshFormHint(); UiParts.SetText(_formHint, _model.FormHint); _formHint.Visible = _model.FormHint.Length > 0; }, BountyBoardModel.RewardText, out _rewardValue);
             DurationSlider = SliderRow(form, "Posted for:", BountyBoardModel.MinDuration, BountyBoardModel.MaxDuration, 1, v => _model.Duration = v, BountyBoardModel.DurationText, out _durationValue);
 
             form.Children.Add(Window.Gap(6f));
             form.Children.Add(Window.Rule());
+            _formHint = UiParts.Text(string.Empty, UiStyle.Warning, UiText.Small);
+            _formHint.WidthUnits = DimensionUnitType.RelativeToParent;
+            _formHint.Width = 0f;
+            _formHint.Visible = false;
             _feedback = UiParts.Text(string.Empty, UiStyle.Success, UiText.Small);
             _feedback.WidthUnits = DimensionUnitType.RelativeToParent;
             _feedback.Width = 0f;
-            form.Children.Add(Window.Gap(6f));
+            form.Children.Add(Window.Gap(4f));
+            form.Children.Add(_formHint);
             form.Children.Add(_feedback);
             PostButton = UiParts.PrimaryButton("Post the bounty", FormWidth, 34f, UiText.BodyBold);
             form.Children.Add(PostButton.Visual);
@@ -155,6 +162,7 @@ namespace Simpiens.Client.Ui
         public IReadOnlyList<BountyCard> Cards => _pool;
         public int ShownCards { get; private set; }
         public string FeedbackText => _feedback.Text;
+        public string FormHintText => _formHint.Visible ? _formHint.Text : string.Empty;
         public string CountText => _count.Text;
         public bool ItemFieldsShown => _itemGroup.Visible;
 
@@ -251,6 +259,9 @@ namespace Simpiens.Client.Ui
             _itemGroup.Visible = _model.ShowsItem;
             _quantityGroup.Visible = _model.ShowsItem;
             PostButton.IsEnabled = _model.CanPost;
+            UiParts.SetText(_formHint, _model.FormHint);
+            bool hasFormHint = !string.IsNullOrEmpty(_model.FormHint);
+            if (_formHint.Visible != hasFormHint) _formHint.Visible = hasFormHint;
             UiParts.SetText(_feedback, _model.Feedback.Text);
             _feedback.Color = UiStyle.ToneColor(_model.Feedback.Tone);
 
@@ -276,7 +287,7 @@ namespace Simpiens.Client.Ui
     /// <summary>One contract on the board (Unity's bounty card).</summary>
     public sealed class BountyCard
     {
-        private readonly TextRuntime _title, _status, _details, _reward;
+        private readonly TextRuntime _title, _status, _details, _reward, _diagnostic;
 
         public BountyCard()
         {
@@ -300,6 +311,13 @@ namespace Simpiens.Client.Ui
             _reward.X = 10f;
             _reward.Y = 42f;
             Root.Children.Add(_reward);
+            _diagnostic = UiParts.Text(string.Empty, UiStyle.Warning, UiText.Small);
+            _diagnostic.X = 10f;
+            _diagnostic.Y = 58f;
+            _diagnostic.WidthUnits = DimensionUnitType.RelativeToParent;
+            _diagnostic.Width = -20f;
+            _diagnostic.Visible = false;
+            Root.Children.Add(_diagnostic);
             CancelButton = UiParts.Button("Cancel", 70f, 22f);
             CancelButton.Visual.XUnits = GeneralUnitType.PixelsFromLarge;
             CancelButton.Visual.XOrigin = HorizontalAlignment.Right;
@@ -313,6 +331,7 @@ namespace Simpiens.Client.Ui
         public ushort BountyId { get; private set; }
         public string Title => _title.Text;
         public string Status => _status.Text;
+        public string Diagnostic => _diagnostic.Visible ? _diagnostic.Text : string.Empty;
 
         public void Bind(in BountyRow row)
         {
@@ -322,6 +341,11 @@ namespace Simpiens.Client.Ui
             _status.Color = UiStyle.BountyStatusColor(row.Status);
             UiParts.SetText(_details, row.Details);
             UiParts.SetText(_reward, row.Reward);
+            bool hasDiag = !string.IsNullOrEmpty(row.Diagnostic);
+            UiParts.SetText(_diagnostic, row.Diagnostic);
+            if (_diagnostic.Visible != hasDiag) _diagnostic.Visible = hasDiag;
+            float height = hasDiag ? 78f : 64f;
+            if (Root.Height != height) Root.Height = height;
             CancelButton.IsVisible = row.CanCancel;
         }
     }
