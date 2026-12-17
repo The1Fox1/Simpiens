@@ -58,10 +58,20 @@ namespace Simpiens.Presentation.Dressing
             _wallVariant = new byte[list.Count];
             for (int i = 0; i < list.Count; i++) _byCell[Key(list[i].X, list[i].Y)] = i;
             Clear = ClearMask.Build(tiles);
+            bool hasGrounds = everyKind;
+            for (int s = 0; s < map.Sectors.Count && !hasGrounds; s++)
+                if (map.GroundOf(map.Sectors[s].Id).Kind != GroundKind.None) hasGrounds = true;
             for (int i = 0; i < list.Count; i++)
             {
                 var tile = list[i];
                 _tint[i] = Rgba32.From(tile.Tint);
+                if (hasGrounds && tile.Kind == TileKind.Floor && tile.Material == (byte)Simpiens.Simulation.Places.FloorMaterial.Planks)
+                {
+                    _variant[i] = (byte)(DressingKit.Hash(tile.X, tile.Y, Salt ^ 0xB0ADu) % BuildingSprites.PlankVariants);
+                    int value = 236 + DressingKit.Noise(tile.X, tile.Y, ValueScale, Salt ^ 0x4C11u) * (255 - 236) / 255;
+                    _tint[i] = Worn(new Rgba32((byte)value, (byte)value, (byte)value), Clear.Wear(tile.X, tile.Y));
+                    continue;
+                }
                 // The ground (L.1): a zone's own floor of flagstone, where the map gives the zone a ground line; a building's floor keeps its material
                 if (tile.Kind != TileKind.Floor || tile.Material != (byte)Simpiens.Simulation.Places.FloorMaterial.Flagstone) continue;
                 if (!MapTileLayer.TryGetSectorIndex(map, tiles.CellCentre(tile.X, tile.Y), out int sector)) continue;
@@ -291,6 +301,8 @@ namespace Simpiens.Presentation.Dressing
             var wallBy = new ArtId[3];
             var lowBy = new ArtId[3];
             for (int m = 0; m < floorBy.Length; m++) floorBy[m] = catalog.Id(ArtKeys.TileFloorOf((Simpiens.Simulation.Places.FloorMaterial)m)); // a building's floor by its material (Epic PLACES plan 1, B.3)
+            var planksBy = new ArtId[BuildingSprites.PlankVariants];
+            for (int v = 0; v < planksBy.Length; v++) planksBy[v] = catalog.Id(ArtKeys.TileFloorPlanksVariant(v));
             for (int m = 0; m < wallBy.Length; m++)
             {
                 wallBy[m] = catalog.Id(ArtKeys.TileWallOf((Simpiens.Simulation.Places.WallMaterial)m));
@@ -322,7 +334,13 @@ namespace Simpiens.Presentation.Dressing
                 int material = tile.Material < wallBy.Length ? tile.Material : 0;
                 switch (tile.Kind)
                 {
-                    case TileKind.Floor: _art[i] = _ground[i] != GroundKind.None ? grounds[(int)_ground[i], _variant[i]] : floorBy[material]; break;
+                    case TileKind.Floor:
+                        _art[i] = _ground[i] != GroundKind.None
+                            ? grounds[(int)_ground[i], _variant[i]]
+                            : material == (int)Simpiens.Simulation.Places.FloorMaterial.Planks
+                                ? planksBy[_variant[i] < planksBy.Length ? _variant[i] : 0]
+                                : floorBy[material];
+                        break;
                     case TileKind.Rock: _art[i] = rock; break;
                     default:
                         bool dressed = _wallVariant[i] > 0; // a stone wall dressed for its zone (L.5)

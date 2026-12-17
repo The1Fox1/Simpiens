@@ -18,6 +18,8 @@ namespace Simpiens.Presentation
         /// with none), hidden while its zone's name is, and wherever it would overlap a label placed before it.
         /// </summary>
         Building = 4,
+        /// <summary>Transient floating world-space damage, gold, or milestone popup (Epic ATMOSPHERE, ATM-2).</summary>
+        Popup = 5,
     }
 
     /// <summary>Text the map asks for: a world point to hang it on (<see cref="Height"/> above the floor), in a colour (its alpha fades it).</summary>
@@ -106,19 +108,30 @@ namespace Simpiens.Presentation
         {
             public readonly int Index;
             public readonly bool Shown;
+            public readonly LabelKind Kind;
             public readonly FontFace Face;
             public readonly int X, Y, Width, Height;
 
-            public PlacedLabel(int index, bool shown, FontFace face, int x, int y, int width, int height)
+            public PlacedLabel(int index, bool shown, LabelKind kind, FontFace face, int x, int y, int width, int height)
             {
                 Index = index;
                 Shown = shown;
+                Kind = kind;
                 Face = face;
                 X = x;
                 Y = y;
                 Width = width;
                 Height = height;
             }
+        }
+
+        /// <summary>Room label opacity multiplier by zoom: full at strategic zoom (&lt;= 1.25x), receding cleanly to 0.38x at close-up (&gt;= 2.5x).</summary>
+        public static float RoomAlphaFactor(float zoom)
+        {
+            if (zoom <= 1.25f) return 1f;
+            if (zoom >= 2.5f) return 0.38f;
+            float t = (zoom - 1.25f) / 1.25f;
+            return 1f - t * 0.62f;
         }
 
         /// <summary>Places <paramref name="labels"/> for <paramref name="view"/> and writes their glyphs (shadows first) to <paramref name="glyphs"/>.</summary>
@@ -161,6 +174,7 @@ namespace Simpiens.Presentation
                 }
             }
 
+            float roomFade = RoomAlphaFactor(view.Zoom);
             for (int i = 0; i < labels.Count; i++)
             {
                 var label = labels[i];
@@ -169,10 +183,13 @@ namespace Simpiens.Presentation
                     case LabelKind.Room:
                     {
                         int size = _roomSize[i];
-                        if (size == 0) { Placed.Add(new PlacedLabel(i, false, default, 0, 0, 0, 0)); break; }
+                        if (size == 0) { Placed.Add(new PlacedLabel(i, false, label.Kind, default, 0, 0, 0, 0)); break; }
                         var font = fonts[FontSet.Bold(size)];
                         var at = view.WorldToScreen(label.At, label.Height);
-                        Emit(i, label, font, Round(at.X - font.Measure(label.Text) * 0.5f), Round(at.Y - font.Base * 0.5f), glyphs);
+                        var tinted = new WorldLabel(label.Text, label.At, label.Kind,
+                            new Rgba32(label.Color.R, label.Color.G, label.Color.B, (byte)SimMath.RoundToInt(label.Color.A * roomFade)),
+                            label.Height, label.SectorId);
+                        Emit(i, tinted, font, Round(at.X - font.Measure(label.Text) * 0.5f), Round(at.Y - font.Base * 0.5f), glyphs);
                         break;
                     }
                     case LabelKind.Uncharted:
@@ -185,7 +202,7 @@ namespace Simpiens.Presentation
                         if (label.SectorId >= 0 && _roomOfSector.TryGetValue(label.SectorId, out int room))
                         {
                             int roomSize = _roomSize[room];
-                            if (roomSize == 0) { Placed.Add(new PlacedLabel(i, false, default, 0, 0, 0, 0)); break; }
+                            if (roomSize == 0) { Placed.Add(new PlacedLabel(i, false, label.Kind, default, 0, 0, 0, 0)); break; }
                             size = Smaller(roomSize);
                             var roomFont = fonts[FontSet.Bold(roomSize)];
                             top = Round(at.Y - roomFont.Base * 0.5f) + roomFont.LineHeight;
@@ -203,14 +220,21 @@ namespace Simpiens.Presentation
                         int size = MinSize;
                         if (label.SectorId >= 0 && _roomOfSector.TryGetValue(label.SectorId, out int zone))
                         {
-                            if (_roomSize[zone] == 0) { Placed.Add(new PlacedLabel(i, false, default, 0, 0, 0, 0)); break; }
+                            if (_roomSize[zone] == 0) { Placed.Add(new PlacedLabel(i, false, label.Kind, default, 0, 0, 0, 0)); break; }
                             size = Smaller(_roomSize[zone]);
                         }
                         var font = fonts[FontSet.Bold(size)];
                         var at = view.WorldToScreen(label.At, label.Height);
                         int left = Round(at.X - font.Measure(label.Text) * 0.5f), top = Round(at.Y) - font.LineHeight;
-                        if (Overlaps(left, top, font.Measure(label.Text), font.LineHeight)) { Placed.Add(new PlacedLabel(i, false, default, 0, 0, 0, 0)); break; }
+                        if (Overlaps(left, top, font.Measure(label.Text), font.LineHeight)) { Placed.Add(new PlacedLabel(i, false, label.Kind, default, 0, 0, 0, 0)); break; }
                         Emit(i, label, font, left, top, glyphs);
+                        break;
+                    }
+                    case LabelKind.Popup:
+                    {
+                        var font = fonts[FontSet.Bold(MinSize)];
+                        var at = view.WorldToScreen(label.At, label.Height);
+                        Emit(i, label, font, Round(at.X - font.Measure(label.Text) * 0.5f), Round(at.Y - font.Base * 0.5f), glyphs);
                         break;
                     }
                     default:
@@ -269,7 +293,7 @@ namespace Simpiens.Presentation
 
         private void Emit(int index, in WorldLabel label, BitmapFontMetrics font, int left, int top, List<ScreenGlyph> glyphs)
         {
-            Placed.Add(new PlacedLabel(index, true, font.Face, left, top, font.Measure(label.Text), font.LineHeight));
+            Placed.Add(new PlacedLabel(index, true, label.Kind, font.Face, left, top, font.Measure(label.Text), font.LineHeight));
             var shadow = new Rgba32(Shadow.R, Shadow.G, Shadow.B, (byte)(Shadow.A * label.Color.A / 255));
             AddGlyphs(font, label.Text, left + 1, top + 1, shadow, glyphs);
             AddGlyphs(font, label.Text, left, top, label.Color, glyphs);

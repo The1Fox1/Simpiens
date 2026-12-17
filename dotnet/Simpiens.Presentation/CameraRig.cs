@@ -62,12 +62,16 @@ namespace Simpiens.Presentation
         /// <summary>The furthest zoom: the fit, or with a pixel height, the next size out at whole pixels per art pixel.</summary>
         public float MaxSize => PixelHeight > 0 ? SimMath.Max(FitSize, WholePixelSize(FitSize)) : FitSize;
 
+        /// <summary>When true, mouse wheel zoom steps between whole art-pixel scales (Epic ATMOSPHERE, ATM-3).</summary>
+        public bool SnapZoom { get; set; }
+
         /// <summary>Sets the map frame and the screen shape, and shows the whole frame.</summary>
         public void Configure(RectF frame, float aspect, int pixelHeight = 0)
         {
             Frame = frame;
             Aspect = aspect > 0f ? aspect : 16f / 9f;
             PixelHeight = Math.Max(0, pixelHeight);
+            ResetShake();
             Reframe();
         }
 
@@ -119,6 +123,48 @@ namespace Simpiens.Presentation
             Clamp();
         }
 
+        private readonly float[] _zoomTiers = new float[6];
+
+        /// <summary>
+        /// Zooms by <paramref name="notches"/> about <paramref name="worldPoint"/>: snaps through crisp whole art-pixel tiers
+        /// when <see cref="SnapZoom"/> is enabled, else uses continuous <see cref="CameraInput.ZoomStep"/> steps.
+        /// </summary>
+        public void ZoomStepped(Vec2 worldPoint, int notches)
+        {
+            if (notches == 0) return;
+            if (!SnapZoom || PixelHeight <= 0)
+            {
+                float factor = 1f;
+                for (int i = 0; i < Math.Abs(notches); i++) factor *= notches > 0 ? CameraInput.ZoomStep : 1f / CameraInput.ZoomStep;
+                ZoomAt(worldPoint, factor);
+                return;
+            }
+            float art = _projection.ArtPixelsPerUnit;
+            float minScale = PixelHeight / (2f * MaxSize * art);
+            float maxScale = PixelHeight / (2f * MinSize * art);
+            int count = 0;
+            _zoomTiers[count++] = minScale;
+            for (int w = 1; w <= 4; w++)
+            {
+                if (w > minScale + 0.05f && w < maxScale - 0.05f) _zoomTiers[count++] = w;
+            }
+            if (maxScale > _zoomTiers[count - 1] + 0.05f) _zoomTiers[count++] = maxScale;
+
+            float current = PixelHeight / (2f * Size * art);
+            int nearest = 0;
+            float bestDiff = MathF.Abs(current - _zoomTiers[0]);
+            for (int i = 1; i < count; i++)
+            {
+                float d = MathF.Abs(current - _zoomTiers[i]);
+                if (d < bestDiff) { bestDiff = d; nearest = i; }
+            }
+            int next = SimMath.Clamp(nearest + notches, 0, count - 1);
+            float newSize = SimMath.Clamp(PixelHeight / (2f * _zoomTiers[next] * art), MinSize, MaxSize);
+            Position = worldPoint + (Position - worldPoint) * (newSize / Size);
+            Size = newSize;
+            Clamp();
+        }
+
         private Vec2 _lastTarget;
         private bool _hasLastTarget;
 
@@ -143,9 +189,42 @@ namespace Simpiens.Presentation
         public Vec2 ViewportToWorld(Vec2 viewport)
             => _projection.ToFloor(_projection.ToView(Position) + new Vec2((viewport.X - 0.5f) * 2f * Size * Aspect, (viewport.Y - 0.5f) * 2f * Size));
 
+        private float _shake, _shakePhase;
+
+        /// <summary>Current damped camera shake amplitude in view units (Epic ATMOSPHERE, ATM-2).</summary>
+        public float ShakeIntensity => _shake;
+
+        public void AddShake(float intensity)
+        {
+            if (intensity > _shake) _shake = intensity;
+        }
+
+        public void ResetShake()
+        {
+            _shake = 0f;
+            _shakePhase = 0f;
+        }
+
+        public void AdvanceShake(float deltaSeconds)
+        {
+            if (_shake <= 0f) return;
+            float dt = SimMath.Max(0f, deltaSeconds);
+            _shakePhase += dt;
+            _shake *= MathF.Exp(-10f * dt);
+            if (_shake < 0.002f) _shake = 0f;
+        }
+
         /// <summary>The view that draws this into a viewport of the given size (pixels).</summary>
         public View ToView(int viewportWidth, int viewportHeight)
-            => new View(_projection, new ViewCamera(Position, viewportHeight / (2f * Size), viewportWidth, viewportHeight)).SnappedToPixels();
+        {
+            var center = Position;
+            if (_shake > 0.001f)
+            {
+                var offset = new Vec2(MathF.Sin(_shakePhase * 43f) * _shake, MathF.Cos(_shakePhase * 37f) * _shake);
+                center = _projection.ToFloor(_projection.ToView(center) + offset);
+            }
+            return new View(_projection, new ViewCamera(center, viewportHeight / (2f * Size), viewportWidth, viewportHeight)).SnappedToPixels();
+        }
 
         private float WholePixelSize(float size)
         {

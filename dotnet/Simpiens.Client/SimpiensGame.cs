@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Simpiens.Client.Ui;
 using Simpiens.Presentation;
 
@@ -85,6 +86,9 @@ namespace Simpiens.Client
 
         /// <summary>What the screens draw with (made in LoadContent).</summary>
         public ClientGraphics Graphics { get; private set; }
+
+        /// <summary>Current off-screen capture render target (or null for back buffer), restored after off-screen passes (Epic ATMOSPHERE).</summary>
+        internal RenderTarget2D RenderDestination { get; set; }
 
         /// <summary>How long each part of a frame takes, over the last few seconds (review D1).</summary>
         public FrameTimings Timings { get; } = new FrameTimings();
@@ -286,6 +290,6 @@ namespace Simpiens.Client
         }
 
         /// <summary>Draws the map alone into the bound render target (the map's render references).</summary>
-        public void DrawScene(int width, int height) => World.Draw(width, height);
+        public void DrawScene(int width, int height) => World.Draw(width, height, RenderDestination);
     }
 }

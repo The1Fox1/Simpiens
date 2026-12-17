@@ -11,14 +11,14 @@ namespace Simpiens.Presentation
         /// <summary>Blinks a second: under the 3 flashes a second that photosensitivity guidance sets as the limit.</summary>
         public const float BlinksPerSecond = 2f;
 
-        /// <summary>The coat's strength through one blink, a step at a time: on, fading, and off for the last step.</summary>
-        private static readonly float[] Steps = { 0.65f, 0.4f, 0.15f, 0f };
+        /// <summary>The coat's strength through one blink, a snappy impact flash followed by an off rest step.</summary>
+        private static readonly float[] Steps = { 0.72f, 0.28f, 0f, 0f };
 
-        /// <summary>The strongest the coat gets: never full red, so the crawler shows through it.</summary>
+        /// <summary>The strongest the coat gets: never full, so the crawler shows through it.</summary>
         public static float Peak => Steps[0];
 
-        /// <summary>The coat's colour; its strength is the alpha.</summary>
-        public static readonly Rgba32 Colour = new Rgba32(230, 38, 30, 255);
+        /// <summary>The flash's warm-white impact colour; its strength is the alpha.</summary>
+        public static readonly Rgba32 Colour = new Rgba32(255, 224, 212, 255);
 
         /// <summary>The coat's strength, 0 to <see cref="Peak"/>, at <paramref name="viewSeconds"/> of the view.</summary>
         public static float Strength(float viewSeconds)

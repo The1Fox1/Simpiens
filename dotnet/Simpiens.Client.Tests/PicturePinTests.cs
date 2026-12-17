@@ -210,12 +210,13 @@ namespace Simpiens.Client.Tests
         // L.7 (2026-12-10): Floor 1's landmarks placed (with CrystalSpire glowing at night); items moved, labels not.
         // Y.1 (2026-12-11): Floor 1's guildhall yard holds three training dummy plots; whole-floor top-down items moved, labels not.
         // Plan 4 (The Winding Delve, 2026-12-14): Floor 1 outside the square re-laid with stepped two-part zones, staggered doors and spurs; every view's items and labels moved.
-        private static readonly (ulong, ulong) PinnedTick0 = (2410617683004748005UL, 4279268101777516279UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (9809565670972547071UL, 4279268101777516279UL);
+        // Epic ATMOSPHERE ATM-2/ATM-3 (2026-12-16): transient effects at t300 + 4 plank floor variants with wear across buildings move item pins; labels unchanged.
+        private static readonly (ulong, ulong) PinnedTick0 = (13434126141110945033UL, 4279268101777516279UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (14000042797309366920UL, 4279268101777516279UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (16603198307073853187UL, 16446039694932027893UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (9737835542578730405UL, 16446039694932027893UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (7566107530028651176UL, 8412684793071653759UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (1895023518732475420UL, 15439760794886685923UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (9706261436030232213UL, 8412684793071653759UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (3144503751113661820UL, 15439760794886685923UL);
     }
 }

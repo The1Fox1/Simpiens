@@ -85,6 +85,8 @@ namespace Simpiens.Presentation
         public EntityId CreatureTarget;
         /// <summary>A creature swung during this tick, hit or miss (Epic 10 Part 3, K2.5: its strike pose).</summary>
         public bool Striking;
+        /// <summary>A crawler's health as a share of maximum (0..1, Epic ATMOSPHERE ATM-2); 1 for props.</summary>
+        public float CrawlerHealth;
         /// <summary>A creature's health as a share of its whole (Epic 10 Part 3, K10.5b: a boss's health bar); 0 for the rest.</summary>
         public float CreatureHealth;
         /// <summary>A named creature's rank (Epic 11, S7.7, D37): its mark and its name over it; 0 for the rest.</summary>
@@ -276,6 +278,7 @@ namespace Simpiens.Presentation
                     Creature = creature != null ? creature.Kind : Simpiens.Simulation.Creatures.CreatureKind.None,
                     CreatureMode = creature != null ? creature.Mode : default,
                     CreatureTarget = creature != null ? creature.Target : default,
+                    CrawlerHealth = agent != null ? (float)(agent.Health / Vitality.MaxHealth) : 1f,
                     CreatureHealth = creature?.Definition != null ? (float)(creature.Health / creature.MaxHealth) : 0f,
                     CreatureRank = creature != null ? creature.Rank : (byte)0,
                     Striking = creature != null && creature.SwungAtTick != 0 && creature.SwungAtTick == (uint)tick,

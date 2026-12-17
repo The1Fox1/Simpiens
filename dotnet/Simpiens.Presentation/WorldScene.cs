@@ -124,6 +124,12 @@ namespace Simpiens.Presentation
             }
         }
 
+        /// <summary>True when the presented frame needs 2D multiplicative night lighting (dusk, night, or dawn).</summary>
+        public bool HasNightLighting { get; private set; }
+
+        /// <summary>The 2D lightmap ambient colour for the presented frame.</summary>
+        public Rgba32 NightAmbient { get; private set; } = NightTint.DayAmbient;
+
         /// <summary>The map's text this frame: room names, "UNCHARTED", the selected crawler's name (laid out on screen by <see cref="MapLabelLayout"/>).</summary>
         public List<WorldLabel> Labels { get; } = new List<WorldLabel>(16);
 
@@ -159,6 +165,9 @@ namespace Simpiens.Presentation
         /// <summary>The fog over uncharted sectors, and its fades.</summary>
         public FogOfWar Fog { get; } = new FogOfWar();
 
+        /// <summary>Transient world-space combat, mining, crafting, and economy juice (Epic ATMOSPHERE, ATM-2).</summary>
+        public WorldEffects Effects { get; } = new WorldEffects();
+
         /// <summary>
         /// The view's state step, once per update (review A6): a new world reloads the fog and forgets the crawlers'
         /// poses; a newly charted sector starts its fade, a finished one is removed; each crawler's shown state moves on
@@ -176,6 +185,7 @@ namespace Simpiens.Presentation
                 Fog.Load(map, frame);
                 Appearance.Reset();
                 Creatures.Reset();
+                Effects.Reset();
                 _epoch = epoch;
             }
             Fog.Update(frame, viewSeconds);
@@ -191,6 +201,7 @@ namespace Simpiens.Presentation
             }
             Appearance.ForgetAbsent(frame.Tick, crawlers);
             Creatures.Advance(frames, Projection, viewSeconds);
+            Effects.Advance(frame, frames, Projection, viewSeconds);
         }
 
         /// <summary>
@@ -204,6 +215,8 @@ namespace Simpiens.Presentation
         {
             Items.Clear();
             Labels.Clear();
+            HasNightLighting = false;
+            NightAmbient = NightTint.DayAmbient;
             var frame = frames?.Current;
             _pen.Begin(Projection);
             if (map != null)
@@ -237,6 +250,7 @@ namespace Simpiens.Presentation
                 AddCaravan(frame.Caravan, frames.DrawnCaravanPosition(), viewSeconds);
             }
             AddShots(viewSeconds);
+            Effects.Present(Items, Labels, Fog, _pen, Projection, viewSeconds);
 
             if (selection != null) AddSelection(selection, viewSeconds);
             if (hovered != default) AddHover(map, frames, selection, hovered, viewSeconds);
@@ -244,6 +258,7 @@ namespace Simpiens.Presentation
             {
                 AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
                 AddLights(map, frame, viewSeconds); // and its lights (N.2)
+                AddEmissives(map, frame, viewSeconds); // flame cores, lit coals, crystals, boss eyes (ATM-1)
             }
 
             if (cullTo.Projection != null) Items.Cull(cullTo);
@@ -358,12 +373,16 @@ namespace Simpiens.Presentation
                 thought.Z = _catalog.ThoughtHeight;
                 thought.Pick = pick;
             }
-            if (entity.Carried == ItemType.None) return;
-            // What it carries hangs over it, drawn after it at its depth; a click on it picks the carrier
-            var carried = _catalog.Piece(_catalog.Picture(ItemCatalog.Get(entity.Carried)?.ArtKey, ItemPicture.Carried), viewSeconds);
-            ref var bundle = ref Add(DrawRole.Crawler, depth, carried, position + _catalog.CarryOffset, Shown(White, shown));
-            bundle.Z = _catalog.CarryHeight;
-            bundle.Pick = pick;
+            if (entity.Carried != ItemType.None)
+            {
+                // What it carries hangs over it, drawn after it at its depth; a click on it picks the carrier
+                var carried = _catalog.Piece(_catalog.Picture(ItemCatalog.Get(entity.Carried)?.ArtKey, ItemPicture.Carried), viewSeconds);
+                ref var bundle = ref Add(DrawRole.Crawler, depth, carried, position + _catalog.CarryOffset, Shown(White, shown));
+                bundle.Z = _catalog.CarryHeight;
+                bundle.Pick = pick;
+            }
+            if (!ridden && entity.CrawlerHealth > 0f && entity.CrawlerHealth < 0.995f)
+                AddHealthPip(entity.CrawlerHealth, drawnAt, shown, viewSeconds);
         }
 
         /// <summary>
@@ -400,6 +419,7 @@ namespace Simpiens.Presentation
             item.Pick = Items.Pickable(entity.Id); // a click selects it, and the inspector shows it
             var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
             if (kind != null && kind.IsBoss) AddBossBar(kind, entity.CreatureHealth, position, shown, viewSeconds);
+            else if (entity.CreatureHealth > 0f && entity.CreatureHealth < 0.995f) AddHealthPip(entity.CreatureHealth, drawnAt, shown, viewSeconds);
             if (entity.CreatureRank > 0) AddNamed(entity, position, shown, viewSeconds, selection);
         }
 
@@ -533,6 +553,8 @@ namespace Simpiens.Presentation
         {
             var shade = NightTint.ShadeAt(tick);
             if (shade.A == 0) return;
+            HasNightLighting = true;
+            NightAmbient = NightTint.AmbientAt(tick);
             var bounds = map.PlayableBounds;
             ref var item = ref _pen.AddSprite(DrawRole.Night, 0f, ShadeSprite, bounds.Center.X, bounds.Center.Y,
                 bounds.Width + 2f * NightMargin, bounds.Height + 2f * NightMargin, shade, DrawSheet.Night);
@@ -542,9 +564,9 @@ namespace Simpiens.Presentation
         private static readonly int GlowSprite = Art.SpriteSheets.Night.IndexOf(Art.NightSprites.Glow);
 
         /// <summary>
-        /// The lights at night (Epic PLACES plan 4, N.2, D7): over the night's shade, a warm glow round each light, as deep as the night: the
-        /// decor in place that gives light (its row's reach and colour), the hearth's fire and each built station's lamp
-        /// (<see cref="NightLights"/>: art data by art key). A light in an uncharted sector is hidden with what stands there.
+        /// The lights at night (Epic PLACES plan 4, N.2, D7; Epic ATMOSPHERE, ATM-1): each light adds a warm pool to the 2D
+        /// lightmap with subtle firelight flicker on flames and lamps, plus active lit Forge and Still lights. A light in an
+        /// uncharted sector stays hidden with what stands there.
         /// </summary>
         private void AddLights(MapDefinition map, WorldViewFrame frame, float viewSeconds)
         {
@@ -554,17 +576,19 @@ namespace Simpiens.Presentation
             for (int i = 0; i < slots.Count; i++)
             {
                 var row = Simpiens.Simulation.Places.DecorTable.Get(frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece);
-                if (row != null && row.Lights) AddGlow(slots[i].Position, row.LightRadius, Rgba32.From(row.LightColour), darkness, viewSeconds);
+                if (row != null && row.Lights) AddGlow(slots[i].Position, row.LightRadius * NightLights.Flicker(slots[i].Position, viewSeconds), Rgba32.From(row.LightColour), darkness, viewSeconds);
             }
             for (int i = 0; i < frame.Count; i++)
             {
                 ref readonly var entity = ref frame[i];
-                if (entity.Type == EntityType.Anchor && NightLights.TryOf(ArtKeys.PropHearth, out float radius, out var colour)) AddGlow(entity.Position, radius, colour, darkness, viewSeconds);
+                if (entity.Type == EntityType.Anchor && NightLights.TryOf(ArtKeys.PropHearth, out float radius, out var colour))
+                    AddGlow(entity.Position, radius * NightLights.Flicker(entity.Position, viewSeconds), colour, darkness, viewSeconds);
             }
             for (int i = 0; i < frame.StationCount; i++)
             {
                 ref readonly var station = ref frame.Station(i);
-                if (station.Built && NightLights.TryOf(ArtKeys.Station(station.Kind, built: true), out float radius, out var colour)) AddGlow(station.Position, radius, colour, darkness, viewSeconds);
+                if (NightLights.TryOfStation(station.Kind, station.Built, station.Lit, out float radius, out var colour, out bool flickers))
+                    AddGlow(station.Position, flickers ? radius * NightLights.Flicker(station.Position, viewSeconds) : radius, colour, darkness, viewSeconds);
             }
             var landmarks = map.Landmarks;
             for (int i = 0; i < landmarks.Count; i++)
@@ -584,6 +608,56 @@ namespace Simpiens.Presentation
             item.OnFloor = true;
         }
 
+        /// <summary>Emissive luminous accents rendered additively over the lightmap at night (Epic ATMOSPHERE, ATM-1).</summary>
+        private void AddEmissives(MapDefinition map, WorldViewFrame frame, float viewSeconds)
+        {
+            float darkness = NightTint.DarknessAt(frame.Tick);
+            if (darkness <= 0f) return;
+            var slots = map.DecorSlots;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var row = Simpiens.Simulation.Places.DecorTable.Get(frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece);
+                if (row != null && row.Lights) AddEmissiveCore(slots[i].Position, 0.45f, 9f, Rgba32.From(row.LightColour), darkness, 0.65f, viewSeconds);
+            }
+            for (int i = 0; i < frame.Count; i++)
+            {
+                ref readonly var entity = ref frame[i];
+                if (entity.Type == EntityType.Anchor)
+                {
+                    AddEmissiveCore(entity.Position, 0.25f, 11f * NightLights.Flicker(entity.Position, viewSeconds), NightLights.Fire, darkness, 0.85f, viewSeconds);
+                }
+                else if (entity.IsCreature)
+                {
+                    var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
+                    if (kind != null && kind.IsBoss)
+                        AddEmissiveCore(entity.Position, 0.55f, 8f, NightLights.Ember, darkness, 0.7f, viewSeconds);
+                }
+            }
+            for (int i = 0; i < frame.StationCount; i++)
+            {
+                ref readonly var station = ref frame.Station(i);
+                if (station.Built && station.Lit && NightLights.TryOfStation(station.Kind, true, true, out _, out var colour, out _))
+                    AddEmissiveCore(station.Position, 0.30f, 9f * NightLights.Flicker(station.Position, viewSeconds), colour, darkness, 0.8f, viewSeconds);
+            }
+            var landmarks = map.Landmarks;
+            for (int i = 0; i < landmarks.Count; i++)
+            {
+                if (landmarks[i].Row is { Lights: true } row)
+                    AddEmissiveCore(landmarks[i].Position, 0.45f, 10f, Rgba32.From(row.LightColour), darkness, 0.75f, viewSeconds);
+            }
+        }
+
+        private void AddEmissiveCore(Vec2 at, float z, float sizePixels, Rgba32 colour, float darkness, float strength, float viewSeconds)
+        {
+            float shown = Fog.Visibility(at, viewSeconds);
+            if (shown <= 0f) return;
+            byte alpha = (byte)SimMath.RoundToInt(darkness * shown * strength * 255f);
+            if (alpha == 0) return;
+            ref var item = ref _pen.AddSprite(DrawRole.Emissive, Projection.Depth(at), GlowSprite, at.X, at.Y, sizePixels, sizePixels,
+                new Rgba32(colour.R, colour.G, colour.B, alpha), DrawSheet.Night);
+            item.Z = z;
+        }
+
         /// <summary>Whether a label of the map in zone <paramref name="sectorId"/> already reads <paramref name="title"/>.</summary>
         private static bool ZoneBears(MapDefinition map, int sectorId, string title)
         {
@@ -596,6 +670,33 @@ namespace Simpiens.Presentation
         }
 
         private static readonly Rgba32 BarBack = new Rgba32(20, 18, 24, 220), BarFill = new Rgba32(220, 64, 52, 255), BarFury = new Rgba32(255, 150, 60, 255);
+        private static readonly Rgba32 PipHigh = new Rgba32(118, 212, 108, 255), PipMid = new Rgba32(236, 184, 68, 255), PipLow = new Rgba32(226, 72, 62, 255);
+
+        /// <summary>Compact overhead health bar shown only when an entity is injured (Epic ATMOSPHERE, ATM-2).</summary>
+        private void AddHealthPip(float health, Vec2 position, float shown, float viewSeconds)
+        {
+            if (_bar.IsNone) return;
+            var piece = _catalog.Piece(_bar, viewSeconds);
+            var at = position + _catalog.NameOffset * 0.65f;
+            float depth = Projection.Depth(position) + 0.002f;
+            float w = piece.Width * 0.65f;
+            float h = piece.Height * 0.7f;
+            float z = _catalog.NameHeight * 0.85f;
+            ref var back = ref Add(DrawRole.Crawler, depth, piece, at, Shown(BarBack, shown));
+            back.Width = w;
+            back.Height = h;
+            back.Z = z;
+            back.SnapToPixel = false;
+            float share = SimMath.Clamp01(health);
+            if (share <= 0f) return;
+            var fillColour = share > 0.6f ? PipHigh : share > 0.3f ? PipMid : PipLow;
+            ref var fill = ref Add(DrawRole.Crawler, depth, piece, at, Shown(fillColour, shown));
+            fill.Width = w * share;
+            fill.Height = h;
+            fill.Z = z;
+            fill.PivotX = 0.5f / share;
+            fill.SnapToPixel = false;
+        }
 
         /// <summary>
         /// A boss's health bar (Epic 10 Part 3, K10.5b), over its head where a name hangs, scaled with its canvas: a dark bar,
@@ -691,9 +792,24 @@ namespace Simpiens.Presentation
         /// <summary>The shots in flight, presentation only: each frame's shots start once, when the frame is new, and fly for <see cref="ShotSeconds"/>.</summary>
         public int ShotsInFlight => _trails.Count;
 
+        private static readonly int TrailSparkSprite = Art.SpriteSheets.World.IndexOf(Art.EffectSprites.Spark);
+        private static readonly Rgba32 BoltTrailColour = new Rgba32(236, 226, 198, 255);
+        private static readonly Rgba32 SpitTrailColour = new Rgba32(162, 228, 78, 255);
+
         private void AdvanceShots(WorldViewFrame frame, float viewSeconds)
         {
-            for (int i = _trails.Count - 1; i >= 0; i--) if (viewSeconds - _trails[i].Start >= ShotSeconds || viewSeconds < _trails[i].Start) _trails.RemoveAt(i);
+            for (int i = _trails.Count - 1; i >= 0; i--)
+            {
+                if (viewSeconds - _trails[i].Start >= ShotSeconds)
+                {
+                    Effects.SpawnImpact(_trails[i].To, _trails[i].ByCreature, viewSeconds);
+                    _trails.RemoveAt(i);
+                }
+                else if (viewSeconds < _trails[i].Start)
+                {
+                    _trails.RemoveAt(i);
+                }
+            }
             if (frame == null || (frame.Tick == _shotsTick && frame.Epoch == _shotsEpoch)) return;
             _shotsTick = frame.Tick;
             _shotsEpoch = frame.Epoch;
@@ -704,7 +820,7 @@ namespace Simpiens.Presentation
             }
         }
 
-        /// <summary>Each shot in flight, between its shooter and its target where the view's time puts it; hidden by the fog as the bodies are.</summary>
+        /// <summary>Each shot in flight rotated along its trajectory with fading trail motes; hidden by the fog.</summary>
         private void AddShots(float viewSeconds)
         {
             for (int i = 0; i < _trails.Count; i++)
@@ -716,7 +832,22 @@ namespace Simpiens.Presentation
                 var at = trail.From + (trail.To - trail.From) * t;
                 float shown = Fog.Visibility(at, viewSeconds);
                 if (shown <= 0f) continue;
-                Add(DrawRole.Prop, Projection.Depth(at), _catalog.Piece(art, 0f), at, Shown(White, shown));
+                var viewDir = Projection.ToView(trail.To - trail.From);
+                float rotation = viewDir.SqrMagnitude > 1e-6f ? MathF.Atan2(viewDir.Y, viewDir.X) : 0f;
+                Add(DrawRole.Prop, Projection.Depth(at), _catalog.Piece(art, 0f), at, Shown(White, shown), rotation);
+
+                var trailColour = trail.ByCreature ? SpitTrailColour : BoltTrailColour;
+                for (int k = 1; k <= 2; k++)
+                {
+                    float backT = t - k * 0.10f;
+                    if (backT <= 0f) continue;
+                    var tailAt = trail.From + (trail.To - trail.From) * backT;
+                    float tailShown = Fog.Visibility(tailAt, viewSeconds);
+                    if (tailShown <= 0f) continue;
+                    byte alpha = (byte)SimMath.RoundToInt((k == 1 ? 165f : 85f) * tailShown);
+                    _pen.AddSprite(DrawRole.Prop, Projection.Depth(tailAt) - 0.001f, TrailSparkSprite, tailAt.X, tailAt.Y, 3f, 3f,
+                        new Rgba32(trailColour.R, trailColour.G, trailColour.B, alpha), DrawSheet.World);
+                }
             }
         }
 
@@ -801,6 +932,7 @@ namespace Simpiens.Presentation
 
         private void AddHazardNotes(MapDefinition map)
         {
+            EnsureLabelAnchors(map);
             for (int s = 0; s < map.Sectors.Count; s++)
             {
                 var sector = map.Sectors[s];
@@ -808,42 +940,84 @@ namespace Simpiens.Presentation
                 var at = sector.Part(0).Center;
                 for (int i = 0; i < map.Labels.Count; i++)
                 {
-                    if (sector.Contains(map.Labels[i].Position)) { at = map.Labels[i].Position; break; }
+                    if (_labelSectors[i] == sector.Id) { at = _labelPositions[i]; break; }
                 }
                 Labels.Add(new WorldLabel(HazardText(sector.Hazard.Kind), at, LabelKind.Hazard, Rgba32.From(HazardColor), sectorId: sector.Id));
             }
         }
 
         /// <summary>
-        /// The map's room names, hung on their points; drawn in screen space (<see cref="MapLabelLayout"/>). Each carries
-        /// the sector it stands in (the first that contains it, in map order), which pairs it with that sector's
-        /// "UNCHARTED".
+        /// The map's room names, hung on their points (shifted off landmarks and building signs when needed); drawn in screen space
+        /// (<see cref="MapLabelLayout"/>). Each carries the sector it stands in (in map order), pairing it with "UNCHARTED".
         /// </summary>
         private void AddRoomNames(MapDefinition map)
         {
-            if (!ReferenceEquals(_labelSectorsMap, map))
-            {
-                _labelSectors = new int[map.Labels.Count];
-                for (int i = 0; i < map.Labels.Count; i++)
-                {
-                    _labelSectors[i] = -1;
-                    for (int s = 0; s < map.Sectors.Count; s++)
-                    {
-                        if (!map.Sectors[s].Contains(map.Labels[i].Position)) continue;
-                        _labelSectors[i] = map.Sectors[s].Id;
-                        break;
-                    }
-                }
-                _labelSectorsMap = map; // derived from the map alone
-            }
+            EnsureLabelAnchors(map);
             for (int i = 0; i < map.Labels.Count; i++)
             {
                 var label = map.Labels[i];
-                Labels.Add(new WorldLabel(label.Text, label.Position, LabelKind.Room, Rgba32.From(label.Color), sectorId: _labelSectors[i]));
+                Labels.Add(new WorldLabel(label.Text, _labelPositions[i], LabelKind.Room, Rgba32.From(label.Color), sectorId: _labelSectors[i]));
             }
         }
 
+        private void EnsureLabelAnchors(MapDefinition map)
+        {
+            if (ReferenceEquals(_labelSectorsMap, map)) return;
+            _labelSectors = new int[map.Labels.Count];
+            _labelPositions = new Vec2[map.Labels.Count];
+            for (int i = 0; i < map.Labels.Count; i++)
+            {
+                int sectorIdx = -1;
+                int sectorId = -1;
+                for (int s = 0; s < map.Sectors.Count; s++)
+                {
+                    if (!map.Sectors[s].Contains(map.Labels[i].Position)) continue;
+                    sectorIdx = s;
+                    sectorId = map.Sectors[s].Id;
+                    break;
+                }
+                _labelSectors[i] = sectorId;
+                var pos = map.Labels[i].Position;
+                if (sectorIdx >= 0 && TooCloseToFeature(map, pos))
+                {
+                    var sector = map.Sectors[sectorIdx];
+                    var best = pos;
+                    float bestClear = MinFeatureDistance(map, pos);
+                    foreach (var offset in new[] { new Vec2(0f, -1.5f), new Vec2(0f, 1.5f), new Vec2(1.5f, 0f), new Vec2(-1.5f, 0f) })
+                    {
+                        var candidate = pos + offset;
+                        if (!sector.Contains(candidate)) continue;
+                        float clear = MinFeatureDistance(map, candidate);
+                        if (clear > bestClear) { bestClear = clear; best = candidate; }
+                    }
+                    pos = best;
+                }
+                _labelPositions[i] = pos;
+            }
+            _labelSectorsMap = map; // derived from the map alone
+        }
+
+        private static bool TooCloseToFeature(MapDefinition map, Vec2 at) => MinFeatureDistance(map, at) < 1.25f;
+
+        private static float MinFeatureDistance(MapDefinition map, Vec2 at)
+        {
+            float min = float.MaxValue;
+            for (int i = 0; i < map.Landmarks.Count; i++)
+            {
+                float d = Vec2.Distance(at, map.Landmarks[i].Position);
+                if (d < min) min = d;
+            }
+            for (int i = 0; i < map.Buildings.Count; i++)
+            {
+                if (map.Buildings[i].IsLot) continue;
+                float d = Vec2.Distance(at, map.Buildings[i].Sign);
+                if (d < min) min = d;
+            }
+            return min;
+        }
+
         private int[] _labelSectors;
+        private Vec2[] _labelPositions;
         private MapDefinition _labelSectorsMap;
 
         private bool Stands(bool[] cutaway, int tile) => WallStyle == WallStyle.Full || (WallStyle == WallStyle.Cutaway && cutaway[tile]);

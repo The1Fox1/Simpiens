@@ -23,11 +23,15 @@ namespace Simpiens.Client
         private object _framedMap;
         private bool _wasFollowing;
         private EntityId _directed;
+        private long _shakeTick = long.MinValue;
+        private uint _shakeEpoch;
+        private bool _shakeBreachSeen;
 
         public WorldView(ClientSession session)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _session.Selection.Changed += OnSelectionChanged;
+            Rig.SnapZoom = _session.Options.SnapZoom;
             Mode = _session.Options.View ?? ViewMode.Isometric;
 
             // The first map framed for the window asked for; updates keep the rig on the real window and later maps,
@@ -170,6 +174,33 @@ namespace Simpiens.Client
                 else if (selection.Following && selection.TryGetSelectedPosition(out var followed)) Rig.Follow(followed, cameraSeconds); // a crawler or a creature
             }
             Scene.Advance(map, _session.Frames, _session.ViewSeconds); // fades and poses move on here, never in a draw
+            Rig.AdvanceShake(cameraSeconds);
+            var shakeFrame = _session.Frames.Current;
+            if (_session.Options.UiMotion && shakeFrame != null && (shakeFrame.Tick != _shakeTick || shakeFrame.Epoch != _shakeEpoch))
+            {
+                bool newEpoch = shakeFrame.Epoch != _shakeEpoch;
+                _shakeEpoch = shakeFrame.Epoch;
+                _shakeTick = shakeFrame.Tick;
+                if (newEpoch)
+                {
+                    _shakeBreachSeen = shakeFrame.GateBreached;
+                }
+                else
+                {
+                    if (shakeFrame.GateBreached && !_shakeBreachSeen)
+                    {
+                        _shakeBreachSeen = true;
+                        Rig.AddShake(0.24f);
+                    }
+                    for (int i = 0; i < shakeFrame.Count; i++)
+                    {
+                        ref readonly var entity = ref shakeFrame[i];
+                        if (!entity.IsCreature || !entity.Striking) continue;
+                        var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
+                        if (kind != null && kind.IsBoss) { Rig.AddShake(0.18f); break; }
+                    }
+                }
+            }
             _graphics?.WriteBodies(); // the bodies the scene seated, baked into the world texture before the draw
         }
 
@@ -219,20 +250,24 @@ namespace Simpiens.Client
         }
 
         /// <summary>
-        /// Draws the map into the bound render target. It presents the scene from the state the last update left and
-        /// changes none (review A6), so two draws, or a capture at another size, never move a fade or a pose.
+        /// Draws the map into <paramref name="destination"/> (or the back buffer when null). It presents the scene from the
+        /// state the last update left and changes none (review A6), preparing any off-screen 2D lightmap before clearing and
+        /// restoring <paramref name="destination"/>.
         /// </summary>
-        public void Draw(int width, int height)
+        public void Draw(int width, int height, RenderTarget2D destination = null)
         {
-            _graphics.Device.Clear(Background);
-
             var map = _session.Simulation.Host.Current?.Map;
             View = Rig.ToView(width, height);
             Scene.Present(map, _session.Frames, _session.ViewSeconds, _session.Selection, View, HoveredEntity); // culled to the view
+            if (map != null && Scene.HasNightLighting)
+                _graphics.Renderer.PrepareLightmap(Scene.Items, View, Scene.NightAmbient, width, height, destination);
+
+            _graphics.Device.Clear(Background);
             if (map == null) return;
 
-            _graphics.Renderer.Draw(Scene.Items, View);
+            _graphics.Renderer.Draw(Scene.Items, View, Scene.HasNightLighting);
             _labelLayout.Layout(Scene.Labels, View, Fonts, _glyphs);
+            _graphics.Renderer.DrawLabelPills(_labelLayout.Placed);
             _graphics.Renderer.DrawGlyphs(_glyphs, _graphics.FontPages);
         }
 

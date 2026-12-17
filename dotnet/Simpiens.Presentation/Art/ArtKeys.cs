@@ -32,6 +32,12 @@ namespace Simpiens.Presentation.Art
         public const string TileFloorPlanks = "tile/floor/planks";
         public const string TileFloorBare = "tile/floor/bare";
 
+        private static readonly string[] PlankVariantKeys = { TileFloorPlanks, "tile/floor/planks/1", "tile/floor/planks/2", "tile/floor/planks/3" };
+
+        /// <summary>A plank floor variant key (variant 0 maps to <see cref="TileFloorPlanks"/>).</summary>
+        public static string TileFloorPlanksVariant(int variant)
+            => (uint)variant < (uint)PlankVariantKeys.Length ? PlankVariantKeys[variant] : TileFloorPlanks;
+
         /// <summary>A ground kind's floor tile, by its variant (Epic PLACES plan 4, L.1): "tile/ground/rubble/3".</summary>
         public static string Ground(Simpiens.Simulation.World.GroundKind kind, int variant) => "tile/ground/" + kind.ToString().ToLowerInvariant() + "/" + variant;
 

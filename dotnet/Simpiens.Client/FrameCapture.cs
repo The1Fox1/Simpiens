@@ -19,10 +19,18 @@ namespace Simpiens.Client
         {
             var device = game.GraphicsDevice;
             using var target = new RenderTarget2D(device, width, height);
-            device.SetRenderTarget(target);
-            if (withUi) game.DrawFrame(width, height);
-            else game.DrawScene(width, height);
-            device.SetRenderTarget(null);
+            try
+            {
+                game.RenderDestination = target;
+                device.SetRenderTarget(target);
+                if (withUi) game.DrawFrame(width, height);
+                else game.DrawScene(width, height);
+            }
+            finally
+            {
+                game.RenderDestination = null;
+                device.SetRenderTarget(null);
+            }
 
             var pixels = new Color[width * height];
             target.GetData(pixels);

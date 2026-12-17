@@ -82,6 +82,9 @@ namespace Simpiens.Client
         /// </summary>
         public bool UiMotion { get; set; }
 
+        /// <summary>Crisp whole-pixel zoom tiers (Epic ATMOSPHERE, ATM-3). Enabled in the desktop game; off in continuous unit tests.</summary>
+        public bool SnapZoom { get; set; }
+
         /// <summary>Extra registrations for the simulation (development builds add the Dev Map; tests add doubles).</summary>
         public System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> ConfigureServices { get; set; }
 

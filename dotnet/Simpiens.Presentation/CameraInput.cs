@@ -144,11 +144,7 @@ namespace Simpiens.Presentation
             var result = new CameraInputResult();
 
             if (!pointer.OverUi && pointer.WheelNotches != 0)
-            {
-                float factor = 1f;
-                for (int i = 0; i < System.Math.Abs(pointer.WheelNotches); i++) factor *= pointer.WheelNotches > 0 ? ZoomStep : 1f / ZoomStep;
-                rig.ZoomAt(view.ScreenToFloor(pointer.Position), factor);
-            }
+                rig.ZoomStepped(view.ScreenToFloor(pointer.Position), pointer.WheelNotches);
 
             // A left click (press and release without dragging, starting on the map) selects
             bool leftPressed = pointer.Left && !_previous.Left;
