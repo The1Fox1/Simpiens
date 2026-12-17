@@ -1,6 +1,6 @@
 # Epic AUDIO: Soundscape & Tactile SFX
 
-- **Status**: ACTIVE (2026-12-16). Plan 1 (`AUD-1`) drafted and under way on `feat/audio`.
+- **Status**: COMPLETED (2026-12-16). Delivered across Plans 1–3 (`AUD-1`, `AUD-2`, `AUD-3`, `AUD-G`) on `feat/audio`.
 - **Track**: Independent (Milestone 6A: Playability & Atmosphere Pass, following [Epic ATMOSPHERE](epic-atmosphere.md) and completing Milestone 6A before `Epic LIFE-2`).
 - **Source**: [Critical Product, UX & Visual Polish Review](../reviews/game-critique-and-polish.md) §5 (2026-12-15), accepted by the producer ("Looking good proceed").
 - **Builds on**: `Epic CLIENT` (`Simpiens.Presentation` engine-free cues + XNA 4 `SoundEffect` shell with MonoGame parity), `Epic UI-6` (Menu / Header / Hotkey / Alert hooks), `Epic ATMOSPHERE` (aligned combat/world visual feedback triggers).
@@ -54,3 +54,20 @@ Simpiens runs an expressive, deeply systemic outpost simulation in complete sile
 - Custom recorded `.ogg`/`.wav` music tracks or studio-recorded stem assets → Post-MVP Audio Asset Pass
 - Title screen, multi-slot saves, onboarding checklist & full Settings modal → `Epic SHELL` (Milestone 6B)
 - Social conversations, gifts, bonds & life goals → `Epic LIFE-2` / `Epic LIFE-3` (resuming Milestone 6 right after `Epic AUDIO`)
+
+---
+
+## 5. Delivery & Verification Summary (2026-12-16)
+
+1. **AUD-1 — Audio Model, Procedural PCM Bank & XNA Backend Shell (`40fffe0e`):**
+   - Added `nkast.Xna.Framework.Audio` to `Simpiens.Client.csproj` while preserving KNI / MonoGame XNA 4 API parity.
+   - Built engine-free [SoundId.cs](../../dotnet/Simpiens.Presentation/Audio/SoundId.cs) (32 cues across `Ambient`, `World`, `Ui`, and `Sting` buses, `AudioSettings`, `AudioCommand`, `AmbientMix`, `AudioCueSpec`) and deterministic 22,050 Hz 16-bit mono [SoundBankGenerator.cs](../../dotnet/Simpiens.Presentation/Audio/SoundBankGenerator.cs) (including 4s equal-power crossfaded seamless ambient loops).
+   - Built [IAudioBackend.cs](../../dotnet/Simpiens.Client/Audio/IAudioBackend.cs), [NullAudioBackend.cs](../../dotnet/Simpiens.Client/Audio/NullAudioBackend.cs), [XnaAudioBackend.cs](../../dotnet/Simpiens.Client/Audio/XnaAudioBackend.cs) (12-voice pool, 4 persistent ambient loops, priority voice stealing, Linux OpenAL runtime preflight), and [ClientAudio.cs](../../dotnet/Simpiens.Client/Audio/ClientAudio.cs), wired into `ClientOptions`, `Simpiens.Desktop/Program.cs` (`--no-audio`), and `SimpiensGame`.
+2. **AUD-2 — Spatial World Audio Director & Ambient Mixing (`6ad5d21a`, updated in `5be3d986`):**
+   - Built zero-allocation [WorldAudioDirector.cs](../../dotnet/Simpiens.Presentation/Audio/WorldAudioDirector.cs) mapping chronicle events, projectiles, combat hits, boss slams, heals, harvesting, active stations (`Forge` / `Still`), and zoomed footsteps into stereo-panned, camera-attenuated `AudioCommand`s with real-time cooldowns, `10×` throttling (`>= 4×` extends routine cooldowns `2×` and scales volume `0.75×`), pause suppression, priority cap (`MaxCommandsPerFrame = 12`), and smoothed `AmbientMix` (`CaveWind`, `HearthCrackle`, `TavernEvening` via `BuildingKindDefinition.IsBusiness` + `OutpostClock`, `WorkshopHum`).
+3. **AUD-3 & AUD-G — UI SFX Hooks, Header Mixers, Persisted Settings & `F8` Mute (`5be3d986`):**
+   - Added audio mix persistence (`audio.master`, `audio.ambient`, `audio.sfx`, `audio.ui`, `audio.muted`) in `ClientSettings` (preserving exact legacy format until audio preferences are set), `F8` `InputAction.ToggleMute`, `HeaderBar.Menu` `AUDIO` sliders + `Mute audio (F8)` toggle button, and tactile UI SFX across `DashboardView`, `PlayScreen`, `AlertRail`, `MerchantWindow`, and `BuildingWindow`.
+4. **Verification Gate:**
+   - Container client suite (`scripts/test-client-in-container.sh`): **703/703** passed (`0` failures, `0` errors), including `AudioBankTests`, `AudioDirectorTests`, `AudioPolishTests` (`AudG_FullAudioPipelineGate`), `FrameAllocationTests` (**0 bytes**), `WindowSizeTests`, `UiTextTests`, and unchanged render baselines.
+   - Core simulation suite (`dotnet test dotnet/Simpiens.Core.Tests --no-restore`): **402/402** passed (`0` failures, including `BuildingNamesTests`).
+   - Determinism & parity: `golden check` **3/3 exact**, `SessionSaveHeader.CurrentFormatVersion` unchanged at **17**, `Simpiens.slnx` and `Simpiens.Desktop -p:XnaFramework=MonoGame` both build with **0 warnings**.
