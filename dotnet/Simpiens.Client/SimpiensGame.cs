@@ -52,6 +52,7 @@ namespace Simpiens.Client
             else
             {
                 Audio.SetSettings(Options.AudioSettings);
+                Audio.Director.Reset();
             }
             Session = new ClientSession(Options);
             World = new WorldView(Session);
@@ -259,6 +260,7 @@ namespace Simpiens.Client
             start = FrameTimings.Start();
             Screens.Update(seconds, cameraSeconds, IsActive);
             Timings.Add(FramePhase.ScreenUpdate, start);
+            Audio?.UpdateWorld(Session.Frames, Session.Simulation.Sectors?.Map, World.View, seconds, Session.Speed, Session.Paused, IsActive);
             Audio?.Update(seconds, IsActive);
             TimingsOverlay?.Update(seconds);
             base.Update(gameTime);

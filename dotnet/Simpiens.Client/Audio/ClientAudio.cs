@@ -1,5 +1,7 @@
 using System;
+using Simpiens.Presentation;
 using Simpiens.Presentation.Audio;
+using Simpiens.Simulation.World;
 
 namespace Simpiens.Client.Audio
 {
@@ -24,6 +26,7 @@ namespace Simpiens.Client.Audio
 
         public AudioSettings Settings { get; private set; }
         public IAudioBackend Backend { get; }
+        public WorldAudioDirector Director { get; } = new WorldAudioDirector();
 
         public void Load() => Backend.Load();
 
@@ -62,6 +65,23 @@ namespace Simpiens.Client.Audio
         {
             _ambientMix = mix;
             ApplyAmbient(active);
+        }
+
+        /// <summary>Advances the engine-free world audio director and routes emitted world/sting cues to the backend.</summary>
+        public void UpdateWorld(WorldViewFrames frames, MapDefinition map, in View view, float realSeconds, float speed, bool paused, bool active)
+        {
+            Director.Advance(frames?.Current, frames, map, view, realSeconds, speed, paused);
+            _ambientMix = Director.Ambient;
+            if (!Backend.IsAvailable) return;
+            if (!active && Settings.MuteWhenUnfocused) return;
+
+            var commands = Director.Commands;
+            for (int i = 0; i < commands.Length; i++)
+            {
+                ref readonly var cmd = ref commands[i];
+                float busGain = Settings.GainFor(cmd.Bus);
+                if (busGain > 0.001f) Backend.Play(cmd, busGain);
+            }
         }
 
         public void Update(float realSeconds, bool active)
