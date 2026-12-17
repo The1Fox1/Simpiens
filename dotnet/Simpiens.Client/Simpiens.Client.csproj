@@ -17,6 +17,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(XnaFramework)' == 'Kni'">
     <PackageReference Include="nkast.Xna.Framework.Game" Version="$(KniVersion)" />
+    <PackageReference Include="nkast.Xna.Framework.Audio" Version="$(KniVersion)" />
     <PackageReference Include="Gum.KNI" Version="$(GumVersion)" />
   </ItemGroup>
   <ItemGroup Condition="'$(XnaFramework)' == 'MonoGame'">

@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Simpiens.Client.Audio;
 using Simpiens.Client.Ui;
 using Simpiens.Presentation;
 
@@ -32,16 +33,26 @@ namespace Simpiens.Client
         /// <summary>A client session and its views, for <paramref name="options"/>: the simulation, the world view, the play screen.</summary>
         private void Compose(ClientOptions options)
         {
-            Options = options;
-            _graphics.PreferredBackBufferWidth = Options.Width;
-            _graphics.PreferredBackBufferHeight = Options.Height;
-            _graphics.SynchronizeWithVerticalRetrace = Options.VSync;
-            _graphics.IsFullScreen = false;
-            _windowedSize = new Point(Options.Width, Options.Height);
-            _lastViewSeconds = 0f;
             _requestedWindowSize = null;
-            _requestedFullScreen = Options.FullScreen; // a window first, then the whole screen at the first update, once the device knows the screen
+            _graphics.PreferredBackBufferWidth = options.Width;
+            _graphics.PreferredBackBufferHeight = options.Height;
+            _graphics.SynchronizeWithVerticalRetrace = options.VSync;
+            _graphics.IsFullScreen = false;
+            _windowedSize = new Point(options.Width, options.Height);
+            _lastViewSeconds = 0f;
+            _requestedFullScreen = options.FullScreen; // a window first, then the whole screen at the first update, once the device knows the screen
             _keepRequest = false;
+            bool audioModeChanged = Audio == null || Options?.Audio != options.Audio || options.AudioBackend != null;
+            Options = options;
+            if (audioModeChanged)
+            {
+                Audio?.Dispose();
+                Audio = new ClientAudio(Options, Options.AudioBackend);
+            }
+            else
+            {
+                Audio.SetSettings(Options.AudioSettings);
+            }
             Session = new ClientSession(Options);
             World = new WorldView(Session);
             Play = new PlayScreen(this);
@@ -62,6 +73,7 @@ namespace Simpiens.Client
             Timings.Clear(); // a new game's frames
             Compose(options ?? new ClientOptions());
             if (Graphics == null) return; // the content isn't loaded yet: LoadContent does the rest
+            Audio?.Load();
             _graphics.ApplyChanges();
             World.LoadContent(Graphics);
             InitializeUi();
@@ -71,6 +83,9 @@ namespace Simpiens.Client
 
         /// <summary>What the client plays: the simulation, the frames, the selection, the dashboard model and the save slot.</summary>
         public ClientSession Session { get; private set; }
+
+        /// <summary>Procedural audio coordinator and mixer (Epic AUDIO, AUD-1).</summary>
+        public ClientAudio Audio { get; private set; }
 
         /// <summary>How the world is drawn: the projection, the camera, the scene, the map's text and picking.</summary>
         public WorldView World { get; private set; }
@@ -211,6 +226,7 @@ namespace Simpiens.Client
         protected override void LoadContent()
         {
             Graphics = new ClientGraphics(GraphicsDevice);
+            Audio?.Load();
             World.LoadContent(Graphics);
             InitializeUi();
         }
@@ -243,6 +259,7 @@ namespace Simpiens.Client
             start = FrameTimings.Start();
             Screens.Update(seconds, cameraSeconds, IsActive);
             Timings.Add(FramePhase.ScreenUpdate, start);
+            Audio?.Update(seconds, IsActive);
             TimingsOverlay?.Update(seconds);
             base.Update(gameTime);
         }
@@ -262,6 +279,7 @@ namespace Simpiens.Client
         {
             if (disposing)
             {
+                Audio?.Dispose();
                 World.Dispose();
                 Graphics?.Dispose();
                 Ui.Shutdown();
