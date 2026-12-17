@@ -119,6 +119,7 @@ namespace Simpiens.Client.Ui
         }
 
         public Window Window { get; }
+        public Action PriceSliderAdjusted { get; set; }
 
         /// <summary>A good's row and the gap under it: nine goods fit the window at 720 rows (Epic 10 Part 2, W3; 48 and 8 until then).</summary>
         private const int RowHeight = 40;
@@ -204,7 +205,11 @@ namespace Simpiens.Client.Ui
             {
                 int gold = (int)Math.Round(slider.Value);
                 shown.Text = MerchantModel.PriceText(gold);
-                if (!_binding) set(gold);
+                if (!_binding)
+                {
+                    set(gold);
+                    PriceSliderAdjusted?.Invoke();
+                }
             };
             body.Children.Add(row);
             body.Children.Add(Window.Gap(RowGap));

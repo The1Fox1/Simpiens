@@ -30,7 +30,10 @@ namespace Simpiens.Client.Ui
         private static readonly Microsoft.Xna.Framework.Color Lamplight = UiStyle.Hex(0x5a3c1a); // a thread of light on the lintel's lower edge
 
         private readonly TextRuntime _place, _gold, _bounties, _saveStatus, _tick, _confirmText, _mapLabel, _ledgerLabel;
+        private readonly TextRuntime _masterPct, _ambientPct, _sfxPct, _uiPct;
         private readonly SpriteRuntime _merchantGlyph, _bountiesGlyph, _guildGlyph, _workshopGlyph, _buildingsGlyph, _pauseGlyph, _clockGlyph, _coin;
+        private bool _bindingAudio, _audioBoundOnce;
+        private Simpiens.Presentation.Audio.AudioSettings _boundAudio = Simpiens.Presentation.Audio.AudioSettings.Default;
 
         /// <summary>The outpost's pulse beside the clock (Epic LIFE-1 plan 3, V.2): its width, its parts, and its words for tests.</summary>
         public const float PulseWidth = 30f;
@@ -239,6 +242,20 @@ namespace Simpiens.Client.Ui
             FullScreenButton = UiParts.Button("Full screen", MenuWidth, 26f, UiText.SmallBold);
             items.Children.Add(FullScreenButton.Visual);
 
+            // Audio mix sliders and mute toggle (Epic AUDIO, AUD-3)
+            items.Children.Add(new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Hex(0x4c4138), Width = MenuWidth, Height = 1f });
+            items.Children.Add(Window.SubHeader("AUDIO"));
+            MasterVolumeSlider = AudioRow("Master", _boundAudio.Master, out _masterPct, items);
+            AmbientVolumeSlider = AudioRow("Ambient", _boundAudio.Ambient, out _ambientPct, items);
+            SfxVolumeSlider = AudioRow("SFX", _boundAudio.Sfx, out _sfxPct, items);
+            UiVolumeSlider = AudioRow("UI", _boundAudio.Ui, out _uiPct, items);
+            MuteAudioButton = UiParts.Button("Mute audio (F8)", MenuWidth, 26f, UiText.SmallBold);
+            MuteAudioButton.Click += (_, _) =>
+            {
+                if (!_bindingAudio) AudioSettingsChanged?.Invoke(ReadAudioSettings(toggleMute: true));
+            };
+            items.Children.Add(MuteAudioButton.Visual);
+
             // The save's message, under everything at the bottom left (Unity had it in the header; at 1280 px it doesn't fit there)
             Status = UiParts.Pill(out _saveStatus, string.Empty, UiStyle.Header, UiStyle.Border, UiStyle.TextSecondary, UiText.Small);
             Status.X = 16f;
@@ -301,6 +318,82 @@ namespace Simpiens.Client.Ui
 
         /// <summary>Fills the screen, or goes back to the window; lit while the game fills the screen.</summary>
         public Button FullScreenButton { get; }
+
+        /// <summary>Mixer sliders and mute toggle in the menu (Epic AUDIO, AUD-3).</summary>
+        public Slider MasterVolumeSlider { get; }
+        public Slider AmbientVolumeSlider { get; }
+        public Slider SfxVolumeSlider { get; }
+        public Slider UiVolumeSlider { get; }
+        public Button MuteAudioButton { get; }
+        public event System.Action<Simpiens.Presentation.Audio.AudioSettings> AudioSettingsChanged;
+
+        public void BindAudioSettings(in Simpiens.Presentation.Audio.AudioSettings settings)
+        {
+            var clamped = settings.Clamp();
+            if (_audioBoundOnce && _boundAudio == clamped) return;
+            _audioBoundOnce = true;
+            _boundAudio = clamped;
+            _bindingAudio = true;
+            SetAudioRow(MasterVolumeSlider, _masterPct, clamped.Master);
+            SetAudioRow(AmbientVolumeSlider, _ambientPct, clamped.Ambient);
+            SetAudioRow(SfxVolumeSlider, _sfxPct, clamped.Sfx);
+            SetAudioRow(UiVolumeSlider, _uiPct, clamped.Ui);
+            StoneSkin.SetActive(MuteAudioButton, clamped.Muted);
+            _bindingAudio = false;
+        }
+
+        private Simpiens.Presentation.Audio.AudioSettings ReadAudioSettings(bool toggleMute)
+        {
+            var next = _boundAudio;
+            next.Master = (float)(MasterVolumeSlider.Value / 100.0);
+            next.Ambient = (float)(AmbientVolumeSlider.Value / 100.0);
+            next.Sfx = (float)(SfxVolumeSlider.Value / 100.0);
+            next.Ui = (float)(UiVolumeSlider.Value / 100.0);
+            if (toggleMute) next.Muted = !next.Muted;
+            return next.Clamp();
+        }
+
+        private Slider AudioRow(string label, float initial, out TextRuntime pctText, ContainerRuntime parent)
+        {
+            var row = new ContainerRuntime { WidthUnits = DimensionUnitType.Absolute, Width = MenuWidth, Height = 22f };
+            var name = UiParts.Text(label, UiStyle.TextSecondary, UiText.Small);
+            UiParts.CentreVertically(name);
+            row.Children.Add(name);
+
+            int pct = (int)System.MathF.Round(initial * 100f);
+            var slider = UiParts.Slider(0, 100, 5);
+            slider.Visual.WidthUnits = DimensionUnitType.Absolute;
+            slider.Width = 134f;
+            slider.Visual.X = 56f;
+            UiParts.CentreVertically(slider.Visual);
+            slider.Value = pct;
+            row.Children.Add(slider.Visual);
+
+            var pctLabel = UiParts.Text(System.FormattableString.Invariant($"{pct}%"), UiStyle.Text, UiText.SmallBold);
+            pctLabel.XUnits = GeneralUnitType.PixelsFromLarge;
+            pctLabel.XOrigin = HorizontalAlignment.Right;
+            pctLabel.X = 0f;
+            UiParts.CentreVertically(pctLabel);
+            row.Children.Add(pctLabel);
+            pctText = pctLabel;
+
+            slider.ValueChanged += (_, _) =>
+            {
+                int v = (int)System.Math.Round(slider.Value);
+                UiParts.SetText(pctLabel, System.FormattableString.Invariant($"{v}%"));
+                if (!_bindingAudio) AudioSettingsChanged?.Invoke(ReadAudioSettings(toggleMute: false));
+            };
+
+            parent.Children.Add(row);
+            return slider;
+        }
+
+        private static void SetAudioRow(Slider slider, TextRuntime label, float value)
+        {
+            int pct = (int)System.MathF.Round(value * 100f);
+            if ((int)System.Math.Round(slider.Value) != pct) slider.Value = pct;
+            UiParts.SetText(label, System.FormattableString.Invariant($"{pct}%"));
+        }
 
         /// <summary>Pauses or resumes the world (P): its glyph is what it will do.</summary>
         public Button PauseButton { get; }

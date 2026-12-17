@@ -43,6 +43,7 @@ namespace Simpiens.Presentation
             OpenWorkshopPressed = pressed[(int)InputAction.OpenWorkshop],
             OpenBuildingsPressed = pressed[(int)InputAction.OpenBuildings],
             FollowSelectedPressed = pressed[(int)InputAction.FollowSelected],
+            ToggleMutePressed = pressed[(int)InputAction.ToggleMute],
         };
 
         public bool Left;
@@ -76,6 +77,7 @@ namespace Simpiens.Presentation
         public bool OpenWorkshopPressed;
         public bool OpenBuildingsPressed;
         public bool FollowSelectedPressed;
+        public bool ToggleMutePressed;
     }
 
     /// <summary>

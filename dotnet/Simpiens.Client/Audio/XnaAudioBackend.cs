@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework.Audio;
 using Simpiens.Diagnostics;
 using Simpiens.Presentation.Audio;
@@ -36,6 +37,12 @@ namespace Simpiens.Client.Audio
         {
             if (_loaded || _disposed) return;
             _loaded = true;
+            if (!HasAudioRuntime())
+            {
+                IsAvailable = false;
+                SimLog.Bootstrap.ZLogWarning($"Audio disabled: native OpenAL runtime not available.");
+                return;
+            }
             try
             {
                 for (int i = 0; i < AudioSpecs.Count; i++)
@@ -177,6 +184,23 @@ namespace Simpiens.Client.Audio
             }
 
             return victim >= 0 && incomingPriority >= lowestPriority ? victim : -1;
+        }
+
+        private static bool HasAudioRuntime()
+        {
+            if (!OperatingSystem.IsLinux()) return true;
+            if (TryLoadNative("libopenal.so.1") || TryLoadNative("libopenal.so")) return true;
+            return false;
+        }
+
+        private static bool TryLoadNative(string libraryName)
+        {
+            if (!NativeLibrary.TryLoad(libraryName, typeof(XnaAudioBackend).Assembly, DllImportSearchPath.ApplicationDirectory | DllImportSearchPath.System32, out IntPtr handle))
+            {
+                if (!NativeLibrary.TryLoad(libraryName, out handle)) return false;
+            }
+            NativeLibrary.Free(handle);
+            return true;
         }
 
         private void ReleaseNativeResources()

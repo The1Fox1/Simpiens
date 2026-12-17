@@ -114,6 +114,7 @@ namespace Simpiens.Client.Ui
             InputAction.OpenWorkshop => "Workshops",
             InputAction.OpenBuildings => "Buildings",
             InputAction.FollowSelected => "Follow selected",
+            InputAction.ToggleMute => "Mute / unmute audio",
             _ => action.ToString(),
         };
 

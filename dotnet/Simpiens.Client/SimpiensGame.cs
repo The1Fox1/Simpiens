@@ -88,6 +88,18 @@ namespace Simpiens.Client
         /// <summary>Procedural audio coordinator and mixer (Epic AUDIO, AUD-1).</summary>
         public ClientAudio Audio { get; private set; }
 
+        /// <summary>Updates active audio mix settings and persists them when the host provides a settings file.</summary>
+        public void SetAudioSettings(in Simpiens.Presentation.Audio.AudioSettings settings, bool persist = true)
+        {
+            var clamped = settings.Clamp();
+            Options.AudioSettings = clamped;
+            Audio?.SetSettings(clamped);
+            if (!persist || string.IsNullOrEmpty(Options.SettingsFile)) return;
+            var file = ClientSettings.Load(Options.SettingsFile);
+            file.ApplyAudioSettings(clamped);
+            file.Save(Options.SettingsFile);
+        }
+
         /// <summary>How the world is drawn: the projection, the camera, the scene, the map's text and picking.</summary>
         public WorldView World { get; private set; }
 

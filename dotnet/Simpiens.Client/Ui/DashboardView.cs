@@ -43,44 +43,53 @@ namespace Simpiens.Client.Ui
             Panels.OpenBuilding = b => { Model.OpenBuilding(b); Refresh(); };
             Panels.OpenTechniques = OpenTechniques;
             Merchant = new MerchantWindow(model.Merchant, icons);
-            Merchant.Window.CloseButton.Click += (_, _) => { Model.Merchant.Close(); Refresh(); };
+            Merchant.Window.CloseButton.Click += (_, _) => { Model.Merchant.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
+            Merchant.PriceSliderAdjusted = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiSliderTick);
+            Merchant.ApplyButton.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin);
             ui.Root.Children.Add(Merchant.Window.Veil);
             Bounties = new BountyBoardWindow(model.Bounties, icons);
-            Bounties.Window.CloseButton.Click += (_, _) => { Model.Bounties.Close(); Refresh(); };
+            Bounties.Window.CloseButton.Click += (_, _) => { Model.Bounties.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
+            Bounties.PostButton.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiParchment);
             ui.Root.Children.Add(Bounties.Window.Veil);
             Guild = new GuildWindow(model.Guild, icons, model.Context.Simulation?.Economy?.Guild.MaxMembers ?? Simpiens.Simulation.Economy.GuildTuning.Default.MaxMembers, portraits);
             Guild.FindOnMap = FindOnMap;
-            Guild.Window.CloseButton.Click += (_, _) => { Model.Guild.Close(); Refresh(); };
+            Guild.Window.CloseButton.Click += (_, _) => { Model.Guild.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
+            Guild.ApplyButton.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin);
+            Guild.DispatchButton.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiParchment);
+            Guild.MembersTab.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick);
+            Guild.ExpeditionsTab.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick);
             ui.Root.Children.Add(Guild.Window.Veil);
             Stations = new StationWindow(model.Stations, icons, model.Context.Simulation?.Workshops?.Count ?? 0, MostRecipes(), portraits);
             Stations.FindOnMap = FindOnMap;
-            Stations.Window.CloseButton.Click += (_, _) => { Model.Stations.Close(); Refresh(); };
+            Stations.Window.CloseButton.Click += (_, _) => { Model.Stations.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
             ui.Root.Children.Add(Stations.Window.Veil);
             Buildings = new BuildingWindow(model.Buildings, model.Context.Sectors?.Map?.Buildings.Count ?? 0, MostDecorSlots(model), portraits);
             Buildings.FindOnMap = FindOnMap;
             Buildings.OpenStation = s => { Model.OpenStation(s); Refresh(); };
-            Buildings.Window.CloseButton.Click += (_, _) => { Model.Buildings.Close(); Refresh(); };
+            Buildings.Window.CloseButton.Click += (_, _) => { Model.Buildings.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
+            Buildings.DecorChanged = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin);
             ui.Root.Children.Add(Buildings.Window.Veil);
             Techniques = new TechniqueTreeWindow(model.Techniques, portraits);
-            Techniques.Window.CloseButton.Click += (_, _) => { Model.Techniques.Close(); Refresh(); };
+            Techniques.Window.CloseButton.Click += (_, _) => { Model.Techniques.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
             ui.Root.Children.Add(Techniques.Window.Veil);
-            Header.MerchantButton.Click += (_, _) => { Model.ToggleMerchant(); Refresh(); };
-            Header.BountiesButton.Click += (_, _) => { Model.ToggleBounties(); Refresh(); };
-            Header.GuildButton.Click += (_, _) => { Model.ToggleGuild(); Refresh(); };
-            Header.WorkshopButton.Click += (_, _) => { Model.ToggleStations(); Refresh(); };
-            Header.BuildingsButton.Click += (_, _) => { Model.ToggleBuildings(); Refresh(); };
-            Header.TabButton.Click += (_, _) => TogglePanels();
-            Header.MenuButton.Click += (_, _) => Header.ToggleMenu();
-            Header.SaveButton.Click += (_, _) => { Header.CloseMenu(); Model.Saves.Save(); Refresh(); };
-            Header.LoadButton.Click += (_, _) => Header.AskToLoad(); // Load asks first (the UI polish plan, U4)
-            Header.ConfirmLoadButton.Click += (_, _) => { Header.CloseMenu(); Model.Saves.Load(); Refresh(); };
-            Header.CancelLoadButton.Click += (_, _) => Header.CancelLoad();
-            Header.KeyHelpButton.Click += (_, _) => Header.CloseMenu();
-            Header.PauseButton.Click += (_, _) => Model.Header.TogglePause();
+            Alerts.Activated = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiAlert);
+            Header.MerchantButton.Click += (_, _) => { Model.ToggleMerchant(); Refresh(); PlayToggleSound(Model.Merchant.IsOpen); };
+            Header.BountiesButton.Click += (_, _) => { Model.ToggleBounties(); Refresh(); PlayToggleSound(Model.Bounties.IsOpen); };
+            Header.GuildButton.Click += (_, _) => { Model.ToggleGuild(); Refresh(); PlayToggleSound(Model.Guild.IsOpen); };
+            Header.WorkshopButton.Click += (_, _) => { Model.ToggleStations(); Refresh(); PlayToggleSound(Model.Stations.IsOpen); };
+            Header.BuildingsButton.Click += (_, _) => { Model.ToggleBuildings(); Refresh(); PlayToggleSound(Model.Buildings.IsOpen); };
+            Header.TabButton.Click += (_, _) => { TogglePanels(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            Header.MenuButton.Click += (_, _) => { Header.ToggleMenu(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            Header.SaveButton.Click += (_, _) => { Header.CloseMenu(); Model.Saves.Save(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            Header.LoadButton.Click += (_, _) => { Header.AskToLoad(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); }; // Load asks first (the UI polish plan, U4)
+            Header.ConfirmLoadButton.Click += (_, _) => { Header.CloseMenu(); Model.Saves.Load(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            Header.CancelLoadButton.Click += (_, _) => { Header.CancelLoad(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            Header.KeyHelpButton.Click += (_, _) => { Header.CloseMenu(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            Header.PauseButton.Click += (_, _) => { Model.Header.TogglePause(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiPause); };
             for (int i = 0; i < Header.SpeedButtons.Count; i++)
             {
                 int step = i;
-                Header.SpeedButtons[i].Click += (_, _) => { Model.Header.SetSpeedStep(step); Refresh(); };
+                Header.SpeedButtons[i].Click += (_, _) => { Model.Header.SetSpeedStep(step); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiPause); };
             }
             ui.Root.Children.Add(Header.Root);
             ui.Root.Children.Add(Header.Status);
@@ -154,6 +163,11 @@ namespace Simpiens.Client.Ui
         public MinimapView Minimap { get; }
         /// <summary>Optional live frame + camera view provider for <see cref="Minimap"/>.</summary>
         public System.Func<(Simpiens.Presentation.WorldViewFrame Frame, Simpiens.Presentation.View View)> MinimapSource { get; set; }
+
+        /// <summary>Optional tactile UI sound sink (Epic AUDIO, AUD-3).</summary>
+        public System.Action<Simpiens.Presentation.Audio.SoundId> PlaySound { get; set; }
+
+        private void PlayToggleSound(bool nowOpen) => PlaySound?.Invoke(nowOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose);
         /// <summary>The right-click quick-action popup on the map (Epic UI-6, UI6-2).</summary>
         public MapContextMenu ContextMenu { get; }
         public SessionSwitchBar Sessions { get; }
@@ -214,10 +228,11 @@ namespace Simpiens.Client.Ui
         /// <summary>Esc: closes the menu or the open window; false when there was none (then Esc stops the camera following).</summary>
         public bool CloseWindow()
         {
-            if (Model.ContextMenu.IsOpen) { Model.ContextMenu.Close(); Refresh(); return true; }
-            if (Header.CloseMenu()) return true;
+            if (Model.ContextMenu.IsOpen) { Model.ContextMenu.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); return true; }
+            if (Header.CloseMenu()) { PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); return true; }
             if (!Model.CloseWindow()) return false;
             Refresh();
+            PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
             return true;
         }
 

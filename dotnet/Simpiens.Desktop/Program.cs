@@ -78,6 +78,7 @@ more (AGENTS.md, Logging).";
                 options.Height = settings.WindowHeight;
             }
             options.FullScreen = !sized && settings.FullScreen;
+            options.AudioSettings = settings.ToAudioSettings();
             try
             {
                 using var game = new SimpiensGame(options);

@@ -57,6 +57,7 @@ namespace Simpiens.Client
             new KeyBinding(Keys.R, InputAction.OpenWorkshop),
             new KeyBinding(Keys.H, InputAction.OpenBuildings),
             new KeyBinding(Keys.F, InputAction.FollowSelected),
+            new KeyBinding(Keys.F8, InputAction.ToggleMute),
         });
 
         public IReadOnlyList<KeyBinding> All => _bindings;

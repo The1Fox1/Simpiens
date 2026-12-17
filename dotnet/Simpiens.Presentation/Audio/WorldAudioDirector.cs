@@ -283,7 +283,7 @@ namespace Simpiens.Presentation.Audio
                     for (int i = 0; i < map.Buildings.Count; i++)
                     {
                         var b = map.Buildings[i];
-                        if (b.Kind != BuildingKind.TavernHall) continue;
+                        if (b.IsLot || !b.Row.IsBusiness) continue;
                         var center = new Vec2((b.Footprint.XMin + b.Footprint.XMax) * 0.5f, (b.Footprint.YMin + b.Footprint.YMax) * 0.5f);
                         float d = Vec2.Distance(cam, center);
                         float prox = 0.20f + 0.80f / (1f + (d / 20f) * (d / 20f));
