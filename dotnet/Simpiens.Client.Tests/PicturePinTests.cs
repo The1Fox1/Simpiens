@@ -211,12 +211,14 @@ namespace Simpiens.Client.Tests
         // Y.1 (2026-12-11): Floor 1's guildhall yard holds three training dummy plots; whole-floor top-down items moved, labels not.
         // Plan 4 (The Winding Delve, 2026-12-14): Floor 1 outside the square re-laid with stepped two-part zones, staggered doors and spurs; every view's items and labels moved.
         // Epic ATMOSPHERE ATM-2/ATM-3 (2026-12-16): transient effects at t300 + 4 plank floor variants with wear across buildings move item pins; labels unchanged.
-        private static readonly (ulong, ulong) PinnedTick0 = (13434126141110945033UL, 4279268101777516279UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (14000042797309366920UL, 4279268101777516279UL);
+        // Milestone 6A stabilization (2026-12-18): per-tick WorldEffects capture via WorldViewFrames.Captured adds live particles at t300 (t0 items unchanged);
+        // MapLabels adds +2px hazard pill gap and roomFade on Uncharted labels (all label pins moved).
+        private static readonly (ulong, ulong) PinnedTick0 = (13434126141110945033UL, 4988792304932117301UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (15267124916431643882UL, 4988792304932117301UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (9737835542578730405UL, 16446039694932027893UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (541284740587582003UL, 4951539275079158163UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (9706261436030232213UL, 8412684793071653759UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (3144503751113661820UL, 15439760794886685923UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (16195453990917294890UL, 89285924013721537UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (4048430169351853191UL, 6463166138564836601UL);
     }
 }
