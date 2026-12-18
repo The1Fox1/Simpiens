@@ -188,13 +188,6 @@ namespace Simpiens.Client
                 if (keys.ViewTogglePressed) { _game.World.ToggleView(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
                 if (keys.TimingsPressed) _game.TimingsOverlay?.Toggle();
                 if (keys.HelpPressed) { Help?.Toggle((_game.Input as ClientInput)?.Bindings); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
-                if (keys.ToggleMutePressed && _game.Audio != null)
-                {
-                    var next = _game.Audio.Settings;
-                    next.Muted = !next.Muted;
-                    _game.SetAudioSettings(next);
-                    if (!next.Muted) _game.Audio.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
-                }
                 if (keys.DemoCutscenePressed && _game.Options.DemoScenes)
                 {
                     _game.PlayCutscene(DemoScenes.Arrival);
@@ -254,6 +247,22 @@ namespace Simpiens.Client
                 if (_game.Audio != null) Dashboard?.Header.BindAudioSettings(_game.Audio.Settings);
             }
             if (ui.IsOwner) Tooltips?.Update(seconds, viewport.Width, viewport.Height); // real time: a tip shows paused too
+        }
+
+        /// <summary>Restores the default pointer cursor when another screen covers PlayScreen (e.g., hard cutscene).</summary>
+        internal void ResetCursor()
+        {
+            if (_handCursor)
+            {
+                _handCursor = false;
+                Mouse.SetCursor(MouseCursor.Arrow);
+            }
+            if (_lastHovered != default)
+            {
+                _lastHovered = default;
+                _hoverRefresh = 0f;
+                Tooltips?.SetWorldTip(default, null);
+            }
         }
 
         private void UpdateWorldHover(float seconds, bool active)

@@ -21,22 +21,36 @@ namespace Simpiens.Presentation.Audio
     {
         public const int MaxCommandsPerFrame = 12;
 
+        private struct TrackedHp
+        {
+            public float Hp;
+            public long SeenTick;
+            public Vec2 LastPosition;
+            public int LastSectorId;
+        }
+
         private readonly AudioCommand[] _commands = new AudioCommand[MaxCommandsPerFrame];
         private readonly float[] _lastPlayed = new float[AudioSpecs.Count];
-        private readonly Dictionary<EntityId, float> _prevCrawlerHp = new Dictionary<EntityId, float>(64);
-        private readonly Dictionary<EntityId, float> _prevCreatureHp = new Dictionary<EntityId, float>(64);
+        private readonly Dictionary<EntityId, TrackedHp> _prevCrawlerHp = new Dictionary<EntityId, TrackedHp>(64);
+        private readonly Dictionary<EntityId, TrackedHp> _prevCreatureHp = new Dictionary<EntityId, TrackedHp>(64);
+        private readonly List<EntityId> _gone = new List<EntityId>(8);
 
         private int _commandCount;
         private float _realTime;
         private uint _playSequence;
         private long _lastTick = long.MinValue;
-        private uint _lastEpoch;
+        private uint _lastEpoch = uint.MaxValue;
         private AmbientMix _ambient;
+        private bool _hasPendingIngested;
+        private bool _clearOnNextIngest;
+        private bool _clockAdvancedForFrame;
 
         public WorldAudioDirector() => Array.Fill(_lastPlayed, -100f);
 
         public ReadOnlySpan<AudioCommand> Commands => _commands.AsSpan(0, _commandCount);
         public AmbientMix Ambient => _ambient;
+        internal int TrackedCrawlerCount => _prevCrawlerHp.Count;
+        internal int TrackedCreatureCount => _prevCreatureHp.Count;
 
         public void Reset()
         {
@@ -44,24 +58,94 @@ namespace Simpiens.Presentation.Audio
             _realTime = 0f;
             _playSequence = 0;
             _lastTick = long.MinValue;
-            _lastEpoch = 0;
+            _lastEpoch = uint.MaxValue;
             _ambient = default;
+            _hasPendingIngested = false;
+            _clearOnNextIngest = false;
+            _clockAdvancedForFrame = false;
             Array.Fill(_lastPlayed, -100f);
             _prevCrawlerHp.Clear();
             _prevCreatureHp.Clear();
+            _gone.Clear();
+        }
+
+        /// <summary>Advances the director's real-time clock once at the start of a render frame before multi-tick simulation steps.</summary>
+        public void AdvanceClock(float realSeconds)
+        {
+            float dt = realSeconds > 0f ? realSeconds : 0f;
+            _realTime += dt;
+            _clockAdvancedForFrame = true;
+        }
+
+        /// <summary>
+        /// Ingests a single completed simulation tick immediately upon <see cref="WorldViewFrames.Captured"/> so
+        /// multi-tick frames at 5x/10x speed never drop intermediate stings, shots, strikes, or combat hits.
+        /// </summary>
+        public void ObserveTick(WorldViewFrame frame, WorldViewFrames frames, MapDefinition map, in View view, float speed, bool paused)
+        {
+            if (frame == null) return;
+            if (_clearOnNextIngest)
+            {
+                _commandCount = 0;
+                _clearOnNextIngest = false;
+            }
+            if (frame.Epoch != _lastEpoch)
+            {
+                _commandCount = 0;
+                _hasPendingIngested = false;
+                SeedBaseline(frame);
+                return;
+            }
+            if (frame.Tick == _lastTick) return;
+            _lastTick = frame.Tick;
+
+            if (paused)
+            {
+                SyncHpBaselines(frame);
+                return;
+            }
+
+            IngestTickCues(frame, frames, map, view, speed >= 4f);
+            _hasPendingIngested = true;
         }
 
         public void Advance(WorldViewFrame frame, WorldViewFrames frames, MapDefinition map, in View view, float realSeconds, float speed, bool paused)
         {
-            _commandCount = 0;
             float dt = realSeconds > 0f ? realSeconds : 0f;
-            _realTime += dt;
+            if (_clockAdvancedForFrame) _clockAdvancedForFrame = false;
+            else _realTime += dt;
 
             if (frame == null)
             {
+                _commandCount = 0;
+                _hasPendingIngested = false;
+                _clearOnNextIngest = false;
                 SlewAmbient(default, dt, paused);
                 return;
             }
+
+            if (_hasPendingIngested)
+            {
+                // Multi-tick cues were already accumulated via ObserveTick during this render frame.
+                _hasPendingIngested = false;
+                _clearOnNextIngest = true;
+                if (frame.Epoch != _lastEpoch)
+                {
+                    _commandCount = 0;
+                    SeedBaseline(frame);
+                }
+                else if (frame.Tick != _lastTick)
+                {
+                    _lastTick = frame.Tick;
+                    if (paused) SyncHpBaselines(frame);
+                    else IngestTickCues(frame, frames, map, view, speed >= 4f);
+                }
+                UpdateAmbientTarget(frame, map, view, dt, paused);
+                return;
+            }
+
+            _commandCount = 0;
+            _clearOnNextIngest = false;
 
             if (frame.Epoch != _lastEpoch)
             {
@@ -81,11 +165,15 @@ namespace Simpiens.Presentation.Audio
                 return;
             }
 
-            bool fast = speed >= 4f;
+            IngestTickCues(frame, frames, map, view, speed >= 4f);
+        }
+
+        private void IngestTickCues(WorldViewFrame frame, WorldViewFrames frames, MapDefinition map, in View view, bool fast)
+        {
             EmitChronicleCues(frame, frames, map, view, fast);
-            EmitShotCues(frame, view, fast);
+            EmitShotCues(frame, map, view, fast);
             EmitEntityCues(frame, frames, map, view, fast);
-            EmitStationCues(frame, view, fast);
+            EmitStationCues(frame, map, view, fast);
         }
 
         private void SeedBaseline(WorldViewFrame frame)
@@ -99,16 +187,48 @@ namespace Simpiens.Presentation.Audio
 
         private void SyncHpBaselines(WorldViewFrame frame)
         {
+            int crawlersSeen = 0;
+            int creaturesSeen = 0;
             for (int i = 0; i < frame.Count; i++)
             {
                 ref readonly var e = ref frame[i];
-                if (e.IsCrawler) _prevCrawlerHp[e.Id] = e.CrawlerHealth * Vitality.MaxHealth;
+                if (e.IsCrawler)
+                {
+                    crawlersSeen++;
+                    _prevCrawlerHp[e.Id] = new TrackedHp
+                    {
+                        Hp = e.CrawlerHealth * Vitality.MaxHealth,
+                        SeenTick = frame.Tick,
+                        LastPosition = e.Position,
+                        LastSectorId = e.SectorId,
+                    };
+                }
                 else if (e.IsCreature)
                 {
+                    creaturesSeen++;
                     var kind = CreatureCatalog.Get(e.Creature);
-                    _prevCreatureHp[e.Id] = e.CreatureHealth * (kind?.MaxHealth ?? 100f);
+                    _prevCreatureHp[e.Id] = new TrackedHp
+                    {
+                        Hp = e.CreatureHealth * (kind?.MaxHealth ?? 100f),
+                        SeenTick = frame.Tick,
+                        LastPosition = e.Position,
+                        LastSectorId = e.SectorId,
+                    };
                 }
             }
+            ForgetAbsent(_prevCrawlerHp, frame.Tick, crawlersSeen);
+            ForgetAbsent(_prevCreatureHp, frame.Tick, creaturesSeen);
+        }
+
+        private void ForgetAbsent(Dictionary<EntityId, TrackedHp> map, long tick, int present)
+        {
+            if (map.Count <= present) return;
+            _gone.Clear();
+            foreach (var pair in map)
+            {
+                if (pair.Value.SeenTick != tick) _gone.Add(pair.Key);
+            }
+            for (int i = 0; i < _gone.Count; i++) map.Remove(_gone[i]);
         }
 
         private void EmitChronicleCues(WorldViewFrame frame, WorldViewFrames frames, MapDefinition map, in View view, bool fast)
@@ -124,12 +244,17 @@ namespace Simpiens.Presentation.Audio
                     TryEmitGlobal(soundId, 1f, frame.Tick);
                     continue;
                 }
-                if (TryResolveEventPosition(frame, frames, map, evt, out var pos))
+                if (TryResolveEventLocation(frame, frames, map, evt, out var pos, out int sectorId))
                 {
+                    if (soundId != SoundId.CaravanBell && !frame.IsPositionCharted(map, sectorId, pos)) continue;
                     float floor = soundId == SoundId.CaravanBell ? 0.75f : 0f;
                     TryEmitSpatial(soundId, pos, view, frame.Tick, fast, floorGain: floor);
                 }
-                else
+                else if (soundId == SoundId.CaravanBell || (evt.SectorId > 0 && frame.IsCharted(evt.SectorId)))
+                {
+                    TryEmitGlobal(soundId, 1f, frame.Tick);
+                }
+                else if (evt.SectorId <= 0 && soundId == SoundId.StationBuild)
                 {
                     TryEmitGlobal(soundId, 1f, frame.Tick);
                 }
@@ -186,11 +311,12 @@ namespace Simpiens.Presentation.Audio
             }
         }
 
-        private void EmitShotCues(WorldViewFrame frame, in View view, bool fast)
+        private void EmitShotCues(WorldViewFrame frame, MapDefinition map, in View view, bool fast)
         {
             for (int i = 0; i < frame.ShotCount; i++)
             {
                 ref readonly var shot = ref frame.Shot(i);
+                if (!frame.IsPositionCharted(map, -1, shot.From) && !frame.IsPositionCharted(map, -1, shot.To)) continue;
                 var sound = shot.ByCreature ? SoundId.SpitLaunch : SoundId.BowLoose;
                 TryEmitSpatial(sound, shot.From, view, frame.Tick, fast);
             }
@@ -198,22 +324,27 @@ namespace Simpiens.Presentation.Audio
 
         private void EmitEntityCues(WorldViewFrame frame, WorldViewFrames frames, MapDefinition map, in View view, bool fast)
         {
+            int crawlersSeen = 0;
+            int creaturesSeen = 0;
             for (int i = 0; i < frame.Count; i++)
             {
                 ref readonly var e = ref frame[i];
                 var pos = frames != null ? frames.DrawnPosition(i) : e.Position;
+                bool visible = frame.IsPositionCharted(map, e.SectorId, e.Position);
 
                 if (e.IsCrawler)
                 {
+                    crawlersSeen++;
                     float hp = e.CrawlerHealth * Vitality.MaxHealth;
-                    if (_prevCrawlerHp.TryGetValue(e.Id, out float prev))
+                    if (visible && _prevCrawlerHp.TryGetValue(e.Id, out var prev))
                     {
-                        float delta = hp - prev;
+                        float delta = hp - prev.Hp;
                         if (delta <= -3f) TryEmitSpatial(SoundId.MeleeHit, pos, view, frame.Tick, fast);
                         else if (delta >= 8f) TryEmitSpatial(SoundId.HealChime, pos, view, frame.Tick, fast);
                     }
-                    _prevCrawlerHp[e.Id] = hp;
+                    _prevCrawlerHp[e.Id] = new TrackedHp { Hp = hp, SeenTick = frame.Tick, LastPosition = pos, LastSectorId = e.SectorId };
 
+                    if (!visible) continue;
                     uint h = MixHash(e.Id.GetHashCode(), frame.Tick);
                     if (e.VisualState == AgentVisualState.Harvesting && (h & 3u) == 0u)
                     {
@@ -227,29 +358,61 @@ namespace Simpiens.Presentation.Audio
                 }
                 else if (e.IsCreature)
                 {
+                    creaturesSeen++;
                     var kind = CreatureCatalog.Get(e.Creature);
                     float maxHp = kind?.MaxHealth ?? 100f;
                     float hp = e.CreatureHealth * maxHp;
-                    if (e.Striking)
+                    if (visible)
                     {
-                        bool boss = kind != null && kind.IsBoss;
-                        TryEmitSpatial(boss ? SoundId.BossSlam : SoundId.MeleeSwing, pos, view, frame.Tick, fast);
+                        if (e.Striking)
+                        {
+                            bool boss = kind != null && kind.IsBoss;
+                            TryEmitSpatial(boss ? SoundId.BossSlam : SoundId.MeleeSwing, pos, view, frame.Tick, fast);
+                        }
+                        if (_prevCreatureHp.TryGetValue(e.Id, out var prev))
+                        {
+                            if (hp - prev.Hp <= -3f) TryEmitSpatial(SoundId.MeleeHit, pos, view, frame.Tick, fast);
+                        }
                     }
-                    if (_prevCreatureHp.TryGetValue(e.Id, out float prev))
-                    {
-                        if (hp - prev <= -3f) TryEmitSpatial(SoundId.MeleeHit, pos, view, frame.Tick, fast);
-                    }
-                    _prevCreatureHp[e.Id] = hp;
+                    _prevCreatureHp[e.Id] = new TrackedHp { Hp = hp, SeenTick = frame.Tick, LastPosition = pos, LastSectorId = e.SectorId };
                 }
             }
+
+            // Emit lethal-blow MeleeHit for charted creatures slain on this tick before pruning them.
+            if (_prevCreatureHp.Count > creaturesSeen)
+            {
+                bool sawSlain = false;
+                var events = frame.Events;
+                for (int i = 0; i < events.Count; i++)
+                {
+                    if (events[i].EventType == ChronicleEventType.CreatureSlain || events[i].EventType == ChronicleEventType.NamedCreatureSlain)
+                    {
+                        sawSlain = true;
+                        break;
+                    }
+                }
+                if (sawSlain)
+                {
+                    foreach (var pair in _prevCreatureHp)
+                    {
+                        if (pair.Value.SeenTick == frame.Tick) continue;
+                        if (frame.IsPositionCharted(map, pair.Value.LastSectorId, pair.Value.LastPosition))
+                            TryEmitSpatial(SoundId.MeleeHit, pair.Value.LastPosition, view, frame.Tick, fast);
+                    }
+                }
+            }
+
+            ForgetAbsent(_prevCrawlerHp, frame.Tick, crawlersSeen);
+            ForgetAbsent(_prevCreatureHp, frame.Tick, creaturesSeen);
         }
 
-        private void EmitStationCues(WorldViewFrame frame, in View view, bool fast)
+        private void EmitStationCues(WorldViewFrame frame, MapDefinition map, in View view, bool fast)
         {
             for (int i = 0; i < frame.StationCount; i++)
             {
                 ref readonly var st = ref frame.Station(i);
                 if (!st.Built || !st.Lit) continue;
+                if (!frame.IsPositionCharted(map, -1, st.Position)) continue;
                 uint h = MixHash(st.Index + 31, frame.Tick);
                 if ((h & 3u) != 0u) continue;
                 if (st.Kind == StationKind.Forge) TryEmitSpatial(SoundId.ForgeHammer, st.Position, view, frame.Tick, fast);
@@ -272,7 +435,9 @@ namespace Simpiens.Presentation.Audio
                 for (int i = 0; i < map.Pois.Count; i++)
                 {
                     if (map.Pois[i].Kind != PoiKind.Hearth) continue;
-                    float d = Vec2.Distance(cam, map.Pois[i].Position);
+                    var pos = map.Pois[i].Position;
+                    if (!frame.IsPositionCharted(map, -1, pos)) continue;
+                    float d = Vec2.Distance(cam, pos);
                     float w = 0.10f + 0.62f / (1f + (d / 14f) * (d / 14f));
                     if (w > hearth) hearth = w;
                 }
@@ -285,6 +450,7 @@ namespace Simpiens.Presentation.Audio
                         var b = map.Buildings[i];
                         if (b.IsLot || !b.Row.IsBusiness) continue;
                         var center = new Vec2((b.Footprint.XMin + b.Footprint.XMax) * 0.5f, (b.Footprint.YMin + b.Footprint.YMax) * 0.5f);
+                        if (!frame.IsPositionCharted(map, -1, center)) continue;
                         float d = Vec2.Distance(cam, center);
                         float prox = 0.20f + 0.80f / (1f + (d / 20f) * (d / 20f));
                         float w = eveningFactor * prox * 0.60f;
@@ -297,6 +463,7 @@ namespace Simpiens.Presentation.Audio
             {
                 ref readonly var st = ref frame.Station(i);
                 if (!st.Built || !st.Lit) continue;
+                if (!frame.IsPositionCharted(map, -1, st.Position)) continue;
                 float d = Vec2.Distance(cam, st.Position);
                 float w = 0.12f + 0.42f / (1f + (d / 16f) * (d / 16f));
                 if (w > workshop) workshop = w;
@@ -435,11 +602,12 @@ namespace Simpiens.Presentation.Audio
             return g == GroundKind.Garden || g == GroundKind.Overgrown;
         }
 
-        private static bool TryResolveEventPosition(WorldViewFrame frame, WorldViewFrames frames, MapDefinition map, in ChronicleEvent evt, out Vec2 pos)
+        private static bool TryResolveEventLocation(WorldViewFrame frame, WorldViewFrames frames, MapDefinition map, in ChronicleEvent evt, out Vec2 pos, out int sectorId)
         {
             if (evt.ActorAId != EntityId.None && frame.TryGetIndex(evt.ActorAId, out int idx))
             {
                 pos = frames != null ? frames.DrawnPosition(idx) : frame[idx].Position;
+                sectorId = frame[idx].SectorId;
                 return true;
             }
             if (map != null && evt.SectorId >= 0)
@@ -450,10 +618,12 @@ namespace Simpiens.Presentation.Audio
                     if (sectors[i].Id != evt.SectorId) continue;
                     var b = sectors[i].Bounds;
                     pos = new Vec2((b.XMin + b.XMax) * 0.5f, (b.YMin + b.YMax) * 0.5f);
+                    sectorId = evt.SectorId;
                     return true;
                 }
             }
             pos = default;
+            sectorId = evt.SectorId;
             return false;
         }
 

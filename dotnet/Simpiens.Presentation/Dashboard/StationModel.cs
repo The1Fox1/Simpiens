@@ -115,13 +115,25 @@ namespace Simpiens.Presentation.Dashboard
             return false;
         }
 
+        /// <summary>Resets session-scoped station selection and cached recipes on respawn, load, or session switch.</summary>
+        public void Reset()
+        {
+            Index = 0;
+            ActiveGroup = StationCount > 0 ? GroupOf(0) : StationGroup.Workshops;
+            _recipesOf = -1;
+            _recipes.Clear();
+            _candidates.Clear();
+            _artisanShown = default;
+            Feedback = default;
+        }
+
         /// <summary>Switches to the first station in <paramref name="group"/>.</summary>
         public void ShowGroup(StationGroup group)
         {
-            ActiveGroup = group;
             for (int i = 0; i < StationCount; i++)
             {
                 if (GroupOf(i) != group) continue;
+                ActiveGroup = group;
                 if (i != Index) Show(i);
                 else Refresh();
                 return;

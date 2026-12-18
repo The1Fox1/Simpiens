@@ -31,12 +31,14 @@ namespace Simpiens.Client.Ui
         /// <summary>The station's orders, a list that scrolls once there are more than <see cref="VisibleRecipes"/>.</summary>
         public ScrollViewer RecipeList { get; private set; }
 
+        private static readonly StationGroup[] AllGroups = (StationGroup[])System.Enum.GetValues(typeof(StationGroup));
+
         private readonly StationModel _model;
         private readonly IconAtlas _icons;
         private readonly PortraitAtlas _portraits;
         private readonly TextRuntime _status, _description, _buildNote, _artisanName, _artisanDoing, _artisanState, _wage, _asks, _shiftsNote,
             _candidatesNote, _orderText, _orderNote, _feedback;
-        private readonly ContainerRuntime _unbuilt, _built, _artisanCard, _shifts, _candidates, _artisanFace;
+        private readonly ContainerRuntime _unbuilt, _built, _artisanCard, _shifts, _candidates, _artisanFace, _stationRow;
         private readonly SpriteRuntime _artisanFaceSprite;
         private readonly List<Button> _groupTabs = new List<Button>(3);
         private readonly List<Button> _tabs = new List<Button>(2);
@@ -81,10 +83,9 @@ namespace Simpiens.Client.Ui
             var groupRow = UiParts.Row(6f);
             groupRow.YUnits = GeneralUnitType.PixelsFromSmall;
             groupRow.YOrigin = VerticalAlignment.Top;
-            var groups = (StationGroup[])System.Enum.GetValues(typeof(StationGroup));
-            for (int g = 0; g < groups.Length; g++)
+            for (int g = 0; g < AllGroups.Length; g++)
             {
-                var group = groups[g];
+                var group = AllGroups[g];
                 float width = group == StationGroup.TrainingYard ? 128f : 112f;
                 var gTab = UiParts.Button(StationModel.GroupLabel(group), width, 24f, UiText.SmallBold);
                 gTab.Click += (_, _) => { _model.ShowGroup(group); Bind(); };
@@ -93,18 +94,11 @@ namespace Simpiens.Client.Ui
             }
             tabRows.Children.Add(groupRow);
 
-            var stationRow = UiParts.Row(6f);
-            stationRow.YUnits = GeneralUnitType.PixelsFromSmall;
-            stationRow.YOrigin = VerticalAlignment.Top;
-            for (int i = 0; i < stations; i++)
-            {
-                int index = i;
-                var tab = UiParts.Button(string.Empty, 110f, 28f, UiText.BodyBold);
-                tab.Click += (_, _) => { _model.Show(index); Bind(); };
-                _tabs.Add(tab);
-                stationRow.Children.Add(tab.Visual);
-            }
-            tabRows.Children.Add(stationRow);
+            _stationRow = UiParts.Row(6f);
+            _stationRow.YUnits = GeneralUnitType.PixelsFromSmall;
+            _stationRow.YOrigin = VerticalAlignment.Top;
+            EnsureStationTabs(stations);
+            tabRows.Children.Add(_stationRow);
             body.Children.Add(tabRows);
             body.Children.Add(Window.Gap(10f));
 
@@ -387,6 +381,18 @@ namespace Simpiens.Client.Ui
             return row;
         }
 
+        private void EnsureStationTabs(int count)
+        {
+            while (_tabs.Count < count)
+            {
+                int index = _tabs.Count;
+                var tab = UiParts.Button(string.Empty, 110f, 28f, UiText.BodyBold);
+                tab.Click += (_, _) => { _model.Show(index); Bind(); };
+                _tabs.Add(tab);
+                _stationRow.Children.Add(tab.Visual);
+            }
+        }
+
         public static string WageText(int gold) => Invariant($"{gold}g a visit");
 
         public void Bind()
@@ -394,10 +400,10 @@ namespace Simpiens.Client.Ui
             Window.IsShown = _model.IsOpen;
             if (!_model.IsOpen) return;
             Window.SnapToPixels();
-            var groups = (StationGroup[])System.Enum.GetValues(typeof(StationGroup));
-            for (int g = 0; g < groups.Length && g < _groupTabs.Count; g++)
+            EnsureStationTabs(_model.StationCount);
+            for (int g = 0; g < AllGroups.Length && g < _groupTabs.Count; g++)
             {
-                var group = groups[g];
+                var group = AllGroups[g];
                 bool hasGroup = _model.HasStationsInGroup(group);
                 _groupTabs[g].IsVisible = hasGroup;
                 if (hasGroup) StoneSkin.SetActive(_groupTabs[g], _model.ActiveGroup == group);

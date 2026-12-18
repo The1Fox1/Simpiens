@@ -349,6 +349,7 @@ namespace Simpiens.Presentation.Dashboard
             Minimap.Reset();
             ContextMenu.Close();
             Bounties.Reset();
+            Stations.Reset();
             Sectors.Filter = ChronicleFilter.All;
             Sectors.SelectedSectorId = -1;
             Sectors.EnsureSelection();

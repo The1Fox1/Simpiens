@@ -71,8 +71,21 @@ namespace Simpiens.Client.Tests
             Assert.Contains(SoundId.BowLoose, emitted);
             Assert.Contains(SoundId.MeleeHit, emitted);
 
-            // Trigger genuine boss swing inside its own lair leash
+            // Uncharted boss swing inside its hidden lair must NOT leak audio through fog (Producer Decision D1 = C)
             var victim = sim.Host.CrawlerStates.Last(c => !c.IsDrifter);
+            boss.Position = boss.Home;
+            victim.Position = boss.Home + new Vec2(0.4f, 0f);
+            boss.Mode = CreatureMode.Chase;
+            boss.Target = victim.AgentId;
+            boss.NextSwingAt = 0;
+            sim.Step(1);
+
+            director.Advance(frames.Current, frames, map, MakeView(boss.Home), 0.50f, 1f, paused: false);
+            Assert.DoesNotContain(director.Commands.ToArray(), c => c.Id == SoundId.BossSlam);
+
+            // Once the boss's sector is charted, its slam emits BossSlam cleanly
+            int bossSector = sim.Sectors.GetSectorAt(boss.Home).Id;
+            sim.Sectors.SetExplored(bossSector, true);
             boss.Position = boss.Home;
             victim.Position = boss.Home + new Vec2(0.4f, 0f);
             boss.Mode = CreatureMode.Chase;

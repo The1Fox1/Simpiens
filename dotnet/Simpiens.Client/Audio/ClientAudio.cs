@@ -30,6 +30,23 @@ namespace Simpiens.Client.Audio
 
         public void Load() => Backend.Load();
 
+        /// <summary>Resets session-scoped audio state (ambient mix, director history, UI cooldowns) when reusing this coordinator across restarts.</summary>
+        public void ResetSession(in AudioSettings settings)
+        {
+            _ambientMix = default;
+            _realSeconds = 0f;
+            Array.Fill(_lastPlayedAt, -100f);
+            Director.Reset();
+            SetSettings(settings);
+        }
+
+        /// <summary>Advances the director's real-time clock at the start of a render frame before multi-tick simulation steps.</summary>
+        public void BeginFrame(float realSeconds) => Director.AdvanceClock(realSeconds);
+
+        /// <summary>Ingests a single completed simulation tick immediately on capture so 5x/10x multi-tick frames never drop events.</summary>
+        public void ObserveTick(WorldViewFrames frames, MapDefinition map, in View view, float speed, bool paused)
+            => Director.ObserveTick(frames?.Current, frames, map, view, speed, paused);
+
         public void SetSettings(in AudioSettings settings)
         {
             Settings = settings.Clamp();

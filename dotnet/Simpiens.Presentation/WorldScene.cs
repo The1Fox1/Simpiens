@@ -169,6 +169,36 @@ namespace Simpiens.Presentation
         public WorldEffects Effects { get; } = new WorldEffects();
 
         /// <summary>
+        /// Ingests a single completed simulation tick immediately upon capture (via <see cref="WorldViewFrames.Captured"/>)
+        /// so multi-tick render frames at high speed (5x/10x) never drop intermediate shots, combat blows, or chronicle popups.
+        /// </summary>
+        public void ObserveTick(MapDefinition map, WorldViewFrames frames, float viewSeconds)
+        {
+            var frame = frames?.Current;
+            uint epoch = frames != null ? frames.Epoch : 0;
+            if (epoch == 0 || epoch != _epoch)
+            {
+                ResetForEpoch(map, frame, epoch);
+            }
+            if (frame == null) return;
+            AdvanceShots(frame, viewSeconds);
+            Effects.Advance(frame, frames, Projection, viewSeconds);
+        }
+
+        private void ResetForEpoch(MapDefinition map, WorldViewFrame frame, uint epoch)
+        {
+            Fog.Load(map, frame);
+            Appearance.Reset();
+            Creatures.Reset();
+            Effects.Reset();
+            _trails.Clear();
+            _shotsTick = long.MinValue;
+            _shotsEpoch = 0;
+            Items.Clear();
+            _epoch = epoch;
+        }
+
+        /// <summary>
         /// The view's state step, once per update (review A6): a new world reloads the fog and forgets the crawlers'
         /// poses; a newly charted sector starts its fade, a finished one is removed; each crawler's shown state moves on
         /// to the frame's tick. <paramref name="viewSeconds"/> drives the fades: real time in the game, the tick's time in tests.
@@ -176,18 +206,14 @@ namespace Simpiens.Presentation
         public void Advance(MapDefinition map, WorldViewFrames frames, float viewSeconds)
         {
             var frame = frames?.Current;
-            AdvanceShots(frame, viewSeconds);
             // A new world (a respawn, a switch or a load: frames.Epoch): the fog and the crawlers' poses start afresh.
             // Without frames there is no world to key on, so the fog is loaded for the map every step.
             uint epoch = frames != null ? frames.Epoch : 0;
             if (epoch == 0 || epoch != _epoch)
             {
-                Fog.Load(map, frame);
-                Appearance.Reset();
-                Creatures.Reset();
-                Effects.Reset();
-                _epoch = epoch;
+                ResetForEpoch(map, frame, epoch);
             }
+            AdvanceShots(frame, viewSeconds);
             Fog.Update(frame, viewSeconds);
             if (frame == null) return;
             Bodies?.Update(frame); // new bodies are seated and queued for the client to bake
@@ -250,7 +276,7 @@ namespace Simpiens.Presentation
                 AddCaravan(frame.Caravan, frames.DrawnCaravanPosition(), viewSeconds);
             }
             AddShots(viewSeconds);
-            Effects.Present(Items, Labels, Fog, _pen, Projection, viewSeconds);
+            Effects.Present(Labels, Fog, _pen, Projection, viewSeconds);
 
             if (selection != null) AddSelection(selection, viewSeconds);
             if (hovered != default) AddHover(map, frames, selection, hovered, viewSeconds);

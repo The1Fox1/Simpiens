@@ -194,6 +194,84 @@ namespace Simpiens.Presentation
         /// <summary>Whether the sector with this id was charted (false when no charting was captured).</summary>
         public bool IsCharted(int sectorId) => _knowsCharting && sectorId >= 0 && sectorId < _charted.Length && _charted[sectorId];
 
+        /// <summary>
+        /// True when <paramref name="position"/> (in <paramref name="sectorId"/>, if known) is visible through the fog
+        /// in this frame (Producer Decision D1 = C). Doorways / fallback cells (<c>sectorId &lt;= 0</c>) are visible
+        /// only when they touch at least one charted sector, or touch no named sector and the fallback sector is charted.
+        /// </summary>
+        public bool IsPositionCharted(MapDefinition map, int sectorId, Vec2 position)
+        {
+            if (sectorId > 0)
+            {
+                if (_knowsCharting) return IsCharted(sectorId);
+                return map == null || (map.TryGetSector((byte)sectorId, out var sec) ? sec.StartsExplored : true);
+            }
+            if (map == null) return !_knowsCharting || (sectorId == 0 && IsCharted(0));
+
+            var found = map.FindSector(position);
+            if (found.Id > 0) return IsCharted(found);
+
+            const float margin = 0.75f;
+            bool touchedAny = false;
+            var sectors = map.Sectors;
+            for (int i = 0; i < sectors.Count; i++)
+            {
+                var sector = sectors[i];
+                if (sector.Id == 0) continue;
+                bool touches = false;
+                for (int p = 0; p < sector.PartCount; p++)
+                {
+                    var part = sector.Part(p);
+                    if (position.X >= part.XMin - margin && position.X <= part.XMax + margin
+                        && position.Y >= part.YMin - margin && position.Y <= part.YMax + margin)
+                    {
+                        touches = true;
+                        break;
+                    }
+                }
+                if (!touches) continue;
+                touchedAny = true;
+                if (IsCharted(sector)) return true;
+            }
+            return !touchedAny && IsCharted(map.FallbackSector);
+        }
+
+        /// <summary>Same doorway-safe fog visibility check against a live <see cref="ISectorRegistry"/>.</summary>
+        public static bool IsPositionExplored(ISectorRegistry sectors, int sectorId, Vec2 position)
+        {
+            if (sectors == null) return true;
+            if (sectorId > 0) return sectors.IsExplored(sectorId);
+            var map = sectors.Map;
+            if (map == null) return sectors.IsExplored(sectors.Fallback.Id);
+
+            var found = map.FindSector(position);
+            if (found.Id > 0) return sectors.IsExplored(found.Id);
+
+            const float margin = 0.75f;
+            bool touchedAny = false;
+            var list = map.Sectors;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var sector = list[i];
+                if (sector.Id == 0) continue;
+                bool touches = false;
+                for (int p = 0; p < sector.PartCount; p++)
+                {
+                    var part = sector.Part(p);
+                    if (position.X >= part.XMin - margin && position.X <= part.XMax + margin
+                        && position.Y >= part.YMin - margin && position.Y <= part.YMax + margin)
+                    {
+                        touches = true;
+                        break;
+                    }
+                }
+                if (!touches) continue;
+                touchedAny = true;
+                if (sectors.IsExplored(sector.Id)) return true;
+            }
+            return !touchedAny && sectors.IsExplored(map.FallbackSector.Id);
+        }
+
         /// <summary>The decor in place and each building's beauty (Epic PLACES plan 4, E.5), copied without allocating.</summary>
         private void CaptureDecor(Simpiens.Simulation.Places.DecorService decor)
         {
@@ -266,7 +344,7 @@ namespace Simpiens.Presentation
                     IsCrawler = agent != null,
                     VisualState = agent != null ? agent.VisualState : AgentVisualState.Idle,
                     Flags = agent != null ? FlagsOf(agent) : CrawlerFlags.None,
-                    SectorId = agent != null && sectors != null ? sectors.GetSectorAt(entity.Position).Id : -1,
+                    SectorId = (agent != null || creature != null) && sectors != null ? sectors.GetSectorAt(entity.Position).Id : -1,
                     Worn = agent?.Inventory != null ? WornLook.Of(agent.Inventory) : default,
                     Carried = agent == null ? ItemType.None : CarriedOf(agent, businesses),
                     Look = agent != null ? agent.Look : default,

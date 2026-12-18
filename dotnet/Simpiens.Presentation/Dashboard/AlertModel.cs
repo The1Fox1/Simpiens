@@ -107,9 +107,12 @@ namespace Simpiens.Presentation.Dashboard
                     _dashboard.OpenBounties();
                     return;
             }
-            if (item.FocusEntity != default && _context.Registry?.GetEntity(item.FocusEntity) != null)
+            if (item.FocusEntity != default && _context.Registry?.GetEntity(item.FocusEntity) is var entity && entity != null)
             {
-                if (_context.Registry.GetEntity(item.FocusEntity)?.Agent != null)
+                var sectors = _context.Sectors;
+                int entitySector = sectors != null ? sectors.GetSectorAt(entity.Position).Id : item.FocusSectorId;
+                if (!WorldViewFrame.IsPositionExplored(sectors, entitySector, entity.Position)) return;
+                if (entity.Agent != null)
                 {
                     _dashboard.FindOnMap(item.FocusEntity);
                     return;
@@ -119,6 +122,7 @@ namespace Simpiens.Presentation.Dashboard
             }
             if (item.FocusSectorId > 0)
             {
+                if (_context.Sectors != null && !_context.Sectors.IsExplored(item.FocusSectorId)) return;
                 _dashboard.FocusSector(item.FocusSectorId);
             }
         }

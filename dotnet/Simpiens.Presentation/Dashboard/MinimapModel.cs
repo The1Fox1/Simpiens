@@ -145,7 +145,7 @@ namespace Simpiens.Presentation.Dashboard
                     ref readonly var entity = ref frame[i];
                     if (entity.IsCrawler)
                     {
-                        if (!IsSectorExplored(frame, sectors, entity.SectorId)) continue;
+                        if (!IsPositionVisible(frame, sectors, _builtMap, entity.SectorId, entity.Position)) continue;
                         var pt = WorldToNormalized(entity.Position);
                         bool danger = (entity.Flags & (CrawlerFlags.Hurt | CrawlerFlags.Collapsed)) != 0;
                         if (danger)
@@ -159,8 +159,8 @@ namespace Simpiens.Presentation.Dashboard
                     }
                     else if (entity.IsCreature && (entity.CreatureMode == CreatureMode.Chase || entity.Striking))
                     {
-                        int sectorId = sectors != null ? sectors.GetSectorAt(entity.Position).Id : 0;
-                        if (!IsSectorExplored(frame, sectors, sectorId)) continue;
+                        int sectorId = entity.SectorId >= 0 ? entity.SectorId : (sectors != null ? sectors.GetSectorAt(entity.Position).Id : 0);
+                        if (!IsPositionVisible(frame, sectors, _builtMap, sectorId, entity.Position)) continue;
                         var pt = WorldToNormalized(entity.Position);
                         _markers.Add(new MinimapMarker(pt.X, pt.Y, MinimapMarkerKind.Fight));
                     }
@@ -266,11 +266,10 @@ namespace Simpiens.Presentation.Dashboard
             }
         }
 
-        private static bool IsSectorExplored(WorldViewFrame frame, ISectorRegistry sectors, int sectorId)
+        private static bool IsPositionVisible(WorldViewFrame frame, ISectorRegistry sectors, MapDefinition map, int sectorId, Vec2 position)
         {
-            if (sectorId <= 0) return true;
-            if (frame != null && frame.IsCharted(sectorId)) return true;
-            return sectors != null && sectors.IsExplored(sectorId);
+            if (frame != null) return frame.IsPositionCharted(map, sectorId, position);
+            return WorldViewFrame.IsPositionExplored(sectors, sectorId, position);
         }
     }
 }

@@ -39,6 +39,7 @@ namespace Simpiens.Client
         internal void Open()
         {
             _game.Ui.Root.Children.Add(TextBox.Root);
+            _game.Play.ResetCursor();
             _game.Play.Dashboard?.Hide();
         }
 

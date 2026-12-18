@@ -31,7 +31,7 @@ namespace Simpiens.Client
         }
 
         /// <summary>A client session and its views, for <paramref name="options"/>: the simulation, the world view, the play screen.</summary>
-        private void Compose(ClientOptions options)
+        private bool Compose(ClientOptions options)
         {
             _requestedWindowSize = null;
             _graphics.PreferredBackBufferWidth = options.Width;
@@ -42,22 +42,30 @@ namespace Simpiens.Client
             _lastViewSeconds = 0f;
             _requestedFullScreen = options.FullScreen; // a window first, then the whole screen at the first update, once the device knows the screen
             _keepRequest = false;
-            bool audioModeChanged = Audio == null || Options?.Audio != options.Audio || options.AudioBackend != null;
+
+            var oldBackend = Audio?.Backend;
+            bool sameInjected = options.AudioBackend != null && ReferenceEquals(options.AudioBackend, oldBackend);
+            bool hadInjected = Options?.AudioBackend != null;
+            bool needNewAudio = !sameInjected && (Audio == null || Options?.Audio != options.Audio || hadInjected || options.AudioBackend != null);
             Options = options;
-            if (audioModeChanged)
+            bool audioCreated = false;
+            if (needNewAudio)
             {
                 Audio?.Dispose();
                 Audio = new ClientAudio(Options, Options.AudioBackend);
+                audioCreated = true;
             }
             else
             {
-                Audio.SetSettings(Options.AudioSettings);
-                Audio.Director.Reset();
+                Audio.ResetSession(Options.AudioSettings);
             }
+
             Session = new ClientSession(Options);
             World = new WorldView(Session);
+            Session.Frames.Captured += OnSessionFrameCaptured;
             Play = new PlayScreen(this);
             Screens.Push(Play);
+            return audioCreated;
         }
 
         /// <summary>
@@ -69,15 +77,23 @@ namespace Simpiens.Client
         {
             while (Screens.Top is CutsceneScreen cutscene) EndCutscene(cutscene);
             Screens.Clear();
+            if (Session != null) Session.Frames.Captured -= OnSessionFrameCaptured;
             World.Dispose();
             Session.Dispose();
             Timings.Clear(); // a new game's frames
-            Compose(options ?? new ClientOptions());
+            bool audioCreated = Compose(options ?? new ClientOptions());
             if (Graphics == null) return; // the content isn't loaded yet: LoadContent does the rest
-            Audio?.Load();
+            if (audioCreated) Audio?.Load();
             _graphics.ApplyChanges();
             World.LoadContent(Graphics);
             InitializeUi();
+        }
+
+        private void OnSessionFrameCaptured(WorldViewFrames frames)
+        {
+            if (Audio == null || Session == null || World == null) return;
+            bool effectivePaused = Session.Paused || !Screens.WorldAdvances;
+            Audio.ObserveTick(frames, Session.Simulation.Sectors?.Map, World.View, Session.Speed, effectivePaused);
         }
 
         public ClientOptions Options { get; private set; }
@@ -258,6 +274,7 @@ namespace Simpiens.Client
             var elapsed = gameTime.ElapsedGameTime < System.TimeSpan.Zero ? System.TimeSpan.Zero : gameTime.ElapsedGameTime;
             float seconds = (float)elapsed.TotalSeconds;
             ApplyRequestedWindow(); // first: everything after lays out for the new window
+            Audio?.BeginFrame(seconds);
             long start = FrameTimings.Start();
             Session.Update(elapsed, Screens.WorldAdvances);
             Timings.Add(FramePhase.Tick, start);
@@ -269,10 +286,17 @@ namespace Simpiens.Client
             start = FrameTimings.Start();
             Ui.Update(gameTime, CurrentInput.Pointer); // first, so the screens know what is under UI this frame
             Timings.Add(FramePhase.UiUpdate, start);
+            if (IsActive && !Ui.HasKeyboardFocus && CurrentInput.Keys.ToggleMutePressed && Audio != null)
+            {
+                bool muted = Audio.ToggleMute();
+                SetAudioSettings(Audio.Settings);
+                if (!muted) Audio.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
+            }
             start = FrameTimings.Start();
             Screens.Update(seconds, cameraSeconds, IsActive);
             Timings.Add(FramePhase.ScreenUpdate, start);
-            Audio?.UpdateWorld(Session.Frames, Session.Simulation.Sectors?.Map, World.View, seconds, Session.Speed, Session.Paused, IsActive);
+            bool effectivePaused = Session.Paused || !Screens.WorldAdvances;
+            Audio?.UpdateWorld(Session.Frames, Session.Simulation.Sectors?.Map, World.View, seconds, Session.Speed, effectivePaused, IsActive);
             Audio?.Update(seconds, IsActive);
             TimingsOverlay?.Update(seconds);
             base.Update(gameTime);
@@ -293,6 +317,7 @@ namespace Simpiens.Client
         {
             if (disposing)
             {
+                if (Session != null) Session.Frames.Captured -= OnSessionFrameCaptured;
                 Audio?.Dispose();
                 World.Dispose();
                 Graphics?.Dispose();
