@@ -361,7 +361,7 @@ namespace Simpiens.Client.Ui
             row.Children.Add(name);
 
             int pct = (int)System.MathF.Round(initial * 100f);
-            var slider = UiParts.Slider(0, 100, 5);
+            var slider = UiParts.Slider(0, 100, 1);
             slider.Visual.WidthUnits = DimensionUnitType.Absolute;
             slider.Width = 134f;
             slider.Visual.X = 56f;
@@ -392,7 +392,8 @@ namespace Simpiens.Client.Ui
         {
             int pct = (int)System.MathF.Round(value * 100f);
             if ((int)System.Math.Round(slider.Value) != pct) slider.Value = pct;
-            UiParts.SetText(label, System.FormattableString.Invariant($"{pct}%"));
+            int shown = (int)System.Math.Round(slider.Value);
+            UiParts.SetText(label, System.FormattableString.Invariant($"{shown}%"));
         }
 
         /// <summary>Pauses or resumes the world (P): its glyph is what it will do.</summary>

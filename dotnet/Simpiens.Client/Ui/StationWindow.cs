@@ -68,6 +68,9 @@ namespace Simpiens.Client.Ui
         /// <summary>A click on a face (Epic UI-Beta B4, D4): the dashboard view finds it on the map.</summary>
         public System.Action<EntityId> FindOnMap { get; set; }
 
+        /// <summary>Optional UI SFX callback for station actions.</summary>
+        public System.Action<Simpiens.Presentation.Audio.SoundId> PlaySound { get; set; }
+
         public StationWindow(StationModel model, IconAtlas icons, int stations, int recipes, PortraitAtlas portraits = null)
         {
             _model = model;
@@ -88,7 +91,7 @@ namespace Simpiens.Client.Ui
                 var group = AllGroups[g];
                 float width = group == StationGroup.TrainingYard ? 128f : 112f;
                 var gTab = UiParts.Button(StationModel.GroupLabel(group), width, 24f, UiText.SmallBold);
-                gTab.Click += (_, _) => { _model.ShowGroup(group); Bind(); };
+                gTab.Click += (_, _) => { _model.ShowGroup(group); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
                 _groupTabs.Add(gTab);
                 groupRow.Children.Add(gTab.Visual);
             }
@@ -123,7 +126,7 @@ namespace Simpiens.Client.Ui
             RightAligned(BuildButton, 0f);
             _unbuilt.Children.Add(BuildButton.Visual);
             body.Children.Add(_unbuilt);
-            BuildButton.Click += (_, _) => { _model.Build(); Bind(); };
+            BuildButton.Click += (_, _) => { _model.Build(); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin); };
 
             // Once built: the artisan or those who would take the work, then the order
             _built = UiParts.Column(0f);
@@ -174,9 +177,9 @@ namespace Simpiens.Client.Ui
             UiParts.CentreVertically(DismissButton.Visual);
             _artisanCard.Children.Add(DismissButton.Visual);
             _built.Children.Add(_artisanCard);
-            LessWageButton.Click += (_, _) => { _model.LessWage(); Bind(); };
-            MoreWageButton.Click += (_, _) => { _model.MoreWage(); Bind(); };
-            DismissButton.Click += (_, _) => { _model.Dismiss(); Bind(); };
+            LessWageButton.Click += (_, _) => { _model.LessWage(); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            MoreWageButton.Click += (_, _) => { _model.MoreWage(); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            DismissButton.Click += (_, _) => { _model.Dismiss(); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
 
             // Its shifts: the day's six blocks, then Set
             _shifts = UiParts.Column(4f);
@@ -189,14 +192,14 @@ namespace Simpiens.Client.Ui
                 int block = b;
                 var toggle = UiParts.Button(StationModel.BlockLabel(b), 76f, 28f);
                 toggle.X = b * 82f;
-                toggle.Click += (_, _) => { _model.ToggleBlock(block); Bind(); };
+                toggle.Click += (_, _) => { _model.ToggleBlock(block); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
                 _blocks.Add(toggle);
                 blocks.Children.Add(toggle.Visual);
             }
             ApplyButton = UiParts.PrimaryButton("Set wage and shifts", 170f, 28f, UiText.BodyBold);
             RightAligned(ApplyButton, 0f);
             blocks.Children.Add(ApplyButton.Visual);
-            ApplyButton.Click += (_, _) => { _model.ApplyArtisan(); Bind(); };
+            ApplyButton.Click += (_, _) => { _model.ApplyArtisan(); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin); };
             _shifts.Children.Add(blocks);
             _shiftsNote = UiParts.Text(string.Empty, UiStyle.TextSecondary, UiText.Small);
             _shifts.Children.Add(_shiftsNote);
@@ -242,7 +245,7 @@ namespace Simpiens.Client.Ui
             RightAligned(CancelButton, 0f);
             UiParts.CentreVertically(CancelButton.Visual);
             order.Children.Add(CancelButton.Visual);
-            CancelButton.Click += (_, _) => { _model.CancelOrder(); Bind(); };
+            CancelButton.Click += (_, _) => { _model.CancelOrder(); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
             _built.Children.Add(order);
             _orderParts.Add(order);
 
@@ -330,6 +333,7 @@ namespace Simpiens.Client.Ui
             {
                 if (card.Index < _model.Candidates.Count) _model.Hire(_model.Candidates[card.Index].CrawlerId);
                 Bind();
+                if (_model.Feedback.Tone == FeedbackTone.Ok) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiParchment);
             };
             parent.Children.Add(card.Root);
             card.Gap = Window.Gap(6f);
@@ -373,10 +377,10 @@ namespace Simpiens.Client.Ui
             UiParts.CentreVertically(row.Mend.Visual);
             row.Mend.IsVisible = false;
             row.Root.Children.Add(row.Mend.Visual);
-            row.Mend.Click += (_, _) => { _model.Mend(index); Bind(); };
-            row.Less.Click += (_, _) => { _model.LessCount(index); Bind(); };
-            row.More.Click += (_, _) => { _model.MoreCount(index); Bind(); };
-            row.Order.Click += (_, _) => { _model.Order(index); Bind(); };
+            row.Mend.Click += (_, _) => { _model.Mend(index); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin); };
+            row.Less.Click += (_, _) => { _model.LessCount(index); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            row.More.Click += (_, _) => { _model.MoreCount(index); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            row.Order.Click += (_, _) => { _model.Order(index); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiParchment); };
             parent.Children.Add(row.Root);
             return row;
         }
@@ -387,7 +391,7 @@ namespace Simpiens.Client.Ui
             {
                 int index = _tabs.Count;
                 var tab = UiParts.Button(string.Empty, 110f, 28f, UiText.BodyBold);
-                tab.Click += (_, _) => { _model.Show(index); Bind(); };
+                tab.Click += (_, _) => { _model.Show(index); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
                 _tabs.Add(tab);
                 _stationRow.Children.Add(tab.Visual);
             }

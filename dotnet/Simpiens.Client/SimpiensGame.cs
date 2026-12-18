@@ -20,6 +20,8 @@ namespace Simpiens.Client
         private Point? _requestedWindowSize;
         private bool _requestedFullScreen, _keepRequest;
         private Point _windowedSize;
+        private bool _audioSettingsDirty;
+        private float _audioSaveDelay;
 
         public SimpiensGame(ClientOptions options = null)
         {
@@ -75,6 +77,7 @@ namespace Simpiens.Client
         /// </summary>
         public void Restart(ClientOptions options)
         {
+            FlushAudioSettingsSave();
             while (Screens.Top is CutsceneScreen cutscene) EndCutscene(cutscene);
             Screens.Clear();
             if (Session != null) Session.Frames.Captured -= OnSessionFrameCaptured;
@@ -104,15 +107,38 @@ namespace Simpiens.Client
         /// <summary>Procedural audio coordinator and mixer (Epic AUDIO, AUD-1).</summary>
         public ClientAudio Audio { get; private set; }
 
-        /// <summary>Updates active audio mix settings and persists them when the host provides a settings file.</summary>
-        public void SetAudioSettings(in Simpiens.Presentation.Audio.AudioSettings settings, bool persist = true)
+        /// <summary>Updates active audio mix settings and persists them (immediately or debounced for slider drags) when the host provides a settings file.</summary>
+        public void SetAudioSettings(in Simpiens.Presentation.Audio.AudioSettings settings, bool persist = true, bool debounce = false)
         {
             var clamped = settings.Clamp();
             Options.AudioSettings = clamped;
             Audio?.SetSettings(clamped);
             if (!persist || string.IsNullOrEmpty(Options.SettingsFile)) return;
+            if (debounce)
+            {
+                _audioSettingsDirty = true;
+                _audioSaveDelay = 0.35f;
+                return;
+            }
+            _audioSettingsDirty = false;
+            _audioSaveDelay = 0f;
+            SaveAudioSettingsNow(clamped);
+        }
+
+        /// <summary>Flushes any pending debounced audio settings write to disk immediately.</summary>
+        public void FlushAudioSettingsSave()
+        {
+            if (!_audioSettingsDirty) return;
+            _audioSettingsDirty = false;
+            _audioSaveDelay = 0f;
+            if (string.IsNullOrEmpty(Options?.SettingsFile)) return;
+            SaveAudioSettingsNow(Options.AudioSettings);
+        }
+
+        private void SaveAudioSettingsNow(in Simpiens.Presentation.Audio.AudioSettings settings)
+        {
             var file = ClientSettings.Load(Options.SettingsFile);
-            file.ApplyAudioSettings(clamped);
+            file.ApplyAudioSettings(settings);
             file.Save(Options.SettingsFile);
         }
 
@@ -298,6 +324,11 @@ namespace Simpiens.Client
             bool effectivePaused = Session.Paused || !Screens.WorldAdvances;
             Audio?.UpdateWorld(Session.Frames, Session.Simulation.Sectors?.Map, World.View, seconds, Session.Speed, effectivePaused, IsActive);
             Audio?.Update(seconds, IsActive);
+            if (_audioSettingsDirty)
+            {
+                _audioSaveDelay -= seconds;
+                if (_audioSaveDelay <= 0f) FlushAudioSettingsSave();
+            }
             TimingsOverlay?.Update(seconds);
             base.Update(gameTime);
         }
@@ -317,6 +348,7 @@ namespace Simpiens.Client
         {
             if (disposing)
             {
+                FlushAudioSettingsSave();
                 if (Session != null) Session.Frames.Captured -= OnSessionFrameCaptured;
                 Audio?.Dispose();
                 World.Dispose();

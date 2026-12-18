@@ -73,6 +73,7 @@ namespace Simpiens.Client
         private EntityId _lastHovered;
         private float _hoverRefresh;
         private bool _handCursor;
+        private bool _wasMenuOpen;
         private string _lastClockTip;
 
         public PlayScreen(SimpiensGame game) => _game = game ?? throw new ArgumentNullException(nameof(game));
@@ -134,11 +135,12 @@ namespace Simpiens.Client
             header.FullScreenButton.Click += (_, _) => { _game.RequestFullScreen(!_game.IsFullScreen); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); };
             Tooltips.Register(header.FullScreenButton.Visual, "Fill the screen, or go back to the window");
             Dashboard.PlaySound = id => _game.Audio?.PlayUi(id);
+            _game.World.PlaySound = id => _game.Audio?.PlayUi(id);
             header.BindAudioSettings(_game.Audio.Settings);
             header.AudioSettingsChanged += next =>
             {
                 bool mutedChanged = next.Muted != _game.Audio.Settings.Muted;
-                _game.SetAudioSettings(next);
+                _game.SetAudioSettings(next, persist: true, debounce: !mutedChanged);
                 header.BindAudioSettings(_game.Audio.Settings);
                 if (!next.Muted) _game.Audio.PlayUi(mutedChanged ? Simpiens.Presentation.Audio.SoundId.UiClick : Simpiens.Presentation.Audio.SoundId.UiSliderTick);
             };
@@ -200,11 +202,37 @@ namespace Simpiens.Client
                     if (keys.OpenBountiesPressed) { Dashboard.Model.ToggleBounties(); Dashboard.Refresh(); _game.Audio?.PlayUi(Dashboard.Model.Bounties.IsOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose); }
                     if (keys.OpenGuildPressed) { Dashboard.Model.ToggleGuild(); Dashboard.Refresh(); _game.Audio?.PlayUi(Dashboard.Model.Guild.IsOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose); }
                     if (keys.OpenWorkshopPressed) { Dashboard.Model.ToggleStations(); Dashboard.Refresh(); _game.Audio?.PlayUi(Dashboard.Model.Stations.IsOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose); }
-                    if (keys.OpenBuildingsPressed) { Dashboard.Model.ToggleBuildings(); Dashboard.Refresh(); _game.Audio?.PlayUi(Dashboard.Model.Buildings.IsOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose); }
-                    if (keys.FollowSelectedPressed) { Dashboard.Model.ToggleFollow(); Dashboard.Refresh(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
+                    if (keys.OpenBuildingsPressed)
+                    {
+                        bool wasOpen = Dashboard.Model.Buildings.IsOpen;
+                        Dashboard.Model.ToggleBuildings();
+                        Dashboard.Refresh();
+                        if (Dashboard.Model.Buildings.IsOpen != wasOpen)
+                            _game.Audio?.PlayUi(Dashboard.Model.Buildings.IsOpen ? Simpiens.Presentation.Audio.SoundId.DoorWood : Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                    }
+                    if (keys.FollowSelectedPressed)
+                    {
+                        if (Dashboard.Model.SelectedCrawler != default || Dashboard.Model.SelectedCreature != default)
+                        {
+                            Dashboard.Model.ToggleFollow();
+                            Dashboard.Refresh();
+                            _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
+                        }
+                    }
                     if (keys.PausePressed) { Dashboard.Model.Header.TogglePause(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
                     if (keys.SpeedKey > 0) { Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
-                    if (keys.EscapePressed && (Help?.Close() == true || Dashboard.CloseWindow())) keys.EscapePressed = false; // Esc closes help or a window before it stops the camera
+                    if (keys.EscapePressed)
+                    {
+                        if (Help?.Close() == true)
+                        {
+                            _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                            keys.EscapePressed = false;
+                        }
+                        else if (Dashboard.CloseWindow())
+                        {
+                            keys.EscapePressed = false; // Esc closes help or a window before it stops the camera
+                        }
+                    }
                 }
             }
 
@@ -243,6 +271,9 @@ namespace Simpiens.Client
             }
             if (ui.IsOwner)
             {
+                bool menuOpen = Dashboard != null && Dashboard.Header.MenuOpen;
+                if (_wasMenuOpen && !menuOpen) _game.FlushAudioSettingsSave();
+                _wasMenuOpen = menuOpen;
                 Dashboard?.Header.BindWindowSize(viewport.Width, viewport.Height, _game.IsFullScreen);
                 if (_game.Audio != null) Dashboard?.Header.BindAudioSettings(_game.Audio.Settings);
             }

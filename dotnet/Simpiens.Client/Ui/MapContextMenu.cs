@@ -72,6 +72,7 @@ namespace Simpiens.Client.Ui
                 button.Click += (_, _) =>
                 {
                     _model.ContextMenu.Execute(slot);
+                    ActionTriggered?.Invoke();
                     _onChanged?.Invoke();
                 };
                 _buttons.Add(button);
@@ -85,6 +86,8 @@ namespace Simpiens.Client.Ui
         public ContainerRuntime Root { get; }
         /// <summary>Optional tooltip overlay set by <see cref="PlayScreen"/>.</summary>
         public Tooltips Tips { get; set; }
+        /// <summary>Raised when a context menu item runs so UI SFX can click.</summary>
+        public Action ActionTriggered { get; set; }
         public bool IsShown => Root.Visible;
         public string TitleShown => _title.Text;
         public int ActionCountShown

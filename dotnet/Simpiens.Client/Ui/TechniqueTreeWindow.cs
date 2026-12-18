@@ -132,7 +132,7 @@ namespace Simpiens.Client.Ui
                 entry.Button.Visual.Children.Add(entry.Text);
                 entry.Button.Visual.Children.Add(entry.Band);
                 var picked = entry.Skill;
-                entry.Button.Click += (_, _) => { _model.SelectSkill(picked); Bind(); };
+                entry.Button.Click += (_, _) => { _model.SelectSkill(picked); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
                 skills.Children.Add(entry.Button.Visual);
                 _skills.Add(entry);
             }
@@ -190,11 +190,14 @@ namespace Simpiens.Client.Ui
             OfferButton = UiParts.PrimaryButton(string.Empty, DetailWidth - 24f, 32f, UiText.BodyBold);
             OfferButton.Visual.YUnits = GeneralUnitType.PixelsFromSmall;
             OfferButton.Visual.YOrigin = VerticalAlignment.Top;
-            OfferButton.Click += (_, _) => { _model.Offer(); Bind(); };
+            OfferButton.Click += (_, _) => { _model.Offer(); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin); };
             column.Children.Add(OfferButton.Visual);
             _feedback = Wrapped(UiStyle.Success, UiText.Small);
             column.Children.Add(_feedback);
         }
+
+        /// <summary>Optional UI SFX callback for skill/node selection and sponsoring.</summary>
+        public System.Action<Simpiens.Presentation.Audio.SoundId> PlaySound { get; set; }
 
         /// <summary>The detail column's width: what the body leaves after the skills and the tree.</summary>
         private const float DetailWidth = Width - 2f * Window.Padding - DetailX;
@@ -403,7 +406,7 @@ namespace Simpiens.Client.Ui
                 }
                 node.Button.Visual.Children.Add(effects);
                 var me = node;
-                node.Button.Click += (_, _) => { _model.SelectTechnique(me.Technique); Bind(); };
+                node.Button.Click += (_, _) => { _model.SelectTechnique(me.Technique); Bind(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
                 tree.Children.Add(node.Button.Visual);
                 tier.Nodes[n] = node;
             }

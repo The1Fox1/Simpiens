@@ -41,6 +41,7 @@ namespace Simpiens.Presentation.Audio
         private long _lastTick = long.MinValue;
         private uint _lastEpoch = uint.MaxValue;
         private AmbientMix _ambient;
+        private bool _ambientSeeded;
         private bool _hasPendingIngested;
         private bool _clearOnNextIngest;
         private bool _clockAdvancedForFrame;
@@ -60,6 +61,7 @@ namespace Simpiens.Presentation.Audio
             _lastTick = long.MinValue;
             _lastEpoch = uint.MaxValue;
             _ambient = default;
+            _ambientSeeded = false;
             _hasPendingIngested = false;
             _clearOnNextIngest = false;
             _clockAdvancedForFrame = false;
@@ -140,6 +142,7 @@ namespace Simpiens.Presentation.Audio
                     if (paused) SyncHpBaselines(frame);
                     else IngestTickCues(frame, frames, map, view, speed >= 4f);
                 }
+                StampSurvivingCooldowns();
                 UpdateAmbientTarget(frame, map, view, dt, paused);
                 return;
             }
@@ -166,6 +169,16 @@ namespace Simpiens.Presentation.Audio
             }
 
             IngestTickCues(frame, frames, map, view, speed >= 4f);
+            StampSurvivingCooldowns();
+        }
+
+        private void StampSurvivingCooldowns()
+        {
+            for (int i = 0; i < _commandCount; i++)
+            {
+                int idx = (int)_commands[i].Id;
+                if ((uint)idx < (uint)_lastPlayed.Length) _lastPlayed[idx] = _realTime;
+            }
         }
 
         private void IngestTickCues(WorldViewFrame frame, WorldViewFrames frames, MapDefinition map, in View view, bool fast)
@@ -277,10 +290,6 @@ namespace Simpiens.Presentation.Audio
                 case ChronicleEventType.CreatureSlain:
                     id = SoundId.CreatureSlain;
                     return true;
-                case ChronicleEventType.BountyPosted:
-                case ChronicleEventType.ExpeditionSent:
-                    id = SoundId.UiParchment;
-                    return true;
                 case ChronicleEventType.CrawlerDowned:
                 case ChronicleEventType.CrawlerDied:
                 case ChronicleEventType.ExpeditionDowned:
@@ -339,8 +348,10 @@ namespace Simpiens.Presentation.Audio
                     if (visible && _prevCrawlerHp.TryGetValue(e.Id, out var prev))
                     {
                         float delta = hp - prev.Hp;
-                        if (delta <= -3f) TryEmitSpatial(SoundId.MeleeHit, pos, view, frame.Tick, fast);
-                        else if (delta >= 8f) TryEmitSpatial(SoundId.HealChime, pos, view, frame.Tick, fast);
+                        if (delta <= -3f && (e.Flags & CrawlerFlags.Collapsed) == 0)
+                            TryEmitSpatial(SoundId.MeleeHit, pos, view, frame.Tick, fast);
+                        else if (delta >= 8f && e.VisualState != AgentVisualState.Sleeping && (e.Flags & CrawlerFlags.Collapsed) == 0)
+                            TryEmitSpatial(SoundId.HealChime, pos, view, frame.Tick, fast);
                     }
                     _prevCrawlerHp[e.Id] = new TrackedHp { Hp = hp, SeenTick = frame.Tick, LastPosition = pos, LastSectorId = e.SectorId };
 
@@ -482,7 +493,14 @@ namespace Simpiens.Presentation.Audio
         private void SlewAmbient(in AmbientMix target, float dt, bool paused)
         {
             var goal = paused ? target.Scaled(0.55f) : target;
-            float k = dt <= 0f ? 1f : Math.Clamp(dt * 2.5f, 0f, 1f);
+            if (!_ambientSeeded)
+            {
+                _ambient = goal;
+                _ambientSeeded = true;
+                return;
+            }
+            if (dt <= 0f) return;
+            float k = Math.Clamp(dt * 2.5f, 0f, 1f);
             _ambient.CaveWind += (goal.CaveWind - _ambient.CaveWind) * k;
             _ambient.HearthCrackle += (goal.HearthCrackle - _ambient.HearthCrackle) * k;
             _ambient.TavernEvening += (goal.TavernEvening - _ambient.TavernEvening) * k;
@@ -525,7 +543,8 @@ namespace Simpiens.Presentation.Audio
             else
             {
                 float t = Math.Clamp((normDist - 1.0f) / 1.2f, 0f, 1f);
-                gain = 0.85f * (1f - t) + 0.15f * t;
+                float remain = 1f - t;
+                gain = 0.85f * remain * remain;
             }
             if (floorGain > gain) gain = floorGain;
 
@@ -559,11 +578,18 @@ namespace Simpiens.Presentation.Audio
             }
 
             var cmd = new AudioCommand(id, spec.Bus, volume, pitch, pan, spec.Priority);
-            if (InsertCommand(cmd)) _lastPlayed[idx] = _realTime;
+            InsertCommand(cmd);
         }
 
         private bool InsertCommand(in AudioCommand cmd)
         {
+            // Within a single frame/tick, keep the loudest (closest to camera) candidate for each SoundId.
+            for (int i = 0; i < _commandCount; i++)
+            {
+                if (_commands[i].Id != cmd.Id) continue;
+                if (cmd.Volume > _commands[i].Volume) _commands[i] = cmd;
+                return true;
+            }
             if (_commandCount < MaxCommandsPerFrame)
             {
                 _commands[_commandCount++] = cmd;
@@ -571,15 +597,18 @@ namespace Simpiens.Presentation.Audio
             }
             int lowestIdx = 0;
             byte lowestPriority = _commands[0].Priority;
+            float lowestVol = _commands[0].Volume;
             for (int i = 1; i < _commandCount; i++)
             {
-                if (_commands[i].Priority < lowestPriority)
+                if (_commands[i].Priority < lowestPriority
+                    || (_commands[i].Priority == lowestPriority && _commands[i].Volume < lowestVol))
                 {
                     lowestPriority = _commands[i].Priority;
+                    lowestVol = _commands[i].Volume;
                     lowestIdx = i;
                 }
             }
-            if (cmd.Priority <= lowestPriority) return false;
+            if (cmd.Priority < lowestPriority || (cmd.Priority == lowestPriority && cmd.Volume <= lowestVol)) return false;
             _commands[lowestIdx] = cmd;
             return true;
         }

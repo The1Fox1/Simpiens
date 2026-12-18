@@ -11,5 +11,7 @@ namespace Simpiens.Client.Audio
         void Play(in AudioCommand command, float busGain);
         void UpdateAmbient(in AmbientMix mix, float ambientGain, bool active);
         void Update(float realSeconds, bool active);
+        /// <summary>Silences any currently ringing one-shot voices (e.g., on mute or window focus loss).</summary>
+        void StopOneShots() { }
     }
 }

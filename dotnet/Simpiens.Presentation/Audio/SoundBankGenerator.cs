@@ -54,11 +54,24 @@ namespace Simpiens.Presentation.Audio
                 SoundId.StingMasterpiece => SynthesizeStingMasterpiece(),
                 _ => SynthesizeUiClick(),
             };
-            return EncodePcm16(samples);
+            bool isLoop = AudioSpecs.Get(id).IsLoop;
+            return EncodePcm16(samples, isLoop);
         }
 
-        private static byte[] EncodePcm16(float[] samples)
+        private static byte[] EncodePcm16(float[] samples, bool isLoop)
         {
+            if (!isLoop && samples.Length > 16)
+            {
+                // Apply a short raised-cosine tail fade-out so every one-shot terminates cleanly at 0 without end clicks.
+                int fadeLen = Math.Min(Ms(8), samples.Length / 4);
+                int start = samples.Length - fadeLen;
+                for (int i = 0; i < fadeLen; i++)
+                {
+                    float u = (float)i / fadeLen;
+                    float w = 0.5f * (1f + MathF.Cos(u * MathF.PI));
+                    samples[start + i] *= w;
+                }
+            }
             float peak = 0f;
             for (int i = 0; i < samples.Length; i++)
             {
@@ -79,16 +92,16 @@ namespace Simpiens.Presentation.Audio
             return pcm;
         }
 
-        private static float[] MakeLoopBuffer(Action<float[], uint> fill)
+        private static float[] MakeLoopBuffer(Action<float[], uint> fillStochastic, Action<float[]> addPeriodic = null)
         {
             int loopLen = SampleRate * AmbientLoopSeconds;
             int xfade = (int)(SampleRate * CrossfadeSeconds);
             var raw = new float[loopLen + xfade];
-            fill(raw, 0x9E3779B9u);
+            fillStochastic(raw, 0x9E3779B9u);
 
             var loop = new float[loopLen];
             Array.Copy(raw, 0, loop, 0, loopLen);
-            // Equal-power crossfade of overflow tail into the head so loop boundaries match smoothly
+            // Equal-power crossfade ONLY on stochastic/uncorrelated noise beds; integer-period harmonics are added after so they never bulge +3 dB at the seam.
             for (int i = 0; i < xfade; i++)
             {
                 float t = (float)i / xfade;
@@ -96,6 +109,7 @@ namespace Simpiens.Presentation.Audio
                 float fadeOut = MathF.Cos(t * (MathF.PI * 0.5f));
                 loop[i] = loop[i] * fadeIn + raw[loopLen + i] * fadeOut;
             }
+            addPeriodic?.Invoke(loop);
             return loop;
         }
 
@@ -110,12 +124,10 @@ namespace Simpiens.Presentation.Audio
             {
                 float t = (float)i / SampleRate;
                 float white = NextSigned(ref rng);
-                // Slow cave air swell (0.25 Hz integer period over 4s loop)
                 float swell = 0.65f + 0.35f * MathF.Sin(TwoPi * 0.5f * t);
                 lp1 += 0.045f * (white - lp1);
                 lp2 += 0.018f * (lp1 - lp2);
-                float rumble = 0.12f * MathF.Sin(TwoPi * 54f * t + 0.4f * MathF.Sin(TwoPi * 0.25f * t));
-                float wind = (lp2 * 4.2f * swell + rumble) * 0.42f;
+                float wind = lp2 * 4.2f * swell * 0.42f;
 
                 if (i == nextDrip)
                 {
@@ -137,6 +149,13 @@ namespace Simpiens.Presentation.Audio
                 }
                 buf[i] = wind + drip;
             }
+        }, loop =>
+        {
+            for (int i = 0; i < loop.Length; i++)
+            {
+                float t = (float)i / SampleRate;
+                loop[i] += 0.12f * MathF.Sin(TwoPi * 54f * t + 0.4f * MathF.Sin(TwoPi * 0.25f * t)) * 0.42f;
+            }
         });
 
         private static float[] SynthesizeAmbientHearthCrackle() => MakeLoopBuffer((buf, seed) =>
@@ -153,8 +172,14 @@ namespace Simpiens.Presentation.Audio
                 crackleEnv *= 0.965f;
                 float pop = white * crackleEnv;
                 crackleNoiseLp += 0.35f * (pop - crackleNoiseLp);
-                float emberSigh = 0.07f * MathF.Sin(TwoPi * 96f * t);
-                buf[i] = (flame + emberSigh) * 0.36f + (pop - crackleNoiseLp * 0.5f) * 0.42f;
+                buf[i] = flame * 0.36f + (pop - crackleNoiseLp * 0.5f) * 0.42f;
+            }
+        }, loop =>
+        {
+            for (int i = 0; i < loop.Length; i++)
+            {
+                float t = (float)i / SampleRate;
+                loop[i] += 0.07f * MathF.Sin(TwoPi * 96f * t) * 0.36f;
             }
         });
 
@@ -168,13 +193,9 @@ namespace Simpiens.Presentation.Audio
             {
                 float t = (float)i / SampleRate;
                 float white = NextSigned(ref rng);
-                // Warm low-mid room murmur
                 bp1 += 0.09f * (white - bp1);
                 lp1 += 0.015f * (bp1 - lp1);
                 float murmur = (bp1 - lp1) * 1.8f * (0.70f + 0.30f * MathF.Sin(TwoPi * 0.75f * t));
-                // Muted warm hearth chord fifths gently breathing
-                float lute = (0.55f * MathF.Sin(TwoPi * 220f * t) + 0.35f * MathF.Sin(TwoPi * 330f * t))
-                    * 0.08f * (0.5f + 0.5f * MathF.Sin(TwoPi * 0.25f * t));
 
                 if (i == clinkTimer)
                 {
@@ -187,10 +208,18 @@ namespace Simpiens.Presentation.Audio
                 {
                     float ct = (float)clinkAge / SampleRate;
                     clink = (MathF.Sin(TwoPi * clinkFreq * ct) + 0.45f * MathF.Sin(TwoPi * (clinkFreq * 1.51f) * ct))
-                        * MathF.Exp(-ct * 32f) * 0.14f;
+                        * MathF.Exp(-ct * 32f) * MathF.Min(1f, ct / 0.002f) * 0.14f;
                     clinkAge++;
                 }
-                buf[i] = murmur * 0.35f + lute + clink;
+                buf[i] = murmur * 0.35f + clink;
+            }
+        }, loop =>
+        {
+            for (int i = 0; i < loop.Length; i++)
+            {
+                float t = (float)i / SampleRate;
+                loop[i] += (0.55f * MathF.Sin(TwoPi * 220f * t) + 0.35f * MathF.Sin(TwoPi * 330f * t))
+                    * 0.08f * (0.5f + 0.5f * MathF.Sin(TwoPi * 0.25f * t));
             }
         });
 
@@ -204,9 +233,15 @@ namespace Simpiens.Presentation.Audio
                 float bellows = 0.55f + 0.45f * MathF.Sin(TwoPi * 1.0f * t);
                 float white = NextSigned(ref rng);
                 lp += 0.055f * (white - lp);
-                float furnace = (0.28f * MathF.Sin(TwoPi * 72f * t) + 0.12f * MathF.Sin(TwoPi * 144f * t)) * (0.7f + 0.3f * bellows);
-                float air = lp * 2.4f * bellows;
-                buf[i] = (furnace + air) * 0.34f;
+                buf[i] = lp * 2.4f * bellows * 0.34f;
+            }
+        }, loop =>
+        {
+            for (int i = 0; i < loop.Length; i++)
+            {
+                float t = (float)i / SampleRate;
+                float bellows = 0.55f + 0.45f * MathF.Sin(TwoPi * 1.0f * t);
+                loop[i] += (0.28f * MathF.Sin(TwoPi * 72f * t) + 0.12f * MathF.Sin(TwoPi * 144f * t)) * (0.7f + 0.3f * bellows) * 0.34f;
             }
         });
 
@@ -323,10 +358,15 @@ namespace Simpiens.Presentation.Audio
             for (int i = 0; i < n; i++)
             {
                 float t = (float)i / SampleRate;
-                float f = i < split ? 587.33f : 880f;
-                float local = i < split ? t : (float)(i - split) / SampleRate;
-                float env = MathF.Exp(-local * 14f) * MathF.Min(1f, local / 0.005f);
-                buf[i] = (MathF.Sin(TwoPi * f * t) + 0.35f * MathF.Sin(TwoPi * f * 2f * t)) * env * 0.62f;
+                float e1 = MathF.Exp(-t * 20f) * MathF.Min(1f, t / 0.005f);
+                float s = (MathF.Sin(TwoPi * 587.33f * t) + 0.35f * MathF.Sin(TwoPi * 1174.66f * t)) * e1 * 0.55f;
+                if (i >= split)
+                {
+                    float t2 = (float)(i - split) / SampleRate;
+                    float e2 = MathF.Exp(-t2 * 16f) * MathF.Min(1f, t2 / 0.005f);
+                    s += (MathF.Sin(TwoPi * 880f * t2) + 0.35f * MathF.Sin(TwoPi * 1760f * t2)) * e2 * 0.62f;
+                }
+                buf[i] = s;
             }
             return buf;
         }
@@ -401,10 +441,13 @@ namespace Simpiens.Presentation.Audio
             int n = Ms(280);
             var buf = new float[n];
             uint rng = 0x57B1u;
+            float phase = 0f;
             for (int i = 0; i < n; i++)
             {
                 float t = (float)i / SampleRate;
-                float thud = MathF.Sin(TwoPi * (145f - 60f * MathF.Min(1f, t * 8f)) * t) * MathF.Exp(-t * 18f);
+                float freq = 145f - 60f * MathF.Min(1f, t * 8f);
+                phase += TwoPi * freq / SampleRate;
+                float thud = MathF.Sin(phase) * MathF.Exp(-t * 18f);
                 float snap = NextSigned(ref rng) * MathF.Exp(-t * 55f) * 0.42f;
                 buf[i] = (thud * 0.75f + snap) * MathF.Min(1f, t / 0.002f);
             }
@@ -458,12 +501,21 @@ namespace Simpiens.Presentation.Audio
         {
             int n = Ms(200);
             var buf = new float[n];
+            int latchStart = (int)(n * 0.72f);
+            float creakPhase = 0f;
             for (int i = 0; i < n; i++)
             {
                 float t = (float)i / SampleRate;
                 float u = (float)i / n;
-                float creak = MathF.Sin(TwoPi * (190f + 75f * MathF.Sin(u * MathF.PI)) * t) * MathF.Exp(-t * 15f);
-                float latch = u > 0.72f ? MathF.Sin(TwoPi * 130f * t) * MathF.Exp(-(u - 0.72f) * 40f) : 0f;
+                float creakFreq = 190f + 75f * MathF.Sin(u * MathF.PI);
+                creakPhase += TwoPi * creakFreq / SampleRate;
+                float creak = MathF.Sin(creakPhase) * MathF.Exp(-t * 15f);
+                float latch = 0f;
+                if (i >= latchStart)
+                {
+                    float lt = (float)(i - latchStart) / SampleRate;
+                    latch = MathF.Sin(TwoPi * 130f * lt) * MathF.Exp(-lt * 65f) * MathF.Min(1f, lt / 0.003f);
+                }
                 buf[i] = (creak * 0.55f + latch * 0.5f) * MathF.Min(1f, t / 0.005f);
             }
             return buf;

@@ -285,6 +285,9 @@ namespace Simpiens.Client
         /// <summary>The next wall style: cutaway, full, low, and round again (M3 design D7).</summary>
         public void CycleWallStyle() => Scene.WallStyle = (WallStyle)(((int)Scene.WallStyle + 1) % 3);
 
+        /// <summary>Optional UI SFX callback when clicking a map facility opens a window.</summary>
+        public Action<Simpiens.Presentation.Audio.SoundId> PlaySound { get; set; }
+
         /// <summary>
         /// A left click on the map at a screen point: it picks what the last frame drew there (the picture the player
         /// clicked on), and selects that crawler or the room under the point; a click on the stall opens the merchant
@@ -297,16 +300,19 @@ namespace Simpiens.Client
             if (picked != default && IsStall(picked))
             {
                 _session.DashboardModel.OpenMerchant(); // the stall opens the merchant terminal (Epic UI-Beta B5)
+                PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
                 return;
             }
             if (picked != default && StationPick.TryIndex(picked, _session.Frames.Current, out int station))
             {
                 _session.DashboardModel.OpenStation(station); // a station opens its window (Epic 10 Part 2, W1.6a)
+                PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
                 return;
             }
             if (picked != default && BuildingPick.TryIndex(picked, _session.Simulation.Host.Current?.Map, out int building))
             {
                 _session.DashboardModel.OpenBuilding(building); // a building's sign opens its window (Epic PLACES plan 4, W.3, D11)
+                PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.DoorWood);
                 return;
             }
             _session.Selection.ClickAt(View.ScreenToFloor(screen), picked);

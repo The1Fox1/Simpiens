@@ -13,6 +13,7 @@ namespace Simpiens.Client.Audio
     {
         private readonly float[] _lastPlayedAt = new float[AudioSpecs.Count];
         private float _realSeconds;
+        private uint _uiSequence;
         private AmbientMix _ambientMix;
         private bool _wasActive = true;
 
@@ -49,7 +50,10 @@ namespace Simpiens.Client.Audio
 
         public void SetSettings(in AudioSettings settings)
         {
+            var prev = Settings;
             Settings = settings.Clamp();
+            if ((Settings.Muted && !prev.Muted) || Settings.Master <= 0.001f)
+                Backend.StopOneShots();
             ApplyAmbient(_wasActive);
         }
 
@@ -74,7 +78,17 @@ namespace Simpiens.Client.Audio
             if (_realSeconds - _lastPlayedAt[index] < spec.CooldownSeconds) return;
             _lastPlayedAt[index] = _realSeconds;
 
-            var cmd = new AudioCommand(id, spec.Bus, spec.BaseVolume * volumeScale, pitch, pan: 0f, spec.Priority);
+            float finalPitch = pitch;
+            if (finalPitch == 0f && spec.PitchJitter > 0f)
+            {
+                uint h = ((uint)index * 2654435761u) ^ (++_uiSequence * 2246822519u);
+                h ^= h >> 15;
+                h *= 0x85EBCA6Bu;
+                float unit = (h & 0xFFFFu) / 65535f;
+                finalPitch = (unit * 2f - 1f) * spec.PitchJitter;
+            }
+
+            var cmd = new AudioCommand(id, spec.Bus, spec.BaseVolume * volumeScale, finalPitch, pan: 0f, spec.Priority);
             Backend.Play(cmd, busGain);
         }
 
@@ -104,6 +118,8 @@ namespace Simpiens.Client.Audio
         public void Update(float realSeconds, bool active)
         {
             if (realSeconds > 0f) _realSeconds += realSeconds;
+            if (!active && _wasActive && Settings.MuteWhenUnfocused)
+                Backend.StopOneShots();
             _wasActive = active;
             ApplyAmbient(active);
             Backend.Update(realSeconds, active);

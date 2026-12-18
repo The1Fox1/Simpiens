@@ -81,7 +81,7 @@ namespace Simpiens.Client.Audio
             float volume = Math.Clamp(command.Volume * busGain, 0f, 1f);
             if (volume <= 0.001f) return;
 
-            int slotIndex = FindVoiceSlot(command.Priority);
+            int slotIndex = FindVoiceSlot(command.Id, command.Priority);
             if (slotIndex < 0) return;
 
             try
@@ -114,6 +114,7 @@ namespace Simpiens.Client.Audio
             {
                 IsAvailable = false;
                 SimLog.Bootstrap.ZLogWarning($"Audio playback disabled ({e.GetType().Name}): {e.Message}");
+                ReleaseNativeResources();
             }
         }
 
@@ -131,10 +132,26 @@ namespace Simpiens.Client.Audio
             {
                 IsAvailable = false;
                 SimLog.Bootstrap.ZLogWarning($"Ambient audio disabled ({e.GetType().Name}): {e.Message}");
+                ReleaseNativeResources();
             }
         }
 
         public void Update(float realSeconds, bool active) { }
+
+        public void StopOneShots()
+        {
+            if (_disposed) return;
+            for (int i = 0; i < _voices.Length; i++)
+            {
+                var inst = _voices[i].Instance;
+                if (inst == null || inst.IsDisposed) continue;
+                try
+                {
+                    if (inst.State != SoundState.Stopped) inst.Stop();
+                }
+                catch { }
+            }
+        }
 
         public void Dispose()
         {
@@ -159,12 +176,14 @@ namespace Simpiens.Client.Audio
                 }
                 return;
             }
-            inst.Volume = target;
-            if (inst.State != SoundState.Playing) inst.Play();
+            if (MathF.Abs(inst.Volume - target) > 0.002f) inst.Volume = target;
+            if (inst.State == SoundState.Paused) inst.Resume();
+            else if (inst.State != SoundState.Playing) inst.Play();
         }
 
-        private int FindVoiceSlot(byte incomingPriority)
+        private int FindVoiceSlot(SoundId id, byte incomingPriority)
         {
+            int firstFree = -1;
             int victim = -1;
             byte lowestPriority = byte.MaxValue;
             uint oldestSequence = uint.MaxValue;
@@ -172,7 +191,18 @@ namespace Simpiens.Client.Audio
             for (int i = 0; i < _voices.Length; i++)
             {
                 var inst = _voices[i].Instance;
-                if (inst == null || inst.IsDisposed || inst.State == SoundState.Stopped) return i;
+                if (inst == null || inst.IsDisposed)
+                {
+                    if (firstFree < 0) firstFree = i;
+                    continue;
+                }
+                if (inst.State == SoundState.Stopped)
+                {
+                    // Prefer reusing a stopped instance already bound to the same SoundId (zero native churn).
+                    if (_voices[i].Id == id) return i;
+                    if (firstFree < 0) firstFree = i;
+                    continue;
+                }
                 byte p = _voices[i].Priority;
                 uint seq = _voices[i].Sequence;
                 if (p < lowestPriority || (p == lowestPriority && seq < oldestSequence))
@@ -183,6 +213,7 @@ namespace Simpiens.Client.Audio
                 }
             }
 
+            if (firstFree >= 0) return firstFree;
             return victim >= 0 && incomingPriority >= lowestPriority ? victim : -1;
         }
 
@@ -195,7 +226,7 @@ namespace Simpiens.Client.Audio
 
         private static bool TryLoadNative(string libraryName)
         {
-            if (!NativeLibrary.TryLoad(libraryName, typeof(XnaAudioBackend).Assembly, DllImportSearchPath.ApplicationDirectory | DllImportSearchPath.System32, out IntPtr handle))
+            if (!NativeLibrary.TryLoad(libraryName, typeof(XnaAudioBackend).Assembly, searchPath: null, out IntPtr handle))
             {
                 if (!NativeLibrary.TryLoad(libraryName, out handle)) return false;
             }

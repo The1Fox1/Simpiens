@@ -12,6 +12,7 @@ namespace Simpiens.Client.Audio
         public void Play(in AudioCommand command, float busGain) { }
         public void UpdateAmbient(in AmbientMix mix, float ambientGain, bool active) { }
         public void Update(float realSeconds, bool active) { }
+        public void StopOneShots() { }
         public void Dispose() { }
     }
 }
