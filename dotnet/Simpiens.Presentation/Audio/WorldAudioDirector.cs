@@ -50,8 +50,8 @@ namespace Simpiens.Presentation.Audio
 
         public ReadOnlySpan<AudioCommand> Commands => _commands.AsSpan(0, _commandCount);
         public AmbientMix Ambient => _ambient;
-        internal int TrackedCrawlerCount => _prevCrawlerHp.Count;
-        internal int TrackedCreatureCount => _prevCreatureHp.Count;
+        public int TrackedCrawlerCount => _prevCrawlerHp.Count;
+        public int TrackedCreatureCount => _prevCreatureHp.Count;
 
         public void Reset()
         {

@@ -100,8 +100,8 @@ namespace Simpiens.Presentation
         public int ActiveSlashes => CountActiveSlashes(_lastViewSeconds);
         public int ActiveParticles => CountActiveParticles(_lastViewSeconds);
         public int ActivePopups => CountActivePopups(_lastViewSeconds);
-        internal int TrackedCrawlerCount => _prevCrawlerHp.Count;
-        internal int TrackedCreatureCount => _prevCreatureHp.Count;
+        public int TrackedCrawlerCount => _prevCrawlerHp.Count;
+        public int TrackedCreatureCount => _prevCreatureHp.Count;
 
         public void Reset()
         {
