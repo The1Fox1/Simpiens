@@ -386,7 +386,10 @@ namespace Simpiens.Presentation.Dashboard
                     {
                         if (gifts[g].Crawler != _party[i]) continue;
                         if (HasAttack(gifts[g].Item)) memberArmed = true;
-                        if (GuildRules.HasRange(gifts[g].Item)) memberRanged = true;
+                        if (gifts[g].Slot == EquipmentSlot.Weapon)
+                            memberRanged = GuildRules.HasRange(gifts[g].Item);
+                        else if (GuildRules.HasRange(gifts[g].Item))
+                            memberRanged = true;
                     }
                     if (memberArmed) armed++;
                     if (memberRanged) ranged++;
@@ -414,7 +417,7 @@ namespace Simpiens.Presentation.Dashboard
             for (int i = 0; i < _party.Count; i++)
             {
                 if (!host.TryGetCrawler(_party[i], out var crawler) || crawler.Inventory == null) continue;
-                bool ok = CrawlerStats.HazardResistance(crawler.Inventory, hazard) > 0f;
+                bool ok = HasServiceableHazardGear(crawler.Inventory, hazard);
                 if (!ok)
                 {
                     var need = OutfitNeed.Against(hazard);
@@ -442,6 +445,26 @@ namespace Simpiens.Presentation.Dashboard
                 ? Invariant($"Readiness: {protectedCount}/{_party.Count} protected vs {hazardLabel}, avg health {avgHealth:F0}% — {_party.Count - protectedCount} unprotected!")
                 : Invariant($"Readiness: {protectedCount}/{_party.Count} protected vs {hazardLabel}, avg health {avgHealth:F0}%.");
             ReadinessTone = protectedCount == 0 ? FeedbackTone.Error : protectedCount < _party.Count || avgHealth < 70f ? FeedbackTone.Notice : FeedbackTone.Ok;
+        }
+
+        private static bool HasServiceableHazardGear(Simpiens.Cognition.Inventory.IAgentInventory inventory, HazardKind hazard)
+        {
+            if (inventory == null) return false;
+            var slots = EquipmentSlots.All;
+            for (int s = 0; s < slots.Count; s++)
+            {
+                var piece = inventory.GetEquipped(slots[s].Id);
+                if (piece.IsEmpty || GuildRules.WornOut(piece)) continue;
+                if (CrawlerStats.KindResistanceOf(piece.Type, hazard) > 0f) return true;
+                var eq = ItemCatalog.Get(piece.Type)?.Equipment;
+                if (eq == null) continue;
+                for (int m = 0; m < eq.ModifierCount; m++)
+                {
+                    var mod = eq.GetModifier(m);
+                    if (mod.Stat == StatKind.HazardResistance && mod.Value > 0f) return true;
+                }
+            }
+            return false;
         }
 
         private static bool HasAttack(ItemType item)

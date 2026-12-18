@@ -123,7 +123,7 @@ namespace Simpiens.Presentation
             Clamp();
         }
 
-        private readonly float[] _zoomTiers = new float[6];
+        private readonly float[] _zoomTiers = new float[20];
 
         /// <summary>
         /// Zooms by <paramref name="notches"/> about <paramref name="worldPoint"/>: snaps through crisp whole art-pixel tiers
@@ -144,21 +144,28 @@ namespace Simpiens.Presentation
             float maxScale = PixelHeight / (2f * MinSize * art);
             int count = 0;
             _zoomTiers[count++] = minScale;
-            for (int w = 1; w <= 4; w++)
+            int maxWhole = Math.Min(_zoomTiers.Length - 2, (int)MathF.Floor(maxScale));
+            for (int w = 1; w <= maxWhole; w++)
             {
                 if (w > minScale + 0.05f && w < maxScale - 0.05f) _zoomTiers[count++] = w;
             }
             if (maxScale > _zoomTiers[count - 1] + 0.05f) _zoomTiers[count++] = maxScale;
 
             float current = PixelHeight / (2f * Size * art);
-            int nearest = 0;
-            float bestDiff = MathF.Abs(current - _zoomTiers[0]);
-            for (int i = 1; i < count; i++)
+            int anchor;
+            if (notches > 0)
             {
-                float d = MathF.Abs(current - _zoomTiers[i]);
-                if (d < bestDiff) { bestDiff = d; nearest = i; }
+                anchor = 0;
+                for (int i = 0; i < count; i++)
+                    if (_zoomTiers[i] <= current + 0.02f) anchor = i;
             }
-            int next = SimMath.Clamp(nearest + notches, 0, count - 1);
+            else
+            {
+                anchor = count - 1;
+                for (int i = count - 1; i >= 0; i--)
+                    if (_zoomTiers[i] >= current - 0.02f) anchor = i;
+            }
+            int next = SimMath.Clamp(anchor + notches, 0, count - 1);
             float newSize = SimMath.Clamp(PixelHeight / (2f * _zoomTiers[next] * art), MinSize, MaxSize);
             Position = worldPoint + (Position - worldPoint) * (newSize / Size);
             Size = newSize;
@@ -213,6 +220,10 @@ namespace Simpiens.Presentation
             _shake *= MathF.Exp(-10f * dt);
             if (_shake < 0.002f) _shake = 0f;
         }
+
+        /// <summary>The view without transient shake offset, used for cursor-anchored zoom so zooming during shake never drifts <see cref="Position"/>.</summary>
+        public View ToUnshakenView(int viewportWidth, int viewportHeight)
+            => new View(_projection, new ViewCamera(Position, viewportHeight / (2f * Size), viewportWidth, viewportHeight)).SnappedToPixels();
 
         /// <summary>The view that draws this into a viewport of the given size (pixels).</summary>
         public View ToView(int viewportWidth, int viewportHeight)

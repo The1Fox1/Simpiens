@@ -17,8 +17,13 @@ namespace Simpiens.Presentation.Dashboard
         private readonly List<string> _breakdownParts = new List<string>(6);
 
         private LedgerSnapshot _baseline;
+        private LedgerSnapshot _lastRendered;
         private long _baselineDay = -1;
         private long _lastTick = -1;
+        private long _lastRenderedTick = -1;
+        private long _lastRenderedTreasury = -1;
+        private int _lastRenderedDue = -1;
+        private bool _lastRenderedShortfall;
         private bool _initialized;
 
         internal EconomyLedgerModel(DashboardContext context) => _context = context;
@@ -51,8 +56,13 @@ namespace Simpiens.Presentation.Dashboard
         public void Reset()
         {
             _baseline = default;
+            _lastRendered = default;
             _baselineDay = -1;
             _lastTick = -1;
+            _lastRenderedTick = -1;
+            _lastRenderedTreasury = -1;
+            _lastRenderedDue = -1;
+            _lastRenderedShortfall = false;
             _initialized = false;
             StallSalesGold = CaravanExportsGold = BountyRefundsGold = TotalIncome = 0;
             SalvageBoughtGold = WagesAndSharesGold = CaravanAndUpkeepGold = BountyEscrowGold = TotalExpense = NetGold = 0;
@@ -72,7 +82,8 @@ namespace Simpiens.Presentation.Dashboard
             long day = OutpostClock.Day(tick);
             var snap = Capture(sim?.EconomyLedger);
 
-            if (!_initialized || tick < _lastTick)
+            bool first = !_initialized || tick < _lastTick;
+            if (first)
             {
                 _initialized = true;
                 _baseline = tick == 0 || day > 1 ? snap : default;
@@ -91,16 +102,15 @@ namespace Simpiens.Presentation.Dashboard
             TotalIncome = StallSalesGold + CaravanExportsGold + BountyRefundsGold;
 
             SalvageBoughtGold = snap.SaleGold - _baseline.SaleGold;
-            WagesAndSharesGold = (snap.WagesAndFees - _baseline.WagesAndFees);
+            WagesAndSharesGold = snap.WagesAndFees - _baseline.WagesAndFees;
             CaravanAndUpkeepGold = snap.SupplySinks - _baseline.SupplySinks;
             BountyEscrowGold = snap.EscrowLocked - _baseline.EscrowLocked;
             TotalExpense = SalvageBoughtGold + WagesAndSharesGold + CaravanAndUpkeepGold + BountyEscrowGold;
             NetGold = TotalIncome - TotalExpense;
 
-            DailySummary = BuildDailySummary();
-
             // Caravan countdown & wage/upkeep forecast
-            var supply = (sim?.Economy ?? EconomyTuning.Default).Supply;
+            var economy = sim?.Economy ?? EconomyTuning.Default;
+            var supply = economy.Supply;
             uint interval = supply.RestockIntervalTicks;
             var route = _context.Sectors?.Map?.CaravanRoute;
             var caravan = Caravan.At(tick, interval, route);
@@ -112,7 +122,9 @@ namespace Simpiens.Presentation.Dashboard
             var guild = sim?.Guild;
             if (guild != null)
             {
-                for (int i = 0; i < guild.Members.Count; i++) NextVisitGuildWages += guild.Members[i].Wage;
+                var guildTuning = economy.Guild;
+                for (int i = 0; i < guild.Members.Count; i++)
+                    NextVisitGuildWages += (int)Simpiens.Simulation.Guild.GuildService.WagePaid(guild.Members[i], guildTuning);
             }
             NextVisitArtisanWages = 0;
             var workshops = sim?.Workshops;
@@ -127,8 +139,24 @@ namespace Simpiens.Presentation.Dashboard
                 }
             }
 
-            long treasury = _context.TryGetStall(out var stall) ? stall.TreasuryGold : 0L;
-            ShortfallWarning = _context.TryGetStall(out _) && treasury < NextVisitDue;
+            bool hasStall = _context.TryGetStall(out var stall);
+            long treasury = hasStall ? stall.TreasuryGold : 0L;
+            // SupplyService.PayUpkeep reserves WorkingCapital (80g) before paying upkeep, so arrears triggers below NextVisitDue + WorkingCapital.
+            int reserve = NextVisitUpkeep > 0 ? (int)supply.WorkingCapital : 0;
+            int requiredForNoArrears = NextVisitDue + reserve;
+            ShortfallWarning = hasStall && treasury < requiredForNoArrears;
+
+            if (!first && tick == _lastRenderedTick && SameSnapshot(in snap, in _lastRendered)
+                && treasury == _lastRenderedTreasury && NextVisitDue == _lastRenderedDue && ShortfallWarning == _lastRenderedShortfall)
+                return;
+
+            _lastRenderedTick = tick;
+            _lastRendered = snap;
+            _lastRenderedTreasury = treasury;
+            _lastRenderedDue = NextVisitDue;
+            _lastRenderedShortfall = ShortfallWarning;
+
+            DailySummary = BuildDailySummary();
 
             string when = CaravanAtStall
                 ? "Caravan at stall now"
@@ -138,7 +166,9 @@ namespace Simpiens.Presentation.Dashboard
                 ? Invariant($"Due: {NextVisitDue}g (upkeep {NextVisitUpkeep}g, wages {totalWages}g)")
                 : Invariant($"Upkeep due: {NextVisitUpkeep}g");
             CaravanForecast = ShortfallWarning
-                ? Invariant($"{when} · {dueText} · Treasury short ({treasury}g)!")
+                ? (reserve > 0
+                    ? Invariant($"{when} · {dueText} · Short ({treasury}g, need {requiredForNoArrears}g incl. {reserve}g reserve)!")
+                    : Invariant($"{when} · {dueText} · Treasury short ({treasury}g)!"))
                 : Invariant($"{when} · {dueText}");
             HeaderTip = Invariant($"{CaravanForecast}\n{DailySummary}");
         }
@@ -169,19 +199,32 @@ namespace Simpiens.Presentation.Dashboard
             now.WagesAndFees < baseline.WagesAndFees ||
             now.SupplySinks < baseline.SupplySinks;
 
+        private static bool SameSnapshot(in LedgerSnapshot a, in LedgerSnapshot b) =>
+            a.PurchaseGold == b.PurchaseGold &&
+            a.SaleGold == b.SaleGold &&
+            a.CaravanExports == b.CaravanExports &&
+            a.EscrowLocked == b.EscrowLocked &&
+            a.EscrowRefunded == b.EscrowRefunded &&
+            a.WagesAndFees == b.WagesAndFees &&
+            a.SupplySinks == b.SupplySinks;
+
         private static LedgerSnapshot Capture(IEconomyLedger ledger)
         {
             if (ledger == null) return default;
             var flows = ledger.Flows;
-            long wages = (long)flows.FeeGold + flows.WageGold + flows.ShareGold + flows.ArtisanWageGold;
+            long playerPurchase = (long)flows.PurchaseGold - ledger.BusinessPurchaseGold;
+            if (playerPurchase < 0) playerPurchase = 0;
+            long playerArtisanWages = (long)flows.ArtisanWageGold - ledger.BusinessArtisanWageGold;
+            if (playerArtisanWages < 0) playerArtisanWages = 0;
+            long wages = (long)flows.FeeGold + flows.WageGold + flows.ShareGold + playerArtisanWages;
             long sinks = (long)ledger.GetSinkTotal(SupplyService.UpkeepSinkName)
                 + ledger.GetSinkTotal(SupplyService.CaravanSinkName)
                 + ledger.GetSinkTotal(SupplyService.GearSinkName)
                 + ledger.GetSinkTotal(SupplyService.ManualSinkName)
-                + ledger.GetSinkTotal(SupplyService.TavernSinkName)
-                + ledger.GetSinkTotal(WorkshopService.ConstructionSinkName);
+                + ledger.GetSinkTotal(WorkshopService.ConstructionSinkName)
+                + ledger.GetSinkTotal(Simpiens.Simulation.Places.DecorService.SinkName);
             return new LedgerSnapshot(
-                flows.PurchaseGold,
+                playerPurchase,
                 flows.SaleGold,
                 ledger.GetFaucetTotal(SupplyService.SalvageSalesFaucetName),
                 flows.EscrowLockedGold,

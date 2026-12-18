@@ -223,7 +223,6 @@ namespace Simpiens.Presentation
         private static PixelSprite Build()
         {
             var pixels = new Rgba32[Size * Size];
-            float half = (Size - 1) * 0.5f;
             for (int y = 0; y < Size; y++)
             {
                 for (int x = 0; x < Size; x++)
@@ -232,12 +231,8 @@ namespace Simpiens.Presentation
                             + 0.30f * Noise(x / 6f + 17f, y / 6f + 5f)
                             + 0.15f * Noise(x / 2.5f + 31f, y / 2.5f + 11f);
                     byte v = (byte)(165 + 90 * n);
-                    float edgeX = MathF.Abs(x - half) / half;
-                    float edgeY = MathF.Abs(y - half) / half;
-                    float edge = SimMath.Max(edgeX, edgeY);
-                    float feather = edge <= 0.86f ? 1f : 1f - 0.22f * ((edge - 0.86f) / 0.14f);
-                    byte a = (byte)SimMath.Clamp(SimMath.RoundToInt(feather * 255f), 195, 255);
-                    pixels[(Size - 1 - y) * Size + x] = new Rgba32(v, v, v, a);
+                    // Uniform opaque alpha prevents translucent interior seams where multi-part sector overlays meet.
+                    pixels[(Size - 1 - y) * Size + x] = new Rgba32(v, v, v, 255);
                 }
             }
             return new PixelSprite("Map_Fog", Size, Size, pixels);

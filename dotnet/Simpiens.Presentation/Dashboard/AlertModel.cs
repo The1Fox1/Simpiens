@@ -53,7 +53,7 @@ namespace Simpiens.Presentation.Dashboard
     public sealed class AlertModel
     {
         public const int MaxVisible = 5;
-        private const int ScanCapacity = 64;
+        private const int ScanCapacity = 512;
 
         private readonly DashboardModel _dashboard;
         private readonly DashboardContext _context;
@@ -154,7 +154,7 @@ namespace Simpiens.Presentation.Dashboard
             return $"{elapsed / DayClock.TicksPerHour}h";
         }
 
-        private static bool TryClassify(in ChronicleEvent evt, uint now, out AlertSeverity severity, out string title,
+        private bool TryClassify(in ChronicleEvent evt, uint now, out AlertSeverity severity, out string title,
             out AlertTargetWindow window, out EntityId focus)
         {
             severity = AlertSeverity.Milestone;
@@ -186,7 +186,12 @@ namespace Simpiens.Presentation.Dashboard
                     severity = AlertSeverity.Crisis; title = "Gate breached"; break;
 
                 case ChronicleEventType.RaiseAsked:
-                    severity = AlertSeverity.Warning; title = "Raise requested"; window = AlertTargetWindow.Guild; break;
+                    severity = AlertSeverity.Warning;
+                    title = "Raise requested";
+                    window = _context.Simulation?.Workshops?.IsArtisan(evt.ActorAId) == true
+                        ? AlertTargetWindow.Stations
+                        : AlertTargetWindow.Guild;
+                    break;
                 case ChronicleEventType.GuildUnpaid:
                     severity = AlertSeverity.Warning; title = "Guild wage unpaid"; window = AlertTargetWindow.Guild; break;
                 case ChronicleEventType.ArtisanUnpaid:
@@ -194,7 +199,12 @@ namespace Simpiens.Presentation.Dashboard
                 case ChronicleEventType.GearWornOut:
                     severity = AlertSeverity.Warning; title = "Hazard gear spent"; break;
                 case ChronicleEventType.ToolWornOut:
-                    severity = AlertSeverity.Warning; title = "Pickaxe broke"; break;
+                    severity = AlertSeverity.Warning;
+                    var brokenItem = (Simpiens.Simulation.Economy.ItemType)(int)evt.ExtraData;
+                    title = brokenItem != Simpiens.Simulation.Economy.ItemType.None
+                        ? $"{ItemTexts.Of(brokenItem).MerchantName} broke"
+                        : "Tool broke";
+                    break;
                 case ChronicleEventType.ExpeditionTurnedBack:
                     severity = AlertSeverity.Warning; title = "Expedition turned back"; window = AlertTargetWindow.Guild; break;
                 case ChronicleEventType.BountyExpired:
@@ -211,7 +221,9 @@ namespace Simpiens.Presentation.Dashboard
                 case ChronicleEventType.SkillBandReached:
                     var band = (SkillBand)((int)evt.ExtraData % 256);
                     if (band < SkillBand.Journeyman) return false;
-                    severity = AlertSeverity.Milestone; title = "Journeyman reached"; break;
+                    severity = AlertSeverity.Milestone;
+                    title = band >= SkillBand.Master ? "Master reached" : "Journeyman reached";
+                    break;
                 case ChronicleEventType.CrawlerRescued:
                     severity = AlertSeverity.Milestone; title = "Rescue";
                     focus = evt.ActorBId != default ? evt.ActorBId : evt.ActorAId;

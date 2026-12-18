@@ -27,6 +27,39 @@ namespace Simpiens.Presentation.Dashboard
 
         private static bool IsGoapSource(string source) => source is "GOAP new plan" or "GOAP step" or "GOAP fallback" or "GoapCognitiveEvaluator";
 
+        private static bool IsFallbackIdleSource(string source) => source is "Tier-3 fallback" or "Tier-3 idle";
+
+        private static string ShortGoalName(Simpiens.Cognition.Planning.GoapGoal goal)
+        {
+            if (goal == null) return null;
+            string name = goal.GetType().Name;
+            return name.EndsWith("Goal", StringComparison.Ordinal) ? name.Substring(0, name.Length - 4) : name;
+        }
+
+        private static bool TryMatchGoalScore(in DecisionSummary ranked, string activeShort, out float score, out float weight)
+        {
+            score = 0f;
+            weight = 1f;
+            if (ranked.IsEmpty || string.IsNullOrEmpty(ranked.Goal1)) return false;
+            if (string.IsNullOrEmpty(activeShort) || string.Equals(ranked.Goal1, activeShort, StringComparison.Ordinal))
+            {
+                score = ranked.Priority1;
+                weight = ranked.Weight1;
+                return true;
+            }
+            if (!string.IsNullOrEmpty(ranked.Goal2) && string.Equals(ranked.Goal2, activeShort, StringComparison.Ordinal))
+            {
+                score = ranked.Priority2;
+                return true;
+            }
+            if (!string.IsNullOrEmpty(ranked.Goal3) && string.Equals(ranked.Goal3, activeShort, StringComparison.Ordinal))
+            {
+                score = ranked.Priority3;
+                return true;
+            }
+            return false;
+        }
+
         public static string HeadlineOf(AgentState agent)
         {
             if (agent == null) return string.Empty;
@@ -41,11 +74,12 @@ namespace Simpiens.Presentation.Dashboard
                         ? PlanText.Goal(agent.ActiveGoal)
                         : !string.IsNullOrEmpty(ranked.Goal1) ? PlanText.GoalName(ranked.Goal1) : "Free time";
                     string sourceWord = PlanText.DecisionSource(live.Source);
-                    if (!ranked.IsEmpty && !string.IsNullOrEmpty(ranked.Goal1))
+                    string activeShort = ShortGoalName(agent.ActiveGoal);
+                    if (TryMatchGoalScore(in ranked, activeShort, out float score, out float weight))
                     {
-                        return Math.Abs(ranked.Weight1 - 1f) >= 0.05f
-                            ? Invariant($"Why: {goalWord} ({sourceWord}, score {ranked.Priority1:0.#}, x{ranked.Weight1:0.##})")
-                            : Invariant($"Why: {goalWord} ({sourceWord}, score {ranked.Priority1:0.#})");
+                        return Math.Abs(weight - 1f) >= 0.05f
+                            ? Invariant($"Why: {goalWord} ({sourceWord}, score {score:0.#}, x{weight:0.##})")
+                            : Invariant($"Why: {goalWord} ({sourceWord}, score {score:0.#})");
                     }
                     return $"Why: {goalWord} ({sourceWord})";
                 }
@@ -64,17 +98,21 @@ namespace Simpiens.Presentation.Dashboard
             var live = agent.LastDecision;
             var ranked = !live.IsEmpty && !string.IsNullOrEmpty(live.Goal1) ? live : agent.LastRankedDecision;
 
-            if (!live.IsEmpty && !IsGoapSource(live.Source))
+            bool isOverride = !live.IsEmpty && !IsGoapSource(live.Source);
+            if (isOverride)
             {
-                rows.Add(new DecisionRow($"Active override: {PlanText.DecisionSource(live.Source)}", isTop: true));
+                string prefix = IsFallbackIdleSource(live.Source) ? "Current state" : "Active override";
+                rows.Add(new DecisionRow($"{prefix}: {PlanText.DecisionSource(live.Source)}", isTop: true));
             }
 
             if (ranked.IsEmpty || string.IsNullOrEmpty(ranked.Goal1)) return;
 
+            bool stale = isOverride && ranked.Tick < live.Tick;
+            string staleTag = stale ? "Last ranked · " : string.Empty;
             string first = Math.Abs(ranked.Weight1 - 1f) >= 0.05f && ranked.Base1 > 0f
-                ? Invariant($"#1 {PlanText.GoalName(ranked.Goal1)} — {ranked.Priority1:0.#} (base {ranked.Base1:0.#} x{ranked.Weight1:0.##})")
-                : Invariant($"#1 {PlanText.GoalName(ranked.Goal1)} — {ranked.Priority1:0.#}");
-            rows.Add(new DecisionRow(first, isTop: true));
+                ? Invariant($"{staleTag}#1 {PlanText.GoalName(ranked.Goal1)} — {ranked.Priority1:0.#} (base {ranked.Base1:0.#} x{ranked.Weight1:0.##})")
+                : Invariant($"{staleTag}#1 {PlanText.GoalName(ranked.Goal1)} — {ranked.Priority1:0.#}");
+            rows.Add(new DecisionRow(first, isTop: !isOverride));
 
             if (!string.IsNullOrEmpty(ranked.Goal2))
             {

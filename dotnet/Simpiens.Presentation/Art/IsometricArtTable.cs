@@ -11,8 +11,8 @@ namespace Simpiens.Presentation.Art
         /// <summary>A 16x16 sprite's feet: the bottom of its last drawn row (row 14).</summary>
         public const float FeetPivot = 15f / 16f;
 
-        /// <summary>A shot's pivot: its eight pixels drawn six above the floor point it flies over, at a standing body's chest.</summary>
-        public const float ShotPivot = 1.75f;
+        /// <summary>A shot's pivot: centred so trajectory rotation spins around the bolt/spit itself (elevation is carried by <see cref="DrawItem.Z"/>).</summary>
+        public const float ShotPivot = 0.5f;
 
         /// <summary>A 16x16 sprite standing, in art pixels.</summary>
         private const float Standing = 16f;

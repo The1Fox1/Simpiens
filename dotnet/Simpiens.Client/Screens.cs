@@ -74,6 +74,7 @@ namespace Simpiens.Client
         private float _hoverRefresh;
         private bool _handCursor;
         private bool _wasMenuOpen;
+        private bool _swallowLeftUntilRelease;
         private string _lastClockTip;
 
         public PlayScreen(SimpiensGame game) => _game = game ?? throw new ArgumentNullException(nameof(game));
@@ -236,6 +237,26 @@ namespace Simpiens.Client
                 }
             }
 
+            // Clicking outside an open map context menu closes it and consumes the click so it cannot click through onto the map.
+            if (active && ui.IsOwner && Dashboard != null)
+            {
+                if (Dashboard.Model.ContextMenu.IsOpen && !pointer.OverUi && pointer.Left)
+                {
+                    Dashboard.Model.ContextMenu.Close();
+                    Dashboard.Refresh();
+                    _swallowLeftUntilRelease = true;
+                }
+                if (_swallowLeftUntilRelease)
+                {
+                    if (!pointer.Left) _swallowLeftUntilRelease = false;
+                    else pointer.Left = false;
+                }
+            }
+            else
+            {
+                _swallowLeftUntilRelease = false;
+            }
+
             var viewport = _game.GraphicsDevice.Viewport;
             FitPortraits(viewport.Height);
             _game.World.Update(cameraSeconds, viewport.Width, viewport.Height, pointer, keys, active);
@@ -244,11 +265,6 @@ namespace Simpiens.Client
                 if (active && Dashboard != null)
                 {
                     var last = _game.World.LastInput;
-                    if (Dashboard.Model.ContextMenu.IsOpen && !pointer.OverUi && last.Clicked)
-                    {
-                        Dashboard.Model.ContextMenu.Close();
-                        Dashboard.Refresh();
-                    }
                     if (last.RightClicked && !Dashboard.Model.PanelsVisible)
                     {
                         Simpiens.Presentation.WorldPicker.TryPick(_game.World.Scene.Items, _game.World.View, last.RightClickScreen, out var picked);

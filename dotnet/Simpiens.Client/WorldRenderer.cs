@@ -88,30 +88,35 @@ namespace Simpiens.Client
             }
 
             device.SetRenderTarget(_lightmap);
-            device.Clear(new Color(ambient.R, ambient.G, ambient.B, (byte)255));
-
-            var scale = Matrix.CreateScale((float)mapW / width, (float)mapH / height, 1f);
-            var transform = ToMatrix(camera.FloorToScreen()) * scale;
-            bool opened = false;
-            for (int i = 0; i < items.Count; i++)
+            try
             {
-                ref readonly var item = ref items[i];
-                if (DrawSortKey.Role(item.SortKey) != DrawRole.Light) continue;
-                if (!opened)
-                {
-                    _batch.Begin(SpriteSortMode.Deferred, _lightAddBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, transform);
-                    opened = true;
-                }
-                var atlas = _sheets[(int)item.Sheet];
-                var source = atlas.Source(item.SpriteIndex);
-                var size = new Vector2(item.Width / source.Width, item.Height / source.Height);
-                byte a = (byte)System.Math.Clamp((int)(item.Tint.A * 1.9f), 0, 255);
-                _batch.Draw(atlas.Texture, new Vector2(item.X - item.Width * 0.5f, item.Y - item.Height * 0.5f), source,
-                    new Color(item.Tint.R, item.Tint.G, item.Tint.B, a), 0f, Vector2.Zero, size, SpriteEffects.FlipVertically, 0f);
-            }
-            if (opened) _batch.End();
+                device.Clear(new Color(ambient.R, ambient.G, ambient.B, (byte)255));
 
-            device.SetRenderTarget(destination);
+                var scale = Matrix.CreateScale((float)mapW / width, (float)mapH / height, 1f);
+                var transform = ToMatrix(camera.FloorToScreen()) * scale;
+                bool opened = false;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    ref readonly var item = ref items[i];
+                    if (DrawSortKey.Role(item.SortKey) != DrawRole.Light) continue;
+                    if (!opened)
+                    {
+                        _batch.Begin(SpriteSortMode.Deferred, _lightAddBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, transform);
+                        opened = true;
+                    }
+                    var atlas = _sheets[(int)item.Sheet];
+                    var source = atlas.Source(item.SpriteIndex);
+                    var size = new Vector2(item.Width / source.Width, item.Height / source.Height);
+                    byte a = (byte)System.Math.Clamp((int)(item.Tint.A * 1.9f), 0, 255);
+                    _batch.Draw(atlas.Texture, new Vector2(item.X - item.Width * 0.5f, item.Y - item.Height * 0.5f), source,
+                        new Color(item.Tint.R, item.Tint.G, item.Tint.B, a), 0f, Vector2.Zero, size, SpriteEffects.FlipVertically, 0f);
+                }
+                if (opened) _batch.End();
+            }
+            finally
+            {
+                device.SetRenderTarget(destination);
+            }
         }
 
         public void Draw(DrawList items, in View camera, bool hasLightmap = false)
@@ -124,7 +129,7 @@ namespace Simpiens.Client
             {
                 ref readonly var item = ref items[i];
                 var role = hasLightmap ? DrawSortKey.Role(item.SortKey) : DrawRole.Floor;
-                if (hasLightmap && role == DrawRole.Night && _lightmap != null)
+                if (hasLightmap && role == DrawRole.Night && _lightmap != null && !_lightmap.IsDisposed)
                 {
                     if (open >= 0) { _batch.End(); open = -1; }
                     _batch.Begin(SpriteSortMode.Deferred, _multiplyBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
@@ -232,7 +237,10 @@ namespace Simpiens.Client
                     _batch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone);
                     opened = true;
                 }
-                _batch.Draw(atlas.Texture, new Rectangle(p.X - 4, p.Y - 2, p.Width + 8, p.Height + 4), source, HazardPillBack);
+                byte pillAlpha = (byte)(HazardPillBack.A * p.Alpha / 255);
+                if (pillAlpha == 0) continue;
+                _batch.Draw(atlas.Texture, new Rectangle(p.X - 4, p.Y - 2, p.Width + 8, p.Height + 4), source,
+                    new Color(HazardPillBack.R, HazardPillBack.G, HazardPillBack.B, pillAlpha));
             }
             if (opened) _batch.End();
         }

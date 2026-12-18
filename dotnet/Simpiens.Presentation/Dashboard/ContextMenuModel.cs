@@ -155,18 +155,16 @@ namespace Simpiens.Presentation.Dashboard
             {
                 var creature = node.Creature;
                 var kind = creature.Definition;
-                if (kind == null) return false;
+                if (kind == null || !creature.IsAlive) return false;
                 Title = creature.IsNamed ? _context.FriendlyName(creature.Id, kind.DisplayName) : kind.DisplayName;
                 bool isSelectedFollowing = following && _dashboard.SelectedCreature == picked;
                 _actions.Add(new ContextMenuAction(ContextActionKind.ToggleFollow, isSelectedFollowing ? "Stop following" : "Follow creature", true, entity: picked));
 
                 var creatures = _context.Simulation?.Creatures;
-                if (creatures != null && creature.LairIndex >= 0 && creature.LairIndex < creatures.Lairs.Count && creatures.IsCharted(creature.LairIndex))
+                if (creatures != null && creature.LairIndex >= 0 && creature.LairIndex < creatures.Lairs.Count
+                    && creatures.IsCharted(creature.LairIndex) && creatures.Lairs[creature.LairIndex].Alive > 0)
                 {
-                    int sectorId = _context.Sectors != null
-                        ? _context.Sectors.GetSectorAt(creatures.Lairs[creature.LairIndex].Definition.Position).Id
-                        : -1;
-                    _actions.Add(new ContextMenuAction(ContextActionKind.PostHuntBounty, "Post hunt bounty", true, entity: picked, index: sectorId));
+                    _actions.Add(new ContextMenuAction(ContextActionKind.PostHuntBounty, "Post hunt bounty", true, entity: picked, index: creature.LairIndex));
                 }
                 return true;
             }
@@ -280,8 +278,15 @@ namespace Simpiens.Presentation.Dashboard
                 case ContextActionKind.PostHuntBounty:
                     _dashboard.OpenBounties();
                     _dashboard.Bounties.SetType(BountyType.Hunt);
-                    if (action.Entity == default || !_dashboard.Bounties.SelectHuntQuarry(action.Entity))
+                    if (action.Entity != default)
+                    {
+                        if (!_dashboard.Bounties.SelectHuntQuarry(action.Entity))
+                            _dashboard.Bounties.SelectHuntLair(action.Index);
+                    }
+                    else
+                    {
                         _dashboard.Bounties.SelectHuntForSector(action.Index);
+                    }
                     _dashboard.Refresh();
                     return true;
                 case ContextActionKind.PostGatherBounty:

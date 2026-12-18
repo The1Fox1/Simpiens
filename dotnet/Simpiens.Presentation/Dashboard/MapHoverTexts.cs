@@ -28,7 +28,7 @@ namespace Simpiens.Presentation.Dashboard
                 var tracker = moods ?? new MoodTracker();
                 var portrait = PortraitKey.Of(node.Id, agent, tracker, context.Clock?.CurrentTick ?? 0);
                 string mood = DossierModel.MoodText(portrait.Mood, agent.Health, agent.IsDowned);
-                return Invariant($"{name} · {doing}\nHealth {agent.Health:F0}% · {mood}");
+                return Invariant($"{name} · {doing}\n{mood}");
             }
 
             if (node?.Creature != null)
@@ -57,9 +57,15 @@ namespace Simpiens.Presentation.Dashboard
             if (frame != null && StationPick.TryIndex(id, frame, out int stationIndex))
             {
                 ref readonly var st = ref frame.Station(stationIndex);
-                string title = StationTable.Get(st.Kind).Title;
+                var row = StationTable.Get(st.Kind);
+                string title = row.Title;
                 string state = st.Built ? "Standing" : "Empty plot";
-                return Invariant($"{title} · {state}\nClick to open workshop");
+                string action = row.Work == StationWork.Practise
+                    ? "Click to open training yard"
+                    : (row.Work == StationWork.Serve || context.Simulation?.Workshops?.IsBusinessStation(stationIndex) == true)
+                        ? "Click to inspect venue"
+                        : "Click to open workshop";
+                return Invariant($"{title} · {state}\n{action}");
             }
 
             // Building sign

@@ -21,6 +21,10 @@ namespace Simpiens.Simulation.Economy
         private uint _purchases, _purchaseGold, _sales, _saleGold;
         private uint _escrowLockedGold, _escrowReleasedGold, _escrowRefundedGold;
         private uint _fees, _feeGold, _wages, _wageGold, _shares, _shareGold, _artisanWages, _artisanWageGold, _ownerProfits, _ownerProfitGold;
+        private uint _businessPurchaseGold, _businessArtisanWageGold;
+
+        public uint BusinessPurchaseGold => _businessPurchaseGold;
+        public uint BusinessArtisanWageGold => _businessArtisanWageGold;
 
         public EconomyFlowTotals Flows => new EconomyFlowTotals(
             _purchases, _purchaseGold, _sales, _saleGold, _escrowLockedGold, _escrowReleasedGold, _escrowRefundedGold,
@@ -167,6 +171,8 @@ namespace Simpiens.Simulation.Economy
             stall = stall.WithTreasury(stall.TreasuryGold + totalCost);
             _purchases++;
             _purchaseGold += totalCost;
+            if (Simpiens.Simulation.Places.BusinessService.IsBusinessAccount(stallId))
+                _businessPurchaseGold += totalCost;
             return true;
         }
 
@@ -217,6 +223,8 @@ namespace Simpiens.Simulation.Economy
             {
                 _artisanWages++;
                 _artisanWageGold += amount;
+                if (Simpiens.Simulation.Places.BusinessService.IsBusinessAccount(stallId))
+                    _businessArtisanWageGold += amount;
             }
             else if (kind == StallPayment.OwnerProfit)
             {
@@ -257,6 +265,7 @@ namespace Simpiens.Simulation.Economy
             _purchases = _purchaseGold = _sales = _saleGold = 0;
             _escrowLockedGold = _escrowReleasedGold = _escrowRefundedGold = 0;
             _fees = _feeGold = _wages = _wageGold = _shares = _shareGold = _artisanWages = _artisanWageGold = _ownerProfits = _ownerProfitGold = 0;
+            _businessPurchaseGold = _businessArtisanWageGold = 0;
         }
 
         public void CaptureTo(LedgerSave save)

@@ -111,8 +111,9 @@ namespace Simpiens.Presentation
             public readonly LabelKind Kind;
             public readonly FontFace Face;
             public readonly int X, Y, Width, Height;
+            public readonly byte Alpha;
 
-            public PlacedLabel(int index, bool shown, LabelKind kind, FontFace face, int x, int y, int width, int height)
+            public PlacedLabel(int index, bool shown, LabelKind kind, FontFace face, int x, int y, int width, int height, byte alpha = 255)
             {
                 Index = index;
                 Shown = shown;
@@ -122,6 +123,7 @@ namespace Simpiens.Presentation
                 Y = y;
                 Width = width;
                 Height = height;
+                Alpha = alpha;
             }
         }
 
@@ -202,17 +204,23 @@ namespace Simpiens.Presentation
                         if (label.SectorId >= 0 && _roomOfSector.TryGetValue(label.SectorId, out int room))
                         {
                             int roomSize = _roomSize[room];
-                            if (roomSize == 0) { Placed.Add(new PlacedLabel(i, false, label.Kind, default, 0, 0, 0, 0)); break; }
+                            if (roomSize == 0) { Placed.Add(new PlacedLabel(i, false, label.Kind, default, 0, 0, 0, 0, 0)); break; }
                             size = Smaller(roomSize);
                             var roomFont = fonts[FontSet.Bold(roomSize)];
-                            top = Round(at.Y - roomFont.Base * 0.5f) + roomFont.LineHeight;
+                            int pillGap = label.Kind == LabelKind.Hazard ? 2 : 0;
+                            top = Round(at.Y - roomFont.Base * 0.5f) + roomFont.LineHeight + pillGap;
                         }
                         else
                         {
                             top = at.Y - fonts[FontSet.Bold(size)].Base * 0.5f;
                         }
                         var font = fonts[FontSet.Bold(size)];
-                        Emit(i, label, font, Round(at.X - font.Measure(label.Text) * 0.5f), Round(top), glyphs);
+                        var drawnLabel = label.Kind == LabelKind.Uncharted
+                            ? new WorldLabel(label.Text, label.At, label.Kind,
+                                new Rgba32(label.Color.R, label.Color.G, label.Color.B, (byte)SimMath.RoundToInt(label.Color.A * roomFade)),
+                                label.Height, label.SectorId)
+                            : label;
+                        Emit(i, drawnLabel, font, Round(at.X - font.Measure(label.Text) * 0.5f), Round(top), glyphs);
                         break;
                     }
                     case LabelKind.Building:
@@ -293,7 +301,7 @@ namespace Simpiens.Presentation
 
         private void Emit(int index, in WorldLabel label, BitmapFontMetrics font, int left, int top, List<ScreenGlyph> glyphs)
         {
-            Placed.Add(new PlacedLabel(index, true, label.Kind, font.Face, left, top, font.Measure(label.Text), font.LineHeight));
+            Placed.Add(new PlacedLabel(index, true, label.Kind, font.Face, left, top, font.Measure(label.Text), font.LineHeight, label.Color.A));
             var shadow = new Rgba32(Shadow.R, Shadow.G, Shadow.B, (byte)(Shadow.A * label.Color.A / 255));
             AddGlyphs(font, label.Text, left + 1, top + 1, shadow, glyphs);
             AddGlyphs(font, label.Text, left, top, label.Color, glyphs);

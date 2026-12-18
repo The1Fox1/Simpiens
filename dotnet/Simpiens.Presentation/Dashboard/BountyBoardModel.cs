@@ -188,6 +188,30 @@ namespace Simpiens.Presentation.Dashboard
             return true;
         }
 
+        /// <summary>Selects a specific lair index in the Hunt picker; false if not listed.</summary>
+        public bool SelectHuntLair(int lairIndex)
+        {
+            if (lairIndex < 0 || !TargetsLairs) return false;
+            RebuildSectorChoices();
+            for (int i = 0; i < _sectorIds.Count; i++)
+            {
+                if (_sectorIds[i] == lairIndex && _quarries[i] == default)
+                {
+                    SelectedSectorIndex = i;
+                    return true;
+                }
+            }
+            for (int i = 0; i < _sectorIds.Count; i++)
+            {
+                if (_sectorIds[i] == lairIndex)
+                {
+                    SelectedSectorIndex = i;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>Selects the first active lair sitting inside <paramref name="sectorId"/> for Hunt bounties.</summary>
         public bool SelectHuntForSector(int sectorId)
         {
@@ -286,14 +310,14 @@ namespace Simpiens.Presentation.Dashboard
             CountRewardAcceptance(in preview, out int total, out int accept, out float minAccept);
             if (total > 0 && accept == 0)
             {
-                FormHint = Invariant($"Note: 0/{total} crawlers accept {reward}g here (need ~{(int)Math.Ceiling(minAccept)}g+).");
+                FormHint = Invariant($"Note: reward too low for fair trust (~{(int)Math.Ceiling(minAccept)}g+; 0/{total} find {reward}g fair).");
                 return;
             }
 
             if (_type == BountyType.GatherResource && _context.Sectors != null
                 && _context.Sectors.TryGetSector(sectorId, out var sector) && sector.Hazard.IsHazardous)
             {
-                if (!AnyCrawlerCanWorkHazard(sector.Hazard.Kind))
+                if (!AnyCrawlerCanWorkHazard(sector.Hazard))
                     FormHint = "Note: hazardous sector — forge hazard gear or send a guild expedition.";
             }
         }
@@ -312,17 +336,17 @@ namespace Simpiens.Presentation.Dashboard
                 return "Waiting: uncharted sector (post a Scout bounty first)";
             }
 
-            CountRewardAcceptance(in bounty, out int total, out int accept, out float minAccept);
-            if (total > 0 && accept == 0)
-            {
-                return Invariant($"Unclaimed: reward too low (min ~{(int)Math.Ceiling(minAccept)}g)");
-            }
-
             if (bounty.Type == BountyType.GatherResource && _context.Sectors != null
                 && _context.Sectors.TryGetSector(bounty.TargetSectorId, out var sector) && sector.Hazard.IsHazardous)
             {
-                if (!AnyCrawlerCanWorkHazard(sector.Hazard.Kind))
+                if (!AnyCrawlerCanWorkHazard(sector.Hazard))
                     return "Unclaimed: hazard needs gear or a guild expedition";
+            }
+
+            CountRewardAcceptance(in bounty, out int total, out int accept, out float minAccept);
+            if (total > 0 && accept == 0)
+            {
+                return Invariant($"Low reward: reward too low for trust (fair ~{(int)Math.Ceiling(minAccept)}g)");
             }
 
             return string.Empty;
@@ -339,7 +363,7 @@ namespace Simpiens.Presentation.Dashboard
             for (int i = 0; i < entities.Count; i++)
             {
                 var agent = entities[i]?.Agent;
-                if (agent == null || agent.HasLeft) continue;
+                if (agent == null || agent.HasLeft || agent.IsDrifter || agent.IsDowned) continue;
                 total++;
                 float min = Considerations.BountyMinimum(agent.Personality, economy, bounty);
                 if (min < minAccept) minAccept = min;
@@ -348,16 +372,16 @@ namespace Simpiens.Presentation.Dashboard
             if (total == 0) minAccept = 0f;
         }
 
-        private bool AnyCrawlerCanWorkHazard(Simpiens.Simulation.World.HazardKind hazard)
+        private bool AnyCrawlerCanWorkHazard(in Simpiens.Simulation.World.SectorHazard hazard)
         {
             var entities = _context.Registry?.ActiveEntities;
             if (entities == null) return false;
             for (int i = 0; i < entities.Count; i++)
             {
                 var agent = entities[i]?.Agent;
-                if (agent == null || agent.HasLeft) continue;
-                if (agent.Personality.RiskTolerancePercent >= Vitality.VentureRiskTolerancePercent) return true;
-                if (CrawlerStats.HazardResistance(agent.Inventory, hazard) > 0f) return true;
+                if (agent == null || agent.HasLeft || agent.IsDrifter || agent.IsDowned) continue;
+                bool venture = agent.Personality.RiskTolerancePercent >= Vitality.VentureRiskTolerancePercent;
+                if (Vitality.WouldEnter(venture, hazard, agent.Inventory)) return true;
             }
             return false;
         }
