@@ -48,7 +48,7 @@ namespace Simpiens.Client.Ui
         private const float FaceMargin = 11f;
         private readonly ContainerRuntime _column;
         private Rectangle _faceShown;
-        private float _fitWidth, _fitMinHeight, _fitFaceHeight, _fitCachedHeight;
+        private float _fitWidth, _fitMinHeight, _fitFaceHeight, _fitColumnX, _fitCachedHeight;
         private bool _fitFaceVisible;
         private string _fitSpeaker, _fitLine;
 
@@ -86,22 +86,30 @@ namespace Simpiens.Client.Ui
             speaker ??= string.Empty;
             line ??= string.Empty;
             float faceHeight = Face.Visible ? FaceMargin * 2f + Face.Height : 0f;
+            float columnX = _column.X;
             if (_fitCachedHeight > 0f && width == _fitWidth && minHeight == _fitMinHeight
-                && Face.Visible == _fitFaceVisible && faceHeight == _fitFaceHeight
+                && Face.Visible == _fitFaceVisible && faceHeight == _fitFaceHeight && columnX == _fitColumnX
                 && string.Equals(speaker, _fitSpeaker, System.StringComparison.Ordinal)
                 && string.Equals(line, _fitLine, System.StringComparison.Ordinal))
             {
                 return _fitCachedHeight;
             }
+            bool wasVisible = Root.Visible;
+            int? prevMaxLetters = Line.MaxLettersToShow;
+            if (!wasVisible) Root.Visible = true;
+            Line.MaxLettersToShow = null;
             Root.Width = width;
             UiParts.SetText(Speaker, speaker);
             UiParts.SetText(Line, line);
             Root.UpdateLayout();
             float textHeight = _column.Y + Speaker.AbsoluteHeight + 6f + Line.AbsoluteHeight + 12f;
+            Line.MaxLettersToShow = prevMaxLetters;
+            if (!wasVisible) Root.Visible = false;
             _fitWidth = width;
             _fitMinHeight = minHeight;
             _fitFaceVisible = Face.Visible;
             _fitFaceHeight = faceHeight;
+            _fitColumnX = columnX;
             _fitSpeaker = speaker;
             _fitLine = line;
             _fitCachedHeight = System.MathF.Max(minHeight, System.MathF.Max(textHeight, faceHeight));

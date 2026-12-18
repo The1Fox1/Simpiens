@@ -70,11 +70,11 @@ namespace Simpiens.Presentation.Dressing
                     _variant[i] = (byte)(DressingKit.Hash(tile.X, tile.Y, Salt ^ 0xB0ADu) % BuildingSprites.PlankVariants);
                     int value = 236 + DressingKit.Noise(tile.X, tile.Y, ValueScale, Salt ^ 0x4C11u) * (255 - 236) / 255;
                     var baseTint = _tint[i];
-                    _tint[i] = new Rgba32(
+                    _tint[i] = Worn(new Rgba32(
                         (byte)(baseTint.R * value / 255),
                         (byte)(baseTint.G * value / 255),
                         (byte)(baseTint.B * value / 255),
-                        baseTint.A);
+                        baseTint.A), Clear.Wear(tile.X, tile.Y));
                     continue;
                 }
                 // The ground (L.1): a zone's own floor of flagstone, where the map gives the zone a ground line; a building's floor keeps its material

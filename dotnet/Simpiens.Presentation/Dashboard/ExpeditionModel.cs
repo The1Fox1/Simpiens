@@ -377,19 +377,32 @@ namespace Simpiens.Presentation.Dashboard
                     GuildRules.PlanArms(guild, host, _party, ref stock, gifts, ref giftCount, Shooters);
 
                 int armed = 0, ranged = 0;
+                var slots = EquipmentSlots.All;
                 for (int i = 0; i < _party.Count; i++)
                 {
                     if (!host.TryGetCrawler(_party[i], out var crawler) || crawler.Inventory == null) continue;
-                    bool memberArmed = Vitality.IsArmed(crawler.Inventory);
-                    bool memberRanged = CrawlerStats.Get(crawler.Inventory, StatKind.Range, 0f) > 0f;
-                    for (int g = 0; g < giftCount; g++)
+                    bool memberArmed = false, memberRanged = false;
+                    for (int s = 0; s < slots.Count; s++)
                     {
-                        if (gifts[g].Crawler != _party[i]) continue;
-                        if (HasAttack(gifts[g].Item)) memberArmed = true;
-                        if (gifts[g].Slot == EquipmentSlot.Weapon)
-                            memberRanged = GuildRules.HasRange(gifts[g].Item);
-                        else if (GuildRules.HasRange(gifts[g].Item))
-                            memberRanged = true;
+                        var slotId = slots[s].Id;
+                        ItemType item = ItemType.None;
+                        bool replaced = false;
+                        for (int g = 0; g < giftCount; g++)
+                        {
+                            if (gifts[g].Crawler == _party[i] && gifts[g].Slot == slotId)
+                            {
+                                item = gifts[g].Item;
+                                replaced = true;
+                            }
+                        }
+                        if (!replaced)
+                        {
+                            var worn = crawler.Inventory.GetEquipped(slotId);
+                            if (!worn.IsEmpty && worn.Durability > 0) item = worn.Type;
+                        }
+                        if (item == ItemType.None) continue;
+                        if (HasAttack(item)) memberArmed = true;
+                        if (GuildRules.HasRange(item)) memberRanged = true;
                     }
                     if (memberArmed) armed++;
                     if (memberRanged) ranged++;

@@ -76,6 +76,7 @@ namespace Simpiens.Presentation.Dashboard
         private readonly List<MinimapMarker> _markers = new List<MinimapMarker>(32);
 
         private MapDefinition _builtMap;
+        private string _title = "OUTPOST";
         private RectF _bounds;
         private float _scaleX = 1f, _scaleY = 1f, _offsetX, _offsetY;
         private float _aspect = DefaultAspect;
@@ -101,10 +102,8 @@ namespace Simpiens.Presentation.Dashboard
         {
             get
             {
-                var map = _context.Sectors?.Map;
-                if (map != null && !string.IsNullOrWhiteSpace(map.Name)) return map.Name.ToUpperInvariant();
-                var session = _context.Sessions?.Current;
-                return session != null && !string.IsNullOrWhiteSpace(session.DisplayName) ? session.DisplayName.ToUpperInvariant() : "OUTPOST";
+                EnsureMap();
+                return _title;
             }
         }
 
@@ -115,6 +114,7 @@ namespace Simpiens.Presentation.Dashboard
         public void Reset()
         {
             _builtMap = null;
+            _title = "OUTPOST";
             _rooms.Clear();
             _markers.Clear();
             CameraBox = default;
@@ -230,6 +230,7 @@ namespace Simpiens.Presentation.Dashboard
             var map = _context.Sectors?.Map;
             if (ReferenceEquals(map, _builtMap)) return;
             _builtMap = map;
+            _title = FormatTitle(map != null && !string.IsNullOrWhiteSpace(map.Name) ? map.Name : _context.Sessions?.Current?.DisplayName);
             _rooms.Clear();
             if (map == null || map.Sectors.Count == 0) return;
 
@@ -278,6 +279,33 @@ namespace Simpiens.Presentation.Dashboard
                     _rooms.Add(new MinimapRoom(rx, ry, rw, rh, sector.Id, explored, sector.Hazard.IsHazardous, sector.Facility));
                 }
             }
+        }
+
+        private static string FormatTitle(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "OUTPOST";
+            string trimmed = raw.Trim();
+            Span<char> buf = stackalloc char[Math.Min(trimmed.Length * 2, 128)];
+            int len = 0;
+            bool prevLower = false, prevSpace = true;
+            for (int i = 0; i < trimmed.Length && len < buf.Length; i++)
+            {
+                char c = trimmed[i];
+                if (c == '_' || c == '-' || char.IsWhiteSpace(c))
+                {
+                    if (!prevSpace && len < buf.Length) { buf[len++] = ' '; prevSpace = true; }
+                    prevLower = false;
+                    continue;
+                }
+                if (prevLower && (char.IsUpper(c) || char.IsDigit(c)) && !prevSpace && len + 1 < buf.Length)
+                {
+                    buf[len++] = ' ';
+                }
+                buf[len++] = char.ToUpperInvariant(c);
+                prevLower = char.IsLower(c);
+                prevSpace = false;
+            }
+            return len > 0 ? new string(buf[..len]) : "OUTPOST";
         }
 
         private static bool IsPositionVisible(WorldViewFrame frame, ISectorRegistry sectors, MapDefinition map, int sectorId, Vec2 position)

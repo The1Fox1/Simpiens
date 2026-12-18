@@ -492,8 +492,8 @@ namespace Simpiens.Presentation.Dashboard
             int blocks = ShiftBlocks.CountOf(PendingShifts);
             // D35: a run of blocks reaching the break's hours tires an artisan into breaks
             ShiftsTire = ShiftBlocks.LongestRun(PendingShifts) * ShiftBlocks.TicksEach >= Tuning.BreakAfterTicks;
-            string hours = blocks == 0 ? "No shifts: they work no block" : Invariant($"{blocks * ShiftBlocks.HoursEach} hours a day");
-            ShiftsNote = ShiftsTire ? hours + " · that many in a row tires them: expect breaks" : hours;
+            string hours = blocks == 0 ? "No shifts: it works no block" : Invariant($"{blocks * ShiftBlocks.HoursEach} hours a day");
+            ShiftsNote = ShiftsTire ? hours + " · that many in a row tires it: expect breaks" : hours;
         }
 
         private void RefreshCandidates(WorkshopService workshops, IWorkshopHost host, WorkshopTuning tuning)
@@ -507,7 +507,7 @@ namespace Simpiens.Presentation.Dashboard
             }
             if (Built && IsBusiness)
             {
-                CandidatesNote = "The owner hires their staff.";
+                CandidatesNote = "Its owner hires its staff.";
                 return;
             }
             if (!Built || HasArtisan || host == null) return;
@@ -560,7 +560,7 @@ namespace Simpiens.Presentation.Dashboard
                 });
             }
             CandidatesNote = _willing.Count == 0
-                ? Invariant($"Nobody yet. A cautious resident takes station work once they trust you (trust {tuning.HireTrust}, warmth {tuning.HireWarmth}): trade fairly and pay their bounties.")
+                ? Invariant($"Nobody yet. A cautious resident takes station work once it trusts you (trust {tuning.HireTrust}, warmth {tuning.HireWarmth}): trade fairly and pay its bounties.")
                 : _willing.Count == 1 ? "One resident would take the work." : Invariant($"{_willing.Count} residents would take the work.");
         }
 
@@ -592,7 +592,7 @@ namespace Simpiens.Presentation.Dashboard
             else if (!worked) { if (!state.InputsTaken && recipe != null && LacksInputs(recipe, state.Repair, out string waiting)) OrderNote = waiting; }
             else if (!HasArtisan) OrderNote = Invariant($"Nobody works the {station}: hire an artisan.");
             else if (ArtisanOnBreak) OrderNote = Invariant($"{ArtisanName} is on a break.");
-            else if (Shifts == 0) OrderNote = Invariant($"{ArtisanName} has no shifts: give them a block.");
+            else if (Shifts == 0) OrderNote = Invariant($"{ArtisanName} has no shifts: give it a block.");
             else if (!state.InputsTaken && recipe != null && LacksInputs(recipe, state.Repair, out string lacking)) OrderNote = lacking;
             else if (!ShiftBlocks.Covers(Shifts, Tick)) OrderNote = Capitalised(OffShiftText(Shifts)) + ".";
         }
