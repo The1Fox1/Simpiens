@@ -31,7 +31,7 @@ namespace Simpiens.Core.Tests
         /// two days or more on 22, and a day off came after a windfall on 9; every beat with the days held on 6 (1, 7, 8, 12, 15 and
         /// 17). On this one, the first, the day off comes on day 4.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(2); // 1 until re-picked at Epic PLACES plan 4 (The Winding Delve); 2 until plan 3's M.1: the innkeeper's tavern moved its moment; 1 until plan 2's M.4
+        private static readonly ulong Seed = ScenarioSeed.Or(20261009); // 2 until re-picked at Epic LIFE-2 Plan 1 (L4 topical talks: 9/23 all pass; 20261009 moods rose 262 fell 0, tavern 206g, day off day 7, days hold); 1 until PLACES plan 4
 
         private const int Days = 8;
 

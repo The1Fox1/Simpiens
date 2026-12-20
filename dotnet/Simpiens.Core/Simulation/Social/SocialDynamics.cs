@@ -67,7 +67,7 @@ namespace Simpiens.Simulation.Social
                 if (distSqr <= GossipRadius * GossipRadius)
                 {
                     var agentB = otherNode.Agent;
-                    if (agentB != null && ConversationRules.TryConverse(agentA, agentB, seed, currentTick, cooldownTicks: 350, out var res))
+                    if (agentB != null && ConversationRules.TryConverse(agentA, agentB, seed, currentTick, cooldownTicks: 300, out var res))
                     {
                         RecordConversationChronicle(agentA.AgentId, agentB.AgentId, node.Position, currentTick, in res);
                         SimLog.Social.ZLogDebug($"Talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(agentB.AgentId)}");
@@ -169,8 +169,8 @@ namespace Simpiens.Simulation.Social
                         var agentB = nodeB.Agent;
                         if (agentB.Memory == null || agentB.IsExhaustionCollapsed) continue;
 
-                        // A. Topical conversation at the hearth: cooldown 200 ticks (~48 game min, Epic LIFE-2, L4.3)
-                        if (ConversationRules.TryConverse(agentA, agentB, seed, currentTick, cooldownTicks: 200, out var res))
+                        // A. Topical conversation at the hearth: accelerated cooldown 100 ticks (Epic LIFE-2, L4.3, Q2)
+                        if (ConversationRules.TryConverse(agentA, agentB, seed, currentTick, cooldownTicks: 100, out var res))
                         {
                             RecordConversationChronicle(agentA.AgentId, agentB.AgentId, nodeA.Position, currentTick, in res);
                             SimLog.Social.ZLogDebug($"Hearth talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(agentB.AgentId)}");
@@ -264,6 +264,9 @@ namespace Simpiens.Simulation.Social
                 {
                     var node = activeNodes[n];
                     if (node.Type != EntityType.Pawn || node.Agent == null) continue;
+                    // Only crawlers actually spending leisure at this venue (e.g. seated at a Tavern table, browsing the
+                    // stall, strolling the Garden) hold venue talks — never passers-by hauling ore or spawning at tick 0.
+                    if (node.Agent.CurrentIntent is not RecreateIntent rec || !rec.Begun || rec.VenueIndex != v) continue;
                     if ((node.Position - venue.Position).SqrMagnitude <= radiusSqr)
                         _hearthPawnsBuffer.Add(node);
                 }
@@ -279,7 +282,7 @@ namespace Simpiens.Simulation.Social
                     {
                         var nodeB = _hearthPawnsBuffer[j];
                         if ((nodeA.Position - nodeB.Position).SqrMagnitude > tableReachSqr) continue;
-                        if (ConversationRules.TryConverse(agentA, nodeB.Agent, seed, currentTick, cooldownTicks: 200, out var res))
+                        if (ConversationRules.TryConverse(agentA, nodeB.Agent, seed, currentTick, cooldownTicks: 100, out var res))
                         {
                             RecordConversationChronicle(agentA.AgentId, nodeB.Agent.AgentId, nodeA.Position, currentTick, in res);
                             SimLog.Social.ZLogDebug($"Venue talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(nodeB.Agent.AgentId)}");

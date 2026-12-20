@@ -67,8 +67,11 @@ namespace Simpiens.Client.Tests
             var alerts = game.Session.DashboardModel.Alerts.Items;
             Assert.DoesNotContain(alerts, a => a.Detail.Contains("campfire rumors"));
 
-            // Pick a resident visibly positioned in an explored sector -> click selects, opens InspectorCard with Portrait & Why line
-            var resident = pawns.First(p => !p.Agent.IsDrifter);
+            // Pick an unobstructed resident visibly positioned in an explored sector -> click selects, opens InspectorCard with Portrait & Why line
+            var resident = pawns
+                .Where(p => !p.Agent.IsDrifter && game.Session.Simulation.Sectors.IsExplored(game.Session.Simulation.Sectors.GetSectorAt(p.Position).Id))
+                .OrderByDescending(p => pawns.Where(o => o.Id != p.Id).Min(o => (o.Position - p.Position).SqrMagnitude))
+                .First();
             var resScreen = game.World.View.WorldToScreen(resident.Position);
             ui.Click(resScreen);
             ui.Frame(2);
@@ -87,6 +90,7 @@ namespace Simpiens.Client.Tests
             var expectedLook = resident.Agent.Look;
 
             // Hover & right-click on the same crawler shows tooltip & MapContextMenu
+            resScreen = game.World.View.WorldToScreen(resident.Position);
             ui.MoveTo(resScreen);
             Assert.Equal(resident.Id, game.World.HoveredEntity);
             ui.RightClick(resScreen);

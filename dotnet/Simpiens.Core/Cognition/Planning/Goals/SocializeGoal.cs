@@ -42,9 +42,15 @@ namespace Simpiens.Cognition.Planning.Goals
             return priority * Considerations.TraitFactor(context.Personality.Sociability, Considerations.SociabilityOnSocial);
         }
 
+        /// <summary>
+        /// Crawlers arrive at neutral Social (50); seeking a peer out of loneliness activates once Social dips below 45
+        /// (preventing a tick-2 Road Gate pileup before crawlers enter the outpost), or immediately when holding a friend-seeing want.
+        /// </summary>
+        public const float LonelyThreshold = 45f;
+
         public override bool IsValid(AgentContext context)
         {
-            if (context.Social < 50f) return true;
+            if (context.Social < LonelyThreshold) return true;
             if (context.Hunger >= RecreateGoal.HungerLine || context.Energy < Considerations.TiredEnergy || context.Health < Vitality.TreatWoundsBelow) return false;
             return SocialTargeting.TryChooseWantedFriend(context, out _, out _, out _);
         }

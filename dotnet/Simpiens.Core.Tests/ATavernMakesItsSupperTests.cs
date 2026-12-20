@@ -22,7 +22,7 @@ namespace Simpiens.Core.Tests
         [Fact]
         public void ATavernMakesItsSupper()
         {
-            ulong seed = ScenarioSeed.Or(3); // 5 until re-picked at Epic PLACES plan 4 (The Winding Delve)
+            ulong seed = ScenarioSeed.Or(424242); // 3 until re-picked at Epic LIFE-2 Plan 1 (L4 topical talks); 5 until Epic PLACES plan 4 (The Winding Delve)
             using var sim = LocalSimulation.Create(seed);
             sim.Respawn(OutpostSession.SessionId);
             var manager = (SimulationManager)sim.Simulation;

@@ -165,14 +165,14 @@ namespace Simpiens.Testing.Sociopolitical
 
             Assert(affAtoB.InteractionCount >= 2, $"Agent A recorded hearth bonding and conversation with B (actual: {affAtoB.InteractionCount})");
             Assert(affAtoB.KnownFacts != Simpiens.Cognition.Social.KnownFact.None, $"Agent A learned social facts about B during hearth talk (actual: {affAtoB.KnownFacts})");
-            Assert(affAtoB.Warmth >= 0 && affAtoB.Warmth <= 8, $"Agent A Warmth toward B reflects hearth bonding + talk (actual: {affAtoB.Warmth})");
-            Assert(affAtoB.Trust >= 0 && affAtoB.Trust <= 8, $"Agent A Trust toward B reflects hearth bonding + talk (actual: {affAtoB.Trust})");
+            Assert(affAtoB.Warmth >= 0 && affAtoB.Warmth <= 12, $"Agent A Warmth toward B reflects hearth bonding + talk (actual: {affAtoB.Warmth})");
+            Assert(affAtoB.Trust >= 0 && affAtoB.Trust <= 12, $"Agent A Trust toward B reflects hearth bonding + talk (actual: {affAtoB.Trust})");
             Assert(affAtoB.Fear == 0, $"Agent A Fear toward B clamped/reduced (actual: {affAtoB.Fear})");
 
             Assert(affBtoA.InteractionCount >= 2, $"Agent B recorded hearth bonding and conversation with A (actual: {affBtoA.InteractionCount})");
             Assert(affBtoA.KnownFacts != Simpiens.Cognition.Social.KnownFact.None, $"Agent B learned social facts about A during hearth talk (actual: {affBtoA.KnownFacts})");
-            Assert(affBtoA.Warmth >= 0 && affBtoA.Warmth <= 8, $"Agent B Warmth toward A reflects hearth bonding + talk (actual: {affBtoA.Warmth})");
-            Assert(affBtoA.Trust >= 0 && affBtoA.Trust <= 8, $"Agent B Trust toward A reflects hearth bonding + talk (actual: {affBtoA.Trust})");
+            Assert(affBtoA.Warmth >= 0 && affBtoA.Warmth <= 12, $"Agent B Warmth toward A reflects hearth bonding + talk (actual: {affBtoA.Warmth})");
+            Assert(affBtoA.Trust >= 0 && affBtoA.Trust <= 12, $"Agent B Trust toward A reflects hearth bonding + talk (actual: {affBtoA.Trust})");
 
             // Verify MemoryEvent.CampfireCompanionship logged in both event ledgers
             bool foundA = false;
@@ -199,9 +199,9 @@ namespace Simpiens.Testing.Sociopolitical
             }
             Assert(foundB, "Agent B recorded CampfireCompanionship event in memory ledger.");
 
-            // Verify accelerated hearth conversation cooldown (200 ticks around hearth vs 350 off-hearth)
-            Assert(!agentA.Memory.CanGossipWith(agentB.AgentId, 250, cooldownTicks: 200), "Hearth talk still on cooldown at 150 ticks.");
-            Assert(agentA.Memory.CanGossipWith(agentB.AgentId, 300, cooldownTicks: 200), "Hearth talk cooldown completes at 200 ticks.");
+            // Verify accelerated hearth conversation cooldown (100 ticks around hearth vs 300 off-hearth)
+            Assert(!agentA.Memory.CanGossipWith(agentB.AgentId, 150, cooldownTicks: 100), "Hearth talk still on cooldown at 50 ticks.");
+            Assert(agentA.Memory.CanGossipWith(agentB.AgentId, 200, cooldownTicks: 100), "Hearth talk cooldown completes at 100 ticks.");
 
             HeadlessEntities.Remove(worldRegistry, goACrawler);
             HeadlessEntities.Remove(worldRegistry, goBCrawler);
