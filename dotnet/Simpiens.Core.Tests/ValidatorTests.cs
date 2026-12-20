@@ -102,6 +102,9 @@ namespace Simpiens.Core.Tests
         public void Conversations() => new Simpiens.Testing.Social.ConversationValidator().RunAllValidationTests(); // Epic LIFE-2 plan 1, L4.1-L4.2
 
         [Fact]
+        public void PeerSeeking() => new Simpiens.Testing.Social.PeerSeekingValidator().RunAllValidationTests(); // Epic LIFE-2 plan 1, L4.4
+
+        [Fact]
         public void Look() => new Simpiens.Testing.People.LookValidator().RunAllValidationTests();
 
         [Fact]

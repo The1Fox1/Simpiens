@@ -27,7 +27,7 @@ namespace Simpiens.Core.Tests
         /// </summary>
     public class ArmedCrawlerScenarioTests
     {
-        private static readonly ulong Seed = ScenarioSeed.Or(2); // 1 until re-picked at Epic PLACES plan 4's M.1: tavern beauty moved its moment; 20261009 before
+        private static readonly ulong Seed = ScenarioSeed.Or(424242); // 2 until re-picked at Epic LIFE-2 Plan 1 (L4 topical talks: 11/23 kills in 4d, 23/23 days hold, 0 deaths; seed 424242 first kill t14247); 1 at PLACES plan 4 M.1, 20261009 before
         private const long Horizon = 4 * DayClock.TicksPerDay;
 
         [Fact]

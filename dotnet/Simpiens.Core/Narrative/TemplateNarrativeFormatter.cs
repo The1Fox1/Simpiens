@@ -33,6 +33,11 @@ namespace Simpiens.Narrative
             switch (evt.EventType)
             {
                 case ChronicleEventType.CampfireGossip:
+                    if (Simpiens.Simulation.Social.ConversationTable.TryUnpackExtra(evt.ExtraData, out var topic, out var outcome))
+                    {
+                        var row = Simpiens.Simulation.Social.ConversationTable.Get(topic);
+                        if (row != null) return $"{actorA} {row.VerbFor(outcome)} {actorB} in {sector}.";
+                    }
                     return $"{actorA} shared campfire rumors with {actorB} in {sector}.";
 
                 case ChronicleEventType.CampfireCompanionship:

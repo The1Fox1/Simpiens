@@ -48,7 +48,7 @@ namespace Simpiens.Simulation.Social
             _anchors[id] = new AnchorData(id, position, radius);
         }
 
-        public void CheckGossipOpportunity(WorldEntity node)
+        public void CheckGossipOpportunity(WorldEntity node, ulong seed = 0)
         {
             var agentA = node.Agent;
             if (agentA == null || agentA.Memory == null || agentA.IsExhaustionCollapsed) return;
@@ -67,44 +67,34 @@ namespace Simpiens.Simulation.Social
                 if (distSqr <= GossipRadius * GossipRadius)
                 {
                     var agentB = otherNode.Agent;
-                    if (agentB != null && agentB.Memory != null && !agentB.IsExhaustionCollapsed)
+                    if (agentB != null && ConversationRules.TryConverse(agentA, agentB, seed, currentTick, cooldownTicks: 350, out var res))
                     {
-                        if (agentA.Memory.CanGossipWith(agentB.AgentId, currentTick))
-                        {
-                            if (agentA.Memory.TryGossip(agentB.Memory, agentB.AgentId, agentA.AgentId, currentTick))
-                            {
-                                agentA.RelieveFrustration(15f);
-                                agentB.RelieveFrustration(15f);
-
-                                // Fulfill biological social need
-                                agentA.Social = SimMath.Min(100f, agentA.Social + 25f);
-                                agentB.Social = SimMath.Min(100f, agentB.Social + 25f);
-                                agentA.Think(Simpiens.Simulation.Life.Thought.AGoodTalk, (uint)currentTick); // a good talk, both (Epic LIFE-1, L1.2)
-                                agentB.Think(Simpiens.Simulation.Life.Thought.AGoodTalk, (uint)currentTick);
-                                agentA.Saw(agentB.AgentId, (uint)currentTick); // a want to see the other comes true (plan 2, W.3)
-                                agentB.Saw(agentA.AgentId, (uint)currentTick);
-
-                                agentA.TriggerGossipVisual(currentTick);
-                                agentB.TriggerGossipVisual(currentTick);
-
-                                _chronicleService?.RecordEvent(new ChronicleEvent(
-                                    ChronicleEventType.CampfireGossip,
-                                    agentA.AgentId,
-                                    agentB.AgentId,
-                                    GetSectorForPosition(node.Position),
-                                    currentTick,
-                                    ChronicleIntensity.Notable));
-
-                                SimLog.Social.ZLogDebug($"Gossip: {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(agentB.AgentId)} exchanged knowledge");
-                                break;
-                            }
-                        }
+                        RecordConversationChronicle(agentA.AgentId, agentB.AgentId, node.Position, currentTick, in res);
+                        SimLog.Social.ZLogDebug($"Talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(agentB.AgentId)}");
+                        break;
                     }
                 }
             }
         }
 
-        public void EvaluateHearthProximity(uint currentTick)
+        /// <summary>Executes an intentional arrival conversation between <paramref name="node"/> and <paramref name="peerId"/> (Epic LIFE-2, L4.4).</summary>
+        public bool TryConverseWith(WorldEntity node, EntityId peerId, ulong seed = 0)
+        {
+            if (_worldRegistry == null || node?.Agent == null || peerId.IsEmpty) return false;
+            var otherNode = _worldRegistry.GetEntity(peerId);
+            if (otherNode == null || otherNode.Type != EntityType.Pawn || otherNode.Agent == null) return false;
+            if ((otherNode.Position - node.Position).SqrMagnitude > (GossipRadius + 0.5f) * (GossipRadius + 0.5f)) return false;
+
+            uint currentTick = _clock != null ? (uint)_clock.CurrentTick : 0;
+            if (!ConversationRules.TryConverse(node.Agent, otherNode.Agent, seed, currentTick, cooldownTicks: 100, out var res))
+                return false;
+
+            RecordConversationChronicle(node.Agent.AgentId, otherNode.Agent.AgentId, node.Position, currentTick, in res);
+            SimLog.Social.ZLogDebug($"Intentional talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(node.Agent.AgentId)} and {SimLog.Agent(otherNode.Agent.AgentId)}");
+            return true;
+        }
+
+        public void EvaluateHearthProximity(uint currentTick, ulong seed = 0)
         {
             if (_worldRegistry == null) return;
 
@@ -179,32 +169,11 @@ namespace Simpiens.Simulation.Social
                         var agentB = nodeB.Agent;
                         if (agentB.Memory == null || agentB.IsExhaustionCollapsed) continue;
 
-                        // A. Accelerated Gossip: cooldown 100 ticks instead of 300
-                        if (agentA.Memory.CanGossipWith(agentB.AgentId, currentTick, cooldownTicks: 100))
+                        // A. Topical conversation at the hearth: cooldown 200 ticks (~48 game min, Epic LIFE-2, L4.3)
+                        if (ConversationRules.TryConverse(agentA, agentB, seed, currentTick, cooldownTicks: 200, out var res))
                         {
-                            if (agentA.Memory.TryGossip(agentB.Memory, agentB.AgentId, agentA.AgentId, currentTick, cooldownTicks: 100))
-                            {
-                                agentA.RelieveFrustration(15f);
-                                agentB.RelieveFrustration(15f);
-                                agentA.Social = SimMath.Min(100f, agentA.Social + 25f);
-                                agentB.Social = SimMath.Min(100f, agentB.Social + 25f);
-                                agentA.Think(Simpiens.Simulation.Life.Thought.AGoodTalk, (uint)currentTick); // a good talk, both (Epic LIFE-1, L1.2)
-                                agentB.Think(Simpiens.Simulation.Life.Thought.AGoodTalk, (uint)currentTick);
-                                agentA.Saw(agentB.AgentId, (uint)currentTick); // a want to see the other comes true (plan 2, W.3)
-                                agentB.Saw(agentA.AgentId, (uint)currentTick);
-                                agentA.TriggerGossipVisual(currentTick);
-                                agentB.TriggerGossipVisual(currentTick);
-
-                                _chronicleService?.RecordEvent(new ChronicleEvent(
-                                    ChronicleEventType.CampfireGossip,
-                                    agentA.AgentId,
-                                    agentB.AgentId,
-                                    GetSectorForPosition(nodeA.Position),
-                                    currentTick,
-                                    ChronicleIntensity.Notable));
-
-                                SimLog.Social.ZLogDebug($"Campfire gossip: {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(agentB.AgentId)} at the hearth");
-                            }
+                            RecordConversationChronicle(agentA.AgentId, agentB.AgentId, nodeA.Position, currentTick, in res);
+                            SimLog.Social.ZLogDebug($"Hearth talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(agentB.AgentId)}");
                         }
 
                         // B. Passive Hearth Bonding: Every 100 ticks co-present around hearth
@@ -270,6 +239,66 @@ namespace Simpiens.Simulation.Social
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Pairs awake crawlers sharing non-hearth venues (e.g. Tavern Hall tables, Market, Garden) within conversation reach
+        /// so evenings at the tavern naturally spark topical conversations (Epic LIFE-2, L4.3, F2). Zero allocations.
+        /// </summary>
+        public void EvaluateVenueConversations(uint currentTick, MapDefinition map, ulong seed = 0)
+        {
+            if (_worldRegistry == null || map == null || map.Venues.Count == 0) return;
+
+            var activeNodes = _worldRegistry.ActiveEntities;
+            int totalNodes = activeNodes.Count;
+            const float tableReachSqr = 3.0f * 3.0f;
+
+            for (int v = 0; v < map.Venues.Count; v++)
+            {
+                var venue = map.Venues[v];
+                if (venue.Seats == null || venue.Seats.Count == 0) continue; // hearth (seatless) is handled by EvaluateHearthProximity
+
+                _hearthPawnsBuffer.Clear();
+                float radiusSqr = venue.Radius * venue.Radius;
+                for (int n = 0; n < totalNodes; n++)
+                {
+                    var node = activeNodes[n];
+                    if (node.Type != EntityType.Pawn || node.Agent == null) continue;
+                    if ((node.Position - venue.Position).SqrMagnitude <= radiusSqr)
+                        _hearthPawnsBuffer.Add(node);
+                }
+
+                int pawnCount = _hearthPawnsBuffer.Count;
+                if (pawnCount < 2) continue;
+
+                for (int i = 0; i < pawnCount; i++)
+                {
+                    var nodeA = _hearthPawnsBuffer[i];
+                    var agentA = nodeA.Agent;
+                    for (int j = i + 1; j < pawnCount; j++)
+                    {
+                        var nodeB = _hearthPawnsBuffer[j];
+                        if ((nodeA.Position - nodeB.Position).SqrMagnitude > tableReachSqr) continue;
+                        if (ConversationRules.TryConverse(agentA, nodeB.Agent, seed, currentTick, cooldownTicks: 200, out var res))
+                        {
+                            RecordConversationChronicle(agentA.AgentId, nodeB.Agent.AgentId, nodeA.Position, currentTick, in res);
+                            SimLog.Social.ZLogDebug($"Venue talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(nodeB.Agent.AgentId)}");
+                        }
+                    }
+                }
+            }
+        }
+
+        private void RecordConversationChronicle(EntityId a, EntityId b, Vec2 position, uint currentTick, in ConversationResult res)
+        {
+            _chronicleService?.RecordEvent(new ChronicleEvent(
+                ChronicleEventType.CampfireGossip,
+                a,
+                b,
+                GetSectorForPosition(position),
+                currentTick,
+                res.Intensity,
+                ConversationTable.PackExtra(res.Topic, res.Outcome)));
         }
 
         public void EvaluateLeadershipSuccession(uint currentTick)

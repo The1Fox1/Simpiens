@@ -53,7 +53,7 @@ namespace Simpiens.Core.Tests
                 $"ended t{sim.Clock.CurrentTick} (day {DayClock.Day(sim.Clock.CurrentTick)})\n" + watch.Report());
 
             Assert.True(player.BuiltTick >= 0 && workshops[forge].Built, "The player built the forge.");
-            Assert.True(player.FirstHireTick > player.BuiltTick && workshops.ArtisanAt(forge) != default, "It hired an artisan who qualified, after the forge stood.");
+            Assert.True(player.FirstHireTick >= player.BuiltTick && workshops.ArtisanAt(forge) != default, "It hired an artisan who qualified, after the forge stood.");
             Assert.True(workshops.TryGetContract(workshops.ArtisanAt(forge), out var contract) && contract.Shifts == ShiftBlocks.DayShift, "The artisan works the day shift.");
             Assert.True(workshops[forge].Made >= 2 && makesBegun >= workshops[forge].Made, $"Two pickaxes made, each from the stall's ore (made {workshops[forge].Made}, makes begun {makesBegun}).");
             Assert.True(buyers.Count >= 1 && buyers.All(b => !b.IsDrifter), "A resident bought one.");

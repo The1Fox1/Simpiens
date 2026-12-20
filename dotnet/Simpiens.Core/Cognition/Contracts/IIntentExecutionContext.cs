@@ -31,6 +31,8 @@ namespace Simpiens.Cognition.Contracts
         /// <summary>Moves a pawn only if the move stays clear of static walls and (by default) other pawns; returns false (no move) otherwise.</summary>
         bool TryDisplacePawn(WorldEntity node, Vec2 candidate, bool respectPawns = true);
         void CheckGossipOpportunity(WorldEntity node);
+        /// <summary>Runs an intentional arrival conversation with <paramref name="peerId"/> (Epic LIFE-2, L4.4).</summary>
+        bool TryConverseWith(WorldEntity node, EntityId peerId) => false;
         int GetSectorForPosition(Vec2 position);
 
         /// <summary>The loaded map (immutable): its sectors, lairs and points; null before one is loaded.</summary>
