@@ -17,6 +17,7 @@ namespace Simpiens.Desktop
   --view iso|top       isometric, the main view (default), or top-down; V switches in the game
   --width W --height H window size (default: the size, or full screen, picked in the game's menu, or 1920 x 1080)
   --no-vsync           don't wait for the display's refresh
+  --no-audio           mute and disable procedural audio initialization
   --ticks-per-frame N  run N ticks every frame instead of following real time (fast-forward)
   --playtest           the playtest tools in a crawler's dossier, Max Trust and Down (always on in Debug builds)
   --help               this text
@@ -27,7 +28,7 @@ more (AGENTS.md, Logging).";
         [STAThread]
         public static int Main(string[] args)
         {
-            var options = new ClientOptions();
+            var options = new ClientOptions { Audio = true };
             bool sized = false;
             for (int i = 0; i < args.Length; i++)
             {
@@ -39,6 +40,7 @@ more (AGENTS.md, Logging).";
                     case "--width": options.Width = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); sized = true; break;
                     case "--height": options.Height = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); sized = true; break;
                     case "--no-vsync": options.VSync = false; break;
+                    case "--no-audio": options.Audio = false; break;
                     case "--ticks-per-frame": options.TicksPerUpdate = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
                     case "--playtest": options.PlaytestTools = true; break; // in any build: the producer playtests in Release (2026-11-21)
                     case "--help":
@@ -76,6 +78,7 @@ more (AGENTS.md, Logging).";
                 options.Height = settings.WindowHeight;
             }
             options.FullScreen = !sized && settings.FullScreen;
+            options.AudioSettings = settings.ToAudioSettings();
             try
             {
                 using var game = new SimpiensGame(options);

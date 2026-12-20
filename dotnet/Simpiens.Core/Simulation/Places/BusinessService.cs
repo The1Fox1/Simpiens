@@ -291,6 +291,9 @@ namespace Simpiens.Simulation.Places
         /// <summary>A business's account id: not an entity's, never registered; fixed by its building, so a save's records match.</summary>
         public static EntityId AccountId(int building) => new EntityId(0xB051E55u, 0u, 0u, (uint)building + 1u);
 
+        /// <summary>True when <paramref name="id"/> is a private business till account (never the player's trade stall).</summary>
+        public static bool IsBusinessAccount(EntityId id) => id.Part0 == 0xB051E55u;
+
         /// <summary>The business whose building is <paramref name="building"/>, or -1.</summary>
         public int IndexOfBuilding(int building)
         {

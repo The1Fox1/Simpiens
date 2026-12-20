@@ -48,6 +48,9 @@ namespace Simpiens.Client.Ui
         private const float FaceMargin = 11f;
         private readonly ContainerRuntime _column;
         private Rectangle _faceShown;
+        private float _fitWidth, _fitMinHeight, _fitFaceHeight, _fitColumnX, _fitCachedHeight;
+        private bool _fitFaceVisible;
+        private string _fitSpeaker, _fitLine;
 
         public ContainerRuntime Root { get; }
         public TextRuntime Speaker { get; }
@@ -80,13 +83,37 @@ namespace Simpiens.Client.Ui
         /// <summary>Measures the box height needed to show <paramref name="line"/> under <paramref name="speaker"/> without clipping (Epic UI-6, UI6-1).</summary>
         public float FitHeight(float width, float minHeight, string speaker, string line)
         {
+            speaker ??= string.Empty;
+            line ??= string.Empty;
+            float faceHeight = Face.Visible ? FaceMargin * 2f + Face.Height : 0f;
+            float columnX = _column.X;
+            if (_fitCachedHeight > 0f && width == _fitWidth && minHeight == _fitMinHeight
+                && Face.Visible == _fitFaceVisible && faceHeight == _fitFaceHeight && columnX == _fitColumnX
+                && string.Equals(speaker, _fitSpeaker, System.StringComparison.Ordinal)
+                && string.Equals(line, _fitLine, System.StringComparison.Ordinal))
+            {
+                return _fitCachedHeight;
+            }
+            bool wasVisible = Root.Visible;
+            int? prevMaxLetters = Line.MaxLettersToShow;
+            if (!wasVisible) Root.Visible = true;
+            Line.MaxLettersToShow = null;
             Root.Width = width;
-            UiParts.SetText(Speaker, speaker ?? string.Empty);
-            UiParts.SetText(Line, line ?? string.Empty);
+            UiParts.SetText(Speaker, speaker);
+            UiParts.SetText(Line, line);
             Root.UpdateLayout();
             float textHeight = _column.Y + Speaker.AbsoluteHeight + 6f + Line.AbsoluteHeight + 12f;
-            float faceHeight = Face.Visible ? FaceMargin * 2f + Face.Height : 0f;
-            return System.MathF.Max(minHeight, System.MathF.Max(textHeight, faceHeight));
+            Line.MaxLettersToShow = prevMaxLetters;
+            if (!wasVisible) Root.Visible = false;
+            _fitWidth = width;
+            _fitMinHeight = minHeight;
+            _fitFaceVisible = Face.Visible;
+            _fitFaceHeight = faceHeight;
+            _fitColumnX = columnX;
+            _fitSpeaker = speaker;
+            _fitLine = line;
+            _fitCachedHeight = System.MathF.Max(minHeight, System.MathF.Max(textHeight, faceHeight));
+            return _fitCachedHeight;
         }
 
         /// <summary>Places the box (screen pixels) and shows <paramref name="lettersShown"/> letters of <paramref name="line"/> under <paramref name="speaker"/>.</summary>

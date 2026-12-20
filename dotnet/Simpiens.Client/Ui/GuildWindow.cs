@@ -59,6 +59,8 @@ namespace Simpiens.Client.Ui
             public Slider WageSlider;
             public Button Dismiss, Party;
             public int Index;
+            public string LastDoingRaw;
+            public float LastDoingMax;
         }
 
         private readonly PortraitAtlas _portraits;
@@ -415,7 +417,12 @@ namespace Simpiens.Client.Ui
                 else if (card.Badge.Visible) card.Badge.Visible = false;
                 UiParts.SetText(card.Name, row.Name);
                 float doingMax = StandingX - (_portraits != null ? 12f + PortraitAtlas.FaceSize + 8f : 12f) - 18f;
-                TruncateToWidth(card.Doing, row.Doing, doingMax);
+                if (!string.Equals(card.LastDoingRaw, row.Doing, StringComparison.Ordinal) || card.LastDoingMax != doingMax)
+                {
+                    card.LastDoingRaw = row.Doing;
+                    card.LastDoingMax = doingMax;
+                    TruncateToWidth(card.Doing, row.Doing, doingMax);
+                }
                 UiParts.SetText(card.Health, row.Downed ? Invariant($"Health {row.Health:F0}% · {DossierModel.DownedBadge}") : Invariant($"Health {row.Health:F0}%"));
                 card.Health.Color = row.Downed ? UiStyle.Danger : UiStyle.TextLight;
                 card.Equipment.Show(row.Equipment, brief: true, suffix: row.Bunk.Length > 0 ? "· " + row.Bunk : string.Empty);

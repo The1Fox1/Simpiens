@@ -85,6 +85,15 @@ namespace Simpiens.Client
         /// <summary>Crisp whole-pixel zoom tiers (Epic ATMOSPHERE, ATM-3). Enabled in the desktop game; off in continuous unit tests.</summary>
         public bool SnapZoom { get; set; }
 
+        /// <summary>Procedural audio playback (Epic AUDIO, AUD-1). Enabled in the desktop game; off by default in headless tests.</summary>
+        public bool Audio { get; set; }
+
+        /// <summary>Initial audio volumes and mute state (Epic AUDIO, AUD-1/AUD-3).</summary>
+        public Simpiens.Presentation.Audio.AudioSettings AudioSettings { get; set; } = Simpiens.Presentation.Audio.AudioSettings.Default;
+
+        /// <summary>Optional injected backend override for tests (Epic AUDIO).</summary>
+        public Simpiens.Client.Audio.IAudioBackend AudioBackend { get; set; }
+
         /// <summary>Extra registrations for the simulation (development builds add the Dev Map; tests add doubles).</summary>
         public System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> ConfigureServices { get; set; }
 

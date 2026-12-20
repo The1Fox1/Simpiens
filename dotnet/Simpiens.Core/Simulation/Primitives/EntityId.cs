@@ -37,6 +37,7 @@ namespace Simpiens
         public static readonly EntityId None = default;
 
         public bool IsEmpty => _value0 == 0 && _value1 == 0 && _value2 == 0 && _value3 == 0;
+        internal uint Part0 => _value0;
 
         /// <summary>A random id, outside the simulation's seeded sequence (tests, editor tools). Never use for simulation entities.</summary>
         public static EntityId Generate()

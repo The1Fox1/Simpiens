@@ -67,14 +67,19 @@ namespace Simpiens.Presentation.Dashboard
     /// </summary>
     public sealed class MinimapModel
     {
+        /// <summary>Default canvas aspect ratio (192x112 in MinimapView) so normalized coordinates render at true 1:1 world aspect.</summary>
+        public const float DefaultAspect = 192f / 112f;
+
         private readonly DashboardModel _dashboard;
         private readonly DashboardContext _context;
         private readonly List<MinimapRoom> _rooms = new List<MinimapRoom>(24);
         private readonly List<MinimapMarker> _markers = new List<MinimapMarker>(32);
 
         private MapDefinition _builtMap;
+        private string _title = "OUTPOST";
         private RectF _bounds;
-        private float _scale = 1f, _offsetX, _offsetY;
+        private float _scaleX = 1f, _scaleY = 1f, _offsetX, _offsetY;
+        private float _aspect = DefaultAspect;
 
         internal MinimapModel(DashboardModel dashboard, DashboardContext context)
         {
@@ -97,8 +102,8 @@ namespace Simpiens.Presentation.Dashboard
         {
             get
             {
-                var session = _context.Sessions?.Current;
-                return session == null || session.Id == Simpiens.Core.Session.OutpostSession.SessionId ? "FLOOR 1" : session.DisplayName.ToUpperInvariant();
+                EnsureMap();
+                return _title;
             }
         }
 
@@ -109,6 +114,7 @@ namespace Simpiens.Presentation.Dashboard
         public void Reset()
         {
             _builtMap = null;
+            _title = "OUTPOST";
             _rooms.Clear();
             _markers.Clear();
             CameraBox = default;
@@ -145,7 +151,7 @@ namespace Simpiens.Presentation.Dashboard
                     ref readonly var entity = ref frame[i];
                     if (entity.IsCrawler)
                     {
-                        if (!IsSectorExplored(frame, sectors, entity.SectorId)) continue;
+                        if (!IsPositionVisible(frame, sectors, _builtMap, entity.SectorId, entity.Position)) continue;
                         var pt = WorldToNormalized(entity.Position);
                         bool danger = (entity.Flags & (CrawlerFlags.Hurt | CrawlerFlags.Collapsed)) != 0;
                         if (danger)
@@ -159,8 +165,8 @@ namespace Simpiens.Presentation.Dashboard
                     }
                     else if (entity.IsCreature && (entity.CreatureMode == CreatureMode.Chase || entity.Striking))
                     {
-                        int sectorId = sectors != null ? sectors.GetSectorAt(entity.Position).Id : 0;
-                        if (!IsSectorExplored(frame, sectors, sectorId)) continue;
+                        int sectorId = entity.SectorId >= 0 ? entity.SectorId : (sectors != null ? sectors.GetSectorAt(entity.Position).Id : 0);
+                        if (!IsPositionVisible(frame, sectors, _builtMap, sectorId, entity.Position)) continue;
                         var pt = WorldToNormalized(entity.Position);
                         _markers.Add(new MinimapMarker(pt.X, pt.Y, MinimapMarkerKind.Fight));
                     }
@@ -183,7 +189,11 @@ namespace Simpiens.Presentation.Dashboard
                 float maxX = Math.Clamp(Math.Max(Math.Max(p0.X, p1.X), Math.Max(p2.X, p3.X)), 0f, 1f);
                 float minY = Math.Clamp(Math.Min(Math.Min(p0.Y, p1.Y), Math.Min(p2.Y, p3.Y)), 0f, 1f);
                 float maxY = Math.Clamp(Math.Max(Math.Max(p0.Y, p1.Y), Math.Max(p2.Y, p3.Y)), 0f, 1f);
-                CameraBox = new MinimapCameraBox(minX, minY, Math.Max(0.03f, maxX - minX), Math.Max(0.03f, maxY - minY), valid: true);
+                float boxW = Math.Clamp(Math.Max(0.03f, maxX - minX), 0.03f, 1f);
+                float boxH = Math.Clamp(Math.Max(0.03f, maxY - minY), 0.03f, 1f);
+                float boxX = Math.Clamp(minX, 0f, 1f - boxW);
+                float boxY = Math.Clamp(minY, 0f, 1f - boxH);
+                CameraBox = new MinimapCameraBox(boxX, boxY, boxW, boxH, valid: true);
             }
             else
             {
@@ -193,16 +203,16 @@ namespace Simpiens.Presentation.Dashboard
 
         public Vec2 WorldToNormalized(Vec2 world)
         {
-            float nx = (world.X - _bounds.XMin) * _scale + _offsetX;
-            float ny = (_bounds.YMax - world.Y) * _scale + _offsetY;
+            float nx = (world.X - _bounds.XMin) * _scaleX + _offsetX;
+            float ny = (_bounds.YMax - world.Y) * _scaleY + _offsetY;
             return new Vec2(Math.Clamp(nx, 0f, 1f), Math.Clamp(ny, 0f, 1f));
         }
 
         public Vec2 NormalizedToWorld(float nx, float ny)
         {
-            if (_scale <= 0f) return _bounds.Center;
-            float wx = _bounds.XMin + (Math.Clamp(nx, 0f, 1f) - _offsetX) / _scale;
-            float wy = _bounds.YMax - (Math.Clamp(ny, 0f, 1f) - _offsetY) / _scale;
+            if (_scaleX <= 0f || _scaleY <= 0f) return _bounds.Center;
+            float wx = _bounds.XMin + (Math.Clamp(nx, 0f, 1f) - _offsetX) / _scaleX;
+            float wy = _bounds.YMax - (Math.Clamp(ny, 0f, 1f) - _offsetY) / _scaleY;
             return new Vec2(
                 Math.Clamp(wx, _bounds.XMin, _bounds.XMax),
                 Math.Clamp(wy, _bounds.YMin, _bounds.YMax));
@@ -220,6 +230,7 @@ namespace Simpiens.Presentation.Dashboard
             var map = _context.Sectors?.Map;
             if (ReferenceEquals(map, _builtMap)) return;
             _builtMap = map;
+            _title = FormatTitle(map != null && !string.IsNullOrWhiteSpace(map.Name) ? map.Name : _context.Sessions?.Current?.DisplayName);
             _rooms.Clear();
             if (map == null || map.Sectors.Count == 0) return;
 
@@ -242,9 +253,13 @@ namespace Simpiens.Presentation.Dashboard
 
             const float pad = 0.05f;
             float usable = 1f - 2f * pad;
-            _scale = Math.Min(usable / Math.Max(1f, bounds.Width), usable / Math.Max(1f, bounds.Height));
-            float drawW = bounds.Width * _scale;
-            float drawH = bounds.Height * _scale;
+            float aspect = _aspect > 0.01f ? _aspect : DefaultAspect;
+            // Scale uniformly in pixel space (canvas width = aspect, height = 1) so rooms keep their true world aspect ratio.
+            float pxPerWorld = Math.Min((usable * aspect) / Math.Max(1f, bounds.Width), usable / Math.Max(1f, bounds.Height));
+            _scaleX = pxPerWorld / aspect;
+            _scaleY = pxPerWorld;
+            float drawW = bounds.Width * _scaleX;
+            float drawH = bounds.Height * _scaleY;
             _offsetX = (1f - drawW) * 0.5f;
             _offsetY = (1f - drawH) * 0.5f;
 
@@ -257,20 +272,46 @@ namespace Simpiens.Presentation.Dashboard
                 for (int p = 0; p < sector.PartCount; p++)
                 {
                     var part = sector.Part(p);
-                    float rx = (part.XMin - bounds.XMin) * _scale + _offsetX;
-                    float ry = (bounds.YMax - part.YMax) * _scale + _offsetY;
-                    float rw = Math.Max(0.01f, part.Width * _scale);
-                    float rh = Math.Max(0.01f, part.Height * _scale);
+                    float rx = (part.XMin - bounds.XMin) * _scaleX + _offsetX;
+                    float ry = (bounds.YMax - part.YMax) * _scaleY + _offsetY;
+                    float rw = Math.Max(0.01f, part.Width * _scaleX);
+                    float rh = Math.Max(0.01f, part.Height * _scaleY);
                     _rooms.Add(new MinimapRoom(rx, ry, rw, rh, sector.Id, explored, sector.Hazard.IsHazardous, sector.Facility));
                 }
             }
         }
 
-        private static bool IsSectorExplored(WorldViewFrame frame, ISectorRegistry sectors, int sectorId)
+        private static string FormatTitle(string raw)
         {
-            if (sectorId <= 0) return true;
-            if (frame != null && frame.IsCharted(sectorId)) return true;
-            return sectors != null && sectors.IsExplored(sectorId);
+            if (string.IsNullOrWhiteSpace(raw)) return "OUTPOST";
+            string trimmed = raw.Trim();
+            Span<char> buf = stackalloc char[Math.Min(trimmed.Length * 2, 128)];
+            int len = 0;
+            bool prevLower = false, prevSpace = true;
+            for (int i = 0; i < trimmed.Length && len < buf.Length; i++)
+            {
+                char c = trimmed[i];
+                if (c == '_' || c == '-' || char.IsWhiteSpace(c))
+                {
+                    if (!prevSpace && len < buf.Length) { buf[len++] = ' '; prevSpace = true; }
+                    prevLower = false;
+                    continue;
+                }
+                if (prevLower && (char.IsUpper(c) || char.IsDigit(c)) && !prevSpace && len + 1 < buf.Length)
+                {
+                    buf[len++] = ' ';
+                }
+                buf[len++] = char.ToUpperInvariant(c);
+                prevLower = char.IsLower(c);
+                prevSpace = false;
+            }
+            return len > 0 ? new string(buf[..len]) : "OUTPOST";
+        }
+
+        private static bool IsPositionVisible(WorldViewFrame frame, ISectorRegistry sectors, MapDefinition map, int sectorId, Vec2 position)
+        {
+            if (frame != null) return frame.IsPositionCharted(map, sectorId, position);
+            return WorldViewFrame.IsPositionExplored(sectors, sectorId, position);
         }
     }
 }

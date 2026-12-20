@@ -60,6 +60,7 @@ namespace Simpiens.Client.Ui
             _clearAll.Click += (_, _) =>
             {
                 _model.Alerts.DismissAll();
+                Dismissed?.Invoke();
                 _onChanged?.Invoke();
             };
             _headerRow.Children.Add(_clearAll.Visual);
@@ -77,6 +78,8 @@ namespace Simpiens.Client.Ui
         }
 
         public ContainerRuntime Root { get; }
+        public Action Activated { get; set; }
+        public Action Dismissed { get; set; }
 
         public int ShownCount
         {
@@ -205,6 +208,7 @@ namespace Simpiens.Client.Ui
             box.Click += (_, _) =>
             {
                 _model.Alerts.Activate(slot);
+                Activated?.Invoke();
                 _onChanged?.Invoke();
             };
             box.Children.Add(body);
@@ -217,6 +221,7 @@ namespace Simpiens.Client.Ui
             dismiss.Click += (_, _) =>
             {
                 _model.Alerts.Dismiss(slot);
+                Dismissed?.Invoke();
                 _onChanged?.Invoke();
             };
             box.Children.Add(dismiss.Visual);

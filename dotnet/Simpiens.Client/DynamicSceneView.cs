@@ -11,7 +11,7 @@ namespace Simpiens.Client
     /// view time while the world runs. Its lines show in a speech bubble over the speaking crawler's head, following it as
     /// it moves; while the speaker is hidden by the fog or off screen, they show in a box at the bottom instead, and a
     /// click on that box brings the camera back to the speaker. The scene's focus sends the camera to an actor until the
-    /// player takes it back. Space or Enter hurries a line. The speaker's face, and with it the bubble and the box, grow
+    /// player takes it back. Enter hurries a line (Space toggles pause). The speaker's face, and with it the bubble and the box, grow
     /// with the window (<see cref="PortraitAtlas.SpeakerScale"/>). It reads frames and writes nothing to the simulation.
     /// </summary>
     public sealed class DynamicSceneView

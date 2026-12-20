@@ -237,6 +237,8 @@ namespace Simpiens.Client.Ui
             UiParts.SetIcon(ItemIcon, _icons, _model.ItemIcon);
 
             _binding = true;
+            int wantedType = _model.Type == BountyType.ScoutSector ? 1 : _model.Type == BountyType.Hunt ? 2 : 0;
+            if (TypeBox.SelectedIndex != wantedType) TypeBox.SelectedIndex = wantedType;
             // The sector choices change with the type and the chart: rebuild only when they did
             int signature = _model.SectorChoiceIds.Count * 1000 + (int)_model.Type;
             for (int i = 0; i < _model.SectorChoiceIds.Count; i++) signature = signature * 31 + _model.SectorChoiceIds[i];

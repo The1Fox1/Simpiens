@@ -248,10 +248,10 @@ namespace Simpiens.Client.Ui
             _camTop.Visible = _camBottom.Visible = _camLeft.Visible = _camRight.Visible = hasCam;
             if (hasCam)
             {
-                float x = cam.X * CanvasWidth;
-                float y = cam.Y * CanvasHeight;
-                float w = Math.Max(4f, cam.Width * CanvasWidth);
-                float h = Math.Max(4f, cam.Height * CanvasHeight);
+                float w = Math.Clamp(Math.Max(4f, cam.Width * CanvasWidth), 4f, CanvasWidth);
+                float h = Math.Clamp(Math.Max(4f, cam.Height * CanvasHeight), 4f, CanvasHeight);
+                float x = Math.Clamp(cam.X * CanvasWidth, 0f, CanvasWidth - w);
+                float y = Math.Clamp(cam.Y * CanvasHeight, 0f, CanvasHeight - h);
                 SetCamRect(_camTop, x, y, w, 1f);
                 SetCamRect(_camBottom, x, y + h - 1f, w, 1f);
                 SetCamRect(_camLeft, x, y, 1f, h);

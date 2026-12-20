@@ -73,6 +73,8 @@ namespace Simpiens.Client
         private EntityId _lastHovered;
         private float _hoverRefresh;
         private bool _handCursor;
+        private bool _wasMenuOpen;
+        private bool _swallowLeftUntilRelease;
         private string _lastClockTip;
 
         public PlayScreen(SimpiensGame game) => _game = game ?? throw new ArgumentNullException(nameof(game));
@@ -129,10 +131,21 @@ namespace Simpiens.Client
             for (int i = 0; i < header.WindowSizeButtons.Count; i++)
             {
                 var size = WindowSizes.All[i];
-                header.WindowSizeButtons[i].Click += (_, _) => _game.RequestWindowSize(size.X, size.Y); // the menu stays open on the new size
+                header.WindowSizeButtons[i].Click += (_, _) => { _game.RequestWindowSize(size.X, size.Y); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }; // the menu stays open on the new size
             }
-            header.FullScreenButton.Click += (_, _) => _game.RequestFullScreen(!_game.IsFullScreen);
+            header.FullScreenButton.Click += (_, _) => { _game.RequestFullScreen(!_game.IsFullScreen); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); };
             Tooltips.Register(header.FullScreenButton.Visual, "Fill the screen, or go back to the window");
+            Dashboard.PlaySound = id => _game.Audio?.PlayUi(id);
+            _game.World.PlaySound = id => _game.Audio?.PlayUi(id);
+            header.BindAudioSettings(_game.Audio.Settings);
+            header.AudioSettingsChanged += next =>
+            {
+                bool mutedChanged = next.Muted != _game.Audio.Settings.Muted;
+                _game.SetAudioSettings(next, persist: true, debounce: !mutedChanged);
+                header.BindAudioSettings(_game.Audio.Settings);
+                if (!next.Muted) _game.Audio.PlayUi(mutedChanged ? Simpiens.Presentation.Audio.SoundId.UiClick : Simpiens.Presentation.Audio.SoundId.UiSliderTick);
+            };
+            Tooltips.Register(header.MuteAudioButton.Visual, "Mute or unmute all audio (F8)");
             Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Their dossier: drives, plan, bonds");
             Tooltips.Register(Dashboard.Inspector.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
             _game.Ui.Root.Children.Add(Tooltips.Panel);
@@ -174,10 +187,10 @@ namespace Simpiens.Client
                 keys = _game.CurrentInput.Keys;
                 pointer.OverUi |= ui.PointerOverUi;
                 if (ui.HasKeyboardFocus) keys = default;
-                if (keys.WallStylePressed) _game.World.CycleWallStyle();
-                if (keys.ViewTogglePressed) _game.World.ToggleView();
+                if (keys.WallStylePressed) { _game.World.CycleWallStyle(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
+                if (keys.ViewTogglePressed) { _game.World.ToggleView(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
                 if (keys.TimingsPressed) _game.TimingsOverlay?.Toggle();
-                if (keys.HelpPressed) Help?.Toggle((_game.Input as ClientInput)?.Bindings);
+                if (keys.HelpPressed) { Help?.Toggle((_game.Input as ClientInput)?.Bindings); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
                 if (keys.DemoCutscenePressed && _game.Options.DemoScenes)
                 {
                     _game.PlayCutscene(DemoScenes.Arrival);
@@ -185,17 +198,63 @@ namespace Simpiens.Client
                 }
                 if (ui.IsOwner && Dashboard != null)
                 {
-                    if (keys.TabPressed) Dashboard.TogglePanels();
-                    if (keys.OpenMerchantPressed) { Dashboard.Model.ToggleMerchant(); Dashboard.Refresh(); }
-                    if (keys.OpenBountiesPressed) { Dashboard.Model.ToggleBounties(); Dashboard.Refresh(); }
-                    if (keys.OpenGuildPressed) { Dashboard.Model.ToggleGuild(); Dashboard.Refresh(); }
-                    if (keys.OpenWorkshopPressed) { Dashboard.Model.ToggleStations(); Dashboard.Refresh(); }
-                    if (keys.OpenBuildingsPressed) { Dashboard.Model.ToggleBuildings(); Dashboard.Refresh(); }
-                    if (keys.FollowSelectedPressed) { Dashboard.Model.ToggleFollow(); Dashboard.Refresh(); }
-                    if (keys.PausePressed) Dashboard.Model.Header.TogglePause();
-                    if (keys.SpeedKey > 0) Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1);
-                    if (keys.EscapePressed && (Help?.Close() == true || Dashboard.CloseWindow())) keys.EscapePressed = false; // Esc closes help or a window before it stops the camera
+                    if (keys.TabPressed) { Dashboard.TogglePanels(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
+                    if (keys.OpenMerchantPressed) { Dashboard.Model.ToggleMerchant(); Dashboard.Refresh(); _game.Audio?.PlayUi(Dashboard.Model.Merchant.IsOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose); }
+                    if (keys.OpenBountiesPressed) { Dashboard.Model.ToggleBounties(); Dashboard.Refresh(); _game.Audio?.PlayUi(Dashboard.Model.Bounties.IsOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose); }
+                    if (keys.OpenGuildPressed) { Dashboard.Model.ToggleGuild(); Dashboard.Refresh(); _game.Audio?.PlayUi(Dashboard.Model.Guild.IsOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose); }
+                    if (keys.OpenWorkshopPressed) { Dashboard.Model.ToggleStations(); Dashboard.Refresh(); _game.Audio?.PlayUi(Dashboard.Model.Stations.IsOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose); }
+                    if (keys.OpenBuildingsPressed)
+                    {
+                        bool wasOpen = Dashboard.Model.Buildings.IsOpen;
+                        Dashboard.Model.ToggleBuildings();
+                        Dashboard.Refresh();
+                        if (Dashboard.Model.Buildings.IsOpen != wasOpen)
+                            _game.Audio?.PlayUi(Dashboard.Model.Buildings.IsOpen ? Simpiens.Presentation.Audio.SoundId.DoorWood : Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                    }
+                    if (keys.FollowSelectedPressed)
+                    {
+                        if (Dashboard.Model.SelectedCrawler != default || Dashboard.Model.SelectedCreature != default)
+                        {
+                            Dashboard.Model.ToggleFollow();
+                            Dashboard.Refresh();
+                            _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
+                        }
+                    }
+                    if (keys.PausePressed) { Dashboard.Model.Header.TogglePause(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
+                    if (keys.SpeedKey > 0) { Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
+                    if (keys.EscapePressed)
+                    {
+                        if (Help?.Close() == true)
+                        {
+                            _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                            keys.EscapePressed = false;
+                        }
+                        else if (Dashboard.CloseWindow())
+                        {
+                            keys.EscapePressed = false; // Esc closes help or a window before it stops the camera
+                        }
+                    }
                 }
+            }
+
+            // Clicking outside an open map context menu closes it and consumes the click so it cannot click through onto the map.
+            if (active && ui.IsOwner && Dashboard != null)
+            {
+                if (Dashboard.Model.ContextMenu.IsOpen && !pointer.OverUi && pointer.Left)
+                {
+                    Dashboard.Model.ContextMenu.Close();
+                    Dashboard.Refresh();
+                    _swallowLeftUntilRelease = true;
+                }
+                if (_swallowLeftUntilRelease)
+                {
+                    if (!pointer.Left) _swallowLeftUntilRelease = false;
+                    else pointer.Left = false;
+                }
+            }
+            else
+            {
+                _swallowLeftUntilRelease = false;
             }
 
             var viewport = _game.GraphicsDevice.Viewport;
@@ -206,11 +265,6 @@ namespace Simpiens.Client
                 if (active && Dashboard != null)
                 {
                     var last = _game.World.LastInput;
-                    if (Dashboard.Model.ContextMenu.IsOpen && !pointer.OverUi && last.Clicked)
-                    {
-                        Dashboard.Model.ContextMenu.Close();
-                        Dashboard.Refresh();
-                    }
                     if (last.RightClicked && !Dashboard.Model.PanelsVisible)
                     {
                         Simpiens.Presentation.WorldPicker.TryPick(_game.World.Scene.Items, _game.World.View, last.RightClickScreen, out var picked);
@@ -231,8 +285,31 @@ namespace Simpiens.Client
                     Tooltips?.Register(Dashboard.Header.ClockBox, string.IsNullOrEmpty(clockTip) ? null : clockTip);
                 }
             }
-            if (ui.IsOwner) Dashboard?.Header.BindWindowSize(viewport.Width, viewport.Height, _game.IsFullScreen);
+            if (ui.IsOwner)
+            {
+                bool menuOpen = Dashboard != null && Dashboard.Header.MenuOpen;
+                if (_wasMenuOpen && !menuOpen) _game.FlushAudioSettingsSave();
+                _wasMenuOpen = menuOpen;
+                Dashboard?.Header.BindWindowSize(viewport.Width, viewport.Height, _game.IsFullScreen);
+                if (_game.Audio != null) Dashboard?.Header.BindAudioSettings(_game.Audio.Settings);
+            }
             if (ui.IsOwner) Tooltips?.Update(seconds, viewport.Width, viewport.Height); // real time: a tip shows paused too
+        }
+
+        /// <summary>Restores the default pointer cursor when another screen covers PlayScreen (e.g., hard cutscene).</summary>
+        internal void ResetCursor()
+        {
+            if (_handCursor)
+            {
+                _handCursor = false;
+                Mouse.SetCursor(MouseCursor.Arrow);
+            }
+            if (_lastHovered != default)
+            {
+                _lastHovered = default;
+                _hoverRefresh = 0f;
+                Tooltips?.SetWorldTip(default, null);
+            }
         }
 
         private void UpdateWorldHover(float seconds, bool active)

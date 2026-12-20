@@ -80,6 +80,12 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Gold recorded under one sink name since the last Reset (0 if never recorded).</summary>
         uint GetSinkTotal(string sinkName);
 
+        /// <summary>Observation-only subset of <see cref="EconomyFlowTotals.PurchaseGold"/> received by private NPC business tills.</summary>
+        uint BusinessPurchaseGold => 0u;
+
+        /// <summary>Observation-only subset of <see cref="EconomyFlowTotals.ArtisanWageGold"/> paid from private NPC business tills.</summary>
+        uint BusinessArtisanWageGold => 0u;
+
         /// <summary>Clears all escrows and faucet/sink totals (session respawn).</summary>
         void Reset();
 

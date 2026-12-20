@@ -87,7 +87,7 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
-        public void FogCloudProducesFeathered64Mist()
+        public void FogCloudProducesTextured64MistWithoutInteriorSeams()
         {
             var fog = FogCloud.Sprite;
             Assert.Equal(64, fog.Width);
@@ -95,7 +95,7 @@ namespace Simpiens.Client.Tests
             var interior = fog.Pixels[32 * 64 + 32];
             var corner = fog.Pixels[0];
             Assert.Equal(255, interior.A);
-            Assert.True(corner.A < 255, $"Outer corner alpha should feather ({corner.A}).");
+            Assert.Equal(255, corner.A);
             Assert.Contains(fog.Pixels, p => p.R != interior.R);
         }
 

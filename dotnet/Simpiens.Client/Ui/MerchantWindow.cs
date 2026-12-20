@@ -119,6 +119,7 @@ namespace Simpiens.Client.Ui
         }
 
         public Window Window { get; }
+        public Action PriceSliderAdjusted { get; set; }
 
         /// <summary>A good's row and the gap under it: nine goods fit the window at 720 rows (Epic 10 Part 2, W3; 48 and 8 until then).</summary>
         private const int RowHeight = 40;
@@ -204,7 +205,11 @@ namespace Simpiens.Client.Ui
             {
                 int gold = (int)Math.Round(slider.Value);
                 shown.Text = MerchantModel.PriceText(gold);
-                if (!_binding) set(gold);
+                if (!_binding)
+                {
+                    set(gold);
+                    PriceSliderAdjusted?.Invoke();
+                }
             };
             body.Children.Add(row);
             body.Children.Add(Window.Gap(RowGap));
@@ -227,6 +232,8 @@ namespace Simpiens.Client.Ui
             _binding = false;
         }
 
+        private string _lastCashflowRaw;
+
         public void Bind()
         {
             Window.IsShown = _model.IsOpen;
@@ -235,7 +242,11 @@ namespace Simpiens.Client.Ui
             UiParts.SetText(_status, _model.StallStatus);
             UiParts.SetText(_treasury, _model.Treasury);
             var cash = _model.Cashflow;
-            UiParts.SetText(_cashflow, cash.DailySummary);
+            if (!string.Equals(_lastCashflowRaw, cash.DailySummary, StringComparison.Ordinal))
+            {
+                _lastCashflowRaw = cash.DailySummary;
+                FitCashflowLine(_cashflow, cash.DailySummary, Width - 2f * Window.Padding - 24f);
+            }
             _cashflow.Color = cash.NetGold > 0 ? UiStyle.Success : cash.NetGold < 0 ? UiStyle.Danger : UiStyle.TextLight;
             UiParts.SetText(_caravan, cash.CaravanForecast);
             _caravan.Color = cash.ShortfallWarning ? UiStyle.Danger : UiStyle.GoldText;
@@ -248,6 +259,22 @@ namespace Simpiens.Client.Ui
             }
             UiParts.SetText(_feedback, _model.Feedback.Text);
             _feedback.Color = UiStyle.ToneColor(_model.Feedback.Tone);
+        }
+
+        private static void FitCashflowLine(TextRuntime label, string value, float maxWidth)
+        {
+            value ??= string.Empty;
+            UiParts.SetText(label, value);
+            if (value.Length <= 3 || label.AbsoluteWidth <= maxWidth) return;
+            int low = 0, high = value.Length - 1;
+            while (low < high)
+            {
+                int mid = (low + high + 1) / 2;
+                UiParts.SetText(label, string.Concat(value.AsSpan(0, mid), "..."));
+                if (label.AbsoluteWidth <= maxWidth) low = mid;
+                else high = mid - 1;
+            }
+            UiParts.SetText(label, low > 0 ? string.Concat(value.AsSpan(0, low).TrimEnd(), "...") : "...");
         }
 
         private void BindVerdict(Simpiens.Simulation.Economy.ItemType item)

@@ -82,15 +82,26 @@ namespace Simpiens.Presentation
         private readonly WorldPopup[] _popups = new WorldPopup[24];
         private int _popupNext, _popupCount;
 
-        private readonly Dictionary<EntityId, float> _prevCrawlerHp = new Dictionary<EntityId, float>(64);
-        private readonly Dictionary<EntityId, float> _prevCreatureHp = new Dictionary<EntityId, float>(64);
-        private long _lastTick = long.MinValue;
-        private uint _lastEpoch;
-        private long _lastStallGold;
+        private struct TrackedHp
+        {
+            public float Hp;
+            public long SeenTick;
+            public Vec2 LastPosition;
+        }
 
-        public int ActiveSlashes => _slashCount;
-        public int ActiveParticles => _particleCount;
-        public int ActivePopups => _popupCount;
+        private readonly Dictionary<EntityId, TrackedHp> _prevCrawlerHp = new Dictionary<EntityId, TrackedHp>(64);
+        private readonly Dictionary<EntityId, TrackedHp> _prevCreatureHp = new Dictionary<EntityId, TrackedHp>(64);
+        private readonly List<EntityId> _gone = new List<EntityId>(8);
+        private long _lastTick = long.MinValue;
+        private uint _lastEpoch = uint.MaxValue;
+        private long _lastStallGold;
+        private float _lastViewSeconds;
+
+        public int ActiveSlashes => CountActiveSlashes(_lastViewSeconds);
+        public int ActiveParticles => CountActiveParticles(_lastViewSeconds);
+        public int ActivePopups => CountActivePopups(_lastViewSeconds);
+        public int TrackedCrawlerCount => _prevCrawlerHp.Count;
+        public int TrackedCreatureCount => _prevCreatureHp.Count;
 
         public void Reset()
         {
@@ -102,13 +113,16 @@ namespace Simpiens.Presentation
             _popupCount = 0;
             _prevCrawlerHp.Clear();
             _prevCreatureHp.Clear();
+            _gone.Clear();
             _lastTick = long.MinValue;
-            _lastEpoch = 0;
+            _lastEpoch = uint.MaxValue;
             _lastStallGold = 0;
+            _lastViewSeconds = 0f;
         }
 
         public void Advance(WorldViewFrame frame, WorldViewFrames frames, IViewProjection projection, float viewSeconds)
         {
+            _lastViewSeconds = viewSeconds;
             if (frame == null) return;
             if (frame.Epoch != _lastEpoch)
             {
@@ -117,16 +131,19 @@ namespace Simpiens.Presentation
             }
             if (frame.Tick == _lastTick) return;
 
+            int crawlersSeen = 0;
+            int creaturesSeen = 0;
             for (int i = 0; i < frame.Count; i++)
             {
                 ref readonly var entity = ref frame[i];
                 var drawn = frames != null ? frames.DrawnPosition(i) : entity.Position;
                 if (entity.IsCrawler)
                 {
+                    crawlersSeen++;
                     float hp = entity.CrawlerHealth * Vitality.MaxHealth;
-                    if (_prevCrawlerHp.TryGetValue(entity.Id, out float prev))
+                    if (_prevCrawlerHp.TryGetValue(entity.Id, out var prev))
                     {
-                        float delta = hp - prev;
+                        float delta = hp - prev.Hp;
                         if (delta <= -3f)
                         {
                             int dmg = SimMath.Clamp(SimMath.RoundToInt(-delta), 1, MaxNumberedLabel);
@@ -140,12 +157,12 @@ namespace Simpiens.Presentation
                             SpawnRising(drawn, 0.2f, 3, SparkSprite, HealColour, HealDuration, 4f, viewSeconds, Hash(entity.Id.GetHashCode(), frame.Tick));
                         }
                     }
-                    _prevCrawlerHp[entity.Id] = hp;
+                    _prevCrawlerHp[entity.Id] = new TrackedHp { Hp = hp, SeenTick = frame.Tick, LastPosition = drawn };
 
                     uint h = Hash(entity.Id.GetHashCode(), frame.Tick);
                     if ((entity.Flags & CrawlerFlags.Collapsed) != 0)
                     {
-                        if ((h & 3u) == 0u) SpawnParticle(drawn.X, drawn.Y, 0.12f, 0f, -0.35f, -0.25f, SparkSprite, BleedColour, BleedDuration, 4f, viewSeconds);
+                        if ((h & 3u) == 0u) SpawnParticle(drawn.X, drawn.Y, 0.12f, 0f, 0f, -0.35f, SparkSprite, BleedColour, BleedDuration, 4f, viewSeconds);
                     }
                     else if (entity.VisualState == AgentVisualState.Walking && (h & 7u) == 0u)
                     {
@@ -160,6 +177,7 @@ namespace Simpiens.Presentation
                 }
                 else if (entity.IsCreature)
                 {
+                    creaturesSeen++;
                     var kind = CreatureCatalog.Get(entity.Creature);
                     float maxHp = kind?.MaxHealth ?? 100f;
                     float hp = entity.CreatureHealth * maxHp;
@@ -175,19 +193,20 @@ namespace Simpiens.Presentation
                         float angle = viewDir.SqrMagnitude > 1e-6f ? MathF.Atan2(viewDir.Y, viewDir.X) : 0f;
                         AddSlash(drawn + dir * 0.35f, 0.30f, angle, SlashColour, viewSeconds);
                     }
-                    if (_prevCreatureHp.TryGetValue(entity.Id, out float prev))
+                    if (_prevCreatureHp.TryGetValue(entity.Id, out var prev))
                     {
-                        float delta = hp - prev;
+                        float delta = hp - prev.Hp;
                         if (delta <= -3f)
                         {
                             int dmg = SimMath.Clamp(SimMath.RoundToInt(-delta), 1, MaxNumberedLabel);
                             AddPopup(drawn, 1.05f, DamageLabels[dmg], CreatureDamagePopupColour, viewSeconds);
                             uint h = Hash(entity.Id.GetHashCode(), frame.Tick);
-                            AddSlash(drawn, 0.28f, ((h & 7u) - 3.5f) * 0.45f, SlashColour, viewSeconds);
+                            if (!WasShotNear(frame, drawn))
+                                AddSlash(drawn, 0.28f, ((h & 7u) - 3.5f) * 0.45f, SlashColour, viewSeconds);
                             SpawnBurst(drawn, 0.25f, 3, SparkSprite, BoltImpactColour, SparkDuration, 4f, viewSeconds, h);
                         }
                     }
-                    _prevCreatureHp[entity.Id] = hp;
+                    _prevCreatureHp[entity.Id] = new TrackedHp { Hp = hp, SeenTick = frame.Tick, LastPosition = drawn };
                 }
             }
 
@@ -204,6 +223,8 @@ namespace Simpiens.Presentation
 
             int goldDelta = frame.StallCount > 0 ? (int)(frame.Stall(0).TreasuryGold - _lastStallGold) : 0;
             bool sawTrade = false;
+            bool sawNonTradeGoldEvent = false;
+            bool sawCreatureSlain = false;
             var events = frame.Events;
             for (int i = 0; i < events.Count; i++)
             {
@@ -213,25 +234,59 @@ namespace Simpiens.Presentation
                     case ChronicleEventType.TradeTransaction:
                         sawTrade = true;
                         break;
+                    case ChronicleEventType.StationBuilt:
+                    case ChronicleEventType.BountyPosted:
+                    case ChronicleEventType.SupplyCaravanArrived:
+                    case ChronicleEventType.ExpeditionSent:
+                        sawNonTradeGoldEvent = true;
+                        break;
+                    case ChronicleEventType.CreatureSlain:
+                    case ChronicleEventType.NamedCreatureSlain:
+                        sawCreatureSlain = true;
+                        break;
                     case ChronicleEventType.BountyFulfilled when ev.ExtraData >= 1f:
                     {
+                        sawNonTradeGoldEvent = true;
                         int reward = SimMath.Clamp(SimMath.RoundToInt(ev.ExtraData), 1, MaxNumberedLabel);
-                        var at = FindEntityOrStall(frame, frames, ev.ActorAId);
-                        AddPopup(at, 0.85f, GoldGainLabels[reward], GoldPopupColour, viewSeconds);
+                        if (TryFindEntity(frame, frames, ev.ActorAId, out var at))
+                            AddPopup(at, 0.85f, GoldGainLabels[reward], GoldPopupColour, viewSeconds);
                         break;
                     }
                     case ChronicleEventType.MasterpieceMade:
-                        AddPopup(FindEntityOrStall(frame, frames, ev.ActorAId), 0.90f, "Masterpiece!", MilestonePopupColour, viewSeconds);
+                        if (TryFindEntity(frame, frames, ev.ActorAId, out var mpAt))
+                            AddPopup(mpAt, 0.90f, "Masterpiece!", MilestonePopupColour, viewSeconds);
                         break;
                     case ChronicleEventType.EpithetEarned:
-                        AddPopup(FindEntityOrStall(frame, frames, ev.ActorAId), 0.90f, "Epithet!", MilestonePopupColour, viewSeconds);
+                        if (TryFindEntity(frame, frames, ev.ActorAId, out var epAt))
+                            AddPopup(epAt, 0.90f, "Epithet!", MilestonePopupColour, viewSeconds);
                         break;
                     case ChronicleEventType.CreatureNamed:
-                        AddPopup(FindEntityOrStall(frame, frames, ev.ActorAId), 0.90f, "Nemesis!", NemesisPopupColour, viewSeconds);
+                        if (TryFindEntity(frame, frames, ev.ActorAId, out var nemAt))
+                            AddPopup(nemAt, 0.90f, "Nemesis!", NemesisPopupColour, viewSeconds);
                         break;
                 }
             }
-            if (sawTrade && goldDelta != 0 && frame.StallCount > 0)
+
+            // Lethal-blow feedback for creatures that vanished from the frame on this tick (before pruning them).
+            if (sawCreatureSlain && _prevCreatureHp.Count > creaturesSeen)
+            {
+                foreach (var pair in _prevCreatureHp)
+                {
+                    if (pair.Value.SeenTick == frame.Tick) continue;
+                    int dmg = SimMath.Clamp(SimMath.RoundToInt(pair.Value.Hp), 1, MaxNumberedLabel);
+                    var pos = pair.Value.LastPosition;
+                    uint h = Hash(pair.Key.GetHashCode(), frame.Tick);
+                    AddPopup(pos, 1.05f, DamageLabels[dmg], CreatureDamagePopupColour, viewSeconds);
+                    if (!WasShotNear(frame, pos))
+                        AddSlash(pos, 0.28f, ((h & 7u) - 3.5f) * 0.45f, SlashColour, viewSeconds);
+                    SpawnBurst(pos, 0.25f, 4, SparkSprite, BoltImpactColour, SparkDuration, 4f, viewSeconds, h);
+                }
+            }
+
+            ForgetAbsent(_prevCrawlerHp, frame.Tick, crawlersSeen);
+            ForgetAbsent(_prevCreatureHp, frame.Tick, creaturesSeen);
+
+            if (sawTrade && !sawNonTradeGoldEvent && goldDelta != 0 && frame.StallCount > 0)
             {
                 int abs = SimMath.Clamp(Math.Abs(goldDelta), 1, MaxNumberedLabel);
                 var stallAt = frame.Stall(0).Position;
@@ -246,12 +301,13 @@ namespace Simpiens.Presentation
         /// <summary>Spawns impact sparks when a projectile reaches its destination.</summary>
         public void SpawnImpact(Vec2 at, bool byCreature, float viewSeconds)
         {
+            _lastViewSeconds = viewSeconds;
             var colour = byCreature ? SpitImpactColour : BoltImpactColour;
             SpawnBurst(at, 0.22f, 3, SparkSprite, colour, SparkDuration, 4f, viewSeconds, Hash((int)(at.X * 100f), (int)(at.Y * 100f) + (int)(viewSeconds * 60f)));
         }
 
         /// <summary>Adds active transient particles, slashes, and floating popups to the frame (read-only).</summary>
-        public void Present(DrawList items, List<WorldLabel> labels, FogOfWar fog, ScenePen pen, IViewProjection projection, float viewSeconds)
+        public void Present(List<WorldLabel> labels, FogOfWar fog, ScenePen pen, IViewProjection projection, float viewSeconds)
         {
             if (pen == null || projection == null) return;
 
@@ -266,7 +322,7 @@ namespace Simpiens.Presentation
                 if (shown <= 0f) continue;
                 byte alpha = (byte)SimMath.RoundToInt(p.Colour.A * (1f - t) * shown);
                 if (alpha == 0) continue;
-                ref var item = ref pen.AddSprite(DrawRole.Prop, projection.Depth(at) + 0.01f, p.Sprite, at.X, at.Y, p.Size, p.Size,
+                ref var item = ref pen.AddSprite(DrawRole.Crawler, projection.Depth(at) + 0.01f, p.Sprite, at.X, at.Y, p.Size, p.Size,
                     new Rgba32(p.Colour.R, p.Colour.G, p.Colour.B, alpha), DrawSheet.World);
                 item.Z = MathF.Max(0f, p.Z + p.Vz * age);
             }
@@ -282,7 +338,7 @@ namespace Simpiens.Presentation
                 if (shown <= 0f) continue;
                 byte alpha = (byte)SimMath.RoundToInt(s.Colour.A * (1f - t * t) * shown);
                 if (alpha == 0) continue;
-                ref var item = ref pen.AddSprite(DrawRole.Prop, projection.Depth(at) + 0.02f, SlashSprite, at.X, at.Y, 12f, 12f,
+                ref var item = ref pen.AddSprite(DrawRole.Crawler, projection.Depth(at) + 0.02f, SlashSprite, at.X, at.Y, 12f, 12f,
                     new Rgba32(s.Colour.R, s.Colour.G, s.Colour.B, alpha), DrawSheet.World);
                 item.Z = s.Z;
                 item.Rotation = s.Angle + (t - 0.5f) * 0.55f;
@@ -312,11 +368,12 @@ namespace Simpiens.Presentation
             for (int i = 0; i < frame.Count; i++)
             {
                 ref readonly var entity = ref frame[i];
-                if (entity.IsCrawler) _prevCrawlerHp[entity.Id] = entity.CrawlerHealth * Vitality.MaxHealth;
+                if (entity.IsCrawler)
+                    _prevCrawlerHp[entity.Id] = new TrackedHp { Hp = entity.CrawlerHealth * Vitality.MaxHealth, SeenTick = frame.Tick, LastPosition = entity.Position };
                 else if (entity.IsCreature)
                 {
                     float maxHp = CreatureCatalog.Get(entity.Creature)?.MaxHealth ?? 100f;
-                    _prevCreatureHp[entity.Id] = entity.CreatureHealth * maxHp;
+                    _prevCreatureHp[entity.Id] = new TrackedHp { Hp = entity.CreatureHealth * maxHp, SeenTick = frame.Tick, LastPosition = entity.Position };
                 }
             }
             _lastStallGold = frame.StallCount > 0 ? frame.Stall(0).TreasuryGold : 0;
@@ -324,11 +381,66 @@ namespace Simpiens.Presentation
             _lastTick = frame.Tick;
         }
 
-        private static Vec2 FindEntityOrStall(WorldViewFrame frame, WorldViewFrames frames, EntityId id)
+        private void ForgetAbsent(Dictionary<EntityId, TrackedHp> map, long tick, int present)
         {
-            if (id != default && frames != null && frames.TryGetDrawnPosition(id, out var pos)) return pos;
-            if (id != default && frame.TryGetIndex(id, out int idx)) return frame[idx].Position;
-            return frame.StallCount > 0 ? frame.Stall(0).Position : Vec2.Zero;
+            if (map.Count <= present) return;
+            _gone.Clear();
+            foreach (var pair in map)
+            {
+                if (pair.Value.SeenTick != tick) _gone.Add(pair.Key);
+            }
+            for (int i = 0; i < _gone.Count; i++) map.Remove(_gone[i]);
+        }
+
+        private static bool TryFindEntity(WorldViewFrame frame, WorldViewFrames frames, EntityId id, out Vec2 pos)
+        {
+            if (id != default && frames != null && frames.TryGetDrawnPosition(id, out pos)) return true;
+            if (id != default && frame.TryGetIndex(id, out int idx)) { pos = frame[idx].Position; return true; }
+            pos = default;
+            return false;
+        }
+
+        private static bool WasShotNear(WorldViewFrame frame, Vec2 pos)
+        {
+            for (int i = 0; i < frame.ShotCount; i++)
+            {
+                ref readonly var shot = ref frame.Shot(i);
+                if (!shot.ByCreature && (shot.To - pos).SqrMagnitude <= 2.25f) return true;
+            }
+            return false;
+        }
+
+        private int CountActiveSlashes(float at)
+        {
+            int n = 0;
+            for (int i = 0; i < _slashCount; i++)
+            {
+                float age = at - _slashes[i].Start;
+                if (age >= 0f && age < _slashes[i].Duration) n++;
+            }
+            return n;
+        }
+
+        private int CountActiveParticles(float at)
+        {
+            int n = 0;
+            for (int i = 0; i < _particleCount; i++)
+            {
+                float age = at - _particles[i].Start;
+                if (age >= 0f && age < _particles[i].Duration) n++;
+            }
+            return n;
+        }
+
+        private int CountActivePopups(float at)
+        {
+            int n = 0;
+            for (int i = 0; i < _popupCount; i++)
+            {
+                float age = at - _popups[i].Start;
+                if (age >= 0f && age < _popups[i].Duration) n++;
+            }
+            return n;
         }
 
         private void AddSlash(Vec2 at, float z, float angle, Rgba32 colour, float viewSeconds)

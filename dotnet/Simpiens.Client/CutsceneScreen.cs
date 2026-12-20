@@ -39,6 +39,7 @@ namespace Simpiens.Client
         internal void Open()
         {
             _game.Ui.Root.Children.Add(TextBox.Root);
+            _game.Play.ResetCursor();
             _game.Play.Dashboard?.Hide();
         }
 
@@ -57,7 +58,7 @@ namespace Simpiens.Client
                 bool click = pointer.Left && !_wasPressed;
                 _wasPressed = pointer.Left;
                 if (keys.EscapePressed) Player.Skip();
-                else if (click || keys.AdvancePressed || keys.PausePressed) Player.Advance();
+                else if (click || keys.AdvancePressed) Player.Advance();
             }
             // Live, real time; with the tick-based view clock (tests), a tick's time a frame, since the world stands still
             Player.Update(_game.Options.ViewClockFromTicks ? SimulationClock.FixedTickDeltaTime : seconds);

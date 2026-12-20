@@ -182,6 +182,8 @@ namespace Simpiens.Client.Ui
         }
 
         public Window Window { get; }
+        /// <summary>Raised when decor is placed (<c>true</c>) or taken out (<c>false</c>) cleanly so UI SFX can chime.</summary>
+        public Action<bool> DecorChanged { get; set; }
         public ScrollViewer SlotScroll { get; }
         public Button Tab(int index) => _tabs[index];
         public Button StationButton(int index) => _stationButtons[index].Button;
@@ -230,7 +232,7 @@ namespace Simpiens.Client.Ui
             row.TakeOut.Visual.XOrigin = HorizontalAlignment.Right;
             row.TakeOut.Visual.X = -8f;
             UiParts.CentreVertically(row.TakeOut.Visual);
-            row.TakeOut.Click += (_, _) => { _model.TakeOutDecor(row.SlotIndex); Bind(); };
+            row.TakeOut.Click += (_, _) => { _model.TakeOutDecor(row.SlotIndex); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) DecorChanged?.Invoke(false); };
             row.Root.Children.Add(row.TakeOut.Visual);
 
             var options = UiParts.Row(4f);
@@ -242,7 +244,7 @@ namespace Simpiens.Client.Ui
             {
                 var opt = new OptionItem();
                 opt.Button = UiParts.Button(string.Empty, 108f, 26f, UiText.Small);
-                opt.Button.Click += (_, _) => { _model.PlaceDecor(row.SlotIndex, opt.Kind); Bind(); };
+                opt.Button.Click += (_, _) => { _model.PlaceDecor(row.SlotIndex, opt.Kind); Bind(); if (_model.Feedback.Tone == FeedbackTone.Ok) DecorChanged?.Invoke(true); };
                 row.Options.Add(opt);
                 options.Children.Add(opt.Button.Visual);
             }

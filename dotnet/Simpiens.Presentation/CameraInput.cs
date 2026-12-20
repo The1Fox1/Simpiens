@@ -43,6 +43,7 @@ namespace Simpiens.Presentation
             OpenWorkshopPressed = pressed[(int)InputAction.OpenWorkshop],
             OpenBuildingsPressed = pressed[(int)InputAction.OpenBuildings],
             FollowSelectedPressed = pressed[(int)InputAction.FollowSelected],
+            ToggleMutePressed = pressed[(int)InputAction.ToggleMute],
         };
 
         public bool Left;
@@ -76,6 +77,7 @@ namespace Simpiens.Presentation
         public bool OpenWorkshopPressed;
         public bool OpenBuildingsPressed;
         public bool FollowSelectedPressed;
+        public bool ToggleMutePressed;
     }
 
     /// <summary>
@@ -134,7 +136,8 @@ namespace Simpiens.Presentation
         private PointerInput _previous;
         private bool _clickArmed, _rightClickArmed;
         private Vec2 _pressPosition, _rightPressPosition;
-        private bool _dragging;
+        private bool _dragArmed, _dragging;
+        private Vec2 _dragStart;
 
         /// <summary>True while right/middle drag panning is active.</summary>
         public bool IsDragging => _dragging;
@@ -142,9 +145,15 @@ namespace Simpiens.Presentation
         public CameraInputResult Update(in PointerInput pointer, in KeyInput keys, float deltaSeconds, CameraRig rig, in View view)
         {
             var result = new CameraInputResult();
+            float slopSq = ClickSlopPixels * ClickSlopPixels;
 
             if (!pointer.OverUi && pointer.WheelNotches != 0)
-                rig.ZoomStepped(view.ScreenToFloor(pointer.Position), pointer.WheelNotches);
+            {
+                var zoomView = view.ViewportWidth > 0 && view.ViewportHeight > 0
+                    ? rig.ToUnshakenView(view.ViewportWidth, view.ViewportHeight)
+                    : view;
+                rig.ZoomStepped(zoomView.ScreenToFloor(pointer.Position), pointer.WheelNotches);
+            }
 
             // A left click (press and release without dragging, starting on the map) selects
             bool leftPressed = pointer.Left && !_previous.Left;
@@ -154,16 +163,19 @@ namespace Simpiens.Presentation
                 _clickArmed = !pointer.OverUi;
                 _pressPosition = pointer.Position;
             }
-            else if (_clickArmed && pointer.Left && (pointer.Position - _pressPosition).SqrMagnitude > ClickSlopPixels * ClickSlopPixels)
+            else if (_clickArmed && (pointer.Position - _pressPosition).SqrMagnitude > slopSq)
             {
                 _clickArmed = false;
             }
             if (leftReleased && _clickArmed)
             {
                 _clickArmed = false;
-                result.Clicked = true;
-                result.ClickScreen = pointer.Position;
-                result.ClickWorld = view.ScreenToFloor(pointer.Position);
+                if (!pointer.OverUi)
+                {
+                    result.Clicked = true;
+                    result.ClickScreen = pointer.Position;
+                    result.ClickWorld = view.ScreenToFloor(pointer.Position);
+                }
             }
 
             // A right click without dragging opens the map context menu
@@ -174,27 +186,47 @@ namespace Simpiens.Presentation
                 _rightClickArmed = !pointer.OverUi;
                 _rightPressPosition = pointer.Position;
             }
-            else if (_rightClickArmed && pointer.Right && (pointer.Position - _rightPressPosition).SqrMagnitude > ClickSlopPixels * ClickSlopPixels)
+            else if (_rightClickArmed && (pointer.Position - _rightPressPosition).SqrMagnitude > slopSq)
             {
                 _rightClickArmed = false;
             }
             if (rightReleased && _rightClickArmed)
             {
                 _rightClickArmed = false;
-                result.RightClicked = true;
-                result.RightClickScreen = pointer.Position;
-                result.RightClickWorld = view.ScreenToFloor(pointer.Position);
+                if (!pointer.OverUi)
+                {
+                    result.RightClicked = true;
+                    result.RightClickScreen = pointer.Position;
+                    result.RightClickWorld = view.ScreenToFloor(pointer.Position);
+                }
             }
 
             bool panHeld = pointer.Right || pointer.Middle;
+            bool middlePressed = pointer.Middle && !_previous.Middle;
             if (!panHeld)
             {
+                _dragArmed = false;
                 _dragging = false;
             }
             else if (!_dragging)
             {
-                // A drag starts only on the map, never on a panel
-                _dragging = !pointer.OverUi && ((pointer.Right && !_previous.Right) || (pointer.Middle && !_previous.Middle));
+                if (!pointer.OverUi && (rightPressed || middlePressed))
+                {
+                    _dragArmed = true;
+                    _dragStart = pointer.Position;
+                }
+                if (_dragArmed && (pointer.Middle || (pointer.Position - _dragStart).SqrMagnitude > slopSq))
+                {
+                    _dragging = true;
+                    _dragArmed = false;
+                    float unitsPerPixel = ViewUnitsPerPixel(rig, view);
+                    var delta = new Vec2((_dragStart.X - pointer.Position.X) * unitsPerPixel, (pointer.Position.Y - _dragStart.Y) * unitsPerPixel);
+                    if (delta.X != 0f || delta.Y != 0f)
+                    {
+                        result.StopFollowing = true;
+                        rig.PanOnScreen(delta);
+                    }
+                }
             }
             else
             {

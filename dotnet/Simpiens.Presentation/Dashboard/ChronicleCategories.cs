@@ -59,6 +59,8 @@ namespace Simpiens.Presentation.Dashboard
             ChronicleEventType.UpkeepUnpaid or
             ChronicleEventType.GuildUnpaid or
             ChronicleEventType.ArtisanUnpaid or
+            ChronicleEventType.GroupSchism or
+            ChronicleEventType.GateBreached or
             ChronicleEventType.CreatureNamed or
             ChronicleEventType.CreatureRankRose => ChronicleTier.Crisis,
 
@@ -142,6 +144,8 @@ namespace Simpiens.Presentation.Dashboard
                 ChronicleEventType.ArtisanBrokeDown or
                 ChronicleEventType.GearWornOut or
                 ChronicleEventType.ToolWornOut or
+                ChronicleEventType.RaiseAsked or
+                ChronicleEventType.TechniqueSponsored or
                 ChronicleEventType.MasterpieceMade,
 
             ChronicleFilter.Guild => evt.EventType is
@@ -160,6 +164,8 @@ namespace Simpiens.Presentation.Dashboard
                 ChronicleEventType.BountyClaimed or
                 ChronicleEventType.BountyFulfilled or
                 ChronicleEventType.BountyExpired or
+                ChronicleEventType.TechniqueChosen or
+                ChronicleEventType.TechniqueSponsored or
                 ChronicleEventType.CallingEarned,
 
             ChronicleFilter.Social => evt.EventType is

@@ -181,13 +181,20 @@ namespace Simpiens.Presentation.Dashboard
             var entities = _context.Registry?.ActiveEntities;
             if (entities == null || role == StallRole.None) return string.Empty;
 
-            if (role == StallRole.Buys && _context.TryGetStall(StallId, out var stall) && stall.InArrears)
-            {
-                tone = PriceVerdictTone.Bad;
-                return "In arrears · not buying";
-            }
-
             var economy = _context.Simulation?.Economy ?? EconomyTuning.Default;
+            if (role == StallRole.Buys && _context.TryGetStall(StallId, out var stall))
+            {
+                if (!economy.StallHasRoom(stall, item, 1))
+                {
+                    if (stall.InArrears)
+                    {
+                        tone = PriceVerdictTone.Bad;
+                        return "In arrears · not buying";
+                    }
+                    tone = PriceVerdictTone.Caution;
+                    return "Shelf full · paused";
+                }
+            }
             int total = 0, willing = 0, desperate = 0;
             bool isFood = ItemCatalog.Is(item, ItemCategory.Food);
             for (int i = 0; i < entities.Count; i++)

@@ -27,6 +27,35 @@ namespace Simpiens.Client
         /// <summary>The game fills the screen; <see cref="WindowWidth"/> by <see cref="WindowHeight"/> is the window it leaves for.</summary>
         public bool FullScreen { get; set; }
 
+        /// <summary>Saved audio mix in percent (0..100) and mute toggle (Epic AUDIO, AUD-3).</summary>
+        public int AudioMaster { get; set; } = 75;
+        public int AudioAmbient { get; set; } = 70;
+        public int AudioSfx { get; set; } = 85;
+        public int AudioUi { get; set; } = 80;
+        public bool AudioMuted { get; set; }
+        public bool HasAudioSettings { get; set; }
+
+        public Simpiens.Presentation.Audio.AudioSettings ToAudioSettings() => new Simpiens.Presentation.Audio.AudioSettings
+        {
+            Master = Math.Clamp(AudioMaster, 0, 100) / 100f,
+            Ambient = Math.Clamp(AudioAmbient, 0, 100) / 100f,
+            Sfx = Math.Clamp(AudioSfx, 0, 100) / 100f,
+            Ui = Math.Clamp(AudioUi, 0, 100) / 100f,
+            Muted = AudioMuted,
+            MuteWhenUnfocused = true,
+        }.Clamp();
+
+        public void ApplyAudioSettings(in Simpiens.Presentation.Audio.AudioSettings audio)
+        {
+            var c = audio.Clamp();
+            AudioMaster = (int)MathF.Round(c.Master * 100f);
+            AudioAmbient = (int)MathF.Round(c.Ambient * 100f);
+            AudioSfx = (int)MathF.Round(c.Sfx * 100f);
+            AudioUi = (int)MathF.Round(c.Ui * 100f);
+            AudioMuted = c.Muted;
+            HasAudioSettings = true;
+        }
+
         /// <summary><c>Simpiens/settings.txt</c> under the user's local application data, beside the saves' folder.</summary>
         public static string DefaultPath()
             => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Simpiens", FileName);
@@ -60,6 +89,31 @@ namespace Simpiens.Client
                 {
                     settings.FullScreen = fullScreen;
                 }
+                else if (key == "audio.master" && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int master))
+                {
+                    settings.AudioMaster = Math.Clamp(master, 0, 100);
+                    settings.HasAudioSettings = true;
+                }
+                else if (key == "audio.ambient" && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int ambient))
+                {
+                    settings.AudioAmbient = Math.Clamp(ambient, 0, 100);
+                    settings.HasAudioSettings = true;
+                }
+                else if (key == "audio.sfx" && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sfx))
+                {
+                    settings.AudioSfx = Math.Clamp(sfx, 0, 100);
+                    settings.HasAudioSettings = true;
+                }
+                else if (key == "audio.ui" && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int ui))
+                {
+                    settings.AudioUi = Math.Clamp(ui, 0, 100);
+                    settings.HasAudioSettings = true;
+                }
+                else if (key == "audio.muted" && bool.TryParse(value, out bool muted))
+                {
+                    settings.AudioMuted = muted;
+                    settings.HasAudioSettings = true;
+                }
             }
             return settings;
         }
@@ -71,7 +125,14 @@ namespace Simpiens.Client
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 string window = HasWindowSize ? Invariant($"window={WindowWidth}x{WindowHeight}\n") : string.Empty;
-                File.WriteAllText(path, window + (FullScreen ? "fullscreen=true\n" : "fullscreen=false\n"));
+                string audio = HasAudioSettings
+                    ? Invariant($"audio.master={Math.Clamp(AudioMaster, 0, 100)}\n")
+                      + Invariant($"audio.ambient={Math.Clamp(AudioAmbient, 0, 100)}\n")
+                      + Invariant($"audio.sfx={Math.Clamp(AudioSfx, 0, 100)}\n")
+                      + Invariant($"audio.ui={Math.Clamp(AudioUi, 0, 100)}\n")
+                      + (AudioMuted ? "audio.muted=true\n" : "audio.muted=false\n")
+                    : string.Empty;
+                File.WriteAllText(path, window + (FullScreen ? "fullscreen=true\n" : "fullscreen=false\n") + audio);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {

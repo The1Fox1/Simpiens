@@ -19,6 +19,9 @@ namespace Simpiens.Client
         private readonly ClientSession _session;
         private readonly MapLabelLayout _labelLayout = new MapLabelLayout();
         private readonly List<ScreenGlyph> _glyphs = new List<ScreenGlyph>(512);
+        private readonly Vec2[] _pendingBossStrikes = new Vec2[8];
+        private int _pendingBossStrikeCount;
+        private bool _pendingGateBreach;
         private ClientGraphics _graphics;
         private object _framedMap;
         private bool _wasFollowing;
@@ -31,6 +34,7 @@ namespace Simpiens.Client
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _session.Selection.Changed += OnSelectionChanged;
+            _session.Frames.Captured += OnFrameCaptured;
             Rig.SnapZoom = _session.Options.SnapZoom;
             Mode = _session.Options.View ?? ViewMode.Isometric;
 
@@ -41,7 +45,15 @@ namespace Simpiens.Client
             {
                 var options = _session.Options;
                 Rig.Configure(map.CameraFrame, (float)options.Width / options.Height, options.Height);
+                View = Rig.ToView(options.Width, options.Height);
                 _framedMap = map;
+            }
+            var initial = _session.Frames.Current;
+            if (initial != null)
+            {
+                _shakeEpoch = initial.Epoch;
+                _shakeTick = initial.Tick;
+                _shakeBreachSeen = initial.GateBreached;
             }
         }
 
@@ -176,32 +188,92 @@ namespace Simpiens.Client
             Scene.Advance(map, _session.Frames, _session.ViewSeconds); // fades and poses move on here, never in a draw
             Rig.AdvanceShake(cameraSeconds);
             var shakeFrame = _session.Frames.Current;
-            if (_session.Options.UiMotion && shakeFrame != null && (shakeFrame.Tick != _shakeTick || shakeFrame.Epoch != _shakeEpoch))
+            if (shakeFrame != null && shakeFrame.Epoch != _shakeEpoch)
             {
-                bool newEpoch = shakeFrame.Epoch != _shakeEpoch;
                 _shakeEpoch = shakeFrame.Epoch;
                 _shakeTick = shakeFrame.Tick;
-                if (newEpoch)
+                _shakeBreachSeen = shakeFrame.GateBreached;
+                _pendingBossStrikeCount = 0;
+                _pendingGateBreach = false;
+                Rig.ResetShake();
+            }
+            if (viewportWidth > 0 && viewportHeight > 0) View = Rig.ToView(viewportWidth, viewportHeight);
+            if (_session.Options.UiMotion)
+            {
+                if (_pendingGateBreach)
                 {
-                    _shakeBreachSeen = shakeFrame.GateBreached;
+                    _pendingGateBreach = false;
+                    Rig.AddShake(0.24f);
                 }
-                else
+                if (_pendingBossStrikeCount > 0)
                 {
-                    if (shakeFrame.GateBreached && !_shakeBreachSeen)
+                    for (int i = 0; i < _pendingBossStrikeCount; i++)
                     {
-                        _shakeBreachSeen = true;
-                        Rig.AddShake(0.24f);
+                        var pos = _pendingBossStrikes[i];
+                        if (Scene.Fog.Visibility(pos, _session.ViewSeconds) <= 0f) continue;
+                        if (!IsNearViewport(pos, View)) continue;
+                        Rig.AddShake(0.18f);
+                        break;
                     }
-                    for (int i = 0; i < shakeFrame.Count; i++)
-                    {
-                        ref readonly var entity = ref shakeFrame[i];
-                        if (!entity.IsCreature || !entity.Striking) continue;
-                        var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
-                        if (kind != null && kind.IsBoss) { Rig.AddShake(0.18f); break; }
-                    }
+                    _pendingBossStrikeCount = 0;
                 }
             }
+            else
+            {
+                _pendingBossStrikeCount = 0;
+                _pendingGateBreach = false;
+            }
+            if (viewportWidth > 0 && viewportHeight > 0) View = Rig.ToView(viewportWidth, viewportHeight);
             _graphics?.WriteBodies(); // the bodies the scene seated, baked into the world texture before the draw
+        }
+
+        private void OnFrameCaptured(WorldViewFrames frames)
+        {
+            var frame = frames?.Current;
+            if (frame == null) return;
+            var map = _session.Simulation.Host.Current?.Map;
+            Scene.ObserveTick(map, frames, _session.ViewSeconds);
+
+            if (frame.Epoch != _shakeEpoch)
+            {
+                _shakeEpoch = frame.Epoch;
+                _shakeTick = frame.Tick;
+                _shakeBreachSeen = frame.GateBreached;
+                _pendingBossStrikeCount = 0;
+                _pendingGateBreach = false;
+                Rig.ResetShake();
+                return;
+            }
+            if (frame.Tick == _shakeTick) return;
+            _shakeTick = frame.Tick;
+
+            if (!_session.Options.UiMotion) return;
+            if (frame.GateBreached && !_shakeBreachSeen)
+            {
+                _shakeBreachSeen = true;
+                _pendingGateBreach = true;
+            }
+            for (int i = 0; i < frame.Count; i++)
+            {
+                ref readonly var entity = ref frame[i];
+                if (!entity.IsCreature || !entity.Striking) continue;
+                var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
+                if (kind == null || !kind.IsBoss) continue;
+                if (!frame.IsPositionCharted(map, entity.SectorId, entity.Position)) continue;
+                if (_pendingBossStrikeCount < _pendingBossStrikes.Length)
+                    _pendingBossStrikes[_pendingBossStrikeCount++] = entity.Position;
+            }
+        }
+
+        private static bool IsNearViewport(Vec2 worldPos, in View view)
+        {
+            if (view.Projection == null || view.ViewportWidth <= 0 || view.ViewportHeight <= 0) return true;
+            var screen = view.WorldToScreen(worldPos);
+            float halfW = MathF.Max(1f, view.ViewportWidth * 0.5f);
+            float halfH = MathF.Max(1f, view.ViewportHeight * 0.5f);
+            float dx = MathF.Abs(screen.X - halfW) / halfW;
+            float dy = MathF.Abs(screen.Y - halfH) / halfH;
+            return dx <= 1.5f && dy <= 1.5f;
         }
 
         /// <summary>
@@ -212,6 +284,9 @@ namespace Simpiens.Client
 
         /// <summary>The next wall style: cutaway, full, low, and round again (M3 design D7).</summary>
         public void CycleWallStyle() => Scene.WallStyle = (WallStyle)(((int)Scene.WallStyle + 1) % 3);
+
+        /// <summary>Optional UI SFX callback when clicking a map facility opens a window.</summary>
+        public Action<Simpiens.Presentation.Audio.SoundId> PlaySound { get; set; }
 
         /// <summary>
         /// A left click on the map at a screen point: it picks what the last frame drew there (the picture the player
@@ -225,16 +300,19 @@ namespace Simpiens.Client
             if (picked != default && IsStall(picked))
             {
                 _session.DashboardModel.OpenMerchant(); // the stall opens the merchant terminal (Epic UI-Beta B5)
+                PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
                 return;
             }
             if (picked != default && StationPick.TryIndex(picked, _session.Frames.Current, out int station))
             {
                 _session.DashboardModel.OpenStation(station); // a station opens its window (Epic 10 Part 2, W1.6a)
+                PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
                 return;
             }
             if (picked != default && BuildingPick.TryIndex(picked, _session.Simulation.Host.Current?.Map, out int building))
             {
                 _session.DashboardModel.OpenBuilding(building); // a building's sign opens its window (Epic PLACES plan 4, W.3, D11)
+                PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.DoorWood);
                 return;
             }
             _session.Selection.ClickAt(View.ScreenToFloor(screen), picked);
@@ -286,6 +364,10 @@ namespace Simpiens.Client
             _wasFollowing = selection.Following;
         }
 
-        public void Dispose() => _session.Selection.Changed -= OnSelectionChanged;
+        public void Dispose()
+        {
+            _session.Selection.Changed -= OnSelectionChanged;
+            _session.Frames.Captured -= OnFrameCaptured;
+        }
     }
 }

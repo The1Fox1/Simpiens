@@ -169,6 +169,73 @@ namespace Simpiens.Presentation
         public WorldEffects Effects { get; } = new WorldEffects();
 
         /// <summary>
+        /// Ingests a single completed simulation tick immediately upon capture (via <see cref="WorldViewFrames.Captured"/>)
+        /// so multi-tick render frames at high speed (5x/10x) never drop intermediate shots, combat blows, or chronicle popups.
+        /// </summary>
+        public void ObserveTick(MapDefinition map, WorldViewFrames frames, float viewSeconds)
+        {
+            var frame = frames?.Current;
+            uint epoch = frames != null ? frames.Epoch : 0;
+            bool newEpoch = epoch == 0 || epoch != _epoch;
+            if (newEpoch)
+            {
+                ResetForEpoch(map, frame, epoch);
+            }
+            if (frame == null) return;
+            UpdateHitFlashes(frame, viewSeconds, newEpoch);
+            AdvanceShots(frame, viewSeconds);
+            Effects.Advance(frame, frames, Projection, viewSeconds);
+        }
+
+        private readonly Dictionary<EntityId, float> _hitFlashStart = new Dictionary<EntityId, float>(16);
+        private readonly List<EntityId> _hitFlashGone = new List<EntityId>(4);
+        private long _hitFlashTick = long.MinValue;
+
+        private void UpdateHitFlashes(WorldViewFrame frame, float viewSeconds, bool seedEpoch)
+        {
+            if (frame == null || (!seedEpoch && frame.Tick == _hitFlashTick)) return;
+            _hitFlashTick = frame.Tick;
+            int hurtSeen = 0;
+            for (int i = 0; i < frame.Count; i++)
+            {
+                ref readonly var entity = ref frame[i];
+                if (!entity.IsCrawler) continue;
+                if ((entity.Flags & CrawlerFlags.Hurt) != 0)
+                {
+                    hurtSeen++;
+                    if (!_hitFlashStart.ContainsKey(entity.Id))
+                        _hitFlashStart[entity.Id] = seedEpoch ? 0f : viewSeconds;
+                }
+                else if (_hitFlashStart.Count > 0)
+                {
+                    _hitFlashStart.Remove(entity.Id);
+                }
+            }
+            if (_hitFlashStart.Count > hurtSeen)
+            {
+                _hitFlashGone.Clear();
+                foreach (var pair in _hitFlashStart)
+                    if (!frame.TryGetIndex(pair.Key, out _)) _hitFlashGone.Add(pair.Key);
+                for (int i = 0; i < _hitFlashGone.Count; i++) _hitFlashStart.Remove(_hitFlashGone[i]);
+            }
+        }
+
+        private void ResetForEpoch(MapDefinition map, WorldViewFrame frame, uint epoch)
+        {
+            Fog.Load(map, frame);
+            Appearance.Reset();
+            Creatures.Reset();
+            Effects.Reset();
+            _hitFlashStart.Clear();
+            _hitFlashTick = long.MinValue;
+            _trails.Clear();
+            _shotsTick = long.MinValue;
+            _shotsEpoch = 0;
+            Items.Clear();
+            _epoch = epoch;
+        }
+
+        /// <summary>
         /// The view's state step, once per update (review A6): a new world reloads the fog and forgets the crawlers'
         /// poses; a newly charted sector starts its fade, a finished one is removed; each crawler's shown state moves on
         /// to the frame's tick. <paramref name="viewSeconds"/> drives the fades: real time in the game, the tick's time in tests.
@@ -176,18 +243,16 @@ namespace Simpiens.Presentation
         public void Advance(MapDefinition map, WorldViewFrames frames, float viewSeconds)
         {
             var frame = frames?.Current;
-            AdvanceShots(frame, viewSeconds);
             // A new world (a respawn, a switch or a load: frames.Epoch): the fog and the crawlers' poses start afresh.
             // Without frames there is no world to key on, so the fog is loaded for the map every step.
             uint epoch = frames != null ? frames.Epoch : 0;
-            if (epoch == 0 || epoch != _epoch)
+            bool newEpoch = epoch == 0 || epoch != _epoch;
+            if (newEpoch)
             {
-                Fog.Load(map, frame);
-                Appearance.Reset();
-                Creatures.Reset();
-                Effects.Reset();
-                _epoch = epoch;
+                ResetForEpoch(map, frame, epoch);
             }
+            UpdateHitFlashes(frame, viewSeconds, newEpoch);
+            AdvanceShots(frame, viewSeconds);
             Fog.Update(frame, viewSeconds);
             if (frame == null) return;
             Bodies?.Update(frame); // new bodies are seated and queued for the client to bake
@@ -226,7 +291,7 @@ namespace Simpiens.Presentation
                 AddTiles(_dressing);
                 AddRoomNames(map);
                 Fog.Draw(Items, viewSeconds, Projection);
-                Fog.AddLabels(Labels, viewSeconds);
+                AddUnchartedLabels(map, viewSeconds);
                 AddHazardNotes(map);
                 AddHazardEffects(map, viewSeconds);
                 AddBuildings(map, viewSeconds);
@@ -250,15 +315,18 @@ namespace Simpiens.Presentation
                 AddCaravan(frame.Caravan, frames.DrawnCaravanPosition(), viewSeconds);
             }
             AddShots(viewSeconds);
-            Effects.Present(Items, Labels, Fog, _pen, Projection, viewSeconds);
+            Effects.Present(Labels, Fog, _pen, Projection, viewSeconds);
 
             if (selection != null) AddSelection(selection, viewSeconds);
             if (hovered != default) AddHover(map, frames, selection, hovered, viewSeconds);
             if (map != null && frame != null)
             {
                 AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
-                AddLights(map, frame, viewSeconds); // and its lights (N.2)
-                AddEmissives(map, frame, viewSeconds); // flame cores, lit coals, crystals, boss eyes (ATM-1)
+                if (HasNightLighting)
+                {
+                    AddLights(map, frame, viewSeconds); // and its lights (N.2)
+                    AddEmissives(map, frame, frames, viewSeconds); // flame cores, lit coals, crystals, boss eyes (ATM-1)
+                }
             }
 
             if (cullTo.Projection != null) Items.Cull(cullTo);
@@ -347,8 +415,19 @@ namespace Simpiens.Presentation
             ref var figure = ref Add(DrawRole.Crawler, depth, art, drawnAt, Shown(White, shown), tilt * DegreesToRadians);
             figure.Pick = pick;
             if (ridden) figure.Z = _catalog.RideHeight;
-            // Hurt (S3, D71): its red coat, the same sprite as a silhouette right over it, blinking
-            float coat = (entity.Flags & CrawlerFlags.Hurt) != 0 ? HurtCoat.Strength(viewSeconds) * shown : 0f;
+            // Hurt (S3, D71): its red coat, the same sprite as a silhouette right over it; fresh hits always flash at peak for 250ms, then sync to the 2 Hz blink
+            float coat = 0f;
+            if ((entity.Flags & CrawlerFlags.Hurt) != 0)
+            {
+                float strength = HurtCoat.Strength(viewSeconds);
+                if (_hitFlashStart.TryGetValue(entity.Id, out float start) && start > 0f)
+                {
+                    float local = viewSeconds - start;
+                    if (local >= 0f && local < 0.25f)
+                        strength = MathF.Max(strength, HurtCoat.Strength(local));
+                }
+                coat = strength * shown;
+            }
             if (coat > 0f)
             {
                 var colour = HurtCoat.Colour;
@@ -609,7 +688,7 @@ namespace Simpiens.Presentation
         }
 
         /// <summary>Emissive luminous accents rendered additively over the lightmap at night (Epic ATMOSPHERE, ATM-1).</summary>
-        private void AddEmissives(MapDefinition map, WorldViewFrame frame, float viewSeconds)
+        private void AddEmissives(MapDefinition map, WorldViewFrame frame, WorldViewFrames frames, float viewSeconds)
         {
             float darkness = NightTint.DarknessAt(frame.Tick);
             if (darkness <= 0f) return;
@@ -630,14 +709,20 @@ namespace Simpiens.Presentation
                 {
                     var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
                     if (kind != null && kind.IsBoss)
-                        AddEmissiveCore(entity.Position, 0.55f, 8f, NightLights.Ember, darkness, 0.7f, viewSeconds);
+                    {
+                        var bossAt = frames != null ? frames.DrawnPosition(i) : entity.Position;
+                        AddEmissiveCore(bossAt, 0.55f, 8f, NightLights.Ember, darkness, 0.7f, viewSeconds);
+                    }
                 }
             }
             for (int i = 0; i < frame.StationCount; i++)
             {
                 ref readonly var station = ref frame.Station(i);
-                if (station.Built && station.Lit && NightLights.TryOfStation(station.Kind, true, true, out _, out var colour, out _))
-                    AddEmissiveCore(station.Position, 0.30f, 9f * NightLights.Flicker(station.Position, viewSeconds), colour, darkness, 0.8f, viewSeconds);
+                if (NightLights.TryOfStation(station.Kind, station.Built, station.Lit, out _, out var colour, out bool flickers))
+                {
+                    float size = flickers ? 9f * NightLights.Flicker(station.Position, viewSeconds) : 9f;
+                    AddEmissiveCore(station.Position, 0.30f, size, colour, darkness, station.Kind == StationKind.Bar ? 0.65f : 0.8f, viewSeconds);
+                }
             }
             var landmarks = map.Landmarks;
             for (int i = 0; i < landmarks.Count; i++)
@@ -823,6 +908,7 @@ namespace Simpiens.Presentation
         /// <summary>Each shot in flight rotated along its trajectory with fading trail motes; hidden by the fog.</summary>
         private void AddShots(float viewSeconds)
         {
+            const float shotHeight = 0.625f;
             for (int i = 0; i < _trails.Count; i++)
             {
                 var trail = _trails[i];
@@ -834,7 +920,8 @@ namespace Simpiens.Presentation
                 if (shown <= 0f) continue;
                 var viewDir = Projection.ToView(trail.To - trail.From);
                 float rotation = viewDir.SqrMagnitude > 1e-6f ? MathF.Atan2(viewDir.Y, viewDir.X) : 0f;
-                Add(DrawRole.Prop, Projection.Depth(at), _catalog.Piece(art, 0f), at, Shown(White, shown), rotation);
+                ref var shotItem = ref Add(DrawRole.Crawler, Projection.Depth(at) + 0.015f, _catalog.Piece(art, 0f), at, Shown(White, shown), rotation);
+                shotItem.Z = shotHeight;
 
                 var trailColour = trail.ByCreature ? SpitTrailColour : BoltTrailColour;
                 for (int k = 1; k <= 2; k++)
@@ -845,8 +932,9 @@ namespace Simpiens.Presentation
                     float tailShown = Fog.Visibility(tailAt, viewSeconds);
                     if (tailShown <= 0f) continue;
                     byte alpha = (byte)SimMath.RoundToInt((k == 1 ? 165f : 85f) * tailShown);
-                    _pen.AddSprite(DrawRole.Prop, Projection.Depth(tailAt) - 0.001f, TrailSparkSprite, tailAt.X, tailAt.Y, 3f, 3f,
+                    ref var sparkItem = ref _pen.AddSprite(DrawRole.Crawler, Projection.Depth(tailAt) + 0.01f, TrailSparkSprite, tailAt.X, tailAt.Y, 3f, 3f,
                         new Rgba32(trailColour.R, trailColour.G, trailColour.B, alpha), DrawSheet.World);
+                    sparkItem.Z = shotHeight;
                 }
             }
         }
@@ -927,6 +1015,25 @@ namespace Simpiens.Presentation
                 if (shown <= 0f) continue;
                 var role = HazardEffects.RoleOf(spot.Kind);
                 Add(role, role == DrawRole.Prop ? Projection.Depth(spot.Position) : 0f, _catalog.Piece(art, local), spot.Position, Shown(White, shown));
+            }
+        }
+
+        /// <summary>Adds each fog overlay's "UNCHARTED" label paired with its shifted room label anchor.</summary>
+        private void AddUnchartedLabels(MapDefinition map, float viewSeconds)
+        {
+            int start = Labels.Count;
+            Fog.AddLabels(Labels, viewSeconds);
+            if (_labelSectors == null || _labelPositions == null) return;
+            for (int i = start; i < Labels.Count; i++)
+            {
+                var l = Labels[i];
+                if (l.Kind != LabelKind.Uncharted || l.SectorId < 0) continue;
+                for (int r = 0; r < _labelSectors.Length; r++)
+                {
+                    if (_labelSectors[r] != l.SectorId) continue;
+                    Labels[i] = new WorldLabel(l.Text, _labelPositions[r], l.Kind, l.Color, l.Height, l.SectorId);
+                    break;
+                }
             }
         }
 
