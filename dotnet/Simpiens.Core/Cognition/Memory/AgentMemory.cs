@@ -433,6 +433,26 @@ namespace Simpiens.Cognition.Memory
             _affinityMap[peerId] = record;
         }
 
+        /// <summary>Stamps one or more <see cref="KnownFact"/> flags onto the peer's affinity record (Epic LIFE-2, L4). Main thread.</summary>
+        public void LearnFact(EntityId peerId, KnownFact fact, uint currentTick)
+        {
+            var current = GetAffinity(peerId, currentTick);
+            _affinityMap[peerId] = current.WithKnownFact(fact);
+        }
+
+        /// <summary>Updates a peer's LIFE-2 social state (stage, known facts, talk flags) without touching axes. Main thread.</summary>
+        public void RecordSocialState(EntityId peerId, BondStage stage, KnownFact knownFacts, byte talkFlags, uint currentTick)
+        {
+            var current = GetAffinity(peerId, currentTick);
+            _affinityMap[peerId] = current.WithSocialState(stage, knownFacts, talkFlags);
+        }
+
+        /// <summary>Records the last conversation tick with <paramref name="peerId"/> (Epic LIFE-2, L4). Main thread.</summary>
+        public void MarkConversed(EntityId peerId, uint currentTick)
+        {
+            _lastGossipWithAgent[peerId] = currentTick;
+        }
+
         public void RecordEvent(MemoryEventType type, EntityId subjectId, GridPoint location, uint simulationTick)
         {
             EventLedger.AddEvent(new MemoryEvent(type, subjectId, location, simulationTick));

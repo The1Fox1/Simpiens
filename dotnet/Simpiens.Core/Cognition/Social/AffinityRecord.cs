@@ -2,8 +2,42 @@ using System;
 namespace Simpiens.Cognition.Social
 {
     /// <summary>
-    /// A zero-allocation, 16-byte unmanaged stack struct representing an agent's bilateral opinion of another entity.
-    /// Operates across four orthogonal psychological axes:
+    /// Relationship stage between two crawlers (Epic LIFE-2, Q1/L6), stored in byte 5 of <see cref="AffinityRecord"/>
+    /// (previously zeroed padding, keeping the struct 12 bytes and save format 17 unchanged). Never reuse ids.
+    /// </summary>
+    public enum BondStage : byte
+    {
+        None = 0,
+        Acquaintance = 1,
+        Friend = 2,
+        CloseFriend = 3,
+        Rival = 4,
+        Courting = 5,
+        Partner = 6,
+        ExPartner = 7
+    }
+
+    /// <summary>
+    /// Social facts learned about a specific peer through conversations, rumours, or gifting (Epic LIFE-2, L4/L5),
+    /// stored in byte 6 of <see cref="AffinityRecord"/>. Zero means nothing learned yet.
+    /// </summary>
+    [Flags]
+    public enum KnownFact : byte
+    {
+        None = 0,
+        Taste = 1 << 0,
+        Passion = 1 << 1,
+        Want = 1 << 2,
+        Mood = 1 << 3,
+        PartnerStatus = 1 << 4,
+        Deed = 1 << 5,
+        Gifted = 1 << 6,
+        ChemistryFelt = 1 << 7
+    }
+
+    /// <summary>
+    /// A zero-allocation, 12-byte unmanaged stack struct representing an agent's bilateral opinion of another entity.
+    /// Operates across four orthogonal psychological axes plus LIFE-2 per-peer social state (stage, known facts, talk flags):
     /// - Warmth (-100 to +100): Affection, camaraderie, and altruism vs. hatred, animosity, and disgust.
     /// - Trust (-100 to +100): Reliability, honesty, and predictability vs. treachery, suspicion, and deceit.
     /// - Fear (0 to 100): Physical dread, intimidation, and terror vs. confidence, equality, or dominance.
@@ -17,23 +51,29 @@ namespace Simpiens.Cognition.Social
         public readonly sbyte Fear;
         public readonly sbyte Respect;
         public readonly byte InteractionCount;
-        private readonly byte _padding0;
-        private readonly byte _padding1;
-        private readonly byte _padding2;
+        public readonly BondStage Stage;
+        public readonly KnownFact KnownFacts;
+        public readonly byte TalkFlags;
         public readonly uint LastInteractionTick;
 
         public static readonly AffinityRecord Neutral = new AffinityRecord(0, 0, 0, 0, 0, 0);
 
         public AffinityRecord(sbyte warmth, sbyte trust, sbyte fear, sbyte respect, byte interactionCount, uint lastInteractionTick)
+            : this(warmth, trust, fear, respect, interactionCount, lastInteractionTick, BondStage.None, KnownFact.None, 0)
+        {
+        }
+
+        public AffinityRecord(sbyte warmth, sbyte trust, sbyte fear, sbyte respect, byte interactionCount, uint lastInteractionTick,
+            BondStage stage, KnownFact knownFacts, byte talkFlags)
         {
             Warmth = (sbyte)SimMath.Clamp(warmth, -100, 100);
             Trust = (sbyte)SimMath.Clamp(trust, -100, 100);
             Fear = (sbyte)SimMath.Clamp(fear, 0, 100);
             Respect = (sbyte)SimMath.Clamp(respect, -100, 100);
             InteractionCount = interactionCount;
-            _padding0 = 0;
-            _padding1 = 0;
-            _padding2 = 0;
+            Stage = stage;
+            KnownFacts = knownFacts;
+            TalkFlags = talkFlags;
             LastInteractionTick = lastInteractionTick;
         }
 
@@ -44,9 +84,10 @@ namespace Simpiens.Cognition.Social
         public bool IsHostile => Warmth <= -20;
         public bool IsRespected => Respect >= 30;
         public bool IsDisrespected => Respect <= -20;
+        public bool HasKnownFact(KnownFact fact) => (KnownFacts & fact) == fact;
 
         /// <summary>
-        /// Produces a mutated copy reflecting an interaction event with clamped bounded axes.
+        /// Produces a mutated copy reflecting an interaction event with clamped bounded axes, preserving LIFE-2 social state.
         /// </summary>
         public AffinityRecord WithInteraction(sbyte deltaWarmth, sbyte deltaTrust, sbyte deltaFear, sbyte deltaRespect, uint currentTick)
         {
@@ -56,8 +97,17 @@ namespace Simpiens.Cognition.Social
             int newRespect = SimMath.Clamp(Respect + deltaRespect, -100, 100);
             byte newCount = InteractionCount < byte.MaxValue ? (byte)(InteractionCount + 1) : byte.MaxValue;
 
-            return new AffinityRecord((sbyte)newWarmth, (sbyte)newTrust, (sbyte)newFear, (sbyte)newRespect, newCount, currentTick);
+            return new AffinityRecord((sbyte)newWarmth, (sbyte)newTrust, (sbyte)newFear, (sbyte)newRespect, newCount, currentTick, Stage, KnownFacts, TalkFlags);
         }
+
+        public AffinityRecord WithStage(BondStage stage) =>
+            new AffinityRecord(Warmth, Trust, Fear, Respect, InteractionCount, LastInteractionTick, stage, KnownFacts, TalkFlags);
+
+        public AffinityRecord WithKnownFact(KnownFact fact) =>
+            new AffinityRecord(Warmth, Trust, Fear, Respect, InteractionCount, LastInteractionTick, Stage, KnownFacts | fact, TalkFlags);
+
+        public AffinityRecord WithSocialState(BondStage stage, KnownFact knownFacts, byte talkFlags) =>
+            new AffinityRecord(Warmth, Trust, Fear, Respect, InteractionCount, LastInteractionTick, stage, knownFacts, talkFlags);
 
         /// <summary>
         /// Slowly decays extreme emotional valences back toward the baseline neutral state over elapsed simulation ticks.
@@ -89,7 +139,7 @@ namespace Simpiens.Cognition.Social
             uint remainder = elapsedTicks % regressionPeriod;
             uint newTick = currentTick - remainder;
 
-            return new AffinityRecord((sbyte)newWarmth, (sbyte)newTrust, (sbyte)newFear, (sbyte)newRespect, InteractionCount, newTick);
+            return new AffinityRecord((sbyte)newWarmth, (sbyte)newTrust, (sbyte)newFear, (sbyte)newRespect, InteractionCount, newTick, Stage, KnownFacts, TalkFlags);
         }
 
         private static int RegressValue(sbyte value, int amount)
@@ -112,6 +162,9 @@ namespace Simpiens.Cognition.Social
                    Fear == other.Fear &&
                    Respect == other.Respect &&
                    InteractionCount == other.InteractionCount &&
+                   Stage == other.Stage &&
+                   KnownFacts == other.KnownFacts &&
+                   TalkFlags == other.TalkFlags &&
                    LastInteractionTick == other.LastInteractionTick;
         }
 
@@ -126,6 +179,9 @@ namespace Simpiens.Cognition.Social
                 hash = (hash * 397) ^ (int)Fear;
                 hash = (hash * 397) ^ (int)Respect;
                 hash = (hash * 397) ^ (int)InteractionCount;
+                hash = (hash * 397) ^ (int)Stage;
+                hash = (hash * 397) ^ (int)KnownFacts;
+                hash = (hash * 397) ^ (int)TalkFlags;
                 hash = (hash * 397) ^ (int)LastInteractionTick;
                 return hash;
             }

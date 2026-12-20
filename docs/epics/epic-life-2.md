@@ -1,6 +1,6 @@
 # Epic LIFE-2: Talk, Gifts and Bonds
 
-- **Status**: QUEUED (2026-12-20). Drafted with Plan 1 ([`.agents/life2_plan1_talk_plan.md`](../../.agents/life2_plan1_talk_plan.md)) on `feat/life2-talk`; awaiting producer go (Q1–Q10 below stand by exception).
+- **Status**: ACTIVE (2026-12-20, at the producer's "Defaults are accepted. Proceed with execution"). Q1–Q10 below accepted as proposed; Plan 1 ([`.agents/life2_plan1_talk_plan.md`](../../.agents/life2_plan1_talk_plan.md)) under way on `feat/life2-talk`.
 - **Series**: The life core, `Epic LIFE-1` to `Epic LIFE-3`, all complete before `Epic 12` (the producer, 2026-11-23; `docs/ROADMAP.md` Track Rules, rule 1). This epic is **2 of 3**: the Living Crawlers proposal's **L4–L6** and gate **LG2**. Milestones keep the proposal's L-numbers.
 - **Plans**: Three, one PR each:
   1. **Plan 1 — Talk, Social Facts & Pair Chemistry (`L4`)**: [`.agents/life2_plan1_talk_plan.md`](../../.agents/life2_plan1_talk_plan.md) (drafted alongside this spec). Replaces wholesale map-dump gossip with topical conversations, pair chemistry, real peer-seeking, venue talk, and per-peer social facts.

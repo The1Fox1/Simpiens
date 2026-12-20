@@ -403,3 +403,24 @@ The soak's numbers are in [`docs/economy-model.md`](economy-model.md) ("Rhythm")
 - **Moods** (`MeasureMoodOnTheGateSeeds`): no player, mean 8.8, Steady 50%, Good 49%, Low 0.8%; with the guild's clears, mean 9.7, Happy 1.5%, Low 1.1%; no member stayed behind or deserted a trip.
 - **F17** (`MeasurePassionsOnTheGateSeeds`, fourteen days): a passion burned bright on 8 of 23 seeds; harder foes taught Apprentices more on none (no Apprentice's blow on a rat). Still the producer's call.
 - **Cost** (`PopulationScalingProbe`, Release, alternating twice with plan 2's end at `d266b86`, load about 2–2.5): 16 crawlers 14.4–16.6k ticks a second against 18.2–19.1k; 24 crawlers 16.2–16.4k against 19.0–19.1k; 48 crawlers 6.0k against 6.8–6.85k (12–15% fewer). The 12-crawler case runs first and reads 5.6–7.0k on both. **Why:** residents sleep about 7.6 hours a day instead of 10 and decide while awake (about 680 decisions a resident-day at R.6, from 551 at P.1's baseline); checking the intention once a routine day and the purse target's fast path saved nothing measurable (golden unchanged).
+
+---
+
+## 7. Talk, social facts and pair chemistry (Epic LIFE-2, Plan 1)
+
+### 7.1 Pre-L4 social baseline (`L4.0`, 2026-12-20)
+`TalkScenarioTests.MeasureSocialBaseline`, explicit: the 23 gate seeds over 3 game days (69 seed-days, residents only, no player), right after reclaiming `AffinityRecord`'s 3 zeroed padding bytes (behaviour-neutral; golden 3/3 exact, format 17 unchanged):
+
+| Metric | Pre-L4 baseline |
+| :--- | ---: |
+| Talks (`CampfireGossip`) / seed-day | `420.1` |
+| Companionship / seed-day | `147.0` |
+| Total chronicle lines / seed-day | `787.5` |
+| Social hours / resident-day | `4.19 h` |
+| Avg spatial sightings / resident (day 3) | `23.0` |
+| `SeeAFriend` thoughts fulfilled (23 seeds × 3d) | `0` |
+| Directed pair Warmth (4,785 pairs) | mean `30.5` (`-100..100`) |
+| Directed pair Trust (4,785 pairs) | mean `46.2` (`-88..100`) |
+| `KnownFact` bits set | `0` |
+
+- **Two glaring gaps visible in the numbers:** `CampfireGossip` alone generates `420` lines/day (over half the entire chronicle!), while `SeeAFriend` fulfils **0** times across 69 seed-days because `TravelToPeerAction` is a `WanderIntent` stub and `FulfilWantAction` has no friend-seeking path.
