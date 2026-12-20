@@ -84,6 +84,12 @@ namespace Simpiens.Simulation.Life
         APleasantRoom = 39,
         /// <summary>A spell ended at a venue in a dreary place, beauty -3 or less.</summary>
         ADrearyRoom = 40,
+        /// <summary>A conversation went awkwardly (Epic LIFE-2, L4.1, names the peer).</summary>
+        AwkwardTalk = 41,
+        /// <summary>A distressed crawler was comforted in conversation (Epic LIFE-2, L4.1, names the peer).</summary>
+        ComfortedBy = 42,
+        /// <summary>Heard encouraging deeds or outpost news in conversation (Epic LIFE-2, L4.1).</summary>
+        HeardGoodNews = 43,
     }
 
     /// <summary>What a thought is about: a need met or missed, an event in its life, or another crawler.</summary>
@@ -212,6 +218,10 @@ namespace Simpiens.Simulation.Life
                 new ThoughtDefinition(Thought.WaitedUnserved, "WaitedUnserved", "Waited and nobody served me", -2, 6, 1, 1f, ThoughtKind.Event), // Epic PLACES plan 3, V.1, D8
                 new ThoughtDefinition(Thought.APleasantRoom, "APleasantRoom", "A pleasant room", 2, 6, 1, 1f, ThoughtKind.Event), // Epic PLACES plan 4, E.4, D5
                 new ThoughtDefinition(Thought.ADrearyRoom, "ADrearyRoom", "A dreary room", -1, 6, 1, 1f, ThoughtKind.Event),
+                // Epic LIFE-2 Plan 1 (L4.1): topical conversation thoughts
+                new ThoughtDefinition(Thought.AwkwardTalk, "AwkwardTalk", "Awkward talk with {0}", -2, 4, 2, 0.5f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.ComfortedBy, "ComfortedBy", "Comforted by {0}", 4, 12, 1, 1f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.HeardGoodNews, "HeardGoodNews", "Heard good news", 3, 8, 2, 0.5f, ThoughtKind.Event),
             };
             var byId = new ThoughtDefinition[Capacity];
             foreach (var row in rows)
