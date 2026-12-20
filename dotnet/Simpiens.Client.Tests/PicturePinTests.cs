@@ -213,12 +213,13 @@ namespace Simpiens.Client.Tests
         // Epic ATMOSPHERE ATM-2/ATM-3 (2026-12-16): transient effects at t300 + 4 plank floor variants with wear across buildings move item pins; labels unchanged.
         // Milestone 6A stabilization (2026-12-18): per-tick WorldEffects capture via WorldViewFrames.Captured adds live particles at t300 (t0 items unchanged);
         // MapLabels adds +2px hazard pill gap and roomFade on Uncharted labels (all label pins moved).
+        // Epic LIFE-2 Plan 1 (L4, 2026-12-20): topical conversations and peer-seeking move crawlers after tick 0; t0 and all label pins unchanged.
         private static readonly (ulong, ulong) PinnedTick0 = (13434126141110945033UL, 4988792304932117301UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (15267124916431643882UL, 4988792304932117301UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (6005204663681983995UL, 4988792304932117301UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
-        private static readonly (ulong, ulong) PinnedSelectedZoomed = (541284740587582003UL, 4951539275079158163UL);
+        private static readonly (ulong, ulong) PinnedSelectedZoomed = (15637502974415601899UL, 4951539275079158163UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (16195453990917294890UL, 89285924013721537UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (4048430169351853191UL, 6463166138564836601UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (16104392256017108491UL, 89285924013721537UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (15959549409021372298UL, 6463166138564836601UL);
     }
 }
