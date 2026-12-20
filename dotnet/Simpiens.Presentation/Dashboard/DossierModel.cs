@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Text;
+using Simpiens.Cognition.Social;
 using Simpiens.Entities;
 using Simpiens.Intervention;
 using Simpiens.Presentation.Art.People;
@@ -6,6 +8,7 @@ using Simpiens.Simulation.People;
 using Simpiens.Simulation;
 using Simpiens.Simulation.Economy;
 using Simpiens.Simulation.Items;
+using Simpiens.Simulation.Social;
 using static System.FormattableString;
 
 namespace Simpiens.Presentation.Dashboard
@@ -42,6 +45,19 @@ namespace Simpiens.Presentation.Dashboard
         private readonly List<string> _affinities = new List<string>(32);
         private readonly List<AffinityRow> _rows = new List<AffinityRow>(32);
         private readonly List<AffinityRow> _shownRows = new List<AffinityRow>(32);
+        private readonly Dictionary<EntityId, CachedAffinity> _affinityCache = new Dictionary<EntityId, CachedAffinity>(32);
+        private readonly StringBuilder _tipBuilder = new StringBuilder(160);
+        private EntityId _affinityCacheOwner;
+
+        private struct CachedAffinity
+        {
+            public AffinityRecord Record;
+            public string PeerName;
+            public string ChemLabel;
+            public bool HasPeerAgent;
+            public string Line;
+            public string Tip;
+        }
 
         internal DossierModel(DashboardContext context, GuildModel guild = null, MoodTracker moods = null)
         {
@@ -337,6 +353,13 @@ namespace Simpiens.Presentation.Dashboard
 
             var map = agent.Memory?.AffinityMap;
             if (map == null) return;
+            if (_affinityCacheOwner != node.Id)
+            {
+                _affinityCache.Clear();
+                _affinityCacheOwner = node.Id;
+            }
+            ulong seed = _context.Simulation?.Seed ?? 0UL;
+            uint nowTick = (uint)(_context.Clock?.CurrentTick ?? 0);
             _rows.Clear();
             foreach (var pair in map)
             {
@@ -345,9 +368,28 @@ namespace Simpiens.Presentation.Dashboard
                     : peer != null ? _context.FriendlyName(peer.Id, peer.Name) : UnknownName;
                 var rel = pair.Value;
                 var peerAgent = peer?.Agent;
-                bool face = peerAgent != null && peerAgent.Look.IsComplete;
-                var portrait = face ? PortraitKey.Of(peer.Id, peerAgent, _moods, _context.Clock?.CurrentTick ?? 0) : default;
-                _rows.Add(new AffinityRow(pair.Key, rel.Warmth, peerName, Invariant($"{peerName}: W:{rel.Warmth:+0;-#;0} | T:{rel.Trust:+0;-#;0} | F:{rel.Fear:+0;-#;0} | R:{rel.Respect:+0;-#;0} ({rel.InteractionCount}x)"), face, portrait));
+                bool hasPeerAgent = peerAgent != null;
+                bool face = hasPeerAgent && peerAgent.Look.IsComplete;
+                var portrait = face ? PortraitKey.Of(peer.Id, peerAgent, _moods, nowTick) : default;
+                string chemLabel = string.Empty;
+                if (hasPeerAgent && rel.HasKnownFact(KnownFact.ChemistryFelt))
+                {
+                    float chem = PairChemistry.Score(seed, agent.AgentId, peerAgent.AgentId, agent.Personality, peerAgent.Personality, agent.Traits, peerAgent.Traits);
+                    chemLabel = PairChemistry.Label(chem);
+                }
+                if (!_affinityCache.TryGetValue(pair.Key, out var cached)
+                    || cached.Record != rel
+                    || cached.HasPeerAgent != hasPeerAgent
+                    || !string.Equals(cached.PeerName, peerName, System.StringComparison.Ordinal)
+                    || !string.Equals(cached.ChemLabel, chemLabel, System.StringComparison.Ordinal))
+                {
+                    string inlineChem = chemLabel is "clicks" or "prickly" ? " · " + chemLabel : string.Empty;
+                    string line = Invariant($"{peerName}: W:{rel.Warmth:+0;-#;0} | T:{rel.Trust:+0;-#;0} | F:{rel.Fear:+0;-#;0} | R:{rel.Respect:+0;-#;0} ({rel.InteractionCount}x){inlineChem}");
+                    string tip = FormatAffinityTip(peerName, rel, chemLabel, hasPeerAgent, _tipBuilder);
+                    cached = new CachedAffinity { Record = rel, PeerName = peerName, ChemLabel = chemLabel, HasPeerAgent = hasPeerAgent, Line = line, Tip = tip };
+                    _affinityCache[pair.Key] = cached;
+                }
+                _rows.Add(new AffinityRow(pair.Key, rel.Warmth, peerName, cached.Line, face, portrait, cached.Tip));
             }
             _rows.Sort(WarmestFirst);
             for (int i = 0; i < _rows.Count; i++)
@@ -605,10 +647,85 @@ namespace Simpiens.Presentation.Dashboard
             return "drifter, leaves in " + OutpostClock.Span(left);
         }
 
-        /// <summary>One affinity: the peer (the player, a crawler, or one no longer in the world), its face if it has one, and the line.</summary>
+        /// <summary>Formats learned social facts (excluding the internal ChemistryFelt bit) as a comma-separated list (Epic LIFE-2, L4.6).</summary>
+        public static string FormatKnownFacts(KnownFact facts, StringBuilder scratch = null)
+        {
+            KnownFact visible = facts & ~KnownFact.ChemistryFelt;
+            if (visible == KnownFact.None) return string.Empty;
+            var sb = scratch ?? new StringBuilder(64);
+            sb.Clear();
+            AppendFact(sb, visible, KnownFact.Passion, "craft");
+            AppendFact(sb, visible, KnownFact.Taste, "tastes");
+            AppendFact(sb, visible, KnownFact.Want, "wants");
+            AppendFact(sb, visible, KnownFact.Mood, "mood");
+            AppendFact(sb, visible, KnownFact.Deed, "deeds");
+            AppendFact(sb, visible, KnownFact.PartnerStatus, "partner");
+            AppendFact(sb, visible, KnownFact.Gifted, "gifts");
+            return sb.ToString();
+        }
+
+        private static void AppendFact(StringBuilder sb, KnownFact mask, KnownFact bit, string word)
+        {
+            if ((mask & bit) == 0) return;
+            if (sb.Length > 0) sb.Append(", ");
+            sb.Append(word);
+        }
+
+        /// <summary>Builds the tooltip for one peer affinity row: felt chemistry, learned social facts, and last conversation topic (Epic LIFE-2, L4.6).</summary>
+        public static string FormatAffinityTip(string peerName, in AffinityRecord rel, string chemLabel, bool hasPeerAgent, StringBuilder scratch = null)
+        {
+            bool hasChem = hasPeerAgent && rel.HasKnownFact(KnownFact.ChemistryFelt);
+            bool hasFacts = (rel.KnownFacts & ~KnownFact.ChemistryFelt) != KnownFact.None;
+            var lastTopic = ConversationTable.LastTopicOf(rel.TalkFlags);
+            var topicRow = lastTopic != ConversationTopic.None ? ConversationTable.Get(lastTopic) : null;
+            if (!hasChem && !hasFacts && topicRow == null) return string.Empty;
+
+            var sb = scratch ?? new StringBuilder(160);
+            sb.Clear();
+            if (hasChem)
+            {
+                string chemLine = chemLabel switch
+                {
+                    "clicks" => "Chemistry: clicks — easy rapport",
+                    "easy" => "Chemistry: easy company",
+                    "prickly" => "Chemistry: prickly — rubs the wrong way",
+                    _ => "Chemistry: neutral"
+                };
+                sb.Append(chemLine);
+            }
+            if (hasFacts)
+            {
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append("Knows their: ");
+                int start = sb.Length;
+                AppendFactAfter(sb, start, rel.KnownFacts, KnownFact.Passion, "craft");
+                AppendFactAfter(sb, start, rel.KnownFacts, KnownFact.Taste, "tastes");
+                AppendFactAfter(sb, start, rel.KnownFacts, KnownFact.Want, "wants");
+                AppendFactAfter(sb, start, rel.KnownFacts, KnownFact.Mood, "mood");
+                AppendFactAfter(sb, start, rel.KnownFacts, KnownFact.Deed, "deeds");
+                AppendFactAfter(sb, start, rel.KnownFacts, KnownFact.PartnerStatus, "partner");
+                AppendFactAfter(sb, start, rel.KnownFacts, KnownFact.Gifted, "gifts");
+            }
+            if (topicRow != null)
+            {
+                if (sb.Length > 0) sb.Append('\n');
+                var outcome = ConversationTable.LastOutcomeOf(rel.TalkFlags);
+                sb.Append("Last talk: ").Append(topicRow.VerbFor(outcome)).Append(' ').Append(peerName).Append('.');
+            }
+            return sb.ToString();
+        }
+
+        private static void AppendFactAfter(StringBuilder sb, int startLen, KnownFact mask, KnownFact bit, string word)
+        {
+            if ((mask & bit) == 0) return;
+            if (sb.Length > startLen) sb.Append(", ");
+            sb.Append(word);
+        }
+
+        /// <summary>One affinity: the peer (the player, a crawler, or one no longer in the world), its face if it has one, its line, and its social tooltip.</summary>
         public readonly struct AffinityRow
         {
-            public AffinityRow(EntityId peerId, float warmth, string name, string line, bool hasPortrait = false, PortraitKey portrait = default)
+            public AffinityRow(EntityId peerId, float warmth, string name, string line, bool hasPortrait = false, PortraitKey portrait = default, string tip = "")
             {
                 PeerId = peerId;
                 Warmth = warmth;
@@ -616,6 +733,7 @@ namespace Simpiens.Presentation.Dashboard
                 Line = line;
                 HasPortrait = hasPortrait;
                 Portrait = portrait;
+                Tip = tip ?? string.Empty;
             }
 
             public EntityId PeerId { get; }
@@ -624,6 +742,7 @@ namespace Simpiens.Presentation.Dashboard
             public string Line { get; }
             public bool HasPortrait { get; }
             public PortraitKey Portrait { get; }
+            public string Tip { get; }
         }
     }
 }

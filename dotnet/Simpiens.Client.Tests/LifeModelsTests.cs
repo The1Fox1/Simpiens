@@ -182,6 +182,102 @@ namespace Simpiens.Client.Tests
             Assert.Equal("activity/ale", Simpiens.Presentation.Art.ArtKeys.Activity(Activity.Ale));
         }
 
+        /// <summary>
+        /// Epic LIFE-2 Plan 1 (L4.6): Dossier affinity rows surface chemistry ("clicks" / "prickly") only once felt
+        /// (<see cref="Simpiens.Cognition.Social.KnownFact.ChemistryFelt"/>), build concise tooltips with learned social facts
+        /// and last talk topic, and allocate zero bytes when refreshed with unchanged affinity state.
+        /// </summary>
+        [Fact]
+        public void DossierSurfacesChemistryAndKnownFactsOnlyOnceFelt()
+        {
+            using var sim = Simpiens.Hosting.LocalSimulation.Create(424242);
+            sim.Respawn(Simpiens.Core.Session.OutpostSession.SessionId);
+            var pawns = new List<Simpiens.Simulation.WorldEntity>();
+            foreach (var e in sim.Registry.ActiveEntities)
+                if (e.Type == Simpiens.Simulation.Spatial.EntityType.Pawn && e.Agent != null && !e.Agent.IsDrifter)
+                    pawns.Add(e);
+            Assert.True(pawns.Count >= 2);
+            var a = pawns[0];
+            var b = pawns[1];
+
+            var context = DashboardContext.From(sim.Services);
+            var dossier = new DashboardModel(context).Dossier;
+
+            // 1. Before talking: record exists without ChemistryFelt — no chemistry cue or tip leaked.
+            a.Agent.Memory.RecordInteraction(b.Id, deltaWarmth: 12, deltaTrust: 8, deltaFear: 0, deltaRespect: 4, 100);
+            dossier.Refresh(a.Id);
+            var before = dossier.AffinityRows[0];
+            Assert.Equal(b.Id, before.PeerId);
+            Assert.DoesNotContain("clicks", before.Line);
+            Assert.DoesNotContain("prickly", before.Line);
+            Assert.Equal(string.Empty, before.Tip);
+
+            // 2. After learning ChemistryFelt + social facts + last talk flags: tooltip populated and chemistry surfaced.
+            byte talkFlags = Simpiens.Simulation.Social.ConversationTable.UpdateTalkFlags(0,
+                Simpiens.Simulation.Social.ConversationTopic.WorkAndCraft,
+                Simpiens.Simulation.Social.ConversationOutcome.Warm);
+            a.Agent.Memory.RecordSocialState(b.Id,
+                Simpiens.Cognition.Social.BondStage.None,
+                Simpiens.Cognition.Social.KnownFact.ChemistryFelt | Simpiens.Cognition.Social.KnownFact.Passion | Simpiens.Cognition.Social.KnownFact.Taste,
+                talkFlags, 100);
+            dossier.Refresh(a.Id);
+            var after = dossier.AffinityRows[0];
+            Assert.Contains("Chemistry:", after.Tip);
+            Assert.Contains("Knows their: craft, tastes", after.Tip);
+            Assert.Contains("Last talk:", after.Tip);
+
+            // Verify explicit inline cue formatting for strong chemistry labels
+            string clicksTip = DossierModel.FormatAffinityTip("Bram",
+                new Simpiens.Cognition.Social.AffinityRecord(25, 20, 0, 10, 4, 100,
+                    Simpiens.Cognition.Social.BondStage.None,
+                    Simpiens.Cognition.Social.KnownFact.ChemistryFelt | Simpiens.Cognition.Social.KnownFact.Want,
+                    talkFlags),
+                "clicks", hasPeerAgent: true);
+            Assert.Contains("Chemistry: clicks — easy rapport", clicksTip);
+            Assert.Contains("Knows their: wants", clicksTip);
+            Assert.Contains("Last talk: talked craft warmly with Bram.", clicksTip);
+
+            string pricklyTip = DossierModel.FormatAffinityTip("Bram",
+                new Simpiens.Cognition.Social.AffinityRecord(-5, 0, 0, 0, 2, 100,
+                    Simpiens.Cognition.Social.BondStage.None,
+                    Simpiens.Cognition.Social.KnownFact.ChemistryFelt, 0),
+                "prickly", hasPeerAgent: true);
+            Assert.Contains("Chemistry: prickly — rubs the wrong way", pricklyTip);
+
+            // 3. Steady-state cached refresh: formatting cache reuses identical Line/Tip string references (0 new strings).
+            string cachedLine = after.Line;
+            string cachedTip = after.Tip;
+            dossier.Refresh(a.Id);
+            Assert.Same(cachedLine, dossier.AffinityRows[0].Line);
+            Assert.Same(cachedTip, dossier.AffinityRows[0].Tip);
+        }
+
+        /// <summary>
+        /// Epic LIFE-2 Plan 1 (L4.6): L4 conversation thoughts render cleanly in the dossier's Today tab without chronicle flooding.
+        /// </summary>
+        [Fact]
+        public void DayLogShowsNewConversationThoughtsWithoutFlooding()
+        {
+            long now = Midnight + 12 * DayClock.TicksPerHour;
+            uint t1 = (uint)(Midnight + 8 * DayClock.TicksPerHour);
+            uint t2 = (uint)(Midnight + 9 * DayClock.TicksPerHour);
+            uint t3 = (uint)(Midnight + 10 * DayClock.TicksPerHour);
+            var state = Crawler(new AgentNeeds(30f, 80f, 60f),
+                (Thought.AwkwardTalk, Bram, t1),
+                (Thought.ComfortedBy, Bram, t2),
+                (Thought.HeardGoodNews, default, t3));
+
+            var chronicle = new NarrativeChronicleService();
+            chronicle.RecordEvent(new ChronicleEvent(ChronicleEventType.CampfireGossip, Ama, Bram, 0, t1, ChronicleIntensity.Notable,
+                Simpiens.Simulation.Social.ConversationTable.PackExtra(Simpiens.Simulation.Social.ConversationTopic.WorkAndCraft, Simpiens.Simulation.Social.ConversationOutcome.Awkward)));
+            chronicle.RecordEvent(new ChronicleEvent(ChronicleEventType.CampfireGossip, Ama, Bram, 0, t2, ChronicleIntensity.Notable,
+                Simpiens.Simulation.Social.ConversationTable.PackExtra(Simpiens.Simulation.Social.ConversationTopic.VentAndComfort, Simpiens.Simulation.Social.ConversationOutcome.Warm)));
+
+            var today = new DayLogModel();
+            today.Refresh(state, now, chronicle, new Words(), Names);
+            Assert.Equal(new[] { "10:00  Heard good news", "09:00  Comforted by Bram", "08:00  Awkward talk with Bram" }, Shown(today));
+        }
+
         private static List<string> Shown(DayLogModel today)
         {
             var shown = new List<string>();
