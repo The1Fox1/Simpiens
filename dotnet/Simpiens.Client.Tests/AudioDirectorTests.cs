@@ -278,5 +278,48 @@ namespace Simpiens.Client.Tests
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.Equal(0, allocated);
         }
+
+        [Fact]
+        public void PeerGiftEmitsSpatialFogGatedChimeWhileSelfTreatStaysQuiet()
+        {
+            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            sim.Respawn(OutpostSession.SessionId);
+            sim.Step(5);
+            var map = sim.Host.Current.Map;
+            using var frames = new WorldViewFrames();
+            frames.Follow(sim.Host, sim.Registry, sim.Sectors, sim.Clock, sim.Chronicle, sim.Simulation);
+
+            var director = new WorldAudioDirector();
+            var view = MakeView(Vec2.Zero);
+            sim.Step(1);
+            director.Advance(frames.Current, frames, map, view, 0.05f, 1f, paused: false);
+
+            var crawlers = sim.Host.CrawlerStates.Where(c => !c.IsDrifter).Take(2).ToArray();
+            crawlers[0].Position = new Vec2(0f, 0f);
+            crawlers[1].Position = new Vec2(0.8f, 0f);
+            float extra = Simpiens.Cognition.Planning.GiftTargeting.PackGiftExtra(ItemType.CarvedCharm, Simpiens.Simulation.Life.GiftReaction.Loved);
+
+            // Self-treat (ActorBId == None) does not trigger peer chime
+            sim.Chronicle.RecordEvent(new ChronicleEvent(ChronicleEventType.GiftGiven, crawlers[0].AgentId, EntityId.None, 0, (uint)sim.Clock.CurrentTick + 1, ChronicleIntensity.Notable, extra));
+            sim.Step(1);
+            director.Advance(frames.Current, frames, map, view, 0.50f, 1f, paused: false);
+            Assert.DoesNotContain(director.Commands.ToArray(), c => c.Id == SoundId.HealChime);
+
+            // Peer gift in charted square emits HealChime
+            sim.Chronicle.RecordEvent(new ChronicleEvent(ChronicleEventType.GiftGiven, crawlers[0].AgentId, crawlers[1].AgentId, 0, (uint)sim.Clock.CurrentTick + 1, ChronicleIntensity.Dramatic, extra));
+            sim.Step(1);
+            director.Advance(frames.Current, frames, map, view, 0.50f, 1f, paused: false);
+            Assert.Contains(director.Commands.ToArray(), c => c.Id == SoundId.HealChime);
+
+            // Peer gift in uncharted sector must NOT leak audio through fog
+            var uncharted = map.Sectors.First(s => !sim.Sectors.IsExplored(s.Id));
+            var hiddenPos = new Vec2((uncharted.Bounds.XMin + uncharted.Bounds.XMax) * 0.5f, (uncharted.Bounds.YMin + uncharted.Bounds.YMax) * 0.5f);
+            crawlers[0].Position = hiddenPos;
+            crawlers[1].Position = hiddenPos + new Vec2(0.5f, 0f);
+            sim.Chronicle.RecordEvent(new ChronicleEvent(ChronicleEventType.GiftGiven, crawlers[0].AgentId, crawlers[1].AgentId, uncharted.Id, (uint)sim.Clock.CurrentTick + 1, ChronicleIntensity.Dramatic, extra));
+            sim.Step(1);
+            director.Advance(frames.Current, frames, map, MakeView(hiddenPos), 0.50f, 1f, paused: false);
+            Assert.DoesNotContain(director.Commands.ToArray(), c => c.Id == SoundId.HealChime);
+        }
     }
 }

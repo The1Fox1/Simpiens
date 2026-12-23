@@ -31,17 +31,17 @@ namespace Simpiens.Cognition.Planning
         private static List<EntitySnapshot> _nearby;
 
         /// <summary>
-        /// Gold kept in reserve after any personal good purchase: at least both <c>RationPrice * 3</c> and
-        /// <see cref="EconomyTuning.ComfortablePurse"/> so luxury purchases never starve rations, gear, or day-off wealth.
+        /// Gold kept in reserve after any personal good purchase: <c>max(RationPrice, RationReferencePrice) * 3</c>
+        /// (at least 45g even when a generous stall discounts rations), matching Epic LIFE-2 §5 so personal goods never
+        /// starve rations or essential gear while remaining reachable below <see cref="EconomyTuning.ComfortablePurse"/> (80g).
         /// </summary>
         public static int SafetyFloor(in TradeStallData stall, EconomyTuning economy)
         {
             var econ = economy ?? EconomyTuning.Default;
             var food = ResourceTargeting.FoodForSale(stall);
+            int refPrice = (int)MathF.Round(econ.RationReferencePrice);
             int rationPrice = food != ItemType.None ? stall.SellPriceOf(food) : 0;
-            if (rationPrice <= 0) rationPrice = (int)MathF.Round(econ.RationReferencePrice);
-            int rationFloor = rationPrice * RationReserveCount;
-            return Math.Max(rationFloor, econ.ComfortablePurse);
+            return Math.Max(rationPrice, refPrice) * RationReserveCount;
         }
 
         /// <summary>True when the crawler's purse holds <c>RationPrice * 3 + GoodPrice</c> and the price is within their calm valuation.</summary>
@@ -329,6 +329,8 @@ namespace Simpiens.Cognition.Planning
             if (context.Hunger >= Goals.RecreateGoal.HungerLine || context.Energy < Considerations.TiredEnergy || context.Health < Vitality.TreatWoundsBelow)
                 return false;
             if (context.Expedition.IsActive || context.Station.IsActive) return false;
+            if (Routine.Of(context.Life.Chronotype, context.Personality.Diligence, context.AgentId, context.CurrentTick).BlockAt(context.CurrentTick) == RoutineBlock.Night)
+                return false;
 
             // Already carrying a personal good: strong follow-through to deliver or enjoy it
             if (context.Inventory.HasAny(ItemCategory.Personal))

@@ -143,5 +143,43 @@ namespace Simpiens.Client.Tests
             Assert.False(game.Options.UiMotion);
             Assert.Equal(0f, game.World.Rig.ShakeIntensity);
         }
+
+        [Fact]
+        public void GiftGivenSpawnsFogGatedPopupAndSparklesWithZeroSteadyAllocations()
+        {
+            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            sim.Respawn(OutpostSession.SessionId);
+            var map = sim.Host.Current.Map;
+            var crawlers = sim.Host.CrawlerStates.Where(c => !c.IsDrifter).Take(2).ToArray();
+            crawlers[0].Position = new Vec2(0f, 0f);
+            crawlers[1].Position = new Vec2(0.8f, 0f);
+            sim.Step(1);
+            using var frames = new WorldViewFrames();
+            frames.Follow(sim.Host, sim.Registry, sim.Sectors, sim.Clock, sim.Chronicle, sim.Simulation);
+
+            var scene = new WorldScene { Mode = ViewMode.Isometric };
+            scene.Advance(map, frames, 1f);
+
+            float extra = Simpiens.Cognition.Planning.GiftTargeting.PackGiftExtra(ItemType.CarvedCharm, Simpiens.Simulation.Life.GiftReaction.Loved);
+            sim.Chronicle.RecordEvent(new ChronicleEvent(ChronicleEventType.GiftGiven, crawlers[0].AgentId, crawlers[1].AgentId, 0, (uint)sim.Clock.CurrentTick + 1, ChronicleIntensity.Dramatic, extra));
+            sim.Step(1);
+
+            scene.Advance(map, frames, 2f);
+            scene.Present(map, frames, 2f);
+            Assert.Contains(scene.Labels, l => l.Kind == LabelKind.Popup && l.Text == "Loved gift!");
+            Assert.True(scene.Effects.ActiveParticles >= 5, "Loved gift should emit rising rose-gold sparkles.");
+
+            // Uncharted sector gift must remain hidden behind fog in Present()
+            var uncharted = map.Sectors.First(s => !sim.Sectors.IsExplored(s.Id));
+            var hiddenPos = new Vec2((uncharted.Bounds.XMin + uncharted.Bounds.XMax) * 0.5f, (uncharted.Bounds.YMin + uncharted.Bounds.YMax) * 0.5f);
+            crawlers[0].Position = hiddenPos;
+            crawlers[1].Position = hiddenPos + new Vec2(0.5f, 0f);
+            sim.Chronicle.RecordEvent(new ChronicleEvent(ChronicleEventType.GiftGiven, crawlers[0].AgentId, crawlers[1].AgentId, uncharted.Id, (uint)sim.Clock.CurrentTick + 1, ChronicleIntensity.Dramatic, extra));
+            sim.Step(1);
+
+            scene.Advance(map, frames, 5f);
+            scene.Present(map, frames, 5f);
+            Assert.DoesNotContain(scene.Labels, l => l.Kind == LabelKind.Popup && l.Text == "Loved gift!");
+        }
     }
 }

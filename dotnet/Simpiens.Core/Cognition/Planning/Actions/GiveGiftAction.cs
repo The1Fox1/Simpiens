@@ -22,7 +22,9 @@ namespace Simpiens.Cognition.Planning.Actions
         }
 
         public override bool IsValid(AgentContext context) =>
-            GiftTargeting.TryChooseDelivery(context, out _, out _, out _, out _);
+            GiftTargeting.TryFindCarriedPersonalGood(context.Inventory, out _)
+                ? GiftTargeting.TryChooseDelivery(context, out _, out _, out _, out _)
+                : GiftTargeting.TryChoosePurchase(context, out _, out _, out _, out _, out _, out _);
 
         public override AgentIntent CreateIntent(AgentContext context)
         {

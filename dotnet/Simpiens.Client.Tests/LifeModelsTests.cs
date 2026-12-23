@@ -278,6 +278,49 @@ namespace Simpiens.Client.Tests
             Assert.Equal(new[] { "10:00  Heard good news", "09:00  Comforted by Bram", "08:00  Awkward talk with Bram" }, Shown(today));
         }
 
+        /// <summary>
+        /// Epic LIFE-2 Plan 2 (L5.6): MindModel surfaces tastes and keepsakes, MerchantModel exposes all 6 personal goods,
+        /// and StationModel exposes Forge recipes for CarvedCharm and SilverBand.
+        /// </summary>
+        [Fact]
+        public void MindShowsTastesAndKeepsakesAndMerchantAndForgeExposePersonalGoods()
+        {
+            long now = Midnight + 10 * DayClock.TicksPerHour;
+            var state = Crawler(new AgentNeeds(30f, 80f, 60f));
+            var life = state.Life;
+            life.SetTastes(TasteTag.Crafted, TasteTag.Sweet);
+            KeepsakeRules.Record(ref life, Bram, Simpiens.Simulation.Economy.ItemType.CarvedCharm, Simpiens.Simulation.Items.Grades.Standard, (uint)now, isLoved: true, isPartner: false);
+            state.Life = life;
+
+            var mind = new MindModel();
+            mind.Refresh(state, now, Names);
+            Assert.Equal("Likes: Crafted · Dislikes: Sweet", mind.TasteLine);
+            Assert.Single(mind.Keepsakes);
+            Assert.Equal("Carved Charm from Bram", mind.Keepsakes[0]);
+            Assert.Equal("Keepsakes: Carved Charm from Bram", mind.KeepsakeLine);
+
+            using var sim = Simpiens.Hosting.LocalSimulation.Create(Simpiens.Simulation.SimulationSettings.DefaultSeed);
+            sim.Respawn(Simpiens.Core.Session.OutpostSession.SessionId);
+            var model = new DashboardModel(DashboardContext.From(sim.Services));
+            model.OpenMerchant();
+            model.Refresh();
+            var personal = Simpiens.Simulation.Items.ItemCatalog.InCategory(Simpiens.Simulation.Items.ItemCategory.Personal);
+            Assert.Equal(6, personal.Count);
+            foreach (var good in personal)
+            {
+                Assert.NotNull(model.Merchant.Row(good));
+            }
+
+            int forge = sim.Simulation.Workshops.IndexOf(Simpiens.Simulation.Items.StationKind.Forge);
+            Assert.True(forge >= 0);
+            Assert.Equal(Simpiens.Simulation.Items.StationKind.Forge, Simpiens.Simulation.Items.RecipeBook.For(Simpiens.Simulation.Economy.ItemType.CarvedCharm)?.Station);
+            Assert.Equal(Simpiens.Simulation.Items.StationKind.Forge, Simpiens.Simulation.Items.RecipeBook.For(Simpiens.Simulation.Economy.ItemType.SilverBand)?.Station);
+            model.OpenStation(forge);
+            model.Refresh();
+            Assert.Contains(model.Stations.Recipes, m => m.Item == Simpiens.Simulation.Economy.ItemType.CarvedCharm);
+            Assert.Contains(model.Stations.Recipes, m => m.Item == Simpiens.Simulation.Economy.ItemType.SilverBand);
+        }
+
         private static List<string> Shown(DayLogModel today)
         {
             var shown = new List<string>();

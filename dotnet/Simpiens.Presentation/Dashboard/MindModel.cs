@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Simpiens.Cognition;
 using Simpiens.Simulation;
+using Simpiens.Simulation.Economy;
+using Simpiens.Simulation.Items;
 using Simpiens.Simulation.Life;
 
 namespace Simpiens.Presentation.Dashboard
@@ -44,6 +46,7 @@ namespace Simpiens.Presentation.Dashboard
 
         private readonly List<Line> _lines = new List<Line>(24);
         private readonly List<DecisionTexts.DecisionRow> _decisions = new List<DecisionTexts.DecisionRow>(4);
+        private readonly List<string> _keepsakes = new List<string>(CrawlerLife.KeepsakeCapacity);
 
         public bool HasCrawler { get; private set; }
 
@@ -64,6 +67,15 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The Mind tab's first line: "Low (-15): Bram died", or the mood alone when nothing weighs.</summary>
         public string Headline { get; private set; } = string.Empty;
 
+        /// <summary>Personal tastes (Epic LIFE-2, L5.6): "Likes: Crafted · Dislikes: Sweet"; empty when none.</summary>
+        public string TasteLine { get; private set; } = string.Empty;
+
+        /// <summary>Held keepsakes (Epic LIFE-2, L5.6): each as "Carved Charm from Mara".</summary>
+        public IReadOnlyList<string> Keepsakes => _keepsakes;
+
+        /// <summary>One-line summary of keepsakes: "Keepsakes: Carved Charm from Mara"; empty when none.</summary>
+        public string KeepsakeLine { get; private set; } = string.Empty;
+
         /// <summary>The need terms, then the thoughts, each by size, the largest first.</summary>
         public IReadOnlyList<Line> Lines => _lines;
 
@@ -78,16 +90,30 @@ namespace Simpiens.Presentation.Dashboard
         {
             _lines.Clear();
             _decisions.Clear();
+            _keepsakes.Clear();
             HasCrawler = agent != null;
             Mood = 0;
             Band = MoodBand.None;
-            MoodText = Reason = ReasonInLine = Headline = DecisionHeadline = string.Empty;
+            MoodText = Reason = ReasonInLine = Headline = TasteLine = KeepsakeLine = DecisionHeadline = string.Empty;
             if (agent == null) return;
 
             var life = agent.Life;
             Mood = MoodRules.Of(agent.Needs, agent.Health, agent.IsDowned, life, tick);
             Band = MoodRules.BandOf(Mood);
             MoodText = LifeTexts.BandWord(Band) + " (" + LifeTexts.Value(Mood) + ")";
+
+            TasteLine = FormatTastes(life.TasteLike, life.TasteDislike);
+            for (int i = 0; i < CrawlerLife.KeepsakeCapacity; i++)
+            {
+                var ks = life.KeepsakeAt(i);
+                if (ks.IsEmpty) continue;
+                var item = ks.ItemType;
+                string itemName = ItemCatalog.Get(item)?.DisplayName ?? ItemCatalog.NameOf(item);
+                string giver = ks.From != default ? nameOf?.Invoke(ks.From) : null;
+                _keepsakes.Add(string.IsNullOrEmpty(giver) ? itemName : itemName + " from " + giver);
+            }
+            if (_keepsakes.Count > 0)
+                KeepsakeLine = "Keepsakes: " + string.Join(", ", _keepsakes);
 
             Span<MoodTerm> terms = stackalloc MoodTerm[MoodRules.TermCapacity];
             int n = MoodRules.TermsOf(agent.Needs, agent.Health, agent.IsDowned, life.Fun, terms);
@@ -131,6 +157,16 @@ namespace Simpiens.Presentation.Dashboard
             Headline = Reason.Length > 0 ? MoodText + ": " + Reason : MoodText;
             DecisionTexts.Build(agent, _decisions, out var decisionHeadline);
             DecisionHeadline = decisionHeadline;
+        }
+
+        private static string FormatTastes(TasteTag like, TasteTag dislike)
+        {
+            string l = TasteTable.DisplayNameOf(like);
+            string d = TasteTable.DisplayNameOf(dislike);
+            if (l.Length > 0 && d.Length > 0) return "Likes: " + l + " · Dislikes: " + d;
+            if (l.Length > 0) return "Likes: " + l;
+            if (d.Length > 0) return "Dislikes: " + d;
+            return string.Empty;
         }
 
         private static string WithoutStacks(string words)

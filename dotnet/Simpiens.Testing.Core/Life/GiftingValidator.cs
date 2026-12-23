@@ -48,8 +48,10 @@ namespace Simpiens.Testing.Life
                 .WithGood(new StallGood(ItemType.CarvedCharm, StallRole.Sells, 16, 2))
                 .WithGood(new StallGood(ItemType.WovenScarf, StallRole.Sells, 12, 2));
 
-            // Safety floor = max(15 * 3, ComfortablePurse 80) = 80g. CarvedCharm = 16g -> needs >= 96g.
-            Assert(GiftTargeting.SafetyFloor(stall, economy) == 80, $"Safety floor expected 80, got {GiftTargeting.SafetyFloor(stall, economy)}.");
+            // Safety floor = max(RationPrice 15, RationReferencePrice 20) * 3 = 60g (holds at 60g even if a generous stall sells rations at 5g).
+            Assert(GiftTargeting.SafetyFloor(stall, economy) == 60, $"Safety floor expected 60, got {GiftTargeting.SafetyFloor(stall, economy)}.");
+            var generousStall = stall.WithGood(new StallGood(ItemType.Ration, StallRole.Sells, 5, 20));
+            Assert(GiftTargeting.SafetyFloor(generousStall, economy) == 60, "Generous ration discount never drops SafetyFloor below RationReferencePrice * 3.");
 
             var giverId = new EntityId(1u, 0, 0, 1u);
             var peerId = new EntityId(2u, 0, 0, 2u);
@@ -63,19 +65,20 @@ namespace Simpiens.Testing.Life
                 new EntitySnapshot(giverId, new Vec2(1f, 1f), Vec2.Zero, 0.5f, EntityType.Pawn),
                 new EntitySnapshot(peerId, new Vec2(3f, 1f), Vec2.Zero, 0.5f, EntityType.Pawn, false, 0f, ItemType.None, (byte)TasteTag.Crafted));
 
-            // Giver knows peer's taste (Crafted) and has warmth 40
+            // Giver knows peer's taste (Crafted) and has warmth 40 (daytime tick 1500 = ~09:34, awake)
+            const uint daytimeTick = 1500u;
             var aff = new AffinityRecord(40, 25, 0, 10, 3, 100, BondStage.None, KnownFact.Taste, 0);
             giver.Memory.SetAffinity(peerId, aff);
-            giver.Want(Want.GiftForAFriend, 200u, friend: peerId);
+            giver.Want(Want.GiftForAFriend, daytimeTick, friend: peerId);
 
-            // Below safety floor (85g < 80 + 10 = 90g for SpicedCake and < 80 + 16 = 96g for CarvedCharm)
-            giver.Inventory.Gold = 85;
-            var ctxPoor = MakeContext(giver, new Vec2(1f, 1f), snapshot, 200u);
+            // Below safety floor (65g < 60 + 10 = 70g for SpicedCake and < 60 + 16 = 76g for CarvedCharm)
+            giver.Inventory.Gold = 65;
+            var ctxPoor = MakeContext(giver, new Vec2(1f, 1f), snapshot, daytimeTick);
             Assert(!GiftTargeting.TryChoosePurchase(ctxPoor, out _, out _, out _, out _, out _, out _), "Below safety floor: refuses to buy any personal good.");
 
-            // Above safety floor (110g): picks CarvedCharm matching peer's KNOWN Crafted taste!
-            giver.Inventory.Gold = 110;
-            var ctxRich = MakeContext(giver, new Vec2(1f, 1f), snapshot, 200u);
+            // Above safety floor (85g): picks CarvedCharm matching peer's KNOWN Crafted taste!
+            giver.Inventory.Gold = 85;
+            var ctxRich = MakeContext(giver, new Vec2(1f, 1f), snapshot, daytimeTick);
             Assert(GiftTargeting.TryChoosePurchase(ctxRich, out _, out var chosen, out _, out bool forPeer, out bool exact, out bool fromWant),
                 "Above safety floor: selects gift.");
             Assert(forPeer && exact && fromWant && chosen == ItemType.CarvedCharm,
@@ -84,7 +87,18 @@ namespace Simpiens.Testing.Life
             var goal = new GiveGiftGoal();
             Assert(goal.IsValid(ctxRich) && goal.BasePriority(ctxRich) >= 34f, "GiveGiftGoal valid with strong priority.");
             Assert(new BuyGiftAction().IsValid(ctxRich), "BuyGiftAction valid.");
-            TestLog.Log("[PASS] Test 1: Safety floor blocks poor shopping; known taste selects matching personal good.");
+            Assert(new GiveGiftAction().IsValid(ctxRich), "GiveGiftAction valid when planning ahead from empty hands.");
+
+            // End-to-end GOAP planner verification: plans BuyGift -> GiveGift from empty hands!
+            var graph = Simpiens.Cognition.Planning.Domain.OutpostGoapDomain.BuildActionGraph(null);
+            var planner = new GoapPlanner();
+            var worldState = WorldStateBuilder.BuildWorldState(in ctxRich, giver.Inventory);
+            var outPlan = new GoapPlan();
+            bool planned = planner.Plan(in worldState, goal, graph, ctxRich, outPlan);
+            Assert(planned && outPlan.Actions.Count >= 2, $"Expected multi-step GOAP plan (BuyGift -> GiveGift), got planned={planned}, steps={outPlan.Actions.Count}.");
+            Assert(outPlan.Actions[outPlan.Actions.Count - 1] is GiveGiftAction && outPlan.Actions[outPlan.Actions.Count - 2] is BuyGiftAction,
+                "Plan ends with BuyGiftAction -> GiveGiftAction.");
+            TestLog.Log("[PASS] Test 1: Safety floor blocks poor shopping; known taste selects matching personal good; GOAP plans BuyGift -> GiveGift.");
         }
 
         private void ValidateGiftDeliveryReactionsAndKeepsakes()

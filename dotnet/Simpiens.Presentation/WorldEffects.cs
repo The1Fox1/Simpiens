@@ -52,6 +52,9 @@ namespace Simpiens.Presentation
         private static readonly Rgba32 GoldOutPopupColour = new Rgba32(236, 156, 112, 255);
         private static readonly Rgba32 MilestonePopupColour = new Rgba32(255, 206, 86, 255);
         private static readonly Rgba32 NemesisPopupColour = new Rgba32(255, 92, 92, 255);
+        private static readonly Rgba32 GiftLovedPopupColour = new Rgba32(255, 168, 198, 255);
+        private static readonly Rgba32 GiftPopupColour = new Rgba32(246, 204, 168, 255);
+        private static readonly Rgba32 GiftSparkColour = new Rgba32(255, 176, 198, 235);
 
         private struct SlashArc
         {
@@ -264,6 +267,18 @@ namespace Simpiens.Presentation
                         if (TryFindEntity(frame, frames, ev.ActorAId, out var nemAt))
                             AddPopup(nemAt, 0.90f, "Nemesis!", NemesisPopupColour, viewSeconds);
                         break;
+                    case ChronicleEventType.GiftGiven when !ev.ActorBId.IsEmpty:
+                    {
+                        if (TryFindEntity(frame, frames, ev.ActorBId, out var giftAt) || TryFindEntity(frame, frames, ev.ActorAId, out giftAt))
+                        {
+                            bool unpacked = Simpiens.Cognition.Planning.GiftTargeting.TryUnpackGiftExtra(ev.ExtraData, out _, out var reaction);
+                            bool loved = unpacked && reaction == Simpiens.Simulation.Life.GiftReaction.Loved;
+                            AddPopup(giftAt, 0.95f, loved ? "Loved gift!" : "Gift!", loved ? GiftLovedPopupColour : GiftPopupColour, viewSeconds);
+                            if (!unpacked || reaction != Simpiens.Simulation.Life.GiftReaction.Awkward)
+                                SpawnRising(giftAt, 0.28f, loved ? 5 : 3, SparkSprite, GiftSparkColour, HealDuration, 4f, viewSeconds, Hash(ev.ActorBId.GetHashCode(), frame.Tick));
+                        }
+                        break;
+                    }
                 }
             }
 
