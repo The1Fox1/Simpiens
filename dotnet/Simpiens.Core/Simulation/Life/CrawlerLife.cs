@@ -56,7 +56,53 @@ namespace Simpiens.Simulation.Life
         private byte _first;
     }
 
-    /// <summary>The record's room for LIFE-2 and LIFE-3 (D6's table), at 296: zeros until a field is laid in it.</summary>
+    /// <summary>Flags on a stored keepsake (Epic LIFE-2, L5.0, Q5).</summary>
+    [Flags]
+    public enum KeepsakeFlags : byte
+    {
+        None = 0,
+        /// <summary>Given by a courting/partnered bond; protected against eviction by non-partner gifts.</summary>
+        Partner = 1 << 0,
+        /// <summary>Matched the recipient's favourite taste when given.</summary>
+        Loved = 1 << 1,
+    }
+
+    /// <summary>
+    /// One treasured gift kept in <see cref="CrawlerLife"/> (Epic LIFE-2, L5.0, Q5): who gave it, when, which item and grade,
+    /// and its flags. 24 bytes (4-byte aligned); an empty slot is all zeros.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct KeepsakeSlot : IEquatable<KeepsakeSlot>
+    {
+        public EntityId From;
+        public uint GivenAt;
+        public byte Item;
+        public byte Grade;
+        public byte Flags;
+        public byte _pad;
+
+        public readonly bool IsEmpty => Item == 0 || From.IsEmpty;
+        public readonly Simpiens.Simulation.Economy.ItemType ItemType => (Simpiens.Simulation.Economy.ItemType)Item;
+        public readonly KeepsakeFlags FlagSet => (KeepsakeFlags)Flags;
+        public readonly bool IsPartner => (FlagSet & KeepsakeFlags.Partner) != 0;
+        public readonly bool IsLoved => (FlagSet & KeepsakeFlags.Loved) != 0;
+
+        public readonly bool Equals(KeepsakeSlot other) =>
+            From == other.From && GivenAt == other.GivenAt && Item == other.Item && Grade == other.Grade && Flags == other.Flags && _pad == other._pad;
+
+        public override readonly bool Equals(object obj) => obj is KeepsakeSlot other && Equals(other);
+
+        public override readonly int GetHashCode() => HashCode.Combine(From, GivenAt, Item, Grade, Flags);
+    }
+
+    /// <summary>Two keepsake slots (Epic LIFE-2, L5.0, Q5): 48 bytes.</summary>
+    [InlineArray(CrawlerLife.KeepsakeCapacity)]
+    public struct KeepsakeSlots
+    {
+        private KeepsakeSlot _first;
+    }
+
+    /// <summary>The record's remaining room for LIFE-2 Plan 3 (Partner/Courtship, 28B) and LIFE-3 (136B), at 348: zeros until a field is laid in it.</summary>
     [InlineArray(CrawlerLife.SpareBytes)]
     public struct LifeSpare
     {
@@ -107,9 +153,17 @@ namespace Simpiens.Simulation.Life
         /// <summary>Variety's groups: a byte each (<c>VarietyGroup</c>).</summary>
         public const int VarietyGroups = 8;
 
+        /// <summary>Taste &amp; romance flag bytes at 296..299 (Epic LIFE-2, L5.0).</summary>
+        public const int TasteBytes = 4;
+
+        /// <summary>Treasured gift slots at 300..347: two slots of 24 bytes (Epic LIFE-2, L5.0, Q5).</summary>
+        public const int KeepsakeCapacity = 2;
+        public const int KeepsakeBytes = KeepsakeCapacity * 24;
+
         /// <summary>What's left of <see cref="Size"/> after the thoughts, their subjects, the wants, boredom, the rhythm's room,
-        /// the intention, curiosity, the tried venues, the chronotype, variety, the intention's day, its padding and when it woke.</summary>
-        public const int SpareBytes = Size - ThoughtCapacity * 8 - SubjectCapacity * 16 - WantBytes - sizeof(float) - sizeof(float) - sizeof(uint) - 4 - VarietyGroups - sizeof(ushort) - sizeof(ushort) - sizeof(uint);
+        /// the intention, curiosity, the tried venues, the chronotype, variety, the intention's day, its padding, when it woke,
+        /// taste bytes and keepsake slots (164 bytes: 28B for Plan 3 Partner + 136B for LIFE-3).</summary>
+        public const int SpareBytes = Size - ThoughtCapacity * 8 - SubjectCapacity * 16 - WantBytes - sizeof(float) - sizeof(float) - sizeof(uint) - 4 - VarietyGroups - sizeof(ushort) - sizeof(ushort) - sizeof(uint) - TasteBytes - KeepsakeBytes;
 
         /// <summary>The most weariness holds (D33).</summary>
         public const float MaxWeariness = 100f;
@@ -131,7 +185,12 @@ namespace Simpiens.Simulation.Life
         private ushort _intentionDay;      // 288: 2 (plan 3's R.7)
         private ushort _padding290;        // 290: 2
         private uint _wokeAt;              // 292: 4 (Epic PLACES plan 1, G.3)
-        private LifeSpare _spare;          // 296: 216
+        private byte _tasteLike;           // 296: 1 (Epic LIFE-2, L5.0)
+        private byte _tasteDislike;        // 297: 1
+        private byte _tasteSecondary;      // 298: 1
+        private byte _romanceFlags;        // 299: 1
+        private KeepsakeSlots _keepsakes;  // 300: 48 (2 x 24B, 4-byte aligned)
+        private LifeSpare _spare;          // 348: 164
 
         // --- Thoughts (L1.2) ---
 
@@ -248,6 +307,48 @@ namespace Simpiens.Simulation.Life
 
         /// <summary>Keeps <paramref name="tick"/> as when the crawler got up (Epic PLACES plan 1, G.3).</summary>
         public void Woke(uint tick) => _wokeAt = tick;
+
+        // --- Taste and keepsakes (Epic LIFE-2, L5.0, Q4, Q5) ---
+
+        /// <summary>The crawler's favourite personal-good taste (0 = unset).</summary>
+        public readonly TasteTag TasteLike => (TasteTag)_tasteLike;
+
+        /// <summary>The crawler's disliked personal-good taste (0 = unset).</summary>
+        public readonly TasteTag TasteDislike => (TasteTag)_tasteDislike;
+
+        /// <summary>Optional secondary taste tag (0 = unset).</summary>
+        public readonly TasteTag TasteSecondary => (TasteTag)_tasteSecondary;
+
+        /// <summary>Reserved romance/social flags byte (0 = none; used in L6).</summary>
+        public readonly byte RomanceFlags => _romanceFlags;
+
+        public void SetTastes(TasteTag like, TasteTag dislike, TasteTag secondary = TasteTag.None)
+        {
+            _tasteLike = (byte)like;
+            _tasteDislike = (byte)dislike;
+            _tasteSecondary = (byte)secondary;
+        }
+
+        public void SetRomanceFlags(byte flags) => _romanceFlags = flags;
+
+        /// <summary>The keepsake slot at <paramref name="index"/> (0 to 1); empty out of range.</summary>
+        public readonly KeepsakeSlot KeepsakeAt(int index) => (uint)index < KeepsakeCapacity ? _keepsakes[index] : default;
+
+        public void SetKeepsake(int index, in KeepsakeSlot slot)
+        {
+            if ((uint)index < KeepsakeCapacity) _keepsakes[index] = slot;
+        }
+
+        /// <summary>How many non-empty keepsakes are stored.</summary>
+        public readonly int KeepsakeCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < KeepsakeCapacity; i++) if (!_keepsakes[i].IsEmpty) count++;
+                return count;
+            }
+        }
 
         // --- The record as bytes ---
 

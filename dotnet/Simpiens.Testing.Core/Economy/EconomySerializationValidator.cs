@@ -40,6 +40,7 @@ namespace Simpiens.Testing.Economy
             AssertSize<HuntRecord>(80); // Epic 11, S7.1 (format 13): its quarry, a named creature (S7.4, D34); 64 before
             AssertSize<Simpiens.Simulation.Life.CrawlerLife>(Simpiens.Simulation.Life.CrawlerLife.Size); // Epic LIFE-1, L0.8 (format 15): 512 bytes, room for the life core's fields
             AssertSize<Simpiens.Simulation.Life.ThoughtSlot>(8);
+            AssertSize<Simpiens.Simulation.Life.KeepsakeSlot>(24); // Epic LIFE-2, L5.0 (inside CrawlerLife 512B): 2 slots at bytes 300..347
             AssertSize<Simpiens.Simulation.Places.BusinessState>(380); // Epic PLACES plan 3, B.1 (format 16): its building, its owner, its account (the stall's record) and its profit day
             AssertSize<Simpiens.Simulation.Workshops.MasterpieceRecord>(132); // Epic 11, S8.1 (format 14): a masterpiece's provenance, its ids on 4-byte boundaries
             AssertSize<Simpiens.Cognition.Social.AffinityRecord>(12); // Epic LIFE-2, L4.0 (inside format 17): 3 padding bytes reclaimed for Stage, KnownFacts, TalkFlags
@@ -58,6 +59,18 @@ namespace Simpiens.Testing.Economy
                 0x23);
             var affinityBack = SaveSerializer.Deserialize<Simpiens.Cognition.Social.AffinityRecord>(SaveSerializer.Serialize(affinity));
             Assert(affinityBack.Equals(affinity), $"AffinityRecord with LIFE-2 social bytes round-trips ({affinityBack} vs {affinity}).");
+
+            var life = default(Simpiens.Simulation.Life.CrawlerLife);
+            life.SetTastes(Simpiens.Simulation.Life.TasteTag.Crafted, Simpiens.Simulation.Life.TasteTag.Sweet, Simpiens.Simulation.Life.TasteTag.Warm);
+            life.SetRomanceFlags(0x03);
+            var giverA = new EntityId(41u, 42u, 43u, 44u);
+            var giverB = new EntityId(51u, 52u, 53u, 54u);
+            Simpiens.Simulation.Life.KeepsakeRules.Record(ref life, giverA, ItemType.Ration, 1, 900u, isLoved: true, isPartner: false);
+            Simpiens.Simulation.Life.KeepsakeRules.Record(ref life, giverB, ItemType.IronOre, 2, 1200u, isLoved: false, isPartner: true);
+            var lifeBack = SaveSerializer.Deserialize<Simpiens.Simulation.Life.CrawlerLife>(SaveSerializer.Serialize(life));
+            Assert(lifeBack.Equals(life), "CrawlerLife with Taste and Keepsake slots round-trips byte-for-byte.");
+            Assert(lifeBack.TasteLike == Simpiens.Simulation.Life.TasteTag.Crafted && lifeBack.TasteDislike == Simpiens.Simulation.Life.TasteTag.Sweet && lifeBack.KeepsakeCount == 2,
+                "Restored CrawlerLife keeps Taste and Keepsake fields.");
 
             var bounties = SampleBounties();
             var bountiesBack = SaveSerializer.Deserialize<BountyContract[]>(SaveSerializer.Serialize(bounties));
