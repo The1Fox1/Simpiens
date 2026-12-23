@@ -75,7 +75,7 @@ namespace Simpiens.Core.Tests
         /// Gate seed 3 since Epic LIFE-1's Recreate (plan 2, L2.6, `docs/life-model.md` §5.8): free time moved the outpost's history, and seed 8 drew a single hunter: a hunt paid on 21 of 23, three hunters joining on 3, 13, 14 and 18;
         /// on this one it is posted at t12979 and paid at t24240 to two.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(3); // 1 at plan 3's M.1 until re-picked at Epic PLACES plan 3's F9: the softened arrears moved its moment; 3 before
+        private static readonly ulong Seed = ScenarioSeed.Or(14); // 3 until re-picked at Epic LIFE-2 Plan 1 (L4 topical talks: 21/23 paid, 23/23 days hold, 0 deaths; seed 14 most hunters 3, paid t23495 to 2, days hold); 1 at plan 3's M.1 until F9
 
         [Fact]
         public void AHuntBountyClearsALair()

@@ -26,7 +26,7 @@ namespace Simpiens.Core.Tests
         private const ulong DaySeed = 424242;
 
         /// <summary><c>DeathHasItsCost</c>'s seed: its two, unarmed against the beetles under the Bold rule, bring a death.</summary>
-        private static readonly ulong DeathSeed = ScenarioSeed.Or(7); // with DeathHasItsCost's, since plan 2's L2.6 (6 since T.2, 9 since L2.7-L2.8, 1 since Epic PLACES plan 2's M.4, 7 since its plan 3's M.1: the innkeeper's tavern moved its moment)
+        private static readonly ulong DeathSeed = ScenarioSeed.Or(8); // with DeathHasItsCost's, since plan 2's L2.6 (6 since T.2, 9 since L2.7-L2.8, 1 since PLACES plan 2 M.4, 7 since PLACES plan 3 M.1, 8 since Epic LIFE-2 Plan 1 L4 topical talks)
 
         /// <summary>
         /// The DoD (Epic LIFE-1, L1.8), the day: on the real outpost with nothing injected, residents think a good meal and a night

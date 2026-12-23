@@ -78,5 +78,7 @@ namespace Simpiens.Simulation
         public const uint Chronotype = 22; // a crawler's chronotype at spawn, and its waking hour's shift each day (Epic LIFE-1 plan 3, R.1, D28, D29)
         public const uint Owner = 24; // who owns a business, drawn at the session's start and on a morning it stands unowned (Epic PLACES plan 3, B.2, D3)
         public const uint Intention = 23; // a crawler's intention for its day, drawn once a routine day (Epic LIFE-1 plan 3, R.7, D34)
+        public const uint Chemistry = 25; // deterministic symmetric spark between two crawlers (Epic LIFE-2, L4.1, Q3)
+        public const uint Conversation = 26; // topic tie-break & outcome variance in a conversation (Epic LIFE-2, L4.2)
     }
 }

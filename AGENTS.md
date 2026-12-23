@@ -288,6 +288,14 @@ CI (`.github/workflows/dotnet.yml`) runs the tests (the client's in the pinned i
 - **Nothing else:** arising on waking (one roll a game day on `SimRandomSalt.Wants`), lazy expiry, `FulfilWantGoal`'s pull to the spell that answers it, fulfilment at the spell's end (or meeting the friend), the thoughts, the save and the Mind tab follow.
 - **The checks:** `WantsValidator` (the table, the rules, the entries); `WantNamesTests` (code names a want only in the table and the places listed there).
 
+### Adding a conversation topic
+- **A conversation topic is a row** (Epic LIFE-2 plan 1, L4.2, A2): what two crawlers talk about when meeting, seeking a peer, or sharing a hearth/venue table.
+  1. A `ConversationTopic` value (a byte, `1..15`, under `ConversationTable.Capacity`). Never reuse one: the low nibble of `AffinityRecord.TalkFlags` and `ChronicleEvent.ExtraData` hold it, and the save keeps `TalkFlags`.
+  2. Its row in `ConversationTable`: its name, player verbs for Warm / Neutral / Awkward outcomes (Latin-1), base weight, minimum warmth/trust gate, `ChronicleIntensity`, social fill, affinity deltas per outcome, and the `KnownFact` flags learned.
+  3. Its eligibility/bonus weight (and any special effect, if not already covered by `LearnsFacts`) in `ConversationRules`.
+- **Nothing else:** deterministic selection on `SimRandomSalt.Conversation`, outcome rolls from `PairChemistry` + `MoodBand`, chronicle packing (`PackExtra`), `TemplateNarrativeFormatter` prose, `DossierModel` last-talk tooltips, and save round-trips follow.
+- **The checks:** `ConversationValidator` (0-byte steady execution, topic packing, chemistry divergence, bounded `MapShare`); `ConversationNamesTests` (code names a `ConversationTopic` only in `ConversationTable` and `ConversationRules`).
+
 ### Adding a chronotype
 - **A chronotype is a value and a waking hour** (Epic LIFE-1 plan 3, R.1, D28): a `Chronotype` value (a byte, never reused: byte 279 of the life record holds it; 0 is the average), its waking minute in `Routine.WakeMinute`, and its odds in `Routine.Draw` (the draw's constants; a new one takes its share from the average's).
 - **Nothing else:** the routine's blocks, the context's block, the bedtime pull, the dozing and the day's intention follow.

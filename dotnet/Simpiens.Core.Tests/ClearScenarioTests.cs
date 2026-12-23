@@ -227,7 +227,7 @@ namespace Simpiens.Core.Tests
         /// Gate seed 9 since variety, curiosity, wants and mood's pull on leisure (Epic LIFE-1 plan 2, L2.7, W.1-W.4, L2.8) moved
         /// the outpost's history, and seed 6's moment no longer came.
         /// </summary>
-        private static readonly ulong DeathSeed = ScenarioSeed.Or(7); // with MoodFallsForAFriendsDeath's; 1 until re-picked at Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment; 9 until plan 2's M.4
+        private static readonly ulong DeathSeed = ScenarioSeed.Or(8); // with MoodFallsForAFriendsDeath's; 7 until re-picked at Epic LIFE-2 Plan 1 (L4 topical talks: 4/23 deaths; seed 8 first death t25235, newcomer t45395, days hold); 1 until PLACES plan 3 M.1; 9 until plan 2 M.4
 
         [Fact]
         public void DeathHasItsCost()

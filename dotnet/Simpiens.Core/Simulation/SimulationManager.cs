@@ -1192,6 +1192,10 @@ namespace Simpiens.Simulation
             {
                 fi.Path?.ReturnToPool();
             }
+            else if (intent is SeekPeerIntent spi)
+            {
+                spi.Path?.ReturnToPool();
+            }
 
             if (_consequenceService != null && _agentRegistry != null && _agentRegistry.TryGetAgent(intent.AgentId, out var agentState))
             {

@@ -403,3 +403,44 @@ The soak's numbers are in [`docs/economy-model.md`](economy-model.md) ("Rhythm")
 - **Moods** (`MeasureMoodOnTheGateSeeds`): no player, mean 8.8, Steady 50%, Good 49%, Low 0.8%; with the guild's clears, mean 9.7, Happy 1.5%, Low 1.1%; no member stayed behind or deserted a trip.
 - **F17** (`MeasurePassionsOnTheGateSeeds`, fourteen days): a passion burned bright on 8 of 23 seeds; harder foes taught Apprentices more on none (no Apprentice's blow on a rat). Still the producer's call.
 - **Cost** (`PopulationScalingProbe`, Release, alternating twice with plan 2's end at `d266b86`, load about 2–2.5): 16 crawlers 14.4–16.6k ticks a second against 18.2–19.1k; 24 crawlers 16.2–16.4k against 19.0–19.1k; 48 crawlers 6.0k against 6.8–6.85k (12–15% fewer). The 12-crawler case runs first and reads 5.6–7.0k on both. **Why:** residents sleep about 7.6 hours a day instead of 10 and decide while awake (about 680 decisions a resident-day at R.6, from 551 at P.1's baseline); checking the intention once a routine day and the purse target's fast path saved nothing measurable (golden unchanged).
+
+---
+
+## 7. Talk, social facts and pair chemistry (Epic LIFE-2, Plan 1)
+
+### 7.1 Pre-L4 social baseline (`L4.0`, 2026-12-20)
+`TalkScenarioTests.MeasureSocialBaseline`, explicit: the 23 gate seeds over 3 game days (69 seed-days, residents only, no player), right after reclaiming `AffinityRecord`'s 3 zeroed padding bytes (behaviour-neutral; golden 3/3 exact, format 17 unchanged):
+
+| Metric | Pre-L4 baseline |
+| :--- | ---: |
+| Talks (`CampfireGossip`) / seed-day | `420.1` |
+| Companionship / seed-day | `147.0` |
+| Total chronicle lines / seed-day | `787.5` |
+| Social hours / resident-day | `4.19 h` |
+| Avg spatial sightings / resident (day 3) | `23.0` |
+| `SeeAFriend` thoughts fulfilled (23 seeds × 3d) | `0` |
+| Directed pair Warmth (4,785 pairs) | mean `30.5` (`-100..100`) |
+| Directed pair Trust (4,785 pairs) | mean `46.2` (`-88..100`) |
+| `KnownFact` bits set | `0` |
+
+- **Two glaring gaps visible in the numbers:** `CampfireGossip` alone generates `420` lines/day (over half the entire chronicle!), while `SeeAFriend` fulfils **0** times across 69 seed-days because `TravelToPeerAction` is a `WanderIntent` stub and `FulfilWantAction` has no friend-seeking path.
+
+### 7.2 Post-L4 topical conversations & peer-seeking (`L4.3`–`L4.5`, 2026-12-20)
+Replaced wholesale whole-map `TryGossip` in `SocialDynamics` with `ConversationRules.TryConverse` (`ConversationTable`: 7 topics, deterministic `PairChemistry`, bounded `MapShare` <= 3 unknown/freshest sightings + 1-sighting safety net for sparse maps, per-peer `KnownFact` stamping, bounded third-party rumours, venue table conversations in `EvaluateVenueConversations`, and real peer-seeking in `TravelToPeerAction` / `SeekPeerIntentHandler` with `WantTarget.Friend` support and **0 new `StateFact` bits**):
+
+| Metric | Pre-L4 baseline | Post-L4 (`L4.5` calibrated) |
+| :--- | ---: | ---: |
+| Talks (`CampfireGossip`) / seed-day | `420.1` | `392.1` |
+| Companionship / seed-day | `147.0` | `134.5` |
+| Total chronicle lines / seed-day | `787.5` | `743.2` |
+| Social hours / resident-day | `4.19 h` | `3.98 h` |
+| Avg spatial sightings / resident (day 3) | `23.0` | `22.7` |
+| Directed pair Warmth (4,800 pairs) | mean `30.5` (`-100..100`) | mean `26.7` (`-100..100`) |
+| Directed pair Trust (4,800 pairs) | mean `46.2` (`-88..100`) | mean `35.7` (`-67..100`) |
+| `KnownFact` bits set (day 3) | `0` | `18,265` |
+
+- **Three calibrations verified by live Client + Core tests:** (1) `EvaluateVenueConversations` pairs only crawlers actively recreating (`RecreateIntent { Begun = true }`) at the venue (preventing passers-by hauling ore or spawning at tick 0 from firing spurious stall talks); (2) `SocializeGoal.LonelyThreshold = 45f` (5 points below arrival `50.0`) prevents a tick-2 Road Gate conversation pileup while keeping `WantTarget.Friend` active at any Social level; (3) restoring Q2's `100`-tick hearth/venue cooldown and `MapShare`/`WorkAndCraft` trust gains (`+6..10` Warm, `+4..7` Neutral) keeps Day-1 innkeeper hiring (`WorkshopTuning.HireTrust = 50`) and settlement emergence responsive while dropping daily chronicle volume by `44` lines/day (`787.5 -> 743.2`).
+- **Zero regression on economy soak, scaling, or gate-seed scenarios:**
+  - `EconomySoak`: **21/21** profiles within pace bands (`0` violations, `0` starving, `0` collapses).
+  - `PopulationScalingProbe` (Release, 20,000 ticks, ledger balanced): **12 crawlers** `34,595 ticks/s`, **16 crawlers** `29,062 ticks/s`, **24 crawlers** `18,899 ticks/s`, **48 crawlers** `7,179 ticks/s` — **faster** than LIFE-1 Plan 3's 16/24/48 numbers (`14.4–16.6k` / `16.2–16.4k` / `6.0k`) because bounded `MapShare` eliminates wholesale map cloning.
+  - Gate-seed scenario measurements (23 seeds): `APleasantRoom` **19/23** more evening hours (`21.21h -> 24.14h`, 17/23 all pass), `SpecialistsEmerge` **22/23** Journeymen / **10/23** raises paid (up from 6/23), `HuntScenario` **21/23** paid (`23/23` days hold, `0` deaths), `ArmedCrawler` **11/23** kills within 4d (`23/23` days hold, `0` deaths), `UnderArmedClears` **4/23** deaths, `LifeOneTogether` **9/23** all pass (up from 6/23), `ATechniqueDecidesAClear` **16/23** all pass. Shifted single-seed tests were re-picked on clean seeds via `ScenarioSeed.Or(...)`.

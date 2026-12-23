@@ -20,7 +20,7 @@ namespace Simpiens.Core.Tests
             ["Simpiens.Core/Simulation/Life/ThoughtTable.cs"] = "the table: the thoughts' rows",
             ["Simpiens.Core/Cognition/AgentConsequenceService.cs"] = "a good meal, a meal at the Garden, waking in a bunk",
             ["Simpiens.Core/Cognition/AgentRuntime.cs"] = "a collapse from exhaustion, a name earned (told with the legend)",
-            ["Simpiens.Core/Simulation/Social/SocialDynamics.cs"] = "a good talk, for both",
+            ["Simpiens.Core/Simulation/Social/ConversationRules.cs"] = "topical conversation outcomes: good talk, awkward talk, comforted by, heard good news (Epic LIFE-2, L4)",
             ["Simpiens.Core/Cognition/Planning/Handlers/ShareResourceIntentHandler.cs"] = "food shared: the giver's and the fed's",
             ["Simpiens.Core/Simulation/Guild/GuildService.cs"] = "a member's wage: paid in full, below its ask, unpaid",
             ["Simpiens.Core/Simulation/Workshops/WorkshopService.cs"] = "an artisan's wage, as a member's; a masterpiece made",

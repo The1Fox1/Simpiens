@@ -124,7 +124,7 @@ namespace Simpiens.Core.Tests
         /// Gate seed 18 since S5.6 (Leadership moved every draw, and the roles every clear): held on 14 of 23; on this one, the
         /// earliest, Kiri takes up Reckless Fury at t19419 and lands 25 blows with it at the clear that empties its lair.
         /// </summary>
-        private const ulong Seed = 18;
+        private static readonly ulong Seed = ScenarioSeed.Or(12); // 18 until re-picked at Epic LIFE-2 Plan 1 (L4 topical talks: 16/23 pass with lair emptied and days held; seed 12 Blair Shield Wall t23156, cleared t26514, days hold)
 
         [Fact]
         public void ATechniqueDecidesAClear()

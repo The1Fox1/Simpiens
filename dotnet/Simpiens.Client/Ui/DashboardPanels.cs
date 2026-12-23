@@ -74,6 +74,7 @@ namespace Simpiens.Client.Ui
         private readonly List<(TextRuntime Text, RectangleRuntime Stripe)> _eventRows = new List<(TextRuntime, RectangleRuntime)>(SectorPanelModel.MaxEvents);
         private readonly List<TextRuntime> _affinityRows = new List<TextRuntime>(16);
         private readonly List<(ContainerRuntime Row, ContainerRuntime FaceBox, SpriteRuntime Face)> _affinityFaces = new List<(ContainerRuntime, ContainerRuntime, SpriteRuntime)>(16);
+        private readonly List<string> _affinityTips = new List<string>(16);
         private readonly DriveBar _health, _hunger, _energy, _social, _frustration;
 
         public DashboardPanels(DashboardModel model, IconAtlas icons, PortraitAtlas portraits = null, bool playtest = false)
@@ -733,7 +734,7 @@ namespace Simpiens.Client.Ui
             {
                 if (i == _affinityRows.Count)
                 {
-                    var row = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = PortraitAtlas.FaceSize + 2f };
+                    var row = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = PortraitAtlas.FaceSize + 2f, HasEvents = true };
                     var box = UiParts.FaceBox(_portraits, out var face);
                     UiParts.CentreVertically(box);
                     int index = _affinityRows.Count;
@@ -749,14 +750,29 @@ namespace Simpiens.Client.Ui
                     row.Children.Add(text);
                     _affinityRows.Add(text);
                     _affinityFaces.Add((row, box, face));
+                    _affinityTips.Add(string.Empty);
                     _affinitiesList.Children.Add(row);
                 }
                 var (rowBox, faceBox, faceSprite) = _affinityFaces[i];
                 UiParts.SetText(_affinityRows[i], affinities[i].Line);
                 UiParts.SetFace(faceBox, faceSprite, _portraits, affinities[i].HasPortrait, affinities[i].Portrait);
+                string tip = affinities[i].Tip;
+                if (!string.Equals(_affinityTips[i], tip, System.StringComparison.Ordinal))
+                {
+                    _affinityTips[i] = tip;
+                    Tips?.Register(rowBox, tip.Length > 0 ? tip : null);
+                }
                 rowBox.Visible = true;
             }
-            for (int i = affinities.Count; i < _affinityRows.Count; i++) _affinityFaces[i].Row.Visible = false;
+            for (int i = affinities.Count; i < _affinityRows.Count; i++)
+            {
+                _affinityFaces[i].Row.Visible = false;
+                if (_affinityTips[i].Length > 0)
+                {
+                    _affinityTips[i] = string.Empty;
+                    Tips?.Register(_affinityFaces[i].Row, null);
+                }
+            }
             _affinitiesEmpty.Visible = affinities.Count == 0;
             if (MaxTrustButton != null)
             {

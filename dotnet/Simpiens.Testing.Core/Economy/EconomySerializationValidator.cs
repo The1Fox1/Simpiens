@@ -42,7 +42,8 @@ namespace Simpiens.Testing.Economy
             AssertSize<Simpiens.Simulation.Life.ThoughtSlot>(8);
             AssertSize<Simpiens.Simulation.Places.BusinessState>(380); // Epic PLACES plan 3, B.1 (format 16): its building, its owner, its account (the stall's record) and its profit day
             AssertSize<Simpiens.Simulation.Workshops.MasterpieceRecord>(132); // Epic 11, S8.1 (format 14): a masterpiece's provenance, its ids on 4-byte boundaries
-            TestLog.Log("[PASS] Test 1: ItemInstance, BountyContract and TradeStallData keep their saved sizes (16, 64, 136 bytes).");
+            AssertSize<Simpiens.Cognition.Social.AffinityRecord>(12); // Epic LIFE-2, L4.0 (inside format 17): 3 padding bytes reclaimed for Stage, KnownFacts, TalkFlags
+            TestLog.Log("[PASS] Test 1: ItemInstance, BountyContract, TradeStallData and AffinityRecord keep their saved sizes.");
         }
 
         private void ValidateRecordsRoundTrip()
@@ -50,6 +51,13 @@ namespace Simpiens.Testing.Economy
             var item = new ItemInstance(ItemType.MedicinalHerb, 3, 12, quality: 2, durability: 61);
             var itemBack = SaveSerializer.Deserialize<ItemInstance>(SaveSerializer.Serialize(item));
             Assert(itemBack.Equals(item), $"An item round-trips ({itemBack} vs {item}).");
+
+            var affinity = new Simpiens.Cognition.Social.AffinityRecord(35, 42, 5, 18, 7, 1234,
+                Simpiens.Cognition.Social.BondStage.Friend,
+                Simpiens.Cognition.Social.KnownFact.Taste | Simpiens.Cognition.Social.KnownFact.Passion,
+                0x23);
+            var affinityBack = SaveSerializer.Deserialize<Simpiens.Cognition.Social.AffinityRecord>(SaveSerializer.Serialize(affinity));
+            Assert(affinityBack.Equals(affinity), $"AffinityRecord with LIFE-2 social bytes round-trips ({affinityBack} vs {affinity}).");
 
             var bounties = SampleBounties();
             var bountiesBack = SaveSerializer.Deserialize<BountyContract[]>(SaveSerializer.Serialize(bounties));
