@@ -120,7 +120,7 @@ namespace Simpiens.Cognition.Planning.Handlers
             if (recipient.Memory != null)
             {
                 var affRec = recipient.Memory.GetAffinity(giver.AgentId, tick);
-                isPartner = affRec.Stage == BondStage.Partner;
+                isPartner = Simpiens.Simulation.Social.BondStageTable.IsPartner(affRec.Stage);
                 affRec = affRec.WithInteraction(recW, recT, 0, recR, tick);
                 affRec = affRec.WithKnownFact(KnownFact.Gifted);
                 recipient.Memory.SetAffinity(giver.AgentId, affRec);

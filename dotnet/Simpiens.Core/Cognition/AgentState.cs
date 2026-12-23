@@ -321,6 +321,21 @@ namespace Simpiens.Cognition
         internal bool RecordKeepsake(EntityId from, Simpiens.Simulation.Economy.ItemType item, byte grade, uint tick, bool isLoved, bool isPartner) =>
             Simpiens.Simulation.Life.KeepsakeRules.Record(ref _life, from, item, grade, tick, isLoved, isPartner);
 
+        /// <summary>Records mutual courtship with <paramref name="peer"/> (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void SetCourting(EntityId peer, uint tick) => _life.SetCourting(peer, tick);
+
+        /// <summary>Records mutual partnership with <paramref name="peer"/> (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void SetPartner(EntityId peer, uint tick) => _life.SetPartner(peer, tick);
+
+        /// <summary>Clears courtship/partnership, optionally starting the bereavement cooldown (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void ClearPartner(uint tick, bool bereaved) => _life.ClearPartner(tick, bereaved);
+
+        /// <summary>Records the tick of a bond action or declined romance offer (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void RecordBondAction(uint tick) => _life.RecordBondAction(tick);
+
+        /// <summary>Counts a peer gift delivered (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void RecordGiftGiven() => _life.RecordGiftGiven();
+
         /// <summary>
         /// Thinks <paramref name="thought"/> at <paramref name="tick"/>, naming <paramref name="subject"/> where its row names a
         /// crawler (Epic LIFE-1, L1.2, D7; the epic's A5): the one entry, called where the event happens, on the main thread.

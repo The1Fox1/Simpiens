@@ -137,6 +137,15 @@ namespace Simpiens.Simulation.Life
     /// </list>
     /// Its size is pinned (<c>EconomySerializationValidator</c>).
     /// </summary>
+    /// <summary>Relationship state stored in <see cref="CrawlerLife"/>'s Partner block (Epic LIFE-2, L6.0, Q7/Q9). Never reuse ids.</summary>
+    public enum PartnerKind : byte
+    {
+        None = 0,
+        Courting = 1,
+        Partner = 2,
+        Bereaved = 3,
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     public struct CrawlerLife : IEquatable<CrawlerLife>
     {
@@ -160,10 +169,13 @@ namespace Simpiens.Simulation.Life
         public const int KeepsakeCapacity = 2;
         public const int KeepsakeBytes = KeepsakeCapacity * 24;
 
+        /// <summary>Partner/courtship block at 348..375: EntityId (16) + BondSince (4) + LastBondActionAt (4) + Kind (1) + GiftsGiven (1) + pad (2) (Epic LIFE-2, L6.0).</summary>
+        public const int PartnerBytes = 28;
+
         /// <summary>What's left of <see cref="Size"/> after the thoughts, their subjects, the wants, boredom, the rhythm's room,
         /// the intention, curiosity, the tried venues, the chronotype, variety, the intention's day, its padding, when it woke,
-        /// taste bytes and keepsake slots (164 bytes: 28B for Plan 3 Partner + 136B for LIFE-3).</summary>
-        public const int SpareBytes = Size - ThoughtCapacity * 8 - SubjectCapacity * 16 - WantBytes - sizeof(float) - sizeof(float) - sizeof(uint) - 4 - VarietyGroups - sizeof(ushort) - sizeof(ushort) - sizeof(uint) - TasteBytes - KeepsakeBytes;
+        /// taste bytes, keepsake slots and partner block (136 bytes untouched for LIFE-3).</summary>
+        public const int SpareBytes = Size - ThoughtCapacity * 8 - SubjectCapacity * 16 - WantBytes - sizeof(float) - sizeof(float) - sizeof(uint) - 4 - VarietyGroups - sizeof(ushort) - sizeof(ushort) - sizeof(uint) - TasteBytes - KeepsakeBytes - PartnerBytes;
 
         /// <summary>The most weariness holds (D33).</summary>
         public const float MaxWeariness = 100f;
@@ -190,7 +202,13 @@ namespace Simpiens.Simulation.Life
         private byte _tasteSecondary;      // 298: 1
         private byte _romanceFlags;        // 299: 1
         private KeepsakeSlots _keepsakes;  // 300: 48 (2 x 24B, 4-byte aligned)
-        private LifeSpare _spare;          // 348: 164
+        private EntityId _partnerId;       // 348: 16 (Epic LIFE-2, L6.0)
+        private uint _bondSince;           // 364: 4
+        private uint _lastBondActionAt;    // 368: 4
+        private byte _partnerKind;         // 372: 1 (PartnerKind)
+        private byte _giftsGiven;          // 373: 1 (saturated 0..255)
+        private ushort _partnerPad;        // 374: 2
+        private LifeSpare _spare;          // 376: 136
 
         // --- Thoughts (L1.2) ---
 
@@ -348,6 +366,62 @@ namespace Simpiens.Simulation.Life
                 for (int i = 0; i < KeepsakeCapacity; i++) if (!_keepsakes[i].IsEmpty) count++;
                 return count;
             }
+        }
+
+        // --- Partner / courtship block (Epic LIFE-2, L6.0, Q7/Q9) ---
+
+        /// <summary>Peer id of the current courting/partner relationship, or default when single/bereaved.</summary>
+        public readonly EntityId PartnerId => _partnerId;
+
+        /// <summary>Tick when courtship or partnership began (0 when unset).</summary>
+        public readonly uint BondSince => _bondSince;
+
+        /// <summary>Tick of the last bond action, rejection, breakup, or bereavement (0 when unset).</summary>
+        public readonly uint LastBondActionAt => _lastBondActionAt;
+
+        public readonly PartnerKind PartnerKind => (PartnerKind)_partnerKind;
+
+        /// <summary>Saturated count of peer gifts delivered by this crawler.</summary>
+        public readonly byte GiftsGiven => _giftsGiven;
+
+        public readonly bool HasPartner => PartnerKind == PartnerKind.Partner && !_partnerId.IsEmpty;
+
+        public readonly bool IsCourting => PartnerKind == PartnerKind.Courting && !_partnerId.IsEmpty;
+
+        public readonly bool IsBereavedAt(uint tick, uint cooldownTicks) =>
+            PartnerKind == PartnerKind.Bereaved && _lastBondActionAt != 0 && tick >= _lastBondActionAt && tick - _lastBondActionAt < cooldownTicks;
+
+        public void SetCourting(EntityId peer, uint tick)
+        {
+            uint t = tick == 0 ? 1u : tick;
+            _partnerId = peer;
+            _bondSince = t;
+            _lastBondActionAt = t;
+            _partnerKind = (byte)PartnerKind.Courting;
+        }
+
+        public void SetPartner(EntityId peer, uint tick)
+        {
+            uint t = tick == 0 ? 1u : tick;
+            _partnerId = peer;
+            _bondSince = t;
+            _lastBondActionAt = t;
+            _partnerKind = (byte)PartnerKind.Partner;
+        }
+
+        public void ClearPartner(uint tick, bool bereaved)
+        {
+            _partnerId = default;
+            _bondSince = 0;
+            _lastBondActionAt = tick == 0 ? 1u : tick;
+            _partnerKind = (byte)(bereaved ? PartnerKind.Bereaved : PartnerKind.None);
+        }
+
+        public void RecordBondAction(uint tick) => _lastBondActionAt = tick == 0 ? 1u : tick;
+
+        public void RecordGiftGiven()
+        {
+            if (_giftsGiven < byte.MaxValue) _giftsGiven++;
         }
 
         // --- The record as bytes ---
