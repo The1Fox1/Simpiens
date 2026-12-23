@@ -14,7 +14,8 @@ namespace Simpiens.Cognition.Social
         Rival = 4,
         Courting = 5,
         Partner = 6,
-        ExPartner = 7
+        ExPartner = 7,
+        Bereaved = 8
     }
 
     /// <summary>

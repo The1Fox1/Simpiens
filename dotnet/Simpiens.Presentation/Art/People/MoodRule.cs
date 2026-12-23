@@ -39,7 +39,8 @@ namespace Simpiens.Presentation.Art.People
         public static MoodSigns Of(AgentState agent, long tick)
             => new MoodSigns(agent.VisualState, agent.IsDowned, agent.IsInTantrum, agent.Health, agent.Hunger, agent.Energy, agent.Frustration,
                 Simpiens.Simulation.Life.MoodRules.Of(agent.Needs, agent.Health, agent.IsDowned, agent.Life, tick),
-                Simpiens.Simulation.Life.ThoughtRules.Holds(agent.Life, Simpiens.Simulation.Life.Thought.FriendDied, tick));
+                Simpiens.Simulation.Life.ThoughtRules.Holds(agent.Life, Simpiens.Simulation.Life.Thought.FriendDied, tick)
+                || Simpiens.Simulation.Life.ThoughtRules.Holds(agent.Life, Simpiens.Simulation.Life.Thought.PartnerDied, tick));
     }
 
     /// <summary>

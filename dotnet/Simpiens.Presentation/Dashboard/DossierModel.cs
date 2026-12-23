@@ -55,6 +55,7 @@ namespace Simpiens.Presentation.Dashboard
             public string PeerName;
             public string ChemLabel;
             public bool HasPeerAgent;
+            public Simpiens.Simulation.Life.TasteTag PeerTasteLike;
             public string Line;
             public string Tip;
         }
@@ -113,6 +114,14 @@ namespace Simpiens.Presentation.Dashboard
 
         /// <summary>The Recruit button works only when the guild's rule would let it sign on now.</summary>
         public bool CanRecruit { get; private set; }
+
+        /// <summary>True when the camera is following the crawler shown in this dossier (Epic LIFE-2, L6.4).</summary>
+        public bool IsFollowing { get; private set; }
+
+        /// <summary>True when the Follow toggle button is usable (living crawler shown).</summary>
+        public bool CanFollow => HasCrawler && !IsDead;
+
+        public string FollowText => IsFollowing ? "Following" : "Follow";
 
         /// <summary>Recruit: a recruit command at the default wage; it signs on the next tick.</summary>
         public void Recruit()
@@ -289,12 +298,13 @@ namespace Simpiens.Presentation.Dashboard
             _context.Intervention.QueueInfluence(InfluenceEvent.CreateCalmCrawler("Player", CrawlerId));
         }
 
-        public void Refresh(EntityId crawler)
+        public void Refresh(EntityId crawler, bool following = false)
         {
             var node = crawler != default ? _context.Registry?.GetEntity(crawler) : null;
             var agent = node?.Agent;
             HasCrawler = agent != null;
             IsDead = false;
+            IsFollowing = HasCrawler && following;
             CrawlerId = HasCrawler ? node.Id : default;
             _affinities.Clear();
             _shownRows.Clear();
@@ -377,16 +387,22 @@ namespace Simpiens.Presentation.Dashboard
                     float chem = PairChemistry.Score(seed, agent.AgentId, peerAgent.AgentId, agent.Personality, peerAgent.Personality, agent.Traits, peerAgent.Traits);
                     chemLabel = PairChemistry.Label(chem);
                 }
+                Simpiens.Simulation.Life.TasteTag peerTasteLike = hasPeerAgent && rel.HasKnownFact(KnownFact.Taste)
+                    ? peerAgent.Life.TasteLike
+                    : Simpiens.Simulation.Life.TasteTag.None;
                 if (!_affinityCache.TryGetValue(pair.Key, out var cached)
                     || cached.Record != rel
                     || cached.HasPeerAgent != hasPeerAgent
+                    || cached.PeerTasteLike != peerTasteLike
                     || !string.Equals(cached.PeerName, peerName, System.StringComparison.Ordinal)
                     || !string.Equals(cached.ChemLabel, chemLabel, System.StringComparison.Ordinal))
                 {
+                    string stageBadge = BondStageTable.BadgeOf(rel.Stage);
+                    string stagePrefix = stageBadge.Length > 0 ? $" [{stageBadge}]" : string.Empty;
                     string inlineChem = chemLabel is "clicks" or "prickly" ? " · " + chemLabel : string.Empty;
-                    string line = Invariant($"{peerName}: W:{rel.Warmth:+0;-#;0} | T:{rel.Trust:+0;-#;0} | F:{rel.Fear:+0;-#;0} | R:{rel.Respect:+0;-#;0} ({rel.InteractionCount}x){inlineChem}");
-                    string tip = FormatAffinityTip(peerName, rel, chemLabel, hasPeerAgent, _tipBuilder);
-                    cached = new CachedAffinity { Record = rel, PeerName = peerName, ChemLabel = chemLabel, HasPeerAgent = hasPeerAgent, Line = line, Tip = tip };
+                    string line = Invariant($"{peerName}{stagePrefix}: W:{rel.Warmth:+0;-#;0} | T:{rel.Trust:+0;-#;0} | F:{rel.Fear:+0;-#;0} | R:{rel.Respect:+0;-#;0} ({rel.InteractionCount}x){inlineChem}");
+                    string tip = FormatAffinityTip(peerName, rel, chemLabel, hasPeerAgent, _tipBuilder, peerTasteLike);
+                    cached = new CachedAffinity { Record = rel, PeerName = peerName, ChemLabel = chemLabel, HasPeerAgent = hasPeerAgent, PeerTasteLike = peerTasteLike, Line = line, Tip = tip };
                     _affinityCache[pair.Key] = cached;
                 }
                 _rows.Add(new AffinityRow(pair.Key, rel.Warmth, peerName, cached.Line, face, portrait, cached.Tip));
@@ -671,14 +687,16 @@ namespace Simpiens.Presentation.Dashboard
             sb.Append(word);
         }
 
-        /// <summary>Builds the tooltip for one peer affinity row: felt chemistry, learned social facts, and last conversation topic (Epic LIFE-2, L4.6).</summary>
-        public static string FormatAffinityTip(string peerName, in AffinityRecord rel, string chemLabel, bool hasPeerAgent, StringBuilder scratch = null)
+        /// <summary>Builds the tooltip for one peer affinity row: felt chemistry, learned social facts, known favourite taste, and last conversation topic (Epic LIFE-2, L4.6/L6.4).</summary>
+        public static string FormatAffinityTip(string peerName, in AffinityRecord rel, string chemLabel, bool hasPeerAgent, StringBuilder scratch = null,
+            Simpiens.Simulation.Life.TasteTag peerTasteLike = Simpiens.Simulation.Life.TasteTag.None)
         {
             bool hasChem = hasPeerAgent && rel.HasKnownFact(KnownFact.ChemistryFelt);
             bool hasFacts = (rel.KnownFacts & ~KnownFact.ChemistryFelt) != KnownFact.None;
             var lastTopic = ConversationTable.LastTopicOf(rel.TalkFlags);
             var topicRow = lastTopic != ConversationTopic.None ? ConversationTable.Get(lastTopic) : null;
-            if (!hasChem && !hasFacts && topicRow == null) return string.Empty;
+            bool hasTaste = peerTasteLike != Simpiens.Simulation.Life.TasteTag.None;
+            if (!hasChem && !hasFacts && !hasTaste && topicRow == null) return string.Empty;
 
             var sb = scratch ?? new StringBuilder(160);
             sb.Clear();
@@ -692,6 +710,11 @@ namespace Simpiens.Presentation.Dashboard
                     _ => "Chemistry: neutral"
                 };
                 sb.Append(chemLine);
+            }
+            if (hasTaste)
+            {
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append("Likes: ").Append(Simpiens.Simulation.Life.TasteTable.DisplayNameOf(peerTasteLike));
             }
             if (hasFacts)
             {

@@ -64,6 +64,10 @@ namespace Simpiens.Cognition.Planning.Handlers
                         currentTick));
 
                     agent.Memory?.RecordInteraction(state.ContestedCompetitorId, deltaWarmth: -15, deltaTrust: -10, deltaFear: 5, deltaRespect: -10, currentTick);
+                    var competitor = context.WorldRegistry?.GetEntity(state.ContestedCompetitorId)?.Agent;
+                    if (competitor != null)
+                        Simpiens.Simulation.Social.BondRules.EvaluatePair(agent, competitor, Simpiens.Simulation.Social.BondTrigger.Contention, positiveOutcome: false,
+                            context.Seed, currentTick, context.ChronicleService, context.GetSectorForPosition(node.Position));
 
                     SimLog.Social.ZLogInformation($"Contention defeat: {SimLog.Agent(node.Id)} lost {SimLog.Agent(harvest.TargetEntityId)} to {SimLog.Agent(state.ContestedCompetitorId)}; +25 frustration, tantrum");
                 }

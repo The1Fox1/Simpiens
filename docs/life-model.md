@@ -466,3 +466,32 @@ Replaced wholesale whole-map `TryGossip` in `SocialDynamics` with `ConversationR
   - Live DoD **`AGiftFromTheHeart`** (gate seed 2): `3` peer gifts (`3` loved matching known tastes), `3` keepsakes, `4` dice wagers, mid-session save/load byte-for-byte identical at format `18`, `0` violations/faults/day failures.
 - **Regression measurements (23 gate seeds):** `LifeOneTogether` **8/23** all pass (vs 6/23 in LIFE-1), `APleasantRoom` **15/23** more evening / **14/23** all pass (`20.95h -> 22.61h`), `MeasureClearsOnTheGateSeeds` **21/23** cleared / **0** deaths / **23/23** days hold, `MeasureArchersOnTheGateSeeds` **8/23** cleared / **8/8** never in reach, `TheOutpostRemembers` **17/23** epithet / **5/23** scar, `TheBeetleThatRemembers` **5/23** named & avenged, `EconomySoak` **21/21** within pace bands (`0` starving, `0` collapses, `0` violations).
 - **`PopulationScalingProbe`** (Release, 20,000 ticks, ledger balanced `True`): **12 crawlers (cold)** `5,578 ticks/s`, **16 crawlers** `27,201 ticks/s`, **24 crawlers** `11,050 ticks/s`, **48 crawlers** `6,824 ticks/s` (still above LIFE-1 Plan 3's `6.0k ticks/s` at 48 crawlers).
+
+
+---
+
+## 9. Relationship stages, romance and bonds (Epic LIFE-2, Plan 3, 2026-12-23)
+
+### 9.1 Bond stages, romance rules, hysteresis and systemic pull (`L6.0`–`L6.6`)
+- **`BondStageTable` & `CrawlerLife` partner block (`L6.0`):** 8 non-None stages (`Acquaintance`, `Friend`, `CloseFriend`, `Rival`, `Courting`, `Partner`, `ExPartner`, `Bereaved`) guarded by `BondStageNamesTests` and `BondsValidator`. Partner/courtship state occupies bytes `348..375` (`28`B) in `CrawlerLife`, keeping `Size == 512` (`SpareBytes == 136` untouched for `Epic LIFE-3`), `sizeof(AffinityRecord) == 12`, and `SessionSaveHeader.CurrentFormatVersion == 18` unchanged. Deterministic romance rolls use `SimRandomSalt.Romance = 29`.
+- **Thresholds & hysteresis (`BondRules`, `L6.1`–`L6.2`):**
+  - `Friend`: `W >= 30`, `T >= 25`, `>= 4` interactions (drops below `W < 5`).
+  - `CloseFriend`: `W >= 85`, `T >= 75`, `>= 24` interactions (drops below `W < 50`).
+  - `Rival`: `minW <= -25` and `sumW <= -35`, or mutual `maxW <= -20` with `>= 2` interactions (recovers at `minW >= 5`).
+  - `Courting`: `tick >= DayClock.TicksPerDay` (`10080`), non-drifter unpartnered residents, stable mood, `chemistry >= 0.15`, `>= 5` interactions, `W >= 55 / T >= 45` (`70 / 55` on `HeartToHeart`); romance checks are gated strictly off routine `Talk` to `LovedGift`, `Rescue`, `Gift`, and `HeartToHeart`; declined offers impose a 1-day (`10080`-tick) rejection cooldown (including declines during `Courting`).
+  - `Partner`: `>= 900` ticks (~2.14 h) courting, `W >= 65 / T >= 50` (`55 / 45` on `LovedGift`). Breakup to `ExPartner` occurs only when **both** peers fall below `W < 0`, stamping 5-day `Heartbroken` (`-16`). Death or departure moves the survivor to `Bereaved` with a 5-day bereavement cooldown and 10-day `PartnerDied` (`-30`).
+- **Systemic gameplay pull (`L6.3`):**
+  - `Leisure` venue score multiplier: `Partner 1.50x`, `Courting 1.40x`, `CloseFriend 1.35x`, `Friend 1.25x`, `Rival 0.75x`; shared venue or hearth evening grants `WithPartner` (`+3` / `12h`, hearth rate-limited every `600` ticks).
+  - `Intention.PartnerRestBonus` (`+0.25`) biases toward shared days off when a crawler's partner already holds `DayIntention.Rest`.
+  - `AgentMemory`/`AgentMemorySnapshot` and `Rescue`/`RescueGoal` apply table-driven altruism and rescue priority bonuses; `SimulationManager.Kindle` overrides grudge checks for a partner or bereaved survivor; `GiftTargeting` favours `Courting` (`+35`) and `Partner` (`+25`).
+- **Client surfacing (`L6.4`–`L6.6`):** Dossier affinity rows show inline `[Stage]` badges and cached known-taste tooltip hints, plus a `Follow / Following` toggle on `badgeRow`; `WorldScene` draws fog-safe 9-bead arcs (`Partner`/`Courting` rose-gold, `Rival` crimson, `CloseFriend` teal; 0 arcs unselected, 0 steady allocations) for the selected crawler only; `BondScenes` triggers a `PartnerFormed` dynamic scene paired with `WorldEffects` `"Partners!"` popup/6 sparks and `SoundId.StingMilestone`; `MorningCardModel`/`MorningCardView` displays a dismissible dawn digest (`ClientOptions.MorningCard = true` in desktop, `false` in legacy test defaults).
+
+### 9.2 Gate-seed measurements & performance (`L6.3`, `L6.7`, `LG2`, 2026-12-23)
+- **`BondScenarioTests.MeasureBondsOnTheGateSeeds`** (all 23 gate seeds × 7 game days, nothing injected):
+  - `d1Partners = 0`, `withFriend = 23/23`, `withClose = 23/23`, `withRival = 21/23`, `withCourtOrPartner = 22/23`, `withPartner = 19/23`, `daysHold = 22/23`.
+  - Totals: `F = 230`, `CF = 814`, `R = 138`, `C = 19`, `P = 31` (**`1.35` partners/seed**), `Ex = 0`, `B = 0`, `formed = 31`, `chg = 2819/1324n`, `end = 0`, `withPartnerThoughts = 527`.
+- **Live DoDs:**
+  - `BondScenarioTests.TwoCrawlersBecomePartners` (seed `424242`): natural courtship, mid-courtship and post-partner byte-identical save/load at format `18`, `PartnerFormed`, `WithPartner`, symmetrical partner links, `0` violations/faults/day failures.
+  - `LifeTwoTogetherTests.LifeTwoTogether` (`LG2`, seed `424242`): day off, topical social fact learned, personal gift kept as keepsake, `PartnerFormed`, `WithPartner`, mid-evening byte-identical save/load at format `18`, and 1-day continuation.
+- **Regression & soak checks:** `MoodFollowsTheDayTests.MoodsRiseWithAMealAndABunk` passes on **21/23** gate seeds (`DaySeed` re-picked `424242 -> 1` after an exact-tick `t=20108` coincidence where `AGameOfDice(+4)` expired on the same tick `SleptInABunk(+3)` started); `EconomySoak` **21/21** within pace bands (`25.2 s`, `0` starving, `0` collapses, `0` ledger violations); `Simpiens.Core.Tests` **415/415** passed; clean container `Simpiens.Client.Tests` **722/722** passed (`0` steady-frame alloc bytes, `5` visually inspected Mesa render baselines updated).
+- **`PopulationScalingProbe`** (Release, 20,000 ticks, ledger balanced `True`): **12 crawlers (cold)** `5,792 ticks/s`, **16 crawlers** `28,472 ticks/s`, **24 crawlers** `9,355 ticks/s`, **48 crawlers** `6,893 ticks/s` (expedition cost `29,687` vs `36,941` ticks/s, `+24%` time) — equal to or faster than Plan 2 at 12, 16, and 48 crawlers.

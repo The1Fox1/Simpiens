@@ -96,12 +96,16 @@ namespace Simpiens.Client
         /// <summary>The key help (Epic UI-Beta B5): F1 shows every binding.</summary>
         public KeyHelpOverlay Help { get; private set; }
 
+        /// <summary>Dismissible dawn digest card (Epic LIFE-2, L6.6, Q10).</summary>
+        public MorningCardView MorningCard { get; private set; }
+
         public void LoadContent()
         {
             Dashboard = new DashboardView(_game.Ui, _game.Session.DashboardModel, _game.Options.DashboardRefreshSeconds, _game.Graphics.Icons, _game.Graphics.Portraits, _game.Options.UiMotion, _game.Options.PlaytestTools);
             _game.Session.DashboardModel.FocusRequested += at => { _game.World.ReleaseCamera(); _game.World.Rig.Pan(at - _game.World.Rig.Position); };
             Scenes = new DynamicSceneView(_game);
             Scenes.LoadContent();
+            MorningCard = new MorningCardView(_game.Ui, _game.Session.DashboardModel, () => Dashboard.Refresh());
             Help = new KeyHelpOverlay(_game.Ui);
             // Tooltips (Epic UI-Beta B5): over everything, on the header's and the inspector's buttons
             Tooltips = new Tooltips(_game.Ui);
@@ -148,6 +152,7 @@ namespace Simpiens.Client
             Tooltips.Register(header.MuteAudioButton.Visual, "Mute or unmute all audio (F8)");
             Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Their dossier: drives, plan, bonds");
             Tooltips.Register(Dashboard.Inspector.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
+            Tooltips.Register(Dashboard.Panels.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
             _game.Ui.Root.Children.Add(Tooltips.Panel);
         }
 
@@ -224,7 +229,12 @@ namespace Simpiens.Client
                     if (keys.SpeedKey > 0) { Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
                     if (keys.EscapePressed)
                     {
-                        if (Help?.Close() == true)
+                        if (MorningCard?.Close() == true)
+                        {
+                            _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                            keys.EscapePressed = false;
+                        }
+                        else if (Help?.Close() == true)
                         {
                             _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
                             keys.EscapePressed = false;
@@ -276,6 +286,7 @@ namespace Simpiens.Client
             }
             if (ui.IsOwner) Scenes?.Update(seconds, cameraSeconds, keys);
             if (ui.IsOwner) Dashboard?.Update(seconds);
+            if (ui.IsOwner) MorningCard?.Bind();
             if (ui.IsOwner && Dashboard != null)
             {
                 string clockTip = Dashboard.Model.Header.ClockTip;

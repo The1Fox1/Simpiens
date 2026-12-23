@@ -168,7 +168,7 @@ namespace Simpiens.Cognition
         /// Draws and begins its intention for routine day <paramref name="day"/> (D34): its odds from its weariness, a windfall within
         /// the last game day, its purse against <paramref name="purseTarget"/>, its passions and its wants.
         /// </summary>
-        public Simpiens.Simulation.Life.DayIntention DrawIntention(long day, uint tick, ulong seed, in Simpiens.Simulation.Life.RhythmTuning rhythm, int purseTarget)
+        public Simpiens.Simulation.Life.DayIntention DrawIntention(long day, uint tick, ulong seed, in Simpiens.Simulation.Life.RhythmTuning rhythm, int purseTarget, bool partnerResting = false)
         {
             bool passion = false;
             var traits = Traits;
@@ -178,7 +178,7 @@ namespace Simpiens.Cognition
             for (int w = 0; w < Simpiens.Simulation.Life.CrawlerLife.WantCapacity && !want; w++) want = _life.WantAt(w).Want != 0;
             int gold = Inventory != null ? Inventory.Gold : 0;
             var odds = Simpiens.Simulation.Life.IntentionRules.For(rhythm, _life.Weariness, Simpiens.Simulation.Life.IntentionRules.WindfallWithinADay(_life.LastWindfall, tick),
-                purseTarget > 0 && gold > purseTarget, passion, want);
+                purseTarget > 0 && gold > purseTarget, passion, want, partnerResting);
             var intention = Simpiens.Simulation.Life.IntentionRules.IsOutpostRestDay(rhythm, day) ? Simpiens.Simulation.Life.DayIntention.Rest // Q11's switch (D37)
                 : Simpiens.Simulation.Life.IntentionRules.Draw(odds, seed, AgentId, day);
             Simpiens.Simulation.Life.IntentionRules.Begin(ref _life, intention, day, tick); // drawn as it got up: when it woke (Epic PLACES plan 1, G.3)
@@ -320,6 +320,21 @@ namespace Simpiens.Cognition
         /// <summary>Records a loved or partner gift as a keepsake in <see cref="Life"/> (Epic LIFE-2, L5.4). Main thread.</summary>
         internal bool RecordKeepsake(EntityId from, Simpiens.Simulation.Economy.ItemType item, byte grade, uint tick, bool isLoved, bool isPartner) =>
             Simpiens.Simulation.Life.KeepsakeRules.Record(ref _life, from, item, grade, tick, isLoved, isPartner);
+
+        /// <summary>Records mutual courtship with <paramref name="peer"/> (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void SetCourting(EntityId peer, uint tick) => _life.SetCourting(peer, tick);
+
+        /// <summary>Records mutual partnership with <paramref name="peer"/> (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void SetPartner(EntityId peer, uint tick) => _life.SetPartner(peer, tick);
+
+        /// <summary>Clears courtship/partnership, optionally starting the bereavement cooldown (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void ClearPartner(uint tick, bool bereaved) => _life.ClearPartner(tick, bereaved);
+
+        /// <summary>Records the tick of a bond action or declined romance offer (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void RecordBondAction(uint tick) => _life.RecordBondAction(tick);
+
+        /// <summary>Counts a peer gift delivered (Epic LIFE-2, L6.0). Main thread.</summary>
+        internal void RecordGiftGiven() => _life.RecordGiftGiven();
 
         /// <summary>
         /// Thinks <paramref name="thought"/> at <paramref name="tick"/>, naming <paramref name="subject"/> where its row names a

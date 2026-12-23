@@ -486,7 +486,11 @@ namespace Simpiens.Simulation
             {
                 var friend = entities[i]?.Agent;
                 if (friend == null || friend.HasLeft || friend.AgentId == fallen || friend.Memory == null) continue;
-                if (friend.Traits.Grudge != default || friend.Memory.GetAffinity(fallen, tick).Warmth < Simpiens.Cognition.Vitality.GrudgeWarmth) continue;
+                var aff = friend.Memory.GetAffinity(fallen, tick);
+                bool isPartnerOrBereaved = (friend.Life.HasPartner && friend.Life.PartnerId == fallen)
+                    || Simpiens.Simulation.Social.BondStageTable.IsPartner(aff.Stage)
+                    || Simpiens.Simulation.Social.BondStageTable.IsBereaved(aff.Stage);
+                if (!isPartnerOrBereaved && (friend.Traits.Grudge != default || aff.Warmth < Simpiens.Cognition.Vitality.GrudgeWarmth)) continue;
                 var traits = friend.Traits;
                 if (!Simpiens.Simulation.Skills.EarnedTraitRules.JudgeAct(ref traits, Simpiens.Simulation.Skills.TraitAct.FriendFelled)
                     && !Simpiens.Simulation.Skills.EarnedTraitRules.HoldsAct(traits, Simpiens.Simulation.Skills.TraitAct.FriendFelled)) continue;

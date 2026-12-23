@@ -67,10 +67,22 @@ namespace Simpiens.Testing.Economy
             var giverB = new EntityId(51u, 52u, 53u, 54u);
             Simpiens.Simulation.Life.KeepsakeRules.Record(ref life, giverA, ItemType.Ration, 1, 900u, isLoved: true, isPartner: false);
             Simpiens.Simulation.Life.KeepsakeRules.Record(ref life, giverB, ItemType.IronOre, 2, 1200u, isLoved: false, isPartner: true);
+            life.SetPartner(giverB, 2400u);
+            life.RecordGiftGiven();
+            life.RecordGiftGiven();
             var lifeBack = SaveSerializer.Deserialize<Simpiens.Simulation.Life.CrawlerLife>(SaveSerializer.Serialize(life));
-            Assert(lifeBack.Equals(life), "CrawlerLife with Taste and Keepsake slots round-trips byte-for-byte.");
+            Assert(Simpiens.Simulation.Life.CrawlerLife.SpareBytes == 136, $"CrawlerLife.SpareBytes is pinned at 136 ({Simpiens.Simulation.Life.CrawlerLife.SpareBytes}).");
+            Assert(lifeBack.Equals(life), "CrawlerLife with Taste, Keepsake and Partner slots round-trips byte-for-byte.");
             Assert(lifeBack.TasteLike == Simpiens.Simulation.Life.TasteTag.Crafted && lifeBack.TasteDislike == Simpiens.Simulation.Life.TasteTag.Sweet && lifeBack.KeepsakeCount == 2,
                 "Restored CrawlerLife keeps Taste and Keepsake fields.");
+            Assert(lifeBack.HasPartner && lifeBack.PartnerId == giverB && lifeBack.BondSince == 2400u && lifeBack.GiftsGiven == 2,
+                "Restored CrawlerLife keeps Partner fields.");
+            var partnerAffinity = new Simpiens.Cognition.Social.AffinityRecord(70, 60, 0, 35, 12, 2400u,
+                Simpiens.Cognition.Social.BondStage.Partner,
+                Simpiens.Cognition.Social.KnownFact.PartnerStatus | Simpiens.Cognition.Social.KnownFact.Gifted,
+                0x47);
+            var partnerAffinityBack = SaveSerializer.Deserialize<Simpiens.Cognition.Social.AffinityRecord>(SaveSerializer.Serialize(partnerAffinity));
+            Assert(partnerAffinityBack.Equals(partnerAffinity), "AffinityRecord at BondStage.Partner round-trips byte-for-byte.");
 
             var bounties = SampleBounties();
             var bountiesBack = SaveSerializer.Deserialize<BountyContract[]>(SaveSerializer.Serialize(bounties));

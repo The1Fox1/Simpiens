@@ -279,6 +279,15 @@ namespace Simpiens.Presentation
                         }
                         break;
                     }
+                    case ChronicleEventType.PartnerFormed:
+                    {
+                        if (TryFindEntity(frame, frames, ev.ActorAId, out var pAt) || TryFindEntity(frame, frames, ev.ActorBId, out pAt))
+                        {
+                            AddPopup(pAt, 1.05f, "Partners!", GiftLovedPopupColour, viewSeconds);
+                            SpawnRising(pAt, 0.30f, 6, SparkSprite, GiftLovedPopupColour, HealDuration, 4f, viewSeconds, Hash(ev.ActorAId.GetHashCode(), frame.Tick));
+                        }
+                        break;
+                    }
                 }
             }
 

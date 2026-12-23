@@ -126,7 +126,23 @@ namespace Simpiens.Presentation
     /// </summary>
     public sealed class WorldViewFrame
     {
+        /// <summary>A notable symmetric bond link captured for selected-crawler map arcs (Epic LIFE-2, L6.5, Q10).</summary>
+        public readonly struct BondLink
+        {
+            public readonly EntityId From;
+            public readonly EntityId To;
+            public readonly Simpiens.Cognition.Social.BondStage Stage;
+
+            public BondLink(EntityId from, EntityId to, Simpiens.Cognition.Social.BondStage stage)
+            {
+                From = from;
+                To = to;
+                Stage = stage;
+            }
+        }
+
         private EntityView[] _entities = new EntityView[128];
+        private BondLink[] _bonds = new BondLink[64];
         private TradeStallData[] _stalls = new TradeStallData[4];
         private StationView[] _stations = new StationView[4];
         private readonly Dictionary<EntityId, int> _index = new Dictionary<EntityId, int>(128);
@@ -143,6 +159,12 @@ namespace Simpiens.Presentation
         public uint Epoch { get; private set; }
         /// <summary>Bit i set when sector i (ids below 64) is charted, as <see cref="ISectorRegistry.ExploredMask"/>.</summary>
         public ulong ChartedMask { get; private set; }
+        public bool KnowsCharting => _knowsCharting;
+
+        public int BondCount { get; private set; }
+
+        public ref readonly BondLink Bond(int index) => ref _bonds[index];
+
         public int Count { get; private set; }
 
         /// <summary>The stalls at the end of the tick (graphics V5): plain copies, goods and stock included.</summary>
@@ -327,6 +349,7 @@ namespace Simpiens.Presentation
 
             _index.Clear();
             Count = 0;
+            BondCount = 0;
             if (entities == null) return;
             if (_entities.Length < entities.Count) Array.Resize(ref _entities, Math.Max(entities.Count, _entities.Length * 2));
             for (int i = 0; i < entities.Count; i++)
@@ -365,6 +388,17 @@ namespace Simpiens.Presentation
                 };
                 _index[entity.Id] = Count;
                 Count++;
+
+                if (agent?.Memory?.AffinityMap != null)
+                {
+                    foreach (var pair in agent.Memory.AffinityMap)
+                    {
+                        if (agent.AgentId.CompareTo(pair.Key) >= 0) continue;
+                        if (!Simpiens.Simulation.Social.BondStageTable.HasMapBondArc(pair.Value.Stage)) continue;
+                        if (BondCount == _bonds.Length) Array.Resize(ref _bonds, _bonds.Length * 2);
+                        _bonds[BondCount++] = new BondLink(agent.AgentId, pair.Key, pair.Value.Stage);
+                    }
+                }
             }
         }
 

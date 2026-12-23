@@ -187,6 +187,12 @@ namespace Simpiens.Client.Ui
             badge.YOrigin = VerticalAlignment.Top;
             badge.Y = 0f;
             badgeRow.Children.Add(badge);
+            FollowButton = UiParts.Button("Follow", 68f, 20f, UiText.SmallBold);
+            FollowButton.Visual.YUnits = GeneralUnitType.PixelsFromSmall;
+            FollowButton.Visual.YOrigin = VerticalAlignment.Top;
+            FollowButton.Visual.Y = 0f;
+            FollowButton.Click += (_, _) => { _model.ToggleFollow(); Bind(); };
+            badgeRow.Children.Add(FollowButton.Visual);
             who.Children.Add(badgeRow);
             _moodLine = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
             who.Children.Add(_moodLine);
@@ -420,6 +426,7 @@ namespace Simpiens.Client.Ui
         public Button DownButton { get; }
         private bool _playtestTipped;
         public Button RecruitButton { get; }
+        public Button FollowButton { get; }
 
         /// <summary>The dossier's tabs (Epic LIFE-1, L1.7; Epic UI-6, UI6-1): Crawler, Mind, Today and Bonds; the open one is lit.</summary>
         public Button CrawlerTabButton { get; }
@@ -712,6 +719,14 @@ namespace Simpiens.Client.Ui
             else if (_portraitBadge.Visible) _portraitBadge.Visible = false;
             UiParts.SetText(_dossierBadge, dossier.Badge);
             _dossierBadgeFill.FillColor = UiStyle.StateColor(dossier.State);
+            bool canFollow = dossier.CanFollow;
+            if (FollowButton.Visual.Visible != canFollow) FollowButton.Visual.Visible = canFollow;
+            if (canFollow)
+            {
+                if (!string.Equals(FollowButton.Text, dossier.FollowText, System.StringComparison.Ordinal))
+                    FollowButton.Text = dossier.FollowText;
+                StoneSkin.SetActive(FollowButton, dossier.IsFollowing);
+            }
             if (_tab == 1)
             {
                 var mind = dossier.Mind;

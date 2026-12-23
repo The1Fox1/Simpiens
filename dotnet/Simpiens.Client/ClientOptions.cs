@@ -63,6 +63,9 @@ namespace Simpiens.Client
         /// </summary>
         public bool SkillScenes { get; set; }
 
+        /// <summary>Dismissible dawn Morning Card digest ("Yesterday at the outpost", Epic LIFE-2, L6.6, Q10). On in desktop; off in legacy render tests.</summary>
+        public bool MorningCard { get; set; }
+
         /// <summary>Development builds: F3 shows the frame's timings by phase in a corner (review D1).</summary>
         public bool TimingsOverlay { get; set; }
 

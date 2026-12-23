@@ -84,7 +84,10 @@ namespace Simpiens.Presentation.Dashboard
             ChronicleFilter.Milestones =>
                 TierOf(evt) == ChronicleTier.Crisis ||
                 (evt.EventType == ChronicleEventType.GiftGiven && evt.Intensity >= ChronicleIntensity.Dramatic) ||
+                (evt.EventType == ChronicleEventType.BondChanged && evt.Intensity >= ChronicleIntensity.Notable) ||
                 evt.EventType is ChronicleEventType.GateBreached
+                    or ChronicleEventType.PartnerFormed
+                    or ChronicleEventType.PartnerEnded
                     or ChronicleEventType.NamedCreatureSlain
                     or ChronicleEventType.MasterpieceMade
                     or ChronicleEventType.CallingEarned
@@ -191,7 +194,10 @@ namespace Simpiens.Presentation.Dashboard
                 ChronicleEventType.TraitEarned or
                 ChronicleEventType.ScarTaken or
                 ChronicleEventType.SkillBandReached or
-                ChronicleEventType.GiftGiven,
+                ChronicleEventType.GiftGiven or
+                ChronicleEventType.BondChanged or
+                ChronicleEventType.PartnerFormed or
+                ChronicleEventType.PartnerEnded,
 
             _ => true,
         };

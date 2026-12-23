@@ -315,6 +315,7 @@ namespace Simpiens.Presentation.Audio
                 case ChronicleEventType.TechniqueSponsored:
                 case ChronicleEventType.EpithetEarned:
                 case ChronicleEventType.BountyFulfilled:
+                case ChronicleEventType.PartnerFormed:
                     id = SoundId.StingMilestone;
                     return true;
                 default:

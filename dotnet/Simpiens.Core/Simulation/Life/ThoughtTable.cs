@@ -103,6 +103,23 @@ namespace Simpiens.Simulation.Life
         TreatedMyself = 48,
         /// <summary>Won a friendly tavern dice wager (Q6).</summary>
         WonAtDice = 49,
+        // Relationship stages, romance & bonds (Epic LIFE-2, L6.1)
+        /// <summary>Became friends with a peer (names the peer).</summary>
+        BecameFriends = 50,
+        /// <summary>Fell out into rivalry with a peer (names the peer).</summary>
+        BecameRivals = 51,
+        /// <summary>Entered mutual courtship with a peer (names the peer).</summary>
+        Courting = 52,
+        /// <summary>Became partners with a peer (names the peer).</summary>
+        BecamePartners = 53,
+        /// <summary>Shared a venue or hearth evening with a partner (names the partner).</summary>
+        WithPartner = 54,
+        /// <summary>Lost a partner to death (names the partner, 10 days).</summary>
+        PartnerDied = 55,
+        /// <summary>Broke up with a partner (names the ex-partner, 5 days).</summary>
+        Heartbroken = 56,
+        /// <summary>A deliberate romantic overture was declined (names the peer).</summary>
+        RejectedOffer = 57,
     }
 
     /// <summary>What a thought is about: a need met or missed, an event in its life, or another crawler.</summary>
@@ -242,6 +259,15 @@ namespace Simpiens.Simulation.Life
                 new ThoughtDefinition(Thought.GaveAGift, "GaveAGift", "Gave {0} a gift", 4, 12, 2, 0.5f, ThoughtKind.Social),
                 new ThoughtDefinition(Thought.TreatedMyself, "TreatedMyself", "Treated myself at the stall", 3, 10, 2, 0.5f, ThoughtKind.Event),
                 new ThoughtDefinition(Thought.WonAtDice, "WonAtDice", "Won at dice", 2, 6, 2, 0.5f, ThoughtKind.Event),
+                // Epic LIFE-2 Plan 3 (L6.1): relationship stage, romance & bond thoughts
+                new ThoughtDefinition(Thought.BecameFriends, "BecameFriends", "Became friends with {0}", 5, 48, 1, 1f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.BecameRivals, "BecameRivals", "Fell out with {0}", -6, 72, 1, 1f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.Courting, "Courting", "Courting {0}", 8, 72, 1, 1f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.BecamePartners, "BecamePartners", "With {0}, as partners", 14, 120, 1, 1f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.WithPartner, "WithPartner", "With {0}", 3, 12, 1, 1f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.PartnerDied, "PartnerDied", "Lost partner {0}", -30, 240, 1, 1f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.Heartbroken, "Heartbroken", "Parted ways with {0}", -16, 120, 1, 1f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.RejectedOffer, "RejectedOffer", "Turned down by {0}", -6, 48, 1, 1f, ThoughtKind.Social),
             };
             var byId = new ThoughtDefinition[Capacity];
             foreach (var row in rows)

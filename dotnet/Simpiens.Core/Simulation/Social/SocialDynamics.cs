@@ -70,6 +70,7 @@ namespace Simpiens.Simulation.Social
                     if (agentB != null && ConversationRules.TryConverse(agentA, agentB, seed, currentTick, cooldownTicks: 300, out var res))
                     {
                         RecordConversationChronicle(agentA.AgentId, agentB.AgentId, node.Position, currentTick, in res);
+                        EvaluateConversationBond(agentA, agentB, in res, seed, currentTick, node.Position);
                         SimLog.Social.ZLogDebug($"Talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(agentB.AgentId)}");
                         break;
                     }
@@ -90,6 +91,7 @@ namespace Simpiens.Simulation.Social
                 return false;
 
             RecordConversationChronicle(node.Agent.AgentId, otherNode.Agent.AgentId, node.Position, currentTick, in res);
+            EvaluateConversationBond(node.Agent, otherNode.Agent, in res, seed, currentTick, node.Position);
             SimLog.Social.ZLogDebug($"Intentional talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(node.Agent.AgentId)} and {SimLog.Agent(otherNode.Agent.AgentId)}");
             return true;
         }
@@ -173,14 +175,31 @@ namespace Simpiens.Simulation.Social
                         if (ConversationRules.TryConverse(agentA, agentB, seed, currentTick, cooldownTicks: 100, out var res))
                         {
                             RecordConversationChronicle(agentA.AgentId, agentB.AgentId, nodeA.Position, currentTick, in res);
+                            EvaluateConversationBond(agentA, agentB, in res, seed, currentTick, nodeA.Position);
                             SimLog.Social.ZLogDebug($"Hearth talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(agentB.AgentId)}");
                         }
 
-                        // B. Passive Hearth Bonding: Every 100 ticks co-present around hearth
+                        // B. Passive Hearth Bonding: Every 100 ticks co-present around hearth (Epic LIFE-2, L6.3: rivals clash, partners share warmth)
                         if (currentTick % 100 == 0)
                         {
+                            var affA = agentA.Memory.GetAffinity(agentB.AgentId, currentTick);
+                            if (BondStageTable.IsHostile(affA.Stage))
+                            {
+                                agentA.Frustration = SimMath.Min(100f, agentA.Frustration + 3f);
+                                agentB.Frustration = SimMath.Min(100f, agentB.Frustration + 3f);
+                                continue;
+                            }
+
                             agentA.Memory.RecordInteraction(agentB.AgentId, deltaWarmth: 2, deltaTrust: 1, deltaFear: -2, deltaRespect: 0, currentTick);
                             agentB.Memory.RecordInteraction(agentA.AgentId, deltaWarmth: 2, deltaTrust: 1, deltaFear: -2, deltaRespect: 0, currentTick);
+
+                            if (BondStageTable.GrantsWithPartnerThought(affA.Stage) || (agentA.Life.HasPartner && agentA.Life.PartnerId == agentB.AgentId))
+                            {
+                                if (currentTick % 600 == 0 || !Simpiens.Simulation.Life.ThoughtRules.Holds(agentA.Life, Simpiens.Simulation.Life.Thought.WithPartner, currentTick))
+                                    agentA.Think(Simpiens.Simulation.Life.Thought.WithPartner, currentTick, agentB.AgentId);
+                                if (currentTick % 600 == 0 || !Simpiens.Simulation.Life.ThoughtRules.Holds(agentB.Life, Simpiens.Simulation.Life.Thought.WithPartner, currentTick))
+                                    agentB.Think(Simpiens.Simulation.Life.Thought.WithPartner, currentTick, agentA.AgentId);
+                            }
 
                             agentA.Memory.EventLedger?.AddEvent(new Simpiens.Cognition.Memory.MemoryEvent(
                                 Simpiens.Cognition.Memory.MemoryEventType.CampfireCompanionship,
@@ -285,6 +304,7 @@ namespace Simpiens.Simulation.Social
                         if (ConversationRules.TryConverse(agentA, nodeB.Agent, seed, currentTick, cooldownTicks: 100, out var res))
                         {
                             RecordConversationChronicle(agentA.AgentId, nodeB.Agent.AgentId, nodeA.Position, currentTick, in res);
+                            EvaluateConversationBond(agentA, nodeB.Agent, in res, seed, currentTick, nodeA.Position);
                             SimLog.Social.ZLogDebug($"Venue talk ({res.Topic}/{res.Outcome}): {SimLog.Agent(agentA.AgentId)} and {SimLog.Agent(nodeB.Agent.AgentId)}");
                         }
                     }
@@ -302,6 +322,19 @@ namespace Simpiens.Simulation.Social
                 currentTick,
                 res.Intensity,
                 ConversationTable.PackExtra(res.Topic, res.Outcome)));
+        }
+
+        private void EvaluateConversationBond(Simpiens.Cognition.AgentState a, Simpiens.Cognition.AgentState b, in ConversationResult res, ulong seed, uint currentTick, Vec2 position)
+        {
+            var trigger = res.Outcome == ConversationOutcome.Awkward
+                ? BondTrigger.Contention
+                : ConversationTable.IsHeartToHeart(res.Topic)
+                    ? BondTrigger.HeartToHeart
+                    : BondTrigger.Talk;
+            bool positive = trigger == BondTrigger.HeartToHeart
+                ? res.Outcome != ConversationOutcome.Awkward
+                : res.Outcome == ConversationOutcome.Warm;
+            BondRules.EvaluatePair(a, b, trigger, positive, seed, currentTick, _chronicleService, GetSectorForPosition(position));
         }
 
         public void EvaluateLeadershipSuccession(uint currentTick)

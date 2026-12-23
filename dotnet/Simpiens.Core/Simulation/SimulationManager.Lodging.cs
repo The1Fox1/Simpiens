@@ -68,6 +68,7 @@ namespace Simpiens.Simulation
                 inventory.Gold = 0;
             }
 
+            Simpiens.Simulation.Social.BondRules.OnPartnerLost(agent, _worldRegistry?.ActiveEntities, tick, died: false, _chronicleService, GetSectorForPosition(node.Position));
             int releasedClaims = ReleaseFromOutpost(node);
             agent.HasLeft = true;
             SimLog.Economy.ZLogInformation($"{SimLog.Agent(node.Id)} left by the Road Gate with {gold}g ({releasedClaims} claim(s) released)");
@@ -117,11 +118,12 @@ namespace Simpiens.Simulation
 
             // Under the guild's orders (on an expedition), its death costs the patron the other members' trust (Q4, K5.5)
             bool underOrders = Guild.IsMember(node.Id) && agent.Expedition.IsActive;
+            EntityId bereavedPartner = Simpiens.Simulation.Social.BondRules.OnPartnerLost(agent, _worldRegistry?.ActiveEntities, tick, died: true, _chronicleService, GetSectorForPosition(node.Position));
             int releasedClaims = ReleaseFromOutpost(node);
             agent.HasLeft = true;
             agent.DiedOf = cause;
             agent.DiedDetail = detail;
-            int grieving = Grieve(node, tick, underOrders);
+            int grieving = Grieve(node, tick, underOrders, bereavedPartner);
             SimLog.Drives.ZLogInformation($"{SimLog.Agent(node.Id)} died ({cause}) at {node.Position}, leaving {stacks} stacks and {gold}g ({releasedClaims} claim(s) released; {grieving} grieve)");
             _chronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.CrawlerDied, node.Id, by, GetSectorForPosition(node.Position), tick,
                 ChronicleIntensity.Crisis, (int)cause * 256 + detail));
@@ -141,7 +143,7 @@ namespace Simpiens.Simulation
 
         // The living remember (Q4, K5.5): each friend (warmth toward the dead at the friend line) grieves, a memory and
         // frustration; under the guild's orders, the other members trust the patron less. The friends who grieve.
-        private int Grieve(WorldEntity dead, uint tick, bool underOrders)
+        private int Grieve(WorldEntity dead, uint tick, bool underOrders, EntityId bereavedPartner)
         {
             var entities = _worldRegistry?.ActiveEntities;
             if (entities == null) return 0;
@@ -151,7 +153,13 @@ namespace Simpiens.Simulation
             {
                 var living = entities[i]?.Agent;
                 if (living == null || living.HasLeft || living.AgentId == dead.Id || living.Memory == null) continue;
-                if (living.Memory.GetAffinity(dead.Id, tick).Warmth >= Simpiens.Cognition.Planning.Rescue.FriendWarmth)
+                if (living.AgentId == bereavedPartner)
+                {
+                    living.Memory.EventLedger?.AddEvent(new Simpiens.Cognition.Memory.MemoryEvent(Simpiens.Cognition.Memory.MemoryEventType.Grieved, dead.Id, at, tick));
+                    living.Frustration = SimMath.Min(100f, (float)(living.Frustration + GriefFrustration * 1.5f));
+                    grieving++;
+                }
+                else if (living.Memory.GetAffinity(dead.Id, tick).Warmth >= Simpiens.Cognition.Planning.Rescue.FriendWarmth)
                 {
                     living.Memory.EventLedger?.AddEvent(new Simpiens.Cognition.Memory.MemoryEvent(Simpiens.Cognition.Memory.MemoryEventType.Grieved, dead.Id, at, tick));
                     living.Frustration = SimMath.Min(100f, (float)(living.Frustration + GriefFrustration));

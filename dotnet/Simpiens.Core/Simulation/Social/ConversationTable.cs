@@ -258,5 +258,7 @@ namespace Simpiens.Simulation.Social
 
         public static ConversationTopic LastTopicOf(byte talkFlags) => (ConversationTopic)(talkFlags & 0x0F);
         public static ConversationOutcome LastOutcomeOf(byte talkFlags) => (ConversationOutcome)((talkFlags >> 4) & 0x03);
+
+        public static bool IsHeartToHeart(ConversationTopic topic) => topic == ConversationTopic.HeartToHeart;
     }
 }

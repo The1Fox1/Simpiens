@@ -190,6 +190,7 @@ namespace Simpiens.Presentation.Cutscenes
                 if (!trigger.Counts(e.EventType) || e.ActorAId == default || e.ActorBId == default || e.ActorAId == e.ActorBId) continue;
                 if (!now.TryGetIndex(e.ActorAId, out int a) || !now[a].IsCrawler) continue;
                 if (!now.TryGetIndex(e.ActorBId, out int b) || !now[b].IsCrawler) continue;
+                if (now.KnowsCharting && (!now.IsCharted(now[a].SectorId) || !now.IsCharted(now[b].SectorId))) continue;
                 return new[] { e.ActorAId, e.ActorBId };
             }
             return null;

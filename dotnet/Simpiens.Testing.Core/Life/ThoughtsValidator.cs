@@ -24,7 +24,7 @@ namespace Simpiens.Testing.Life
         private void ValidateTheTable()
         {
             var all = ThoughtTable.All;
-            Assert(all.Count == 49, $"D7's 21 thoughts, plan 2's six activities' and nine wants', plan 3's windfall, Epic PLACES plan 3's wait unserved, plan 4's pleasant and dreary rooms, Epic LIFE-2 L4's three conversation thoughts, and L5's six gift/wager thoughts ({all.Count} in the table).");
+            Assert(all.Count == 57, $"D7's 21 thoughts, plan 2's six activities' and nine wants', plan 3's windfall, Epic PLACES plan 3's wait unserved, plan 4's pleasant and dreary rooms, Epic LIFE-2 L4's three conversation thoughts, L5's six gift/wager thoughts, and L6's eight bond thoughts ({all.Count} in the table).");
             var names = new HashSet<string>();
             ushort last = 0;
             foreach (var row in all)
@@ -63,6 +63,8 @@ namespace Simpiens.Testing.Life
             Assert(talk.ValueAt(3) == 3.5f, $"Three talks: 2 + 1 + 0.5 ({talk.ValueAt(3)}).");
             var death = ThoughtTable.Get(Thought.FriendDied);
             Assert(death.ValueAt(1) == -25f && death.NamesSubject, "A friend's death: -25 (L1.3), naming the dead.");
+            var partnerDeath = ThoughtTable.Get(Thought.PartnerDied);
+            Assert(partnerDeath.ValueAt(1) == -30f && partnerDeath.Hours == 240 && partnerDeath.NamesSubject, "A partner's death: -30 for 240h (10 days), naming the partner.");
         }
 
         private static void Assert(bool condition, string message)
