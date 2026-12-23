@@ -105,6 +105,12 @@ namespace Simpiens.Core.Tests
         public void PeerSeeking() => new Simpiens.Testing.Social.PeerSeekingValidator().RunAllValidationTests(); // Epic LIFE-2 plan 1, L4.4
 
         [Fact]
+        public void Tastes() => new Simpiens.Testing.Life.TasteValidator().RunAllValidationTests(); // Epic LIFE-2 plan 2, L5.0
+
+        [Fact]
+        public void Gifting() => new Simpiens.Testing.Life.GiftingValidator().RunAllValidationTests(); // Epic LIFE-2 plan 2, L5.3-L5.5
+
+        [Fact]
         public void Look() => new Simpiens.Testing.People.LookValidator().RunAllValidationTests();
 
         [Fact]

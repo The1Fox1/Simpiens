@@ -250,7 +250,7 @@ namespace Simpiens.Presentation.Audio
             for (int i = 0; i < events.Count; i++)
             {
                 var evt = events[i];
-                if (!TryMapChronicleSound(evt.EventType, out var soundId)) continue;
+                if (!TryMapChronicleSound(in evt, out var soundId)) continue;
                 var spec = AudioSpecs.Get(soundId);
                 if (spec.Bus == SoundBus.Sting)
                 {
@@ -274,10 +274,13 @@ namespace Simpiens.Presentation.Audio
             }
         }
 
-        private static bool TryMapChronicleSound(ChronicleEventType type, out SoundId id)
+        private static bool TryMapChronicleSound(in ChronicleEvent evt, out SoundId id)
         {
-            switch (type)
+            switch (evt.EventType)
             {
+                case ChronicleEventType.GiftGiven when !evt.ActorBId.IsEmpty:
+                    id = SoundId.HealChime;
+                    return true;
                 case ChronicleEventType.TradeTransaction:
                     id = SoundId.TradeCoins;
                     return true;

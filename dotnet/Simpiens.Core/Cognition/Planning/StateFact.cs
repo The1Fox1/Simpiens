@@ -55,6 +55,8 @@ namespace Simpiens.Cognition.Planning
         HasManual = 46, // carries a manual to read (Epic 11, S3.3, D11): bought by StudyGoal, read away by ReadManualGoal. A new fact: no other says a book is in the pack (47 of 64)
         Drilled = 47, // a spell of drill at the guildhall's yard done (Epic 11, S3.4, D10); never true in a built state, as HasLeftOutpost: a member drills a game hour, then decides afresh (48 of 64)
         Recreated = 48, // a spell of free time at a venue done (Epic LIFE-1 plan 2, L2.6, D14); never true in a built state, as Drilled: a spell, then a fresh choice (49 of 64)
-        WantMet = 49 // a spell spent on a want (Epic LIFE-1 plan 2, W.3, D20); never true in a built state: the spell, then a fresh choice (50 of 64)
+        WantMet = 49, // a spell spent on a want (Epic LIFE-1 plan 2, W.3, D20); never true in a built state: the spell, then a fresh choice (50 of 64)
+        HasGift = 50, // carries a personal good to give a peer or enjoy as a treat (Epic LIFE-2, L5.4, A3: 51 of 64)
+        GiftGiven = 51 // delivered a gift or enjoyed a personal treat this plan; never true in a built state (52 of 64)
     }
 }

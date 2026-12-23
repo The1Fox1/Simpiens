@@ -36,6 +36,7 @@ namespace Simpiens.Presentation.Dashboard
             [typeof(DrillGoal)] = "Drill at the yard", // Epic 11, S3.4
             [typeof(RecreateGoal)] = "Enjoy some free time", // Epic LIFE-1 plan 2, L2.6
             [typeof(FulfilWantGoal)] = "Do what they want", // W.3
+            [typeof(GiveGiftGoal)] = "Pick out a thoughtful gift", // Epic LIFE-2, L5.4
             [typeof(RestGoal)] = "Rest",
             [typeof(SatiateHungerGoal)] = "Satisfy hunger",
             [typeof(SocializeGoal)] = "Socialize",
@@ -52,6 +53,8 @@ namespace Simpiens.Presentation.Dashboard
             [typeof(DrillAction)] = "Drilling at the yard", // Epic 11, S3.4
             [typeof(RecreateAction)] = "Enjoying some free time", // Epic LIFE-1 plan 2, L2.6
             [typeof(FulfilWantAction)] = "Doing what they wanted", // W.3
+            [typeof(BuyGiftAction)] = "Buying a personal gift", // Epic LIFE-2, L5.4
+            [typeof(GiveGiftAction)] = "Giving a gift", // Epic LIFE-2, L5.4
             [typeof(ClaimBountyAction)] = "Claiming a bounty",
             [typeof(ClaimGatherBountyAction)] = "Claiming a gather bounty",
             [typeof(ClaimScoutBountyAction)] = "Claiming a scout bounty",
@@ -130,6 +133,7 @@ namespace Simpiens.Presentation.Dashboard
             ["FulfilWant"] = "Do what they want",
             ["FulfillBounty"] = "Fulfill a bounty",
             ["GatherAtAnchor"] = "Gather at the hearth",
+            ["GiveGift"] = "Pick out a thoughtful gift",
             ["Hunt"] = "Hunt a lair for the bounty",
             ["LeaveOutpost"] = "Move on",
             ["LiquidateSalvage"] = "Sell salvage",

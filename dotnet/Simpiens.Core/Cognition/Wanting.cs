@@ -33,7 +33,8 @@ namespace Simpiens.Cognition
             System.Span<int> eligible = stackalloc int[WantTable.Capacity];
             int n = 0;
             int newVenue = -1;
-            EntityId friend = default;
+            EntityId unseenFriend = default;
+            EntityId giftFriend = default;
             foreach (var row in WantTable.All)
             {
                 if (WantRules.Holds(state.Life, row.Id, tick)) continue;
@@ -42,8 +43,10 @@ namespace Simpiens.Cognition
                     WantTrigger.SpareGold => state.Inventory != null && state.Inventory.Gold >= economy.ComfortablePurse / 2 && Offered(map, snapshot, row.Activity),
                     WantTrigger.LowFunSociable => state.Life.Fun < LowFun && state.Personality.Sociability > 0f && Offered(map, snapshot, row.Activity),
                     WantTrigger.LowFunQuiet => state.Life.Fun < LowFun && state.Personality.Sociability <= 0f && Offered(map, snapshot, row.Activity),
-                    WantTrigger.FriendUnseen => TryFriendUnseen(state, tick, out friend),
+                    WantTrigger.FriendUnseen => TryFriendUnseen(state, tick, out unseenFriend),
                     WantTrigger.Curious => state.Life.Curiosity > CuriousOver && TryNewVenue(state, map, snapshot, out newVenue),
+                    WantTrigger.TreatSelf => Planning.GiftTargeting.HasAffordablePersonalGoodInStock(state, snapshot, economy, state.Life.TasteLike),
+                    WantTrigger.GiftFriend => TryGiftFriend(state, snapshot, economy, tick, out giftFriend),
                     _ => false,
                 };
                 if (holds) eligible[n++] = (ushort)row.Id;
@@ -52,7 +55,8 @@ namespace Simpiens.Cognition
             var rng = SimRandom.For(seed, state.AgentId, DayClock.Day(tick), SimRandomSalt.Wants);
             if (rng.NextFloat() >= WantChance) return;
             var want = WantTable.Get((Want)eligible[System.Math.Min(n - 1, (int)(rng.NextFloat() * n))]);
-            state.Want(want.Id, tick, want.Activity, want.Target == WantTarget.Venue ? newVenue : -1, want.Target == WantTarget.Friend ? friend : default);
+            EntityId named = want.Target == WantTarget.Friend ? unseenFriend : want.Trigger == WantTrigger.GiftFriend ? giftFriend : default;
+            state.Want(want.Id, tick, want.Activity, want.Target == WantTarget.Venue ? newVenue : -1, named);
         }
 
         /// <summary>Whether a venue on the map offers <paramref name="activity"/> with its station (if any) standing.</summary>
@@ -85,6 +89,30 @@ namespace Simpiens.Cognition
                 if (record.Warmth < FriendLine && record.Trust < FriendLine) continue;
                 if (record.LastInteractionTick + DayClock.TicksPerDay > tick) continue;
                 if (record.Warmth > warmest || (record.Warmth == warmest && pair.Key.CompareTo(friend) < 0)) { warmest = record.Warmth; friend = pair.Key; }
+            }
+            return friend != default;
+        }
+
+        /// <summary>Warm friend (>= 30) to buy a gift for when spare gold covers a stocked personal good (Epic LIFE-2, L5.3).</summary>
+        private static bool TryGiftFriend(AgentState state, SharedWorldSnapshot snapshot, EconomyTuning economy, uint tick, out EntityId friend)
+        {
+            friend = default;
+            if (!Planning.GiftTargeting.HasAffordablePersonalGoodInStock(state, snapshot, economy, TasteTag.None)) return false;
+            var memory = state.Memory;
+            if (memory?.AffinityMap == null) return false;
+            int bestScore = int.MinValue;
+            foreach (var pair in memory.AffinityMap)
+            {
+                if (pair.Key == WorldRegistry.PlayerEntityId) continue;
+                var rec = memory.GetAffinity(pair.Key, tick);
+                if (rec.Warmth < Planning.GiftTargeting.FriendWarmthFloor || rec.Trust < Planning.GiftTargeting.FriendTrustFloor) continue;
+                if (Simulation.Social.ConversationTable.LastOutcomeOf(rec.TalkFlags) == Simulation.Social.ConversationOutcome.Awkward) continue;
+                int score = rec.Warmth + (rec.HasKnownFact(Social.KnownFact.Taste) ? 30 : 0) - (rec.HasKnownFact(Social.KnownFact.Gifted) ? 20 : 0);
+                if (score > bestScore || (score == bestScore && pair.Key.CompareTo(friend) < 0))
+                {
+                    bestScore = score;
+                    friend = pair.Key;
+                }
             }
             return friend != default;
         }

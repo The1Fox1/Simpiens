@@ -24,7 +24,7 @@ namespace Simpiens.Testing.Life
         private void ValidateTheTable()
         {
             var all = ThoughtTable.All;
-            Assert(all.Count == 43, $"D7's 21 thoughts, plan 2's six activities' and nine wants', plan 3's windfall, Epic PLACES plan 3's wait unserved, plan 4's pleasant and dreary rooms, and Epic LIFE-2 L4's three conversation thoughts ({all.Count} in the table).");
+            Assert(all.Count == 49, $"D7's 21 thoughts, plan 2's six activities' and nine wants', plan 3's windfall, Epic PLACES plan 3's wait unserved, plan 4's pleasant and dreary rooms, Epic LIFE-2 L4's three conversation thoughts, and L5's six gift/wager thoughts ({all.Count} in the table).");
             var names = new HashSet<string>();
             ushort last = 0;
             foreach (var row in all)

@@ -72,6 +72,7 @@ namespace Simpiens.Cognition.Contracts
             registry.RegisterHandler(new Simpiens.Cognition.Planning.Handlers.GiveMedicineIntentHandler()); // K5.3
             registry.RegisterHandler(new Simpiens.Cognition.Planning.Handlers.HuntIntentHandler()); // K6.2
             registry.RegisterHandler(new Simpiens.Cognition.Planning.Handlers.SeekPeerIntentHandler()); // Epic LIFE-2, L4.4
+            registry.RegisterHandler(new Simpiens.Cognition.Planning.Handlers.GiveGiftIntentHandler()); // Epic LIFE-2, L5.4
             return registry;
         }
     }

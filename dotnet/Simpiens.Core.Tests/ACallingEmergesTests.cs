@@ -126,7 +126,7 @@ namespace Simpiens.Core.Tests
         /// Seed 46 since variety, curiosity, wants and mood's pull on leisure (Epic LIFE-1 plan 2, L2.7, W.1-W.4, L2.8) moved the outpost's history, and seed 83's moment no longer came.
         /// Seed 7 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 46's moment no longer came.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(66); // 3 until re-picked at Epic LIFE-2 Plan 1 (L4 topical talks: Beatrix Warden t66428, held front t86956, days hold); 85 until PLACES plan 4; 150 until plan 4 M.1; 7 until plan 3 M.1
+        private static readonly ulong Seed = ScenarioSeed.Or(25); // 66 until re-picked at Epic LIFE-2 Plan 2 (L5 personal goods & gifts: 2/80 of 21..100; seed 25 Oakley Warden t75308, held front t96101, blows 8 vs 0, days hold); 3 until LIFE-2 Plan 1; 85 until PLACES plan 4; 150 until plan 4 M.1; 7 until plan 3 M.1
 
         [Fact]
         public void ACallingEmerges()

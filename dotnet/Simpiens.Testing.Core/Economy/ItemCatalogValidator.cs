@@ -51,6 +51,7 @@ namespace Simpiens.Testing.Economy
 
                 // Food and medicine are consumables; equipment is exactly one kind, and every kind is equipment
                 if (item.Is(ItemCategory.Food) || item.Is(ItemCategory.Medicine)) Assert(item.Is(ItemCategory.Consumable), $"{item.Name}: food and medicine are consumables.");
+                Assert(item.Is(ItemCategory.Personal) == (item.Taste != Simpiens.Simulation.Life.TasteTag.None), $"{item.Name}: personal goods carry a TasteTag, and non-personal goods carry None.");
                 int kinds = (item.Is(ItemCategory.Weapon) ? 1 : 0) + (item.Is(ItemCategory.Protection) ? 1 : 0) + (item.Is(ItemCategory.Tool) ? 1 : 0);
                 Assert(item.Is(ItemCategory.Equipment) ? kinds == 1 : kinds == 0, $"{item.Name}: equipment is exactly one of weapon, protection or tool.");
                 Assert(item.Is(ItemCategory.Equipment) == (item.Equipment != null), $"{item.Name}: equipment exactly when it has an equipment block.");

@@ -55,6 +55,9 @@ namespace Simpiens.Simulation.Items
         /// <summary>What it teaches when it is a manual (Epic 11, S3.2, D11); null otherwise.</summary>
         public ManualBlock Manual { get; init; }
 
+        /// <summary>Which taste tag this personal good appeals to (Epic LIFE-2, L5.1, Q4); None for non-personal items.</summary>
+        public Simpiens.Simulation.Life.TasteTag Taste { get; init; }
+
         /// <summary>Its slot, stat modifiers and life when it is equipment (§3.7); null otherwise.</summary>
         public EquipmentBlock Equipment { get; }
 

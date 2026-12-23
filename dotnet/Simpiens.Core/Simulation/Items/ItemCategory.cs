@@ -50,6 +50,12 @@ namespace Simpiens.Simulation.Items
         /// Served at a venue (Epic LIFE-1 plan 2, T.3, D19): bought from the stall's stock as an activity begins at the tavern and
         /// taken there and then. No resident buys one to carry, and none is eaten from a pack: it is in no group anyone buys by.
         /// </summary>
-        Served = 1u << 13
+        Served = 1u << 13,
+
+        /// <summary>
+        /// A personal good or keepsake gift (Epic LIFE-2, L5.1, Q4): bought at the stall with spare gold for oneself or to give a peer.
+        /// Carries a <see cref="Simpiens.Simulation.Life.TasteTag"/> on its <see cref="ItemDefinition"/>.
+        /// </summary>
+        Personal = 1u << 14
     }
 }

@@ -60,6 +60,18 @@ namespace Simpiens.Simulation.Economy
         /// </summary>
         bool TryPayFromStall(EntityId stallId, ref TradeStallData stall, Simpiens.Cognition.Inventory.AgentInventory payee, uint amount, StallPayment kind);
 
+        /// <summary>
+        /// Strictly conserved peer-to-peer gold transfer (Epic LIFE-2, L5.5, Q6: friendly tavern dice wagers).
+        /// Mints and sinks zero gold; returns false without mutating either purse when invalid or insufficient.
+        /// </summary>
+        bool TryTransferBetweenAgents(Simpiens.Cognition.Inventory.AgentInventory from, Simpiens.Cognition.Inventory.AgentInventory to, uint amount)
+        {
+            if (from == null || to == null || ReferenceEquals(from, to) || amount == 0 || from.Gold < amount) return false;
+            from.Gold -= (int)amount;
+            to.AddGold((int)amount);
+            return true;
+        }
+
         void RecordFaucet(uint amount, string faucetName);
         void RecordSink(uint amount, string sinkName);
 

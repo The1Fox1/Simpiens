@@ -444,3 +444,25 @@ Replaced wholesale whole-map `TryGossip` in `SocialDynamics` with `ConversationR
   - `EconomySoak`: **21/21** profiles within pace bands (`0` violations, `0` starving, `0` collapses).
   - `PopulationScalingProbe` (Release, 20,000 ticks, ledger balanced): **12 crawlers** `34,595 ticks/s`, **16 crawlers** `29,062 ticks/s`, **24 crawlers** `18,899 ticks/s`, **48 crawlers** `7,179 ticks/s` — **faster** than LIFE-1 Plan 3's 16/24/48 numbers (`14.4–16.6k` / `16.2–16.4k` / `6.0k`) because bounded `MapShare` eliminates wholesale map cloning.
   - Gate-seed scenario measurements (23 seeds): `APleasantRoom` **19/23** more evening hours (`21.21h -> 24.14h`, 17/23 all pass), `SpecialistsEmerge` **22/23** Journeymen / **10/23** raises paid (up from 6/23), `HuntScenario` **21/23** paid (`23/23` days hold, `0` deaths), `ArmedCrawler` **11/23** kills within 4d (`23/23` days hold, `0` deaths), `UnderArmedClears` **4/23** deaths, `LifeOneTogether` **9/23** all pass (up from 6/23), `ATechniqueDecidesAClear` **16/23** all pass. Shifted single-seed tests were re-picked on clean seeds via `ScenarioSeed.Or(...)`.
+
+---
+
+## 8. Personal goods, taste, keepsakes and gifts (Epic LIFE-2, Plan 2, 2026-12-22)
+
+### 8.1 Taste, keepsakes, shopping wants and gifting (`L5.0`–`L5.5`)
+- **Tastes (`TasteTable`, `TasteRules`):** 6 tags (`Sweet`, `Crafted`, `Warm`, `Curious`, `Finer`, `Wild`), drawn deterministically at spawn (`SimRandomSalt.Taste = 27`, weighted by personality + curiosity) into `CrawlerLife` bytes `296..299` (`TasteLike`, `TasteDislike`, always distinct). `EntitySnapshot.TasteLike` carries the favourite tag unsaved for off-thread cognition, which reads it **only** when the giver holds `KnownFact.Taste` on the peer.
+- **Keepsakes (`KeepsakeRules`):** `2 × 24`B `KeepsakeSlot`s at `CrawlerLife` bytes `300..347` (`CrawlerLife.Size == 512` unchanged, `164`B spare remaining). Loved gifts (`GiftReaction.Loved`) and partner gifts are recorded as keepsakes; eviction replaces the oldest non-partner slot.
+- **Safety floor & gating (`GiftTargeting`):**
+  - `SafetyFloor = max(RationPrice, RationReferencePrice) * 3` (`60g` at opening `15g` rations / `20g` reference price, never dropping below `60g` even if a generous player discounts rations to `5g`), leaving a `60g..80g` spare-gold window below `ComfortablePurse` (`80g`) where every caravan personal good (`10g–18g`) is affordable without starving rations, gear, or day-off wealth.
+  - Explicit waking wants (`Want.TreatMyself`, `Want.GiftForAFriend` via `WantTarget.Good`) run on any awake non-night hour when free; spontaneous gifting runs only on `DayIntention.Rest` (day off) for peers with `Warmth >= 30`, `Trust >= 20`, `KnownFact.Taste` already learned, `!KnownFact.Gifted`, and last talk outcome `!= Awkward`.
+  - `GiveGiftGoal` (`Motive.Want`, `ActivityFamily.Leisure`) with `BuyGiftAction` (`HasGift = 50`) and `GiveGiftAction` (`GiftGiven = 51`; `52/64` facts total) never runs at night (`RoutineBlock.Night`) or when hungry, tired, hurt, on an expedition, or on shift.
+- **Tavern dice wagers (`L5.5`, Q6):** `Activity.Dice` carries `WagerGold = 2`. Finishing a dice spell with another seated dice player holding `>= 10g` resolves a strictly conserved `2g` peer-to-peer transfer (`IEconomyLedger.TryTransferBetweenAgents`, `SimRandomSalt.Wager = 28`) and stamps `Thought.WonAtDice` (`+2` / `6h`).
+
+### 8.2 Gate-seed measurements & performance (`L5.7`–`L5.8`, 2026-12-22)
+- **`GiftScenarioTests.MeasureGiftingOnTheGateSeeds`** (all 23 gate seeds, 7 game days, bare outpost, nothing injected):
+  - **17 / 23** seeds deliver thoughtful peer gifts matching a previously learned `KnownFact.Taste` with keepsakes (`69` peer gifts, `55` loved = **80% taste match rate**, `36` self-treats, `52` keepsakes held at day 7).
+  - **23 / 23** seeds resolve friendly `2g` dice wagers (`166` total, `~7.2` per seed).
+  - **22 / 23** days hold (`0` conservation violations, `0` intent faults).
+  - Live DoD **`AGiftFromTheHeart`** (gate seed 2): `3` peer gifts (`3` loved matching known tastes), `3` keepsakes, `4` dice wagers, mid-session save/load byte-for-byte identical at format `18`, `0` violations/faults/day failures.
+- **Regression measurements (23 gate seeds):** `LifeOneTogether` **8/23** all pass (vs 6/23 in LIFE-1), `APleasantRoom` **15/23** more evening / **14/23** all pass (`20.95h -> 22.61h`), `MeasureClearsOnTheGateSeeds` **21/23** cleared / **0** deaths / **23/23** days hold, `MeasureArchersOnTheGateSeeds` **8/23** cleared / **8/8** never in reach, `TheOutpostRemembers` **17/23** epithet / **5/23** scar, `TheBeetleThatRemembers` **5/23** named & avenged, `EconomySoak` **21/21** within pace bands (`0` starving, `0` collapses, `0` violations).
+- **`PopulationScalingProbe`** (Release, 20,000 ticks, ledger balanced `True`): **12 crawlers (cold)** `5,578 ticks/s`, **16 crawlers** `27,201 ticks/s`, **24 crawlers** `11,050 ticks/s`, **48 crawlers** `6,824 ticks/s` (still above LIFE-1 Plan 3's `6.0k ticks/s` at 48 crawlers).

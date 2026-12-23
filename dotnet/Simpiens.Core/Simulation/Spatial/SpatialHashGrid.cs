@@ -319,7 +319,8 @@ namespace Simpiens.Simulation.Spatial
                     _currentTickSnapshot.AddFallen(new FallenView(node.Id, pos, node.Agent.BleedsOutAt, node.Agent.CarriedBy, party));
                 }
                 float hunger = node.Agent != null ? node.Agent.Hunger : 0f;
-                var snapshot = new EntitySnapshot(node.Id, pos, node.Velocity, radius, type, isCollapsed, hunger, node.ResourceKind);
+                byte tasteLike = node.Agent != null ? (byte)node.Agent.Life.TasteLike : (byte)0;
+                var snapshot = new EntitySnapshot(node.Id, pos, node.Velocity, radius, type, isCollapsed, hunger, node.ResourceKind, tasteLike);
 
                 // Find cells overlapped by this entity
                 int minX = SimMath.Max(0, SimMath.FloorToInt((pos.X - radius + offsetX) / _cellSize));

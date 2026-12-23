@@ -166,7 +166,14 @@ namespace Simpiens.Simulation.Items
             // The tavern's menu (Epic LIFE-1 plan 2, T.3, D19): served, never carried; what they do is their activity's row (an
             // ale's fun, a supper's meal), so they carry no consume effect of their own
             new ItemDefinition(ItemType.Ale, "Ale", "Ale", ItemCategory.Served, ItemRarity.Common),
-            new ItemDefinition(ItemType.Stew, "Stew", "Stew", ItemCategory.Served, ItemRarity.Common)
+            new ItemDefinition(ItemType.Stew, "Stew", "Stew", ItemCategory.Served, ItemRarity.Common),
+            // Personal goods & gifts (Epic LIFE-2, L5.1, Q4): one per TasteTag, bought with spare gold or forged
+            new ItemDefinition(ItemType.SpicedCake, "SpicedCake", "Spiced Cake", ItemCategory.Personal, ItemRarity.Common, maxStack: 8) { Taste = Simpiens.Simulation.Life.TasteTag.Sweet },
+            new ItemDefinition(ItemType.CarvedCharm, "CarvedCharm", "Carved Charm", ItemCategory.Personal, ItemRarity.Uncommon, maxStack: 8) { Taste = Simpiens.Simulation.Life.TasteTag.Crafted },
+            new ItemDefinition(ItemType.WovenScarf, "WovenScarf", "Woven Scarf", ItemCategory.Personal, ItemRarity.Common, maxStack: 8) { Taste = Simpiens.Simulation.Life.TasteTag.Warm },
+            new ItemDefinition(ItemType.GlassCurio, "GlassCurio", "Glass Curio", ItemCategory.Personal, ItemRarity.Uncommon, maxStack: 8) { Taste = Simpiens.Simulation.Life.TasteTag.Curious },
+            new ItemDefinition(ItemType.SilverBand, "SilverBand", "Silver Band", ItemCategory.Personal, ItemRarity.Rare, maxStack: 8) { Taste = Simpiens.Simulation.Life.TasteTag.Finer },
+            new ItemDefinition(ItemType.PressedBloom, "PressedBloom", "Pressed Bloom", ItemCategory.Personal, ItemRarity.Common, maxStack: 8) { Taste = Simpiens.Simulation.Life.TasteTag.Wild }
         };
 
         private static ItemDefinition Primer(ItemType id, string name, string displayName, Simpiens.Simulation.Skills.SkillWork work) =>

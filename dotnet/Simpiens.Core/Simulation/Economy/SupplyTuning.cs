@@ -149,7 +149,14 @@ namespace Simpiens.Simulation.Economy
             CaravanTerms.Supplies(ItemType.Ale, stockCap: 12, wholesaleCost: 2, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar,
                 replacedBy: Simpiens.Simulation.Items.StationKind.BrewBarrel), // the barrel's ale replaces it (Epic PLACES plan 2, T.6)
             CaravanTerms.Supplies(ItemType.Stew, stockCap: 8, wholesaleCost: 4, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar,
-                replacedBy: Simpiens.Simulation.Items.StationKind.Kitchen)) // and the kitchen's stew
+                replacedBy: Simpiens.Simulation.Items.StationKind.Kitchen), // and the kitchen's stew
+            // Personal goods & gifts (Epic LIFE-2, L5.1, Q4): modest shelf caps and light wholesale (12g total on Visit 1) so the stall stocks every taste without straining early treasuries
+            CaravanTerms.Supplies(ItemType.SpicedCake, stockCap: 2, wholesaleCost: 1, SupplyService.PersonalSinkName),
+            CaravanTerms.Supplies(ItemType.CarvedCharm, stockCap: 1, wholesaleCost: 2, SupplyService.PersonalSinkName),
+            CaravanTerms.Supplies(ItemType.WovenScarf, stockCap: 2, wholesaleCost: 1, SupplyService.PersonalSinkName),
+            CaravanTerms.Supplies(ItemType.GlassCurio, stockCap: 1, wholesaleCost: 2, SupplyService.PersonalSinkName),
+            CaravanTerms.Supplies(ItemType.SilverBand, stockCap: 1, wholesaleCost: 2, SupplyService.PersonalSinkName),
+            CaravanTerms.Supplies(ItemType.PressedBloom, stockCap: 2, wholesaleCost: 1, SupplyService.PersonalSinkName))
             // The producer's "Soften arrears. Reduce the rent for the player" (Epic PLACES plan 3, 2026-11-30): the upkeep a visit (80g
             // until then) and the working capital it leaves the stall
             .WithUpkeep(UpkeepDefault, WorkingCapitalDefault);

@@ -19,8 +19,10 @@ namespace Simpiens.Client.Tests
             var ui = UiDriver.Start(new ClientOptions(), 1280, 720);
             var crawler = ui.Game.Session.Simulation.Host.CrawlerStates.First(c => !c.IsDrifter);
             long now = ui.Game.Session.Simulation.Clock.CurrentTick;
-            var life = crawler.Life; // a thought, so the day has a line (a view test; the live scenario thinks them)
+            var life = crawler.Life; // a thought & keepsake, so Mind and Today have live lines (a view test; live scenarios generate them)
             ThoughtRules.Think(ref life, Thought.SleptInABunk, default, (uint)now);
+            var peer = ui.Game.Session.Simulation.Host.CrawlerStates.Last(c => !c.IsDrifter && c.AgentId != crawler.AgentId);
+            KeepsakeRules.Record(ref life, peer.AgentId, Simpiens.Simulation.Economy.ItemType.CarvedCharm, Simpiens.Simulation.Items.Grades.Standard, (uint)now, isLoved: true, isPartner: false);
             crawler.Life = life;
             ui.Game.Session.DashboardModel.SelectCrawler(crawler.AgentId);
             ui.Game.Play.Dashboard.TogglePanels();
@@ -32,6 +34,8 @@ namespace Simpiens.Client.Tests
             ui.Frame(5);
             Assert.Equal(1, panels.TabShown);
             Assert.Contains("(", panels.MindMoodShown); // "Good (+12): Slept in a bunk"
+            Assert.Contains("Likes:", panels.MindTasteShown);
+            Assert.Contains("Keepsakes: Carved Charm from ", panels.MindKeepsakesShown);
             Assert.Contains(panels.MindLinesShown, l => l.StartsWith("Slept in a bunk +3"));
 
             panels.ShowTab(2);
@@ -58,6 +62,11 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start(new ClientOptions(), 1280, 720);
             var crawler = ui.Game.Session.Simulation.Host.CrawlerStates.First(c => !c.IsDrifter);
+            var peers = ui.Game.Session.Simulation.Host.CrawlerStates.Where(c => !c.IsDrifter && c.AgentId != crawler.AgentId).Take(2).ToArray();
+            var life = crawler.Life;
+            KeepsakeRules.Record(ref life, peers[0].AgentId, Simpiens.Simulation.Economy.ItemType.CarvedCharm, Simpiens.Simulation.Items.Grades.Standard, 10u, isLoved: true, isPartner: false);
+            KeepsakeRules.Record(ref life, peers[1].AgentId, Simpiens.Simulation.Economy.ItemType.SilverBand, Simpiens.Simulation.Items.Grades.Standard, 20u, isLoved: true, isPartner: false);
+            crawler.Life = life;
             ui.Game.Session.DashboardModel.SelectCrawler(crawler.AgentId);
             ui.Game.Play.Dashboard.TogglePanels();
             ui.Frame(10);

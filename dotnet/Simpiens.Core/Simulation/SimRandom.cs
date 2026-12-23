@@ -80,5 +80,7 @@ namespace Simpiens.Simulation
         public const uint Intention = 23; // a crawler's intention for its day, drawn once a routine day (Epic LIFE-1 plan 3, R.7, D34)
         public const uint Chemistry = 25; // deterministic symmetric spark between two crawlers (Epic LIFE-2, L4.1, Q3)
         public const uint Conversation = 26; // topic tie-break & outcome variance in a conversation (Epic LIFE-2, L4.2)
+        public const uint Taste = 27; // deterministic (like, dislike) taste draw at spawn (Epic LIFE-2, L5.0, Q4)
+        public const uint Wager = 28; // deterministic winner of a friendly tavern dice wager (Epic LIFE-2, L5.5, Q6)
     }
 }

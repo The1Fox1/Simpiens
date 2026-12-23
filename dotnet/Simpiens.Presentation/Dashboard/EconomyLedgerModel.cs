@@ -221,6 +221,7 @@ namespace Simpiens.Presentation.Dashboard
                 + ledger.GetSinkTotal(SupplyService.CaravanSinkName)
                 + ledger.GetSinkTotal(SupplyService.GearSinkName)
                 + ledger.GetSinkTotal(SupplyService.ManualSinkName)
+                + ledger.GetSinkTotal(SupplyService.PersonalSinkName)
                 + ledger.GetSinkTotal(WorkshopService.ConstructionSinkName)
                 + ledger.GetSinkTotal(Simpiens.Simulation.Places.DecorService.SinkName);
             return new LedgerSnapshot(

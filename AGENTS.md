@@ -198,7 +198,7 @@ CI (`.github/workflows/dotnet.yml`) runs the tests (the client's in the pinned i
   5. The map nodes that yield it.
   6. Optionally, bespoke words in `ItemTexts`.
   - Nothing else: the stall, the caravan, the crawlers and the merchant terminal follow (`ItemSystemProofTests` adds one this way).
-  - If the stall's goods would pass `TradeStallData.GoodsCapacity` (8), raise it: that changes the save format.
+  - If the stall's goods would pass `TradeStallData.GoodsCapacity` (48, raised from 32 at Epic LIFE-2 Plan 2, format 18), raise it: that changes the save format.
 - **Take out of the economy:** drop its stall and caravan terms (glowstone was taken out this way in `ItemSystemProofTests`).
 - **Remove from the game:** delete its definition and mark its `ItemType` value retired; saves holding it are refused on load.
 - **Quirks kept on purpose.** Each is a behaviour change to make deliberately, with its golden re-record in its own commit; `ItemNamesTests` lists where they name items.
@@ -295,6 +295,14 @@ CI (`.github/workflows/dotnet.yml`) runs the tests (the client's in the pinned i
   3. Its eligibility/bonus weight (and any special effect, if not already covered by `LearnsFacts`) in `ConversationRules`.
 - **Nothing else:** deterministic selection on `SimRandomSalt.Conversation`, outcome rolls from `PairChemistry` + `MoodBand`, chronicle packing (`PackExtra`), `TemplateNarrativeFormatter` prose, `DossierModel` last-talk tooltips, and save round-trips follow.
 - **The checks:** `ConversationValidator` (0-byte steady execution, topic packing, chemistry divergence, bounded `MapShare`); `ConversationNamesTests` (code names a `ConversationTopic` only in `ConversationTable` and `ConversationRules`).
+
+### Adding a taste tag or personal good
+- **A taste tag is a row** (Epic LIFE-2 plan 2, L5.0, A2): what personal goods carry and crawlers like/dislike (saved in `CrawlerLife` bytes `296..297`, drawn on `SimRandomSalt.Taste = 27`).
+  1. A `TasteTag` value (`1..15`, under `TasteTable.Capacity`). Never reuse one: `CrawlerLife` and `ItemDefinition.Taste` store it.
+  2. Its row in `TasteTable`: display name, personality affinity weights for spawn draw (`TasteRules.Draw`), and description.
+  3. At least one personal good in `ItemCatalog` with `ItemCategory.Personal` and `Taste = <tag>` (plus `ItemArt`, `ItemTexts`, `EconomyTuning` item terms, and optional `SupplyTuning` caravan terms or `RecipeBook` recipe).
+- **Nothing else:** spawn taste draws, `GiftTargeting` safety-floor shopping (`SafetyFloor = max(RationPrice, RationReferencePrice) * 3`), `GiveGiftAction` delivery, `KeepsakeRules` keepsake recording in `CrawlerLife` (`300..347`), `MindModel` taste/keepsake lines, and `WorldEffects`/`WorldAudioDirector` gift cues follow.
+- **The checks:** `TasteValidator` & `GiftingValidator` (including end-to-end `GoapPlanner` `BuyGift -> GiveGift`, safety floor, keepsakes, conserved dice wagers, and 0-byte allocs); `TasteNamesTests` (code names a `TasteTag` only in `TasteTable`, `TasteRules`, and `ItemCatalog`).
 
 ### Adding a chronotype
 - **A chronotype is a value and a waking hour** (Epic LIFE-1 plan 3, R.1, D28): a `Chronotype` value (a byte, never reused: byte 279 of the life record holds it; 0 is the average), its waking minute in `Routine.WakeMinute`, and its odds in `Routine.Draw` (the draw's constants; a new one takes its share from the average's).

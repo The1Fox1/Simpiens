@@ -54,6 +54,8 @@ namespace Simpiens.Cognition.Planning.Domain
             graph.RegisterAction(new DrillAction(pathfinder)); // Epic 11, S3.4
             graph.RegisterAction(new RecreateAction(pathfinder)); // Epic LIFE-1 plan 2, L2.6
             graph.RegisterAction(new FulfilWantAction(pathfinder)); // W.3
+            graph.RegisterAction(new BuyGiftAction()); // Epic LIFE-2, L5.4
+            graph.RegisterAction(new GiveGiftAction(pathfinder));
             return graph;
         }
 
@@ -79,6 +81,7 @@ namespace Simpiens.Cognition.Planning.Domain
                 new ReadManualGoal(),
                 new DrillGoal(), // Epic 11, S3.4
                 new FulfilWantGoal(), // Epic LIFE-1 plan 2, W.3: a want before a plain spell, on a tie
+                new GiveGiftGoal(), // Epic LIFE-2, L5.4: personal treats and gifts with spare gold
                 new RecreateGoal(), // Epic LIFE-1 plan 2, L2.6: after the training goals, before earning
                 new LiquidateSalvageGoal(),
                 new FulfillBountyGoal(),

@@ -155,7 +155,7 @@ namespace Simpiens.Cognition.Planning
             {
                 var slot = life.WantAt(w);
                 var row = WantTable.Get((Want)slot.Want);
-                if (row == null || context.CurrentTick >= slot.ExpiresAt || row.Target == WantTarget.Friend) continue;
+                if (row == null || context.CurrentTick >= slot.ExpiresAt || row.Target == WantTarget.Friend || row.Target == WantTarget.Good) continue;
                 for (int v = 0; v < map.Venues.Count; v++)
                 {
                     if (slot.Venue != 0 && slot.Venue != v + 1) continue;

@@ -26,6 +26,9 @@ namespace Simpiens.Simulation.Economy
         /// <summary>The ledger's sink for the tavern's menu the caravan brings (Epic LIFE-1 plan 2, T.3, D19).</summary>
         public const string TavernSinkName = "TavernWholesale";
 
+        /// <summary>The ledger's sink for personal goods &amp; gifts the caravan brings (Epic LIFE-2, L5.1, Q4).</summary>
+        public const string PersonalSinkName = "PersonalWholesale";
+
         private readonly struct DormantEntry
         {
             public readonly EntityId ResourceId;

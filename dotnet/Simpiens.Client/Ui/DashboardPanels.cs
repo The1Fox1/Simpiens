@@ -51,13 +51,13 @@ namespace Simpiens.Client.Ui
 
         // The dossier's tabs (Epic LIFE-1, L1.7, D10; Epic UI-6, UI6-1): Crawler, Mind, Today and Bonds
         private readonly ContainerRuntime _crawlerTab, _mindTab, _todayTab, _bondsTab;
-        private readonly TextRuntime _mindMood, _mindWhy, _todayEmpty;
+        private readonly TextRuntime _mindMood, _mindTaste, _mindKeepsakes, _mindWhy, _todayEmpty;
         private readonly GraphicalUiElement _mindList, _mindDecisionList, _todayList;
         private readonly List<TextRuntime> _mindRows = new List<TextRuntime>(24), _mindDecisionRows = new List<TextRuntime>(4), _todayRows = new List<TextRuntime>(32);
         private int _tab;
 
         /// <summary>The Mind, Today and Bonds tabs' lists: at 720 rows they end inside the frame.</summary>
-        public const float MindListHeight = 148f, TodayListHeight = 306f, BondsListHeight = 300f;
+        public const float MindListHeight = 108f, TodayListHeight = 306f, BondsListHeight = 300f;
         private const float TabHeight = 18f;
         private readonly PortraitAtlas _portraits;
         private readonly ContainerRuntime _detail, _dossier, _who;
@@ -328,10 +328,16 @@ namespace Simpiens.Client.Ui
             _mindTab.Children.Add(Window.SubHeader("MOOD"));
             _mindMood = Wrapped(string.Empty, UiStyle.TextLight, UiText.Body);
             _mindTab.Children.Add(_mindMood);
+            _mindTaste = Wrapped(string.Empty, UiStyle.TextSecondary, UiText.Small);
+            _mindTaste.Visible = false;
+            _mindTab.Children.Add(_mindTaste);
+            _mindKeepsakes = Wrapped(string.Empty, UiStyle.TextLight, UiText.Small);
+            _mindKeepsakes.Visible = false;
+            _mindTab.Children.Add(_mindKeepsakes);
             _mindTab.Children.Add(Window.SubHeader("WHY THIS GOAL"));
             _mindWhy = Wrapped(string.Empty, UiStyle.Accent, UiText.Small);
             _mindTab.Children.Add(_mindWhy);
-            _mindDecisionList = Scroll(_mindTab, 64f, 2f);
+            _mindDecisionList = Scroll(_mindTab, 50f, 2f);
             _mindTab.Children.Add(Window.SubHeader("WHAT WEIGHS ON THEM"));
             _mindList = Scroll(_mindTab, MindListHeight, 2f);
             _dossierDetails.Children.Add(_mindTab);
@@ -426,6 +432,12 @@ namespace Simpiens.Client.Ui
 
         /// <summary>The Mind tab's mood line as shown.</summary>
         public string MindMoodShown => _mindMood.Text;
+
+        /// <summary>The Mind tab's personal tastes line as shown (Epic LIFE-2, L5.6); empty when hidden.</summary>
+        public string MindTasteShown => _mindTaste.Visible ? _mindTaste.Text : string.Empty;
+
+        /// <summary>The Mind tab's keepsakes line as shown (Epic LIFE-2, L5.6); empty when hidden.</summary>
+        public string MindKeepsakesShown => _mindKeepsakes.Visible ? _mindKeepsakes.Text : string.Empty;
 
         /// <summary>The Mind tab's "Why this goal" headline as shown (Epic UI-6, UI6-2).</summary>
         public string MindWhyShown => _mindWhy.Text;
@@ -704,6 +716,12 @@ namespace Simpiens.Client.Ui
             {
                 var mind = dossier.Mind;
                 UiParts.SetText(_mindMood, mind.Headline);
+                bool hasTaste = mind.TasteLine.Length > 0;
+                if (_mindTaste.Visible != hasTaste) _mindTaste.Visible = hasTaste;
+                if (hasTaste) UiParts.SetText(_mindTaste, mind.TasteLine);
+                bool hasKeepsakes = mind.KeepsakeLine.Length > 0;
+                if (_mindKeepsakes.Visible != hasKeepsakes) _mindKeepsakes.Visible = hasKeepsakes;
+                if (hasKeepsakes) UiParts.SetText(_mindKeepsakes, mind.KeepsakeLine);
                 UiParts.SetText(_mindWhy, mind.DecisionHeadline.Length > 0 ? mind.DecisionHeadline : "No recent decision recorded yet.");
                 ShowLines(_mindDecisionList, _mindDecisionRows, mind.Decisions.Count, i => mind.Decisions[i].Text, UiStyle.TextLight);
                 ShowLines(_mindList, _mindRows, mind.Lines.Count, i => mind.Lines[i].Text, UiStyle.TextLight);

@@ -76,7 +76,7 @@ namespace Simpiens.Simulation.Economy
     [StructLayout(LayoutKind.Sequential)]
     public readonly struct TradeStallData : IEquatable<TradeStallData>
     {
-        public const int GoodsCapacity = 32; // 24 until Epic 11's S3.2 (D11): room for the manuals, inside format 12; 8 until Epic 10 Part 2's W3 (D49), 10 until Epic 10 Part 3's K1.2, 16 until K4.4 (D25): room for Part 3's arms, armour and materials inside the PR's one format raise
+        public const int GoodsCapacity = 48; // 32 until Epic LIFE-2 plan 2 (L5.1, format 18): room for the 6 personal goods plus headroom; 24 until Epic 11's S3.2 (D11): room for the manuals, inside format 12; 8 until Epic 10 Part 2's W3 (D49), 10 until Epic 10 Part 3's K1.2, 16 until K4.4 (D25)
 
         public readonly EntityId StallEntityId;
         public readonly Vec2 Position;

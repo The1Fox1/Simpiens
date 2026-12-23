@@ -90,6 +90,19 @@ namespace Simpiens.Simulation.Life
         ComfortedBy = 42,
         /// <summary>Heard encouraging deeds or outpost news in conversation (Epic LIFE-2, L4.1).</summary>
         HeardGoodNews = 43,
+        // Personal goods, gifts & tavern wagers (Epic LIFE-2, L5.2)
+        /// <summary>Received a gift matching their favourite taste (names the giver).</summary>
+        LovedGift = 44,
+        /// <summary>Received a thoughtful gift (names the giver).</summary>
+        ThoughtfulGift = 45,
+        /// <summary>Received a gift matching their disliked taste (names the giver).</summary>
+        AwkwardGift = 46,
+        /// <summary>Gave a gift to a peer (names the recipient).</summary>
+        GaveAGift = 47,
+        /// <summary>Bought themselves a personal treat at the stall.</summary>
+        TreatedMyself = 48,
+        /// <summary>Won a friendly tavern dice wager (Q6).</summary>
+        WonAtDice = 49,
     }
 
     /// <summary>What a thought is about: a need met or missed, an event in its life, or another crawler.</summary>
@@ -222,6 +235,13 @@ namespace Simpiens.Simulation.Life
                 new ThoughtDefinition(Thought.AwkwardTalk, "AwkwardTalk", "Awkward talk with {0}", -2, 4, 2, 0.5f, ThoughtKind.Social),
                 new ThoughtDefinition(Thought.ComfortedBy, "ComfortedBy", "Comforted by {0}", 4, 12, 1, 1f, ThoughtKind.Social),
                 new ThoughtDefinition(Thought.HeardGoodNews, "HeardGoodNews", "Heard good news", 3, 8, 2, 0.5f, ThoughtKind.Event),
+                // Epic LIFE-2 Plan 2 (L5.2): gifts, personal treats, and friendly dice wagers
+                new ThoughtDefinition(Thought.LovedGift, "LovedGift", "Loved {0}'s gift", 7, 24, 2, 0.5f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.ThoughtfulGift, "ThoughtfulGift", "A gift from {0}", 4, 16, 2, 0.5f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.AwkwardGift, "AwkwardGift", "An odd gift from {0}", -2, 8, 2, 0.5f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.GaveAGift, "GaveAGift", "Gave {0} a gift", 4, 12, 2, 0.5f, ThoughtKind.Social),
+                new ThoughtDefinition(Thought.TreatedMyself, "TreatedMyself", "Treated myself at the stall", 3, 10, 2, 0.5f, ThoughtKind.Event),
+                new ThoughtDefinition(Thought.WonAtDice, "WonAtDice", "Won at dice", 2, 6, 2, 0.5f, ThoughtKind.Event),
             };
             var byId = new ThoughtDefinition[Capacity];
             foreach (var row in rows)
