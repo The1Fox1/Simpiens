@@ -51,13 +51,15 @@ namespace Simpiens.Client.Ui
 
         // The dossier's tabs (Epic LIFE-1, L1.7, D10; Epic UI-6, UI6-1): Crawler, Mind, Today and Bonds
         private readonly ContainerRuntime _crawlerTab, _mindTab, _todayTab, _bondsTab;
-        private readonly TextRuntime _mindMood, _mindTaste, _mindKeepsakes, _mindWhy, _todayEmpty;
+        private readonly TextRuntime _mindMood, _mindTaste, _mindKeepsakes, _mindAspiration, _mindPetitionText, _mindWhy, _todayEmpty;
+        private readonly ContainerRuntime _mindPetitionRow;
+        private string _mindPetitionTip;
         private readonly GraphicalUiElement _mindList, _mindDecisionList, _todayList;
         private readonly List<TextRuntime> _mindRows = new List<TextRuntime>(24), _mindDecisionRows = new List<TextRuntime>(4), _todayRows = new List<TextRuntime>(32);
         private int _tab;
 
         /// <summary>The Mind, Today and Bonds tabs' lists: at 720 rows they end inside the frame.</summary>
-        public const float MindListHeight = 108f, TodayListHeight = 306f, BondsListHeight = 300f;
+        public const float MindListHeight = 64f, TodayListHeight = 306f, BondsListHeight = 300f;
         private const float TabHeight = 18f;
         private readonly PortraitAtlas _portraits;
         private readonly ContainerRuntime _detail, _dossier, _who;
@@ -340,6 +342,33 @@ namespace Simpiens.Client.Ui
             _mindKeepsakes = Wrapped(string.Empty, UiStyle.TextLight, UiText.Small);
             _mindKeepsakes.Visible = false;
             _mindTab.Children.Add(_mindKeepsakes);
+            _mindAspiration = Wrapped(string.Empty, UiStyle.Accent, UiText.Small);
+            _mindAspiration.Visible = false;
+            _mindTab.Children.Add(_mindAspiration);
+            _mindPetitionRow = new ContainerRuntime
+            {
+                WidthUnits = DimensionUnitType.RelativeToParent,
+                Width = 0f,
+                Height = 22f,
+                Visible = false,
+                HasEvents = true,
+            };
+            _mindPetitionText = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
+            UiParts.CentreVertically(_mindPetitionText);
+            _mindPetitionRow.Children.Add(_mindPetitionText);
+            DeclinePetitionButton = UiParts.Button("Decline", 60f, 22f, UiText.SmallBold);
+            DeclinePetitionButton.Visual.XUnits = GeneralUnitType.PixelsFromLarge;
+            DeclinePetitionButton.Visual.XOrigin = HorizontalAlignment.Right;
+            DeclinePetitionButton.Visual.X = 0f;
+            DeclinePetitionButton.Click += (_, _) => _model.Dossier.AnswerPetition(grant: false);
+            GrantPetitionButton = UiParts.PrimaryButton("Grant", 54f, 22f, UiText.SmallBold);
+            GrantPetitionButton.Visual.XUnits = GeneralUnitType.PixelsFromLarge;
+            GrantPetitionButton.Visual.XOrigin = HorizontalAlignment.Right;
+            GrantPetitionButton.Visual.X = -66f;
+            GrantPetitionButton.Click += (_, _) => _model.Dossier.AnswerPetition(grant: true);
+            _mindPetitionRow.Children.Add(GrantPetitionButton.Visual);
+            _mindPetitionRow.Children.Add(DeclinePetitionButton.Visual);
+            _mindTab.Children.Add(_mindPetitionRow);
             _mindTab.Children.Add(Window.SubHeader("WHY THIS GOAL"));
             _mindWhy = Wrapped(string.Empty, UiStyle.Accent, UiText.Small);
             _mindTab.Children.Add(_mindWhy);
@@ -445,6 +474,15 @@ namespace Simpiens.Client.Ui
 
         /// <summary>The Mind tab's keepsakes line as shown (Epic LIFE-2, L5.6); empty when hidden.</summary>
         public string MindKeepsakesShown => _mindKeepsakes.Visible ? _mindKeepsakes.Text : string.Empty;
+
+        /// <summary>The Mind tab's aspiration line as shown (Epic LIFE-3, L7.4); empty when hidden.</summary>
+        public string MindAspirationShown => _mindAspiration.Visible ? _mindAspiration.Text : string.Empty;
+
+        /// <summary>The Mind tab's open petition line as shown (Epic LIFE-3, L7.4); empty when hidden.</summary>
+        public string MindPetitionShown => _mindPetitionRow.Visible ? _mindPetitionText.Text : string.Empty;
+
+        public Button GrantPetitionButton { get; }
+        public Button DeclinePetitionButton { get; }
 
         /// <summary>The Mind tab's "Why this goal" headline as shown (Epic UI-6, UI6-2).</summary>
         public string MindWhyShown => _mindWhy.Text;
@@ -737,6 +775,18 @@ namespace Simpiens.Client.Ui
                 bool hasKeepsakes = mind.KeepsakeLine.Length > 0;
                 if (_mindKeepsakes.Visible != hasKeepsakes) _mindKeepsakes.Visible = hasKeepsakes;
                 if (hasKeepsakes) UiParts.SetText(_mindKeepsakes, mind.KeepsakeLine);
+                bool hasAspiration = mind.AspirationLine.Length > 0;
+                if (_mindAspiration.Visible != hasAspiration) _mindAspiration.Visible = hasAspiration;
+                if (hasAspiration) UiParts.SetText(_mindAspiration, mind.AspirationLine);
+                bool hasPetition = mind.HasOpenPetition;
+                if (_mindPetitionRow.Visible != hasPetition) _mindPetitionRow.Visible = hasPetition;
+                if (hasPetition) UiParts.SetText(_mindPetitionText, mind.PetitionTitle);
+                string petTip = hasPetition ? mind.PetitionLine : null;
+                if (!string.Equals(_mindPetitionTip, petTip, System.StringComparison.Ordinal))
+                {
+                    _mindPetitionTip = petTip;
+                    Tips?.Register(_mindPetitionRow, petTip);
+                }
                 UiParts.SetText(_mindWhy, mind.DecisionHeadline.Length > 0 ? mind.DecisionHeadline : "No recent decision recorded yet.");
                 ShowLines(_mindDecisionList, _mindDecisionRows, mind.Decisions.Count, i => mind.Decisions[i].Text, UiStyle.TextLight);
                 ShowLines(_mindList, _mindRows, mind.Lines.Count, i => mind.Lines[i].Text, UiStyle.TextLight);

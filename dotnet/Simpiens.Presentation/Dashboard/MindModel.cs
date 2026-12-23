@@ -76,6 +76,30 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>One-line summary of keepsakes: "Keepsakes: Carved Charm from Mara"; empty when none.</summary>
         public string KeepsakeLine { get; private set; } = string.Empty;
 
+        /// <summary>Resident aspiration progress (Epic LIFE-3, L7.4): "Aspiration: Master a craft (4/6)" or "(Fulfilled)"; empty when none.</summary>
+        public string AspirationLine { get; private set; } = string.Empty;
+
+        /// <summary>True when the resident holds an open petition awaiting the patron's answer (Epic LIFE-3, L7.4).</summary>
+        public bool HasOpenPetition { get; private set; }
+
+        /// <summary>Short petition header for the compact button row: "Petition: Guild oath"; empty when none.</summary>
+        public string PetitionTitle { get; private set; } = string.Empty;
+
+        /// <summary>Full petition description: "Petition: Guild oath — asked to join the guild"; empty when none.</summary>
+        public string PetitionLine { get; private set; } = string.Empty;
+
+        /// <summary>True when the player may answer an open petition in the dossier.</summary>
+        public bool CanAnswerPetition => HasOpenPetition;
+
+        private AspirationKind _cachedAspKind;
+        private AspirationStage _cachedAspStage;
+        private uint _cachedAspProgress;
+        private string _cachedAspLine = string.Empty;
+        private PetitionKind _cachedPetKind;
+        private PetitionState _cachedPetState;
+        private string _cachedPetTitle = string.Empty;
+        private string _cachedPetLine = string.Empty;
+
         /// <summary>The need terms, then the thoughts, each by size, the largest first.</summary>
         public IReadOnlyList<Line> Lines => _lines;
 
@@ -94,13 +118,16 @@ namespace Simpiens.Presentation.Dashboard
             HasCrawler = agent != null;
             Mood = 0;
             Band = MoodBand.None;
-            MoodText = Reason = ReasonInLine = Headline = TasteLine = KeepsakeLine = DecisionHeadline = string.Empty;
+            MoodText = Reason = ReasonInLine = Headline = TasteLine = KeepsakeLine = AspirationLine = PetitionTitle = PetitionLine = DecisionHeadline = string.Empty;
+            HasOpenPetition = false;
             if (agent == null) return;
 
             var life = agent.Life;
             Mood = MoodRules.Of(agent.Needs, agent.Health, agent.IsDowned, life, tick);
             Band = MoodRules.BandOf(Mood);
             MoodText = LifeTexts.BandWord(Band) + " (" + LifeTexts.Value(Mood) + ")";
+
+            UpdateAspirationAndPetition(in life);
 
             TasteLine = FormatTastes(life.TasteLike, life.TasteDislike);
             for (int i = 0; i < CrawlerLife.KeepsakeCapacity; i++)
@@ -157,6 +184,55 @@ namespace Simpiens.Presentation.Dashboard
             Headline = Reason.Length > 0 ? MoodText + ": " + Reason : MoodText;
             DecisionTexts.Build(agent, _decisions, out var decisionHeadline);
             DecisionHeadline = decisionHeadline;
+        }
+
+        private void UpdateAspirationAndPetition(in CrawlerLife life)
+        {
+            var aspKind = life.AspirationKind;
+            var aspStage = life.AspirationStage;
+            uint aspProgress = life.AspirationProgress;
+            if (aspKind != _cachedAspKind || aspStage != _cachedAspStage || aspProgress != _cachedAspProgress)
+            {
+                _cachedAspKind = aspKind;
+                _cachedAspStage = aspStage;
+                _cachedAspProgress = aspProgress;
+                if (aspKind == AspirationKind.None || aspStage == AspirationStage.None)
+                {
+                    _cachedAspLine = string.Empty;
+                }
+                else
+                {
+                    string name = AspirationTable.DisplayNameOf(aspKind);
+                    if (aspStage == AspirationStage.Fulfilled)
+                        _cachedAspLine = "Aspiration: " + name + " (Fulfilled)";
+                    else
+                        _cachedAspLine = "Aspiration: " + name + " (" + aspProgress + "/" + AspirationTable.TargetOf(aspKind) + ")";
+                }
+            }
+            AspirationLine = _cachedAspLine;
+
+            var petKind = life.PetitionKind;
+            var petState = life.PetitionState;
+            if (petKind != _cachedPetKind || petState != _cachedPetState)
+            {
+                _cachedPetKind = petKind;
+                _cachedPetState = petState;
+                if (petKind == PetitionKind.None || petState != PetitionState.Open)
+                {
+                    _cachedPetTitle = string.Empty;
+                    _cachedPetLine = string.Empty;
+                }
+                else
+                {
+                    string title = PetitionTable.TitleOf(petKind);
+                    string verb = PetitionTable.VerbOf(petKind);
+                    _cachedPetTitle = "Petition: " + title;
+                    _cachedPetLine = verb.Length > 0 ? "Petition: " + title + " — " + verb : _cachedPetTitle;
+                }
+            }
+            HasOpenPetition = petKind != PetitionKind.None && petState == PetitionState.Open;
+            PetitionTitle = _cachedPetTitle;
+            PetitionLine = _cachedPetLine;
         }
 
         private static string FormatTastes(TasteTag like, TasteTag dislike)

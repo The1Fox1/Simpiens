@@ -291,6 +291,16 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The Calm Frustration button works only with a crawler shown and a queue to send to.</summary>
         public bool CanCalm => HasCrawler && !IsDead && _context.Intervention != null;
 
+        /// <summary>True when the resident has an open petition and a command queue is available (Epic LIFE-3, L7.4).</summary>
+        public bool CanAnswerPetition => HasCrawler && !IsDead && _context.Intervention != null && Mind.HasOpenPetition;
+
+        /// <summary>Answers the resident's open petition through <see cref="InfluenceCommandType.AnswerPetition"/> (Epic LIFE-3, L7.4).</summary>
+        public void AnswerPetition(bool grant)
+        {
+            if (!CanAnswerPetition) return;
+            _context.Intervention.QueueInfluence(InfluenceEvent.CreateAnswerPetition("Player", CrawlerId, grant));
+        }
+
         /// <summary>Calm Frustration: queues a <see cref="CalmCrawlerCommand"/>; the crawler calms on the next tick (Unity changed it at once, from the UI).</summary>
         public void Calm()
         {

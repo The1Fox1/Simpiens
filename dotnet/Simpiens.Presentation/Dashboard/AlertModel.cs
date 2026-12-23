@@ -232,6 +232,16 @@ namespace Simpiens.Presentation.Dashboard
                     severity = AlertSeverity.Milestone; title = "Caravan arrived"; window = AlertTargetWindow.Merchant; break;
                 case ChronicleEventType.NewcomerArrived:
                     severity = AlertSeverity.Milestone; title = "Newcomer arrived"; break;
+                case ChronicleEventType.AspirationFulfilled:
+                    severity = AlertSeverity.Milestone; title = "Dream fulfilled"; break;
+                case ChronicleEventType.PetitionRaised:
+                {
+                    var petitioner = _context.Registry?.GetEntity(evt.ActorAId)?.Agent;
+                    if (petitioner == null || petitioner.HasLeft || !petitioner.Life.HasOpenPetition) return false;
+                    severity = AlertSeverity.Milestone;
+                    title = "Petition";
+                    break;
+                }
                 default:
                     return false;
             }
