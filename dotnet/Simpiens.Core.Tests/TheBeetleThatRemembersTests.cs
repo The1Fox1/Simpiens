@@ -110,7 +110,7 @@ namespace Simpiens.Core.Tests
         /// Lane slays it at t19218: Kwame's Avenger.
         /// Seed 1 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 3's moment no longer came.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(7); // 3 until re-picked at Epic LIFE-2 Plan 2 (L5 personal goods & gifts: 5/23 named & avenged with days holding; seed 7 named t25410, slain t25566 Hollis's Avenger); 5 until PLACES plan 4; 2 until plan 3's M.1; 1 until plan 2's M.4
+        private static readonly ulong Seed = ScenarioSeed.Or(9); // 7 until re-picked at Epic LIFE-2 Plan 3 (L6 bonds); 3 until LIFE-2 Plan 2 (L5 personal goods & gifts: 5/23 named & avenged with days holding; seed 7 named t25410, slain t25566 Hollis's Avenger); 5 until PLACES plan 4; 2 until plan 3's M.1; 1 until plan 2's M.4
 
         [Fact]
         public void TheBeetleThatRemembers()

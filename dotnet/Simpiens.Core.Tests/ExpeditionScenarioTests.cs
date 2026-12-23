@@ -93,7 +93,7 @@ namespace Simpiens.Core.Tests
         /// 24-hour day (Epic 10 Part 2, T5): the guild fills on day 2 and the hauls come home at about t21050 and t27670.
         /// </summary>
         /// <summary><c>TheGuildLoopPlaysThrough</c>'s seed: the default until a behaviour change moves it (re-picked through SIMPIENS_SCENARIO_SEED, Epic PLACES plan 3's M.1).</summary>
-        private static readonly ulong LoopSeed = ScenarioSeed.Or(2); // 1 until re-picked at Epic PLACES plan 4 (The Winding Delve); the default seed until plan 3's M.1: the innkeeper's tavern moved its moment
+        private static readonly ulong LoopSeed = ScenarioSeed.Or(1); // 2 until re-picked at Epic LIFE-2 Plan 3 (L6 bonds); 1 until PLACES plan 4 (The Winding Delve); the default seed until plan 3's M.1: the innkeeper's tavern moved its moment
 
         [Fact]
         public void TheGuildLoopPlaysThrough()

@@ -53,7 +53,7 @@ namespace Simpiens.Core.Tests
         /// Bleeding, seed 1 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 3's moment no longer came.
         /// Mid-fight, seed 424242 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and the default seed (20261009)'s moment no longer came.
         /// </summary>
-        private static readonly ulong TogetherSeed = ScenarioSeed.Or(1), BleedingSeed = ScenarioSeed.Or(7), MidFightSeed = ScenarioSeed.Or(424242); // Together: 20261009 until re-picked at Epic LIFE-2 Plan 2 (L5 live gifting moved a jitter onto 20261009); Bleeding: 3 until LIFE-2 Plan 2; Together: 1 until LIFE-2 Plan 1; Bleeding: 5 until PLACES plan 4; Together: 18 until plan 4's M.1
+        private static readonly ulong TogetherSeed = ScenarioSeed.Or(1), BleedingSeed = ScenarioSeed.Or(9), MidFightSeed = ScenarioSeed.Or(424242); // Bleeding: 7 until re-picked at Epic LIFE-2 Plan 3 (L6 bonds); Together: 20261009 until LIFE-2 Plan 2 (L5 live gifting moved a jitter onto 20261009); Bleeding: 3 until LIFE-2 Plan 2; Together: 1 until LIFE-2 Plan 1; Bleeding: 5 until PLACES plan 4; Together: 18 until plan 4's M.1
 
         /// <summary>The default seed (measured with K11.1a: see the epic's K11 entry).</summary>
         [Fact]
