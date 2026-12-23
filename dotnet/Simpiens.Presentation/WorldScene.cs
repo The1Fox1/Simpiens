@@ -317,7 +317,7 @@ namespace Simpiens.Presentation
             AddShots(viewSeconds);
             Effects.Present(Labels, Fog, _pen, Projection, viewSeconds);
 
-            if (selection != null) AddSelection(selection, viewSeconds);
+            if (selection != null) AddSelection(selection, frames, viewSeconds);
             if (hovered != default) AddHover(map, frames, selection, hovered, viewSeconds);
             if (map != null && frame != null)
             {
@@ -340,14 +340,62 @@ namespace Simpiens.Presentation
             Present(map, frames, viewSeconds, selection);
         }
 
-        /// <summary>A gold ring under the selected crawler and its name above it (Unity's CameraController), hidden with the crawler in the fog.</summary>
-        private void AddSelection(WorldSelection selection, float viewSeconds)
+        /// <summary>A gold ring under the selected crawler, its name above it, and fog-safe bond arcs to close peers.</summary>
+        private void AddSelection(WorldSelection selection, WorldViewFrames frames, float viewSeconds)
         {
             if (!selection.TryGetSelectedPosition(out var at)) return; // a crawler or a creature (K2.5)
             float shown = Fog.Visibility(at, viewSeconds);
             if (shown <= 0f) return;
             Add(DrawRole.Selection, 0f, _catalog.Piece(_ring, viewSeconds), at, Shown(White, shown));
             Labels.Add(new WorldLabel(selection.SelectedName(), at + _catalog.NameOffset, LabelKind.Name, Shown(NameColor, shown), _catalog.NameHeight));
+            AddBondArcs(selection.SelectedCrawler, at, shown, frames, viewSeconds);
+        }
+
+        private static readonly Rgba32 BondPartnerColor = new Rgba32(238, 138, 160, 215);
+        private static readonly Rgba32 BondRivalColor = new Rgba32(204, 82, 82, 185);
+        private static readonly Rgba32 BondFriendColor = new Rgba32(92, 194, 182, 185);
+
+        /// <summary>
+        /// Draws subtle curved bead arcs from the selected crawler to visible charted Partner, Courting, CloseFriend,
+        /// and Rival peers (Epic LIFE-2, L6.5, Q10). Draws nothing unselected; zero steady-frame allocations.
+        /// </summary>
+        private void AddBondArcs(EntityId selected, Vec2 at, float shown, WorldViewFrames frames, float viewSeconds)
+        {
+            var frame = frames?.Current;
+            if (selected == default || _bar.IsNone || frame == null || frame.BondCount == 0) return;
+            var piece = _catalog.Piece(_bar, 0f);
+            float baseDepth = Projection.Depth(at);
+
+            for (int i = 0; i < frame.BondCount; i++)
+            {
+                ref readonly var link = ref frame.Bond(i);
+                EntityId peerId;
+                if (link.From == selected) peerId = link.To;
+                else if (link.To == selected) peerId = link.From;
+                else continue;
+
+                if (!frames.TryGetDrawnPosition(peerId, out var peerPos)) continue;
+                float peerShown = Fog.Visibility(peerPos, viewSeconds);
+                if (peerShown <= 0f) continue;
+
+                Rgba32 colour = Simpiens.Simulation.Social.BondStageTable.IsPartnerOrCourting(link.Stage)
+                    ? BondPartnerColor
+                    : Simpiens.Simulation.Social.BondStageTable.IsHostile(link.Stage)
+                        ? BondRivalColor
+                        : BondFriendColor;
+                var tinted = Shown(colour, SimMath.Min(shown, peerShown));
+
+                for (int k = 0; k < 9; k++)
+                {
+                    float t = (k + 1) / 10f;
+                    float x = at.X + (peerPos.X - at.X) * t;
+                    float y = at.Y + (peerPos.Y - at.Y) * t;
+                    float z = 0.25f + 0.55f * 4f * t * (1f - t);
+                    ref var item = ref _pen.AddSprite(DrawRole.Selection, baseDepth + 0.001f, piece.Sprite, x, y, 3f, 3f, tinted, DrawSheet.World);
+                    item.Z = z;
+                    item.SnapToPixel = false;
+                }
+            }
         }
 
         /// <summary><paramref name="colour"/> with its alpha scaled by how much shows through the fog.</summary>

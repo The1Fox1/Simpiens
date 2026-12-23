@@ -19,10 +19,13 @@ namespace Simpiens.Presentation.Dashboard
         private EntityId _selectedCrawler;
         private readonly IDashboardWindow[] _windows;
 
-        public DashboardModel(DashboardContext context, WorldSelection selection = null)
+        private readonly bool _enableMorningCard;
+
+        public DashboardModel(DashboardContext context, WorldSelection selection = null, bool enableMorningCard = false)
         {
             _context = context ?? new DashboardContext();
             _selection = selection;
+            _enableMorningCard = enableMorningCard;
             Header = new HeaderModel(_context);
             Cashflow = new EconomyLedgerModel(_context);
             Merchant = new MerchantModel(_context, Cashflow);
@@ -38,11 +41,15 @@ namespace Simpiens.Presentation.Dashboard
             Alerts = new AlertModel(this, _context);
             ContextMenu = new ContextMenuModel(this, _context);
             Minimap = new MinimapModel(this, _context);
+            MorningCard = new MorningCardModel(_context);
             Saves = new SaveSlotModel(_context.SaveGame, _context.HostCommands);
             Sessions = new SessionSwitchModel(_context.Sessions, _context.HostCommands);
             if (_selection != null) _selection.Changed += OnSelectionChanged;
             Sectors.EnsureSelection();
         }
+
+        /// <summary>Dismissible dawn digest of yesterday's charted highlights (Epic LIFE-2, L6.6, Q10).</summary>
+        public MorningCardModel MorningCard { get; }
 
         public DashboardContext Context => _context;
 
@@ -332,10 +339,11 @@ namespace Simpiens.Presentation.Dashboard
             Buildings.Refresh();
             Techniques.Refresh();
             Inspector.Refresh(PanelsVisible ? default : SelectedCrawler, _selection != null && _selection.Following, PanelsVisible ? default : SelectedCreature);
+            if (_enableMorningCard) MorningCard.Refresh();
             if (!PanelsVisible) Alerts.Refresh();
             if (!PanelsVisible) return;
             Sectors.Refresh(SelectedCrawler);
-            Dossier.Refresh(DossierCrawler);
+            Dossier.Refresh(DossierCrawler, _selection != null && _selection.Following);
         }
 
         /// <summary>A respawn or a load replaced every entity (ids are reissued): drop the selection, close the windows, rebuild from the new map.</summary>
@@ -371,7 +379,7 @@ namespace Simpiens.Presentation.Dashboard
             if (PanelsVisible)
             {
                 Sectors.Refresh(SelectedCrawler);
-                Dossier.Refresh(DossierCrawler);
+                Dossier.Refresh(DossierCrawler, _selection.Following);
             }
             else Inspector.Refresh(SelectedCrawler, _selection.Following, SelectedCreature);
         }
