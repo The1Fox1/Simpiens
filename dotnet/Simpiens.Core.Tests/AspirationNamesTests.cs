@@ -84,7 +84,7 @@ namespace Simpiens.Core.Tests
         {
             string dotnet = FindDotnetFolder();
             CheckAllowed(dotnet, AspirationName, AllowedAspiration, "AspirationKind", requireAllPresent: true);
-            CheckAllowed(dotnet, PetitionName, AllowedPetition, "PetitionKind", requireAllPresent: false);
+            CheckAllowed(dotnet, PetitionName, AllowedPetition, "PetitionKind", requireAllPresent: true);
         }
 
         private static void CheckAllowed(string dotnet, Regex regex, Dictionary<string, string> allowed, string label, bool requireAllPresent)

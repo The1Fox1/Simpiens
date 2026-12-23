@@ -142,7 +142,7 @@ namespace Simpiens.Core.Session
             var state = SpawnCrawler(gate, NextEntityId(), $"Drifter_{number}", $"Drifter{number}").State;
             ulong seed = _settings != null ? _settings.Seed : SimulationSettings.DefaultSeed;
             state.Personality = AgentPersonality.Generate(seed, state.AgentId);
-            GiveIdentity(state);
+            GiveIdentity(state, isDrifter: true);
 
             var rng = SimRandom.For(seed, state.AgentId, tick, SimRandomSalt.DrifterTraits);
             uint purse = (uint)SimMath.RoundToInt(Draw(ref rng, tuning.PurseMin, tuning.PurseMax));

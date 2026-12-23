@@ -330,6 +330,29 @@ namespace Simpiens.Narrative
                     };
                 }
 
+                case ChronicleEventType.AspirationFulfilled:
+                {
+                    var kind = (Simpiens.Simulation.Life.AspirationKind)(int)System.MathF.Round(evt.ExtraData);
+                    string dream = Simpiens.Simulation.Life.AspirationTable.DisplayNameOf(kind);
+                    return dream.Length > 0
+                        ? $"{actorA} realized their dream: {dream}."
+                        : $"{actorA} realized their dream.";
+                }
+
+                case ChronicleEventType.PetitionRaised:
+                {
+                    var kind = (Simpiens.Simulation.Life.PetitionKind)(int)System.MathF.Round(evt.ExtraData);
+                    string verb = Simpiens.Simulation.Life.PetitionTable.VerbOf(kind);
+                    return verb.Length > 0
+                        ? $"{actorA} {verb}."
+                        : $"{actorA} petitioned the patron.";
+                }
+
+                case ChronicleEventType.PetitionAnswered:
+                    return evt.ExtraData >= 1f
+                        ? $"The patron granted {actorA}'s request."
+                        : $"The patron declined {actorA}'s request.";
+
                 default:
                     return $"{actorA} interacted with {actorB} in {sector}.";
             }

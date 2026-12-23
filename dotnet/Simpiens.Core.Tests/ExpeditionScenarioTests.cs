@@ -24,10 +24,12 @@ namespace Simpiens.Core.Tests
         /// <summary>The soak's horizon: on the 24-hour day four residents qualify for the guild in about two days (Epic 10 Part 2, T4.2b).</summary>
         private const long ThreeDays = 3 * DayClock.TicksPerDay;
 
+        private static readonly ulong GearedSeed = ScenarioSeed.Or(1); // 20261009 until re-picked at Epic LIFE-3 Plan 1 (L7 aspirations motive bias)
+
         [Fact]
         public void AGearedPartyBringsBackGlowstone()
         {
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(GearedSeed);
             sim.Respawn(OutpostSession.SessionId);
             var player = new GuildPlayer(sim, targetSize: 4);
             player.SendExpeditions(Floor1Layout.DrownedGallerySectorId, Floor1Layout.GallerySeamYield, RetreatRule.Steady);

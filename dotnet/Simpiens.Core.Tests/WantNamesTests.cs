@@ -17,6 +17,7 @@ namespace Simpiens.Core.Tests
         {
             ["Simpiens.Core/Simulation/Life/WantTable.cs"] = "the table: the wants' rows",
             ["Simpiens.Core/Simulation/Life/WantRules.cs"] = "a want to see a friend comes true when they meet",
+            ["Simpiens.Core/Simulation/Life/AspirationTable.cs"] = "the aspirations' table (Epic LIFE-3, L7.0): each row may name a want it hints at",
         };
 
         private static readonly string[] Projects = { "Simpiens.Core", "Simpiens.Presentation", "Simpiens.Client", "Simpiens.Hosting" };

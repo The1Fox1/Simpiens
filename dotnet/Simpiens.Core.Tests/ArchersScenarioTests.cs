@@ -136,7 +136,7 @@ namespace Simpiens.Core.Tests
         /// Epic 11's teachers (S3.6, measured on S3's final build): cleared on 6 of the 23, the bows never in reach on all six;
         /// on this one, the earliest, the first crossbow is made at t32227 and the party clears the hollow at t43542.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(2); // 13 until re-picked at Epic LIFE-2 Plan 2 (L5 live gifting moved crossbow timing; seed 2 clears with bows never in reach); 5 until LIFE-2 Plan 2; 13 until PLACES plan 3's M.1
+        private static readonly ulong Seed = ScenarioSeed.Or(3); // 2 until re-picked at Epic LIFE-3 Plan 1 (L7 aspirations motive bias); 13 until LIFE-2 Plan 2; 5 until LIFE-2 Plan 2; 13 until PLACES plan 3's M.1
 
         [Fact]
         public void ArchersHoldTheLine()

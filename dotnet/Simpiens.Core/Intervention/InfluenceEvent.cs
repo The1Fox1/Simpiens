@@ -38,6 +38,21 @@ namespace Simpiens.Intervention
         /// <summary>Decor (Epic PLACES plan 4, E.5, D6): buy a piece for a building's free decor slot, or take one out (no refund).</summary>
         PlaceDecor = 18,
         TakeOutDecor = 19,
+        /// <summary>Petitions (Epic LIFE-3, L7.2, Q3): grant or decline a resident's open petition.</summary>
+        AnswerPetition = 20,
+    }
+
+    /// <summary>The patron answers a resident's open petition (Epic LIFE-3, L7.2, Q3).</summary>
+    public readonly struct AnswerPetitionCommand
+    {
+        public readonly EntityId CrawlerId;
+        public readonly bool Grant;
+
+        public AnswerPetitionCommand(EntityId crawlerId, bool grant)
+        {
+            CrawlerId = crawlerId;
+            Grant = grant;
+        }
     }
 
     /// <summary>What a playtest command does to its crawler.</summary>
@@ -456,6 +471,7 @@ namespace Simpiens.Intervention
         public readonly PlaytestCommand Playtest;
         public readonly PlaceDecorCommand PlaceDecor;
         public readonly TakeOutDecorCommand TakeOutDecor;
+        public readonly AnswerPetitionCommand AnswerPetition;
 
         public string LegacyCommandName => CommandType switch
         {
@@ -478,6 +494,7 @@ namespace Simpiens.Intervention
             InfluenceCommandType.Playtest => "Playtest",
             InfluenceCommandType.PlaceDecor => "PlaceDecor",
             InfluenceCommandType.TakeOutDecor => "TakeOutDecor",
+            InfluenceCommandType.AnswerPetition => "AnswerPetition",
             _ => string.Empty
         };
 
@@ -502,8 +519,10 @@ namespace Simpiens.Intervention
             in SponsorTechniqueCommand sponsorTechnique = default,
             in PlaytestCommand playtest = default,
             in PlaceDecorCommand placeDecor = default,
-            in TakeOutDecorCommand takeOutDecor = default)
+            in TakeOutDecorCommand takeOutDecor = default,
+            in AnswerPetitionCommand answerPetition = default)
         {
+            AnswerPetition = answerPetition;
             PlaceDecor = placeDecor;
             TakeOutDecor = takeOutDecor;
             SponsorTechnique = sponsorTechnique;
@@ -598,6 +617,12 @@ namespace Simpiens.Intervention
         public static InfluenceEvent CreateTakeOutDecor(string sourceId, byte slotIndex)
         {
             return new InfluenceEvent(sourceId, InfluenceCommandType.TakeOutDecor, takeOutDecor: new TakeOutDecorCommand(slotIndex));
+        }
+
+        /// <summary>The player grants or declines <paramref name="crawlerId"/>'s open petition (Epic LIFE-3, L7.2, Q3).</summary>
+        public static InfluenceEvent CreateAnswerPetition(string sourceId, EntityId crawlerId, bool grant)
+        {
+            return new InfluenceEvent(sourceId, InfluenceCommandType.AnswerPetition, answerPetition: new AnswerPetitionCommand(crawlerId, grant));
         }
 
         public static InfluenceEvent CreateSponsorTechnique(string sourceId, EntityId crawlerId, Simpiens.Simulation.Skills.Technique technique)

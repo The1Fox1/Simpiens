@@ -22,7 +22,7 @@ namespace Simpiens.Core.Tests
     /// </summary>
     public sealed class LifeTwoTogetherTests
     {
-        private static readonly ulong Seed = ScenarioSeed.Or(424242);
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // 424242 until re-picked at Epic LIFE-3 Plan 1 (L7 aspirations motive bias)
 
         [Fact]
         public void LifeTwoTogether()

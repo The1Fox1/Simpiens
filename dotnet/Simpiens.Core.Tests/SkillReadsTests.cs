@@ -28,6 +28,7 @@ namespace Simpiens.Core.Tests
             ["Simpiens.Core/Simulation/Skills/CallingRules.cs"] = "a calling earned (Epic 11, D21): who a crawler has become, from the bands practice reached; identity, not an effect",
             ["Simpiens.Core/Simulation/Guild/SponsorRules.cs"] = "sponsorship's rule (Epic 11, D16): a technique is sponsored only at a band the crawler has reached",
             ["Simpiens.Core/Simulation/Skills/TechniqueTable.cs"] = "the techniques' pick (Epic 11, D15): a band reached in practice offers its techniques; a draw, not an effect",
+            ["Simpiens.Core/Simulation/Life/AspirationRules.cs"] = "aspirations (Epic LIFE-3, L7.1): long-term goals measure learned skill levels and bands reached in practice, not worn gear; identity, not an effect",
         };
 
         private static readonly string[] Projects = { "Simpiens.Core", "Simpiens.Presentation", "Simpiens.Client", "Simpiens.Hosting" };

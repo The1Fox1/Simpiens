@@ -69,8 +69,8 @@ namespace Simpiens.Simulation.Life
     public static class PetitionTable
     {
         public const int Capacity = 6;
-        public const uint DefaultExpiryTicks = DayClock.TicksPerDay * 2;
-        public const uint DefaultCooldownTicks = DayClock.TicksPerDay * 3;
+        public const uint DefaultExpiryTicks = DayClock.TicksPerDay * 3;
+        public const uint DefaultCooldownTicks = DayClock.TicksPerDay * 4;
 
         private static readonly PetitionDefinition[] ById = Build();
         private static readonly PetitionDefinition[] AllRows = Array.FindAll(ById, r => r != null);

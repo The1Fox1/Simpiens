@@ -166,7 +166,7 @@ namespace Simpiens.Core.Tests
         /// outpost's history, and seed 15's moment no longer came.
         /// Seed 424242 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 20261009's moment no longer came.
         /// </summary>
-        private static readonly ulong ClearSeed = ScenarioSeed.Or(2); // 7 until re-picked at Epic LIFE-2 Plan 3 (L6 bonds); 424242 until Epic PLACES plan 3's M.1: the innkeeper's tavern moved its moment
+        private static readonly ulong ClearSeed = ScenarioSeed.Or(424242); // 2 until re-picked at Epic LIFE-3 Plan 1 (L7 aspirations motive bias); 7 until LIFE-2 Plan 3 (L6 bonds); 424242 until Epic PLACES plan 3's M.1
 
         [Fact]
         public void AnArmedPartyClearsANest()
