@@ -160,6 +160,112 @@ namespace Simpiens.Core.Tests
             Assert.True(AspirationRules.CountOpenPetitions(manager.WorldRegistry.ActiveEntities) <= AspirationRules.MaxOpenPetitions);
         }
 
+        private static readonly ulong DreamSeed = ScenarioSeed.Or(20261009);
+
+        /// <summary>
+        /// Live DoD (Epic LIFE-3, L7.5): on the real outpost with nothing injected, every resident draws an aspiration at spawn,
+        /// at least one raises a natural petition, survives a mid-petition byte-for-byte format-18 save/load, receives a Grant
+        /// through PetitionPlayer's typed AnswerPetition command, fulfils an aspiration naturally, and survives a post-fulfilment
+        /// save/load identically with zero violations, faults, or day failures.
+        /// </summary>
+        [Fact]
+        public void ACrawlerFollowsADream()
+        {
+            using var sim = LocalSimulation.Create(DreamSeed);
+            sim.Respawn(OutpostSession.SessionId);
+            new WorkshopPlayer(sim, StationKind.Forge, ItemType.IronBlade, batch: 2);
+            var petitions = new PetitionPlayer(sim, grant: true);
+            var watch = new OutpostWatch(sim);
+
+            Assert.All(sim.Host.CrawlerStates.Where(c => !c.IsDrifter), c => Assert.True(c.Life.HasAspiration, "Every resident draws an aspiration at spawn."));
+
+            bool sawPetitionRaised = false;
+            bool sawMidPetitionSave = false;
+            bool sawPetitionGrantedEvent = false;
+            bool sawFulfilledEvent = false;
+            bool sawPostFulfilledSave = false;
+            EntityId petitionedId = default;
+            EntityId fulfilledId = default;
+            ulong lastEvent = 0;
+            var events = new List<ChronicleEvent>(64);
+            long horizon = 8L * DayClock.TicksPerDay;
+            long stopAt = horizon;
+
+            while (sim.Clock.CurrentTick < stopAt)
+            {
+                watch.Run(1);
+
+                events.Clear();
+                sim.Chronicle.GetAllRecentEvents(events, 64);
+                for (int i = 0; i < events.Count; i++)
+                {
+                    var e = events[i];
+                    if (e.EventId <= lastEvent) continue;
+                    if (e.EventType == ChronicleEventType.PetitionRaised && !sawPetitionRaised)
+                    {
+                        sawPetitionRaised = true;
+                        petitionedId = e.ActorAId;
+                    }
+                    if (e.EventType == ChronicleEventType.PetitionAnswered && e.ExtraData == 1f)
+                        sawPetitionGrantedEvent = true;
+                    if (e.EventType == ChronicleEventType.AspirationFulfilled && !sawFulfilledEvent)
+                    {
+                        sawFulfilledEvent = true;
+                        fulfilledId = e.ActorAId;
+                    }
+                }
+                for (int i = 0; i < events.Count; i++)
+                    if (events[i].EventId > lastEvent) lastEvent = events[i].EventId;
+
+                if (!sawMidPetitionSave && sawPetitionRaised)
+                {
+                    var petitioner = sim.Host.CrawlerStates.FirstOrDefault(c => c.AgentId == petitionedId && c.Life.HasOpenPetition);
+                    if (petitioner != null)
+                    {
+                        sawMidPetitionSave = true;
+                        VerifyByteIdenticalSaveLoad(sim, DreamSeed, petitioner.AgentId);
+                    }
+                }
+
+                if (!sawPostFulfilledSave && sawFulfilledEvent)
+                {
+                    sawPostFulfilledSave = true;
+                    VerifyByteIdenticalSaveLoad(sim, DreamSeed, fulfilledId);
+                }
+
+                if (stopAt == horizon && sawMidPetitionSave && sawPetitionGrantedEvent && sawPostFulfilledSave && watch.Thought(Thought.PetitionGranted) > 0 && watch.Thought(Thought.AspirationFulfilled) > 0)
+                    stopAt = Math.Min(horizon, sim.Clock.CurrentTick + DayClock.TicksPerDay);
+            }
+
+            watch.Finish();
+            petitions.Stop();
+
+            Assert.True(sawPetitionRaised && sawMidPetitionSave, "A resident raised a natural petition and survived a mid-petition byte-for-byte save/load.");
+            Assert.True(petitions.Granted > 0 && sawPetitionGrantedEvent, "PetitionPlayer granted a petition via typed AnswerPetition command.");
+            Assert.True(watch.Thought(Thought.PetitionGranted) > 0, "Grant stamped Thought.PetitionGranted.");
+            Assert.True(sawFulfilledEvent && sawPostFulfilledSave, "A resident fulfilled an aspiration naturally and survived a post-fulfilment save/load.");
+            Assert.True(watch.Thought(Thought.AspirationFulfilled) > 0, "Fulfilment stamped Thought.AspirationFulfilled.");
+            Assert.Equal(0, watch.ConservationViolations);
+            Assert.Equal(0, watch.IntentFaults);
+            var failures = watch.DayFailures();
+            Assert.True(failures.Count == 0, "The days failed:\n  " + string.Join("\n  ", failures));
+        }
+
+        private static void VerifyByteIdenticalSaveLoad(LocalSimulation source, ulong seed, EntityId checkAgentId)
+        {
+            long tick = source.Clock.CurrentTick;
+            byte[] saved = SaveSerializer.Serialize(source.Host.Capture());
+            var hash = WorldStateHash.Capture(tick, source.Host, source.Simulation, source.Sectors, includeWork: false);
+            using var loaded = LocalSimulation.Create(seed);
+            loaded.Respawn(OutpostSession.SessionId);
+            Assert.True(loaded.Host.TryRestore(SaveSerializer.Deserialize<SessionSave>(saved), out string refusal), $"Save refused: {refusal}");
+            Assert.Equal(saved, SaveSerializer.Serialize(loaded.Host.Capture()));
+            Assert.Null(hash.DescribeDifference(WorldStateHash.Capture(tick, loaded.Host, loaded.Simulation, loaded.Sectors, includeWork: false)));
+            var before = source.Host.CrawlerStates.First(c => c.AgentId == checkAgentId);
+            var after = loaded.Host.CrawlerStates.First(c => c.AgentId == checkAgentId);
+            Assert.Equal(before.Life, after.Life);
+        }
+
         [Fact(Explicit = true)]
         public void MeasureAspirationsOnTheGateSeeds()
         {
