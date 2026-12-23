@@ -104,7 +104,7 @@ CURRENT FOCUS
   - Epic UI-6, Clarity, Alerts & Interface Hygiene [COMPLETED 2026-12-15; merged into main as PR #33 on 2026-12-16] (docs/epics/epic-ui-6.md), closing §3A #10b and Epic UI-Beta B6.
   - Epic ATMOSPHERE, 2D Lighting, Combat Juice, Zoom & Fog [COMPLETED 2026-12-16; merged into main as PR #34] (docs/epics/epic-atmosphere.md): Plans 1–3 (`ATM-1`, `ATM-2`, `ATM-3`, `ATM-G` gate) delivered and verified (`689/689` Client, `402/402` Core, `3/3` golden, format `17`, `0` alloc bytes, MonoGame `0` warnings).
   - Epic AUDIO, Soundscape & Tactile SFX [COMPLETED 2026-12-16 + Milestone 6A Stabilization Pass 2026-12-18; merged into main as PR #35 on 2026-12-20] (docs/epics/epic-audio.md): Plans 1–3 (`AUD-1`, `AUD-2`, `AUD-3`, `AUD-G` gate) + cross-epic Milestone 6A stabilization (`35fe2137`..`610a598f`) delivered and verified (`713/713` Client, `402/402` Core, `3/3` golden, format `17`, `0` alloc bytes, MonoGame `0` warnings).
-  - NOW (Milestone 6 resumes): Epic LIFE-2, Talk, Gifts and Bonds (L4-L6, LG2) [COMPLETED 2026-12-23; PRs #36, #37, #38 a34dec31] (docs/epics/epic-life-2.md; Q1-Q10 accepted; 415/415 Core, 722/722 clean container Client, 3/3 golden, 21/21 soak, save format 18 unchanged, CrawlerLife 512B with 136B spare, AffinityRecord 12B, 52/64 facts, 0 alloc bytes, MonoGame 0 warnings). Next: Epic LIFE-3, Life Goals and a Living World (L7-L9) [QUEUED; drafted 2026-12-23 at docs/epics/epic-life-3.md and .agents/life3_plan1_aspirations_plan.md on feat/life3-aspirations, awaiting producer go on Q1-Q8].
+  - NOW (Milestone 6 resumes): Epic LIFE-2, Talk, Gifts and Bonds (L4-L6, LG2) [COMPLETED 2026-12-23; PRs #36, #37, #38 a34dec31] (docs/epics/epic-life-2.md; Q1-Q10 accepted; 415/415 Core, 722/722 clean container Client, 3/3 golden, 21/21 soak, save format 18 unchanged, CrawlerLife 512B with 136B spare, AffinityRecord 12B, 52/64 facts, 0 alloc bytes, MonoGame 0 warnings). Next: Epic LIFE-3, Life Goals and a Living World (L7-L9) [ACTIVE 2026-12-23; Q1-Q8 accepted, Plan 1 L7 under way on feat/life3-aspirations at .agents/life3_plan1_aspirations_plan.md].
   - Then Milestone 6B: Epic SHELL (title screen, saves, onboarding, settings) and Epic ART (CLIENT M7 import pipeline, hero sprites, directional bodies & walls) [QUEUED], before Epic 12.
   - The MCP narrative is Epic N, unscheduled.
 
@@ -136,7 +136,7 @@ TRACK A: CORE SIMULATION & COGNITION (Epics 1-12, and Epic N unscheduled)
   Part 2 Workshops and the Guildhall and Part 3 Creatures, Combat and the Gatekeeper [COMPLETED 2026-11-16]
 - Epic 11: Skills, the Heart and Engine of a Crawler (Milestone 5) [COMPLETED 2026-11-23] (docs/epics/epic-11.md): Craft,
   Technique, Calling and Legend over K9's foundation, S0-S9; Doctrine and careers later
-- The life core (Milestone 6): Epic LIFE-1 [COMPLETED 2026-11-25], Epic PLACES [COMPLETED 2026-12-15], Epic LIFE-2 [COMPLETED 2026-12-23; PRs #36-#38], Epic LIFE-3 [QUEUED; drafted on feat/life3-aspirations, awaiting go on Q1-Q8]
+- The life core (Milestone 6): Epic LIFE-1 [COMPLETED 2026-11-25], Epic PLACES [COMPLETED 2026-12-15], Epic LIFE-2 [COMPLETED 2026-12-23; PRs #36-#38], Epic LIFE-3 [ACTIVE 2026-12-23; Plan 1 L7 under way on feat/life3-aspirations]
 - Epic 12: The Descent (Floor 2, the move; Milestone 7 since 2026-11-23) [QUEUED], not drafted, after the life core (Epic 10 Part 4 until 2026-11-15)
 - Epic N: The Agentic Narrative Engine (MCP) [QUEUED, unscheduled] (Epic 11 until 2026-11-15)
 - Milestone 1 (the outpost loop) [COMPLETED 2026-10-15]; the producer's save/load check passed.

@@ -114,6 +114,9 @@ namespace Simpiens.Core.Tests
         public void Bonds() => new Simpiens.Testing.Social.BondsValidator().RunAllValidationTests(); // Epic LIFE-2 plan 3, L6.0-L6.2
 
         [Fact]
+        public void Aspirations() => new Simpiens.Testing.Life.AspirationsValidator().RunAllValidationTests(); // Epic LIFE-3 plan 1, L7.0-L7.2
+
+        [Fact]
         public void Look() => new Simpiens.Testing.People.LookValidator().RunAllValidationTests();
 
         [Fact]

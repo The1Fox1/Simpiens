@@ -40,7 +40,7 @@ namespace Simpiens.Testing.Life
             life.Bore(-500f);
             Assert(life.Boredom == 0f && life.Fun == 100f, "Entertained, it holds at 0.");
             Assert(System.Runtime.CompilerServices.Unsafe.SizeOf<CrawlerLife>() == CrawlerLife.Size, "The record keeps its 512 bytes.");
-            Assert(CrawlerLife.SpareBytes == 136, $"136 spare bytes after wants, boredom, rhythm, curiosity, variety, intention day, woke, taste, keepsakes and partner ({CrawlerLife.SpareBytes}).");
+            Assert(CrawlerLife.SpareBytes == 112, $"112 spare bytes after wants, boredom, rhythm, curiosity, variety, intention day, woke, taste, keepsakes, partner and aspiration/petition ({CrawlerLife.SpareBytes}).");
             life.Bore(12.5f);
             var bytes = CrawlerLife.BytesOf(life);
             Assert(BitConverter.ToSingle(bytes.Slice(264, 4)) == 12.5f, "Boredom sits at byte 264 (D6).");

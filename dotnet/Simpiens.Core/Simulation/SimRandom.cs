@@ -83,5 +83,6 @@ namespace Simpiens.Simulation
         public const uint Taste = 27; // deterministic (like, dislike) taste draw at spawn (Epic LIFE-2, L5.0, Q4)
         public const uint Wager = 28; // deterministic winner of a friendly tavern dice wager (Epic LIFE-2, L5.5, Q6)
         public const uint Romance = 29; // deterministic courtship / partnership acceptance roll (Epic LIFE-2, L6.0, Q7)
+        public const uint Aspiration = 30; // deterministic aspiration draw & follow-on roll (Epic LIFE-3, L7.0, Q2)
     }
 }

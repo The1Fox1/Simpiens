@@ -1,6 +1,6 @@
 # Epic LIFE-3: Life Goals and a Living World
 
-- **Status**: QUEUED (drafted 2026-12-23, awaiting producer go on Q1–Q8 defaults).
+- **Status**: ACTIVE (2026-12-23, Q1–Q8 accepted at producer's "Proceed"; Plan 1 `L7` under way on `feat/life3-aspirations`).
 - **Series**: The life core, `Epic LIFE-1` to `Epic LIFE-3`, all complete before `Epic 12` (the producer, 2026-11-23; `docs/ROADMAP.md` Track Rules, rule 1). This epic is **3 of 3**: the Living Crawlers proposal's **L7–L8** and the series' gate **L9**. Milestones keep the proposal's L-numbers.
 - **Plans**: Three, one PR each:
   1. **Plan 1 — Life Aspirations & Player Petitions (`L7`)**: drafted at [`.agents/life3_plan1_aspirations_plan.md`](../../.agents/life3_plan1_aspirations_plan.md). `AspirationTable`, `PetitionTable`, `CrawlerLife` bytes `376..399` (`24`B; zero format bump from `18`), `SimRandomSalt.Aspiration = 30`, 4 L7 thoughts (`58..61`), `InfluenceCommandType.AnswerPetition = 20`, Dossier aspiration & Grant/Decline UI, Map Alert Rail petition entries, and live DoD `ACrawlerFollowsADream`.
