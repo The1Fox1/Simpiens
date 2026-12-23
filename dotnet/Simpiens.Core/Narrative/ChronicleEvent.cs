@@ -68,7 +68,10 @@ namespace Simpiens.Narrative
         CreatureRankRose = 58, // Epic 11, S7.1 (D31): named creature ActorA downed crawler ActorB and its rank rose; the extra as CreatureNamed's
         NamedCreatureSlain = 59, // Epic 11, S7.5 (D35): ActorA slew named creature ActorB; the extra is its kind + 256 x its rank
         MasterpieceMade = 60, // Epic 11, S8.2 (D41): ActorA, inspired, made a masterpiece; ActorB is the dead friend it is named for, if any; the extra is its name's parts (MasterpieceNames.Pack)
-        GiftGiven = 61 // Epic LIFE-2, L5.4: ActorA gave a personal good to ActorB (or treated themselves when ActorB is default); ExtraData packs ItemType + GiftReaction
+        GiftGiven = 61, // Epic LIFE-2, L5.4: ActorA gave a personal good to ActorB (or treated themselves when ActorB is default); ExtraData packs ItemType + GiftReaction
+        BondChanged = 62, // Epic LIFE-2, L6.1: ActorA and ActorB reached a new BondStage (ExtraData = (byte)stage)
+        PartnerFormed = 63, // Epic LIFE-2, L6.1: ActorA and ActorB became partners (ExtraData: 0=talk, 1=gift, 2=rescue)
+        PartnerEnded = 64 // Epic LIFE-2, L6.1: ActorA and ActorB parted (ExtraData: 0=breakup, 1=death, 2=departure)
     }
 
     /// <summary>

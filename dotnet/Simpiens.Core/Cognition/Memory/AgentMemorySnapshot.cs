@@ -101,7 +101,8 @@ namespace Simpiens.Cognition.Memory
         {
             var affinity = GetAffinity(peerId, currentTick);
             float collapseBonus = isTargetCollapsed ? 30f : 0f;
-            return (affinity.Warmth * 0.5f) + (affinity.Trust * 0.3f) - (selfHunger * 0.4f) + collapseBonus;
+            return (affinity.Warmth * 0.5f) + (affinity.Trust * 0.3f) - (selfHunger * 0.4f) + collapseBonus
+                + Simpiens.Simulation.Social.BondStageTable.AltruismBonusOf(affinity.Stage);
         }
 
         public bool IsTrusted(EntityId peerId, uint currentTick, sbyte threshold = 20) => GetAffinity(peerId, currentTick).Trust >= threshold;

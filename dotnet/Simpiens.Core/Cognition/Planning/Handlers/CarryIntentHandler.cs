@@ -72,6 +72,8 @@ namespace Simpiens.Cognition.Planning.Handlers
                 context.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.CrawlerRescued, node.Id, fallen.AgentId,
                     context.GetSectorForPosition(node.Position), context.CurrentTick, ChronicleIntensity.Dramatic, 1f));
                 Rescue.Remember(node.Id, rescuer, fallen, context.CurrentTick);
+                Simpiens.Simulation.Social.BondRules.EvaluatePair(rescuer, fallen, Simpiens.Simulation.Social.BondTrigger.Rescue, positiveOutcome: true,
+                    context.Seed, context.CurrentTick, context.ChronicleService, context.GetSectorForPosition(node.Position));
                 context.Practise(rescuer, Simpiens.Simulation.Skills.SkillWork.Tend(), Simpiens.Simulation.Skills.SkillRules.RescueExperience, Simpiens.Simulation.Skills.PracticeSource.Work); // a rescue is practice (K9.2)
                 rescuer.AddDeed(Simpiens.Simulation.Skills.Deed.Rescue); // and a deed (Epic 11, S0.5)
                 rescuer.Think(Simpiens.Simulation.Life.Thought.Saved, context.CurrentTick, fallen.AgentId); // and both remember it (Epic LIFE-1, L1.2)
@@ -126,6 +128,8 @@ namespace Simpiens.Cognition.Planning.Handlers
             context.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.CrawlerRescued, node.Id, fallen.AgentId,
                 context.GetSectorForPosition(node.Position), context.CurrentTick, ChronicleIntensity.Dramatic, 2f));
             Rescue.Remember(node.Id, rescuer, fallen, context.CurrentTick);
+            Simpiens.Simulation.Social.BondRules.EvaluatePair(rescuer, fallen, Simpiens.Simulation.Social.BondTrigger.Rescue, positiveOutcome: true,
+                context.Seed, context.CurrentTick, context.ChronicleService, context.GetSectorForPosition(node.Position));
             context.Practise(rescuer, Simpiens.Simulation.Skills.SkillWork.Tend(), Simpiens.Simulation.Skills.SkillRules.RescueExperience, Simpiens.Simulation.Skills.PracticeSource.Work); // a rescue is practice (K9.2)
             rescuer.AddDeed(Simpiens.Simulation.Skills.Deed.Rescue); // and a deed (Epic 11, S0.5)
             rescuer.Think(Simpiens.Simulation.Life.Thought.Saved, context.CurrentTick, fallen.AgentId); // and both remember it (Epic LIFE-1, L1.2)

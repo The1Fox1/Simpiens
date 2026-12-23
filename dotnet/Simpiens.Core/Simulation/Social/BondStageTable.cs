@@ -64,12 +64,12 @@ namespace Simpiens.Simulation.Social
             var rows = new[]
             {
                 new BondStageDefinition(BondStage.Acquaintance, "Acquaintance", "Acquaintance", 1.00f, 0f, 0f),
-                new BondStageDefinition(BondStage.Friend, "Friend", "Friend", 1.25f, 4f, 4f, isRescueWorthy: true),
-                new BondStageDefinition(BondStage.CloseFriend, "CloseFriend", "Close friend", 1.45f, 12f, 10f, isProtectedByHysteresis: true, isRescueWorthy: true),
-                new BondStageDefinition(BondStage.Rival, "Rival", "Rival", 0.65f, -10f, 0f, isHostile: true),
-                new BondStageDefinition(BondStage.Courting, "Courting", "Courting", 1.50f, 14f, 12f, isProtectedByHysteresis: true, isRescueWorthy: true, isRomantic: true),
-                new BondStageDefinition(BondStage.Partner, "Partner", "Partner", 1.65f, 22f, 20f, grantsWithPartnerThought: true, isProtectedByHysteresis: true, isRescueWorthy: true, isRomantic: true),
-                new BondStageDefinition(BondStage.ExPartner, "ExPartner", "Ex-partner", 0.85f, -4f, 0f),
+                new BondStageDefinition(BondStage.Friend, "Friend", "Friend", 1.25f, 0f, 4f, isRescueWorthy: true),
+                new BondStageDefinition(BondStage.CloseFriend, "CloseFriend", "Close friend", 1.35f, 8f, 10f, isProtectedByHysteresis: true, isRescueWorthy: true),
+                new BondStageDefinition(BondStage.Rival, "Rival", "Rival", 0.75f, -8f, 0f, isHostile: true),
+                new BondStageDefinition(BondStage.Courting, "Courting", "Courting", 1.40f, 10f, 12f, isProtectedByHysteresis: true, isRescueWorthy: true, isRomantic: true),
+                new BondStageDefinition(BondStage.Partner, "Partner", "Partner", 1.50f, 16f, 20f, grantsWithPartnerThought: true, isProtectedByHysteresis: true, isRescueWorthy: true, isRomantic: true),
+                new BondStageDefinition(BondStage.ExPartner, "ExPartner", "Ex-partner", 0.90f, -4f, 0f),
                 new BondStageDefinition(BondStage.Bereaved, "Bereaved", "Bereaved", 1.00f, 0f, 0f),
             };
             var byId = new BondStageDefinition[Capacity];
@@ -89,6 +89,12 @@ namespace Simpiens.Simulation.Social
         public static BondStageDefinition Get(BondStage stage) => (byte)stage < Capacity ? ById[(byte)stage] : null;
 
         public static string LabelOf(BondStage stage) => Get(stage)?.Label ?? string.Empty;
+
+        /// <summary>Compact inline dossier badge text; omits None and Acquaintance to keep affinity rows scannable.</summary>
+        public static string BadgeOf(BondStage stage) => stage is BondStage.None or BondStage.Acquaintance ? string.Empty : LabelOf(stage);
+
+        /// <summary>True when this relationship draws a subtle fog-safe arc on the map for the selected crawler.</summary>
+        public static bool HasMapBondArc(BondStage stage) => stage is BondStage.Partner or BondStage.Courting or BondStage.CloseFriend or BondStage.Rival;
 
         public static float LeisureMultiplierOf(BondStage stage) => Get(stage)?.LeisureMultiplier ?? 1.0f;
 

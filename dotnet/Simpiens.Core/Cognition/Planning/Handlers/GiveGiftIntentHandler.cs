@@ -145,6 +145,7 @@ namespace Simpiens.Cognition.Planning.Handlers
 
             giver.Think(Thought.GaveAGift, tick, recipient.AgentId);
             giver.FulfilGoodWant(recipient.AgentId, tick);
+            giver.RecordGiftGiven();
             giver.Saw(recipient.AgentId, tick);
             recipient.Saw(giver.AgentId, tick);
 
@@ -166,6 +167,15 @@ namespace Simpiens.Cognition.Planning.Handlers
                 tick,
                 intensity,
                 GiftTargeting.PackGiftExtra(item, reaction)));
+
+            var bondTrigger = reaction == GiftReaction.Loved
+                ? Simpiens.Simulation.Social.BondTrigger.LovedGift
+                : reaction == GiftReaction.Awkward
+                    ? Simpiens.Simulation.Social.BondTrigger.Contention
+                    : Simpiens.Simulation.Social.BondTrigger.Gift;
+            Simpiens.Simulation.Social.BondRules.EvaluatePair(
+                giver, recipient, bondTrigger, reaction != GiftReaction.Awkward,
+                seed, tick, context.ChronicleService, context.GetSectorForPosition(giverNode.Position));
 
             SimLog.Social.ZLogInformation($"{SimLog.Agent(giverNode.Id)} gave {ItemCatalog.NameOf(item)} to {SimLog.Agent(recipientNode.Id)} ({reaction}, keepsake={kept})");
             return IntentResult.Success;

@@ -83,6 +83,7 @@ namespace Simpiens.Cognition.Planning.Handlers
             if (state.ElapsedTime < row.Minutes * DayClock.TicksPerMinute * context.FixedTickDeltaTime) return IntentResult.InProgress;
             if (row.Thought != Thought.None) agent.Think(row.Thought, context.CurrentTick);
             if (row.WagerGold > 0) ResolveWager(node, recreate, row.WagerGold, context);
+            ApplyBondCompanyEffects(node, recreate, context);
             // Where it spent it (Epic PLACES plan 4, E.4, D5): a pleasant room or a dreary one, by its place's beauty
             int beauty = context.Decor?.VenueBeauty(recreate.VenueIndex) ?? 0;
             if (beauty >= Simpiens.Simulation.Places.PlaceRules.Pleasant) agent.Think(Thought.APleasantRoom, context.CurrentTick);
@@ -213,6 +214,46 @@ namespace Simpiens.Cognition.Planning.Handlers
                 : TransferDirect(loser.Inventory, winner.Inventory, wagerGold);
 
             if (moved) winner.Think(Thought.WonAtDice, context.CurrentTick);
+        }
+
+        /// <summary>
+        /// Grants <see cref="Thought.WithPartner"/> (+3) when sharing a leisure venue with a partner, and adds mild
+        /// contention frustration when sharing a venue with a rival (Epic LIFE-2, L6.3, Q8). Zero heap allocations.
+        /// </summary>
+        private static void ApplyBondCompanyEffects(WorldEntity node, RecreateIntent recreate, IIntentExecutionContext context)
+        {
+            var agent = node.Agent;
+            var entities = context.WorldRegistry?.ActiveEntities;
+            var activeIntents = context.ActiveIntents;
+            if (agent == null || entities == null || activeIntents == null) return;
+
+            bool rivalPresent = false;
+            bool partnerPresent = false;
+            EntityId partnerId = default;
+            uint tick = context.CurrentTick;
+
+            for (int i = 0; i < entities.Count; i++)
+            {
+                var other = entities[i];
+                if (other == null || other.Id == node.Id || other.Agent == null) continue;
+                if (!activeIntents.TryGetValue(other.Id, out var otherIntent) || otherIntent?.Intent is not RecreateIntent otherRec) continue;
+                if (!otherRec.Begun || otherRec.VenueIndex != recreate.VenueIndex) continue;
+
+                if (!partnerPresent && agent.Life.HasPartner && other.Id == agent.Life.PartnerId)
+                {
+                    partnerPresent = true;
+                    partnerId = other.Id;
+                }
+                else if (!rivalPresent && agent.Memory != null)
+                {
+                    var aff = agent.Memory.GetAffinity(other.Id, tick);
+                    if (Simpiens.Simulation.Social.BondStageTable.IsHostile(aff.Stage))
+                        rivalPresent = true;
+                }
+            }
+
+            if (partnerPresent) agent.Think(Thought.WithPartner, tick, partnerId);
+            if (rivalPresent) agent.Frustration = SimMath.Min(100f, agent.Frustration + 8f);
         }
 
         private static bool TransferDirect(Inventory.AgentInventory from, Inventory.AgentInventory to, uint amount)

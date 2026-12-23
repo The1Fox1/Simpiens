@@ -18,8 +18,13 @@ namespace Simpiens.Cognition.Planning.Goals
         {
         }
 
-        public override float BasePriority(AgentContext context) =>
-            Rescue.TryChooseFallen(context, out var fallen, out _) && fallen.PartyGroupId != 0 && fallen.PartyGroupId == context.PartyGroupId ? UnderOrdersPriority : Priority;
+        public override float BasePriority(AgentContext context)
+        {
+            if (!Rescue.TryChooseFallen(context, out var fallen, out _)) return Priority;
+            if (fallen.PartyGroupId != 0 && fallen.PartyGroupId == context.PartyGroupId) return UnderOrdersPriority;
+            float bonus = context.Memory != null ? Simpiens.Simulation.Social.BondStageTable.RescuePriorityBonusOf(context.Memory.GetAffinity(fallen.Id, context.CurrentTick).Stage) : 0f;
+            return Priority + bonus;
+        }
 
         public override bool IsValid(AgentContext context) => context.Inventory != null && Rescue.TryChooseFallen(context, out _, out _);
     }

@@ -168,7 +168,7 @@ namespace Simpiens.Cognition
         /// Draws and begins its intention for routine day <paramref name="day"/> (D34): its odds from its weariness, a windfall within
         /// the last game day, its purse against <paramref name="purseTarget"/>, its passions and its wants.
         /// </summary>
-        public Simpiens.Simulation.Life.DayIntention DrawIntention(long day, uint tick, ulong seed, in Simpiens.Simulation.Life.RhythmTuning rhythm, int purseTarget)
+        public Simpiens.Simulation.Life.DayIntention DrawIntention(long day, uint tick, ulong seed, in Simpiens.Simulation.Life.RhythmTuning rhythm, int purseTarget, bool partnerResting = false)
         {
             bool passion = false;
             var traits = Traits;
@@ -178,7 +178,7 @@ namespace Simpiens.Cognition
             for (int w = 0; w < Simpiens.Simulation.Life.CrawlerLife.WantCapacity && !want; w++) want = _life.WantAt(w).Want != 0;
             int gold = Inventory != null ? Inventory.Gold : 0;
             var odds = Simpiens.Simulation.Life.IntentionRules.For(rhythm, _life.Weariness, Simpiens.Simulation.Life.IntentionRules.WindfallWithinADay(_life.LastWindfall, tick),
-                purseTarget > 0 && gold > purseTarget, passion, want);
+                purseTarget > 0 && gold > purseTarget, passion, want, partnerResting);
             var intention = Simpiens.Simulation.Life.IntentionRules.IsOutpostRestDay(rhythm, day) ? Simpiens.Simulation.Life.DayIntention.Rest // Q11's switch (D37)
                 : Simpiens.Simulation.Life.IntentionRules.Draw(odds, seed, AgentId, day);
             Simpiens.Simulation.Life.IntentionRules.Begin(ref _life, intention, day, tick); // drawn as it got up: when it woke (Epic PLACES plan 1, G.3)

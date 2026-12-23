@@ -211,6 +211,8 @@ namespace Simpiens.Cognition.Planning
 
                 TasteTag peerKnown = aff.HasKnownFact(KnownFact.Taste) ? (TasteTag)other.TasteLike : TasteTag.None;
                 float score = aff.Warmth * 0.6f + aff.Trust * 0.25f - Vec2.Distance(context.Position, other.Position) * 0.25f;
+                if (Simpiens.Simulation.Social.BondStageTable.IsCourting(aff.Stage)) score += 35f;
+                else if (Simpiens.Simulation.Social.BondStageTable.IsPartner(aff.Stage)) score += 25f;
                 if (peerKnown != TasteTag.None) score += 25f;
                 if (carriedTaste != TasteTag.None && peerKnown == carriedTaste) score += 30f;
 

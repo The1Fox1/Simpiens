@@ -36,6 +36,7 @@ namespace Simpiens.Cognition.Planning
             if (context.StruckRecently && sentFor == default) return false;
             var fallen = snapshot.Fallen;
             float best = float.MaxValue;
+            float bestBonus = float.MinValue;
             bool found = false;
             for (int i = 0; i < fallen.Length; i++)
             {
@@ -50,10 +51,16 @@ namespace Simpiens.Cognition.Planning
                 }
                 if (context.StruckRecently || (ordered && f.PartyGroupId == context.PartyGroupId)) continue; // a mate is the guild's to send
                 float distance = (f.Position - context.Position).SqrMagnitude;
-                if (distance > CryRadius * CryRadius || distance > best) continue;
-                if (distance == best && found && f.Id.CompareTo(chosen.Id) >= 0) continue;
+                if (distance > CryRadius * CryRadius) continue;
                 if (!IsFriend(context, f)) continue;
                 if (!Vitality.WouldEnterAt(context, f.Position, restDay: false) && !AlreadyThere(context, f.Position)) continue; // on its day off too (plan 3's D35)
+                float bonus = context.Memory != null ? Simpiens.Simulation.Social.BondStageTable.RescuePriorityBonusOf(context.Memory.GetAffinity(f.Id, context.CurrentTick).Stage) : 0f;
+                if (found)
+                {
+                    if (bonus < bestBonus) continue;
+                    if (bonus == bestBonus && (distance > best || (distance == best && f.Id.CompareTo(chosen.Id) >= 0))) continue;
+                }
+                bestBonus = bonus;
                 best = distance;
                 chosen = f;
                 found = true;
@@ -91,11 +98,13 @@ namespace Simpiens.Cognition.Planning
         public static bool ComesForAMate(in AgentContext context) =>
             UnderOrders(context) && context.Expedition.Carry != default && TryChooseFallen(context, out _, out _);
 
-        /// <summary>A friend (its warmth toward the fallen) or a party mate.</summary>
+        /// <summary>A friend (its warmth toward the fallen or its bond stage) or a party mate.</summary>
         public static bool IsFriend(in AgentContext context, in FallenView fallen)
         {
             if (fallen.PartyGroupId != 0 && fallen.PartyGroupId == context.PartyGroupId) return true;
-            return context.Memory != null && context.Memory.GetAffinity(fallen.Id, context.CurrentTick).Warmth >= FriendWarmth;
+            if (context.Memory == null) return false;
+            var aff = context.Memory.GetAffinity(fallen.Id, context.CurrentTick);
+            return aff.Warmth >= FriendWarmth || Simpiens.Simulation.Social.BondStageTable.IsRescueWorthy(aff.Stage);
         }
 
         /// <summary>The first medicine it carries (id order) whose heal alone reaches the recovery line from nothing; none if none.</summary>

@@ -295,6 +295,41 @@ namespace Simpiens.Narrative
                     };
                 }
 
+                case ChronicleEventType.BondChanged:
+                {
+                    var stage = (Simpiens.Cognition.Social.BondStage)(int)System.MathF.Round(evt.ExtraData);
+                    string label = Simpiens.Simulation.Social.BondStageTable.LabelOf(stage).ToLowerInvariant();
+                    if (Simpiens.Simulation.Social.BondStageTable.IsHostile(stage))
+                        return $"{actorA} and {actorB} fell out and became rivals.";
+                    if (Simpiens.Simulation.Social.BondStageTable.IsCourting(stage))
+                        return $"{actorA} and {actorB} began courting in {sector}.";
+                    if (label.Length > 0)
+                        return $"{actorA} and {actorB} grew into {label}s.";
+                    return $"{actorA} and {actorB}'s bond shifted in {sector}.";
+                }
+
+                case ChronicleEventType.PartnerFormed:
+                {
+                    int reason = (int)System.MathF.Round(evt.ExtraData);
+                    return reason switch
+                    {
+                        1 => $"{actorA} and {actorB} became partners over a cherished gift in {sector}.",
+                        2 => $"{actorA} and {actorB} became partners after risking everything for each other.",
+                        _ => $"{actorA} and {actorB} confessed their feelings and became partners in {sector}.",
+                    };
+                }
+
+                case ChronicleEventType.PartnerEnded:
+                {
+                    int reason = (int)System.MathF.Round(evt.ExtraData);
+                    return reason switch
+                    {
+                        1 => $"{actorA} lost their partner, {actorB}.",
+                        2 => $"{actorA} watched their partner, {actorB}, depart the outpost.",
+                        _ => $"{actorA} and {actorB} parted ways as partners.",
+                    };
+                }
+
                 default:
                     return $"{actorA} interacted with {actorB} in {sector}.";
             }

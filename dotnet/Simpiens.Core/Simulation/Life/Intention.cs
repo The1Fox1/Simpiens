@@ -34,15 +34,19 @@ namespace Simpiens.Simulation.Life
             }
         }
 
+        /// <summary>Mild bias toward sharing a day off when a crawler's partner already holds a rest day (Epic LIFE-2, L6.3, Q8).</summary>
+        public const float PartnerRestBonus = 0.25f;
+
         /// <summary>
         /// The odds for a crawler (D34): a rest day's base, plus weariness's share, plus a windfall within the last game day, plus
-        /// a purse above its target; a training day's with a passion; a want's day's with a want held. Each within 0 and 1, and the
-        /// three held to 1 together (rest first, then training, then the want).
+        /// a purse above its target, plus a mild bias if its partner is resting (L6.3); a training day's with a passion; a want's
+        /// day's with a want held. Each within 0 and 1, and the three held to 1 together (rest first, then training, then the want).
         /// </summary>
-        public static Odds For(in RhythmTuning tuning, float weariness, bool windfallYesterday, bool purseAboveTarget, bool hasPassion, bool holdsWant)
+        public static Odds For(in RhythmTuning tuning, float weariness, bool windfallYesterday, bool purseAboveTarget, bool hasPassion, bool holdsWant, bool partnerResting = false)
         {
             float rest = tuning.RestBase + tuning.RestByWeariness * Math.Clamp(weariness, 0f, CrawlerLife.MaxWeariness) / CrawlerLife.MaxWeariness
-                + (windfallYesterday ? tuning.RestAfterWindfall : 0f) + (purseAboveTarget ? tuning.RestAbovePurse : 0f);
+                + (windfallYesterday ? tuning.RestAfterWindfall : 0f) + (purseAboveTarget ? tuning.RestAbovePurse : 0f)
+                + (partnerResting ? PartnerRestBonus : 0f);
             rest = Math.Clamp(rest, 0f, 1f);
             float training = Math.Clamp(hasPassion ? tuning.TrainingWithPassion : 0f, 0f, 1f - rest);
             float want = Math.Clamp(holdsWant ? tuning.WantDayWithWant : 0f, 0f, 1f - rest - training);

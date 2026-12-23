@@ -76,17 +76,22 @@ namespace Simpiens.Cognition.Planning
             nearby.Clear();
             snapshot.GetEntitiesInRange(venue.Position, reach, nearby);
             int others = 0;
-            bool friend = false;
+            float bestSocialPull = 1f;
+            float rivalPenalty = 1f;
             for (int i = 0; i < nearby.Count; i++)
             {
                 var other = nearby[i];
                 if (other.Id == context.AgentId || other.Type != EntityType.Pawn) continue;
                 if (Vec2.Distance(other.Position, venue.Position) > venue.Radius) continue;
                 others++;
-                if (!friend && context.Memory != null)
+                if (context.Memory != null)
                 {
                     var affinity = context.Memory.GetAffinity(other.Id, context.CurrentTick);
-                    friend = affinity.Warmth >= FriendLine || affinity.Trust >= FriendLine;
+                    float stageMul = Simpiens.Simulation.Social.BondStageTable.LeisureMultiplierOf(affinity.Stage);
+                    if (stageMul > bestSocialPull) bestSocialPull = stageMul;
+                    else if (stageMul < 1f && stageMul < rivalPenalty) rivalPenalty = stageMul;
+                    if (bestSocialPull < FriendsPresent && (affinity.Warmth >= FriendLine || affinity.Trust >= FriendLine))
+                        bestSocialPull = FriendsPresent;
                 }
             }
             if (row.CompanyMin > 0 && others < row.CompanyMin) return 0f;
@@ -105,7 +110,7 @@ namespace Simpiens.Cognition.Planning
             float novelty = !life.HasTried(venueIndex) && curiosity > 0f ? 1f + NoveltyPull * curiosity : 1f;
             // A place's beauty (Epic PLACES plan 4, E.4, D5): a pleasant room draws more, a dreary one less, through the motive model's tuning
             float beauty = Considerations.Economy(context).Life.BeautyFactor(snapshot.VenueBeauty(venueIndex));
-            return share * Lean(context.Personality, row.Lean) * distance * (friend ? FriendsPresent : 1f) * variety * novelty * beauty;
+            return share * Lean(context.Personality, row.Lean) * distance * (bestSocialPull * rivalPenalty) * variety * novelty * beauty;
         }
 
         /// <summary>

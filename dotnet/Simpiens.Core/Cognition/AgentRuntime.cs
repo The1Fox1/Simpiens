@@ -194,7 +194,13 @@ namespace Simpiens.Cognition
             {
                 var economy = _simulationManager.Economy ?? Simpiens.Simulation.Economy.EconomyTuning.Default;
                 int target = Simpiens.Cognition.Planning.Rhythm.PurseTarget(economy, State.Personality, State.Life, _spatialPartition?.GetActiveSnapshot());
-                var intention = State.DrawIntention(routineDay, (uint)currentTick, _simulationManager.Seed, economy.Life.Rhythm, target);
+                bool partnerResting = false;
+                if (State.Life.HasPartner)
+                {
+                    var partner = _simulationManager.Agents?.GetAgent(State.Life.PartnerId);
+                    partnerResting = partner != null && !partner.HasLeft && partner.IntentionAt((uint)currentTick) == Simpiens.Simulation.Life.DayIntention.Rest;
+                }
+                var intention = State.DrawIntention(routineDay, (uint)currentTick, _simulationManager.Seed, economy.Life.Rhythm, target, partnerResting);
                 // A day off begun with a work plan in hand (awake at its waking hour, as on the first morning) drops it, so it chooses
                 // afresh under the day off and walks into no danger on a working day's plan (plan 3's R.8, D35); orders are kept
                 if (intention == Simpiens.Simulation.Life.DayIntention.Rest && State.HasActivePlan && State.ActiveGoal != null
