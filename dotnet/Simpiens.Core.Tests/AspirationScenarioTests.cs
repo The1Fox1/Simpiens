@@ -25,6 +25,24 @@ namespace Simpiens.Core.Tests
     public class AspirationScenarioTests
     {
         [Fact]
+        public void StartingBusinessOwnersDoNotInstantlyFulfilAtSpawn()
+        {
+            using var sim = LocalSimulation.Create(20261009UL);
+            sim.Respawn(OutpostSession.SessionId);
+            var workshops = ((SimulationManager)sim.Simulation).Workshops;
+            foreach (var c in sim.Host.CrawlerStates.Where(c => !c.IsDrifter))
+            {
+                if (workshops != null && workshops.IsArtisan(c.AgentId))
+                    Assert.NotEqual(AspirationKind.BecomeAnArtisan, c.Life.AspirationKind);
+            }
+            var watch = new OutpostWatch(sim);
+            watch.Run(300);
+            var events = new List<ChronicleEvent>(64);
+            sim.Chronicle.GetAllRecentEvents(events, 64);
+            Assert.DoesNotContain(events, e => e.EventType == ChronicleEventType.AspirationFulfilled);
+        }
+
+        [Fact]
         public void AspirationLifecycleAndFollowOnWorkDeterministically()
         {
             using var sim = LocalSimulation.Create(20261009UL);

@@ -41,7 +41,9 @@ namespace Simpiens.Simulation.Life
             in CrawlerTraits traits,
             in SkillSet skills,
             long tick = 0,
-            AspirationKind exclude = AspirationKind.None)
+            AspirationKind exclude = AspirationKind.None,
+            bool isArtisan = false,
+            bool isGuildMember = false)
         {
             var all = AspirationTable.All;
             Span<float> weights = stackalloc float[AspirationTable.Capacity];
@@ -50,23 +52,38 @@ namespace Simpiens.Simulation.Life
             bool hasCraftPassion = false;
             bool hasCombatPassion = false;
             int bestSkill = 0;
+            int bestCraft = 0;
             var allSkills = SkillTable.All;
             for (int i = 0; i < allSkills.Count; i++)
             {
                 var s = allSkills[i];
                 int lv = skills.Level(s.Id);
                 if (lv > bestSkill) bestSkill = lv;
+                bool isCraft = s.Use == SkillUse.Make || s.Use == SkillUse.Harvest;
+                if (isCraft && lv > bestCraft) bestCraft = lv;
                 if (traits.PassionFor(s.Id) >= Passion.Keen)
                 {
-                    if (s.Use == SkillUse.Make || s.Use == SkillUse.Harvest) hasCraftPassion = true;
+                    if (isCraft) hasCraftPassion = true;
                     else if (s.Use == SkillUse.MeleeFight || s.Use == SkillUse.RangedFight || s.Use == SkillUse.Lead) hasCombatPassion = true;
                 }
             }
 
+            uint artisanTarget = AspirationTable.TargetOf(AspirationKind.BecomeAnArtisan);
+            uint masterTarget = AspirationTable.TargetOf(AspirationKind.MasterACraft);
+            uint nameTarget = AspirationTable.TargetOf(AspirationKind.EarnAName);
+
             for (int i = 0; i < all.Count; i++)
             {
                 var kind = all[i].Id;
-                if (kind == exclude)
+                bool alreadySatisfied = kind switch
+                {
+                    AspirationKind.BecomeAnArtisan => isArtisan || bestCraft >= (int)artisanTarget,
+                    AspirationKind.MasterACraft => bestSkill >= (int)masterTarget,
+                    AspirationKind.JoinTheGuild => isGuildMember,
+                    AspirationKind.EarnAName => traits.Epithet != Epithet.None || traits.Count(Deed.CreatureSlain) >= (int)nameTarget,
+                    _ => false,
+                };
+                if (kind == exclude || alreadySatisfied)
                 {
                     weights[(byte)kind] = 0f;
                     continue;
@@ -251,6 +268,26 @@ namespace Simpiens.Simulation.Life
         }
 
         /// <summary>
+        /// Re-draws a spawn aspiration if a resident began already satisfying it (e.g. a Tavern Hall owner starting as an artisan
+        /// after <see cref="SimulationManager.OpenBusinesses"/> runs). Never emits thoughts or chronicle events.
+        /// </summary>
+        public static void ReconcileSpawnAspiration(SimulationManager sim, AgentState agent, ulong seed)
+        {
+            if (sim == null || agent == null || agent.IsDrifter) return;
+            bool isArtisan = sim.Workshops != null && sim.Workshops.IsArtisan(agent.AgentId);
+            bool isGuildMember = sim.Guild != null && sim.Guild.IsMember(agent.AgentId);
+            if (isArtisan && agent.Life.AspirationKind == AspirationKind.BecomeAnArtisan
+                || isGuildMember && agent.Life.AspirationKind == AspirationKind.JoinTheGuild)
+            {
+                var redrawn = Draw(seed, agent.AgentId, agent.Personality, agent.Traits, agent.Skills,
+                    tick: 0, exclude: AspirationKind.None, isArtisan: isArtisan, isGuildMember: isGuildMember);
+                var life = agent.Life;
+                life.SetAspiration(redrawn, 0u);
+                agent.Life = life;
+            }
+        }
+
+        /// <summary>
         /// Periodic main-thread pass (zero allocations): expires stale petitions quietly, updates aspiration progress
         /// and fulfilments, rolls distinct follow-on aspirations after cooldown, and raises eligible petitions up to
         /// <see cref="MaxOpenPetitions"/>.
@@ -292,10 +329,14 @@ namespace Simpiens.Simulation.Life
                 var agent = entity?.Agent;
                 if (agent == null || agent.HasLeft || agent.IsDrifter) continue;
 
+                bool isArtisan = sim.Workshops != null && sim.Workshops.IsArtisan(agent.AgentId);
+                bool isGuildMember = sim.Guild != null && sim.Guild.IsMember(agent.AgentId);
+
                 var life = agent.Life;
                 if (!life.HasAspiration)
                 {
-                    var drawn = Draw(sim.Seed, agent.AgentId, agent.Personality, agent.Traits, agent.Skills, tick);
+                    var drawn = Draw(sim.Seed, agent.AgentId, agent.Personality, agent.Traits, agent.Skills, tick,
+                        isArtisan: isArtisan, isGuildMember: isGuildMember);
                     agent.SetAspiration(drawn, tick);
                     life = agent.Life;
                 }
@@ -305,14 +346,13 @@ namespace Simpiens.Simulation.Life
                     if ((life.AspirationFlags & CrawlerLife.AspirationFlagFollowOn) == 0
                         && tick >= life.AspirationSince && tick - life.AspirationSince >= FollowOnCooldownTicks)
                     {
-                        var next = Draw(sim.Seed, agent.AgentId, agent.Personality, agent.Traits, agent.Skills, tick, exclude: life.AspirationKind);
+                        var next = Draw(sim.Seed, agent.AgentId, agent.Personality, agent.Traits, agent.Skills, tick,
+                            exclude: life.AspirationKind, isArtisan: isArtisan, isGuildMember: isGuildMember);
                         agent.SetAspiration(next, tick, keepFollowOnFlag: true);
                     }
                     continue;
                 }
 
-                bool isArtisan = sim.Workshops != null && sim.Workshops.IsArtisan(agent.AgentId);
-                bool isGuildMember = sim.Guild != null && sim.Guild.IsMember(agent.AgentId);
                 int bestBond = BestCompanionScore(agent, tick);
 
                 uint progress = ComputeProgress(life.AspirationKind, agent, isArtisan, isGuildMember, bestBond, out bool fulfilled);

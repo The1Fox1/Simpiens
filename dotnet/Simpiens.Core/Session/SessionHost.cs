@@ -223,6 +223,16 @@ namespace Simpiens.Core.Session
             // 6. The businesses (Epic PLACES plan 3, B.2): each draws its owner among the residents, who keeps its bar from tonight
             _simulationManager?.OpenBusinesses();
 
+            // Re-draw spawn aspiration for any resident who starts as a business owner (artisan) so they never instantly fulfil BecomeAnArtisan
+            if (_simulationManager is Simpiens.Simulation.SimulationManager simMgr)
+            {
+                ulong sessionSeed = _settings != null ? _settings.Seed : SimulationSettings.DefaultSeed;
+                for (int i = 0; i < _crawlers.Count; i++)
+                {
+                    Simpiens.Simulation.Life.AspirationRules.ReconcileSpawnAspiration(simMgr, _crawlers[i].State, sessionSeed);
+                }
+            }
+
             ScheduleFirstDrifter(map);
             SimLog.Bootstrap.ZLogInformation($"Session '{session.Id}' spawned: {_crawlers.Count} agents, map '{map.Name}', {builder.StallCount} stall(s), seeded gold {seededGold}g, {builder.SeedBounties.Count} seeded bounties");
             SessionChanged?.Invoke(session);
