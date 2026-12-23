@@ -21,6 +21,9 @@ namespace Simpiens.Cognition.Planning.Handlers
         /// <summary>A crawler this near its seat sits on it (F.6); farther, it takes the last steps onto it first.</summary>
         public const float SettleDistance = 0.05f;
 
+        /// <summary>Minimum gold each player holds to stake a friendly wager at the table (Epic LIFE-2, L5.5, Q6).</summary>
+        public const int WagerMinPurse = 10;
+
         protected override IntentResult Execute(WorldEntity node, RecreateIntent recreate, ActiveIntentState state, IIntentExecutionContext context)
         {
             var agent = node.Agent;
@@ -79,6 +82,7 @@ namespace Simpiens.Cognition.Planning.Handlers
 
             if (state.ElapsedTime < row.Minutes * DayClock.TicksPerMinute * context.FixedTickDeltaTime) return IntentResult.InProgress;
             if (row.Thought != Thought.None) agent.Think(row.Thought, context.CurrentTick);
+            if (row.WagerGold > 0) ResolveWager(node, recreate, row.WagerGold, context);
             // Where it spent it (Epic PLACES plan 4, E.4, D5): a pleasant room or a dreary one, by its place's beauty
             int beauty = context.Decor?.VenueBeauty(recreate.VenueIndex) ?? 0;
             if (beauty >= Simpiens.Simulation.Places.PlaceRules.Pleasant) agent.Think(Thought.APleasantRoom, context.CurrentTick);
@@ -165,6 +169,58 @@ namespace Simpiens.Cognition.Planning.Handlers
             {
                 recreate.Stop = (recreate.Stop + 1) % venue.Seats.Count;
             }
+        }
+
+        /// <summary>
+        /// Friendly wager when a wager-enabled game finishes with another eligible player seated at the same table (Epic LIFE-2, L5.5, Q6).
+        /// Strictly conserved peer-to-peer gold transfer on <see cref="SimRandomSalt.Wager"/>; zero heap allocations.
+        /// </summary>
+        private static void ResolveWager(WorldEntity node, RecreateIntent recreate, ushort wagerGold, IIntentExecutionContext context)
+        {
+            var agent = node.Agent;
+            if (agent?.Inventory == null || agent.Inventory.Gold < WagerMinPurse || agent.Inventory.Gold < wagerGold) return;
+            var entities = context.WorldRegistry?.ActiveEntities;
+            var activeIntents = context.ActiveIntents;
+            if (entities == null || activeIntents == null) return;
+
+            AgentState opponent = null;
+            EntityId opponentId = default;
+            for (int i = 0; i < entities.Count; i++)
+            {
+                var other = entities[i];
+                if (other == null || other.Id == node.Id || other.Agent?.Inventory == null) continue;
+                var otherAgent = other.Agent;
+                if (otherAgent.IsDowned || otherAgent.IsExhaustionCollapsed || otherAgent.Inventory.Gold < WagerMinPurse || otherAgent.Inventory.Gold < wagerGold) continue;
+                if (!activeIntents.TryGetValue(other.Id, out var otherIntent) || otherIntent?.Intent is not RecreateIntent otherRec) continue;
+                if (!otherRec.Begun || otherRec.VenueIndex != recreate.VenueIndex || otherRec.Activity != recreate.Activity) continue;
+                if (opponent == null || other.Id.CompareTo(opponentId) < 0)
+                {
+                    opponent = otherAgent;
+                    opponentId = other.Id;
+                }
+            }
+
+            if (opponent == null) return;
+
+            EntityId lo = node.Id.CompareTo(opponentId) <= 0 ? node.Id : opponentId;
+            var rng = SimRandom.For(context.Seed, lo, context.CurrentTick, SimRandomSalt.Wager);
+            bool finisherWins = rng.NextFloat() < 0.5f;
+            var winner = finisherWins ? agent : opponent;
+            var loser = finisherWins ? opponent : agent;
+
+            bool moved = context.EconomyLedger != null
+                ? context.EconomyLedger.TryTransferBetweenAgents(loser.Inventory, winner.Inventory, wagerGold)
+                : TransferDirect(loser.Inventory, winner.Inventory, wagerGold);
+
+            if (moved) winner.Think(Thought.WonAtDice, context.CurrentTick);
+        }
+
+        private static bool TransferDirect(Inventory.AgentInventory from, Inventory.AgentInventory to, uint amount)
+        {
+            if (from.Gold < amount) return false;
+            from.Gold -= (int)amount;
+            to.AddGold((int)amount);
+            return true;
         }
     }
 }

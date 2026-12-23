@@ -14,6 +14,8 @@ namespace Simpiens.Cognition.Contracts
     public interface IIntentExecutionContext : Simpiens.Simulation.Skills.ISkillPractice
     {
         uint CurrentTick { get; }
+        /// <summary>Session seed for deterministic handler rolls (Epic LIFE-2, L5.4–L5.5).</summary>
+        ulong Seed => 0UL;
         float FixedTickDeltaTime { get; }
         EntityId PlayerEntityId { get; }
         IWorldRegistry WorldRegistry { get; }

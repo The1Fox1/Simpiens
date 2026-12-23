@@ -36,6 +36,7 @@ namespace Simpiens.Testing.Planning
             ("ReadManual", Motive.Growth, ActivityFamily.Leisure),
             ("Drill", Motive.Growth, ActivityFamily.Leisure),
             ("FulfilWant", Motive.Want, ActivityFamily.Leisure), // Epic LIFE-1 plan 2, W.3
+            ("GiveGift", Motive.Want, ActivityFamily.Leisure), // Epic LIFE-2 plan 2, L5.4
             ("Recreate", Motive.Fun, ActivityFamily.Leisure), // Epic LIFE-1 plan 2, L2.6
             ("LiquidateSalvage", Motive.Income, ActivityFamily.Work),
             ("FulfillBounty", Motive.Income, ActivityFamily.Work),

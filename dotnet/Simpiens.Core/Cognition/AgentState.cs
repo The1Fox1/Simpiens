@@ -313,6 +313,14 @@ namespace Simpiens.Cognition
             if (Simpiens.Simulation.Life.WantRules.Saw(ref _life, friend, tick)) Think(Simpiens.Simulation.Life.Thought.SawAFriend, tick, friend);
         }
 
+        /// <summary>Clears a matching personal-good or gift want on the main thread (Epic LIFE-2, L5.3).</summary>
+        internal bool FulfilGoodWant(EntityId recipient, uint tick) =>
+            Simpiens.Simulation.Life.WantRules.FulfilGood(ref _life, recipient, tick, out _);
+
+        /// <summary>Records a loved or partner gift as a keepsake in <see cref="Life"/> (Epic LIFE-2, L5.4). Main thread.</summary>
+        internal bool RecordKeepsake(EntityId from, Simpiens.Simulation.Economy.ItemType item, byte grade, uint tick, bool isLoved, bool isPartner) =>
+            Simpiens.Simulation.Life.KeepsakeRules.Record(ref _life, from, item, grade, tick, isLoved, isPartner);
+
         /// <summary>
         /// Thinks <paramref name="thought"/> at <paramref name="tick"/>, naming <paramref name="subject"/> where its row names a
         /// crawler (Epic LIFE-1, L1.2, D7; the epic's A5): the one entry, called where the event happens, on the main thread.

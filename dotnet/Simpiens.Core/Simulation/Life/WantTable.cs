@@ -19,6 +19,10 @@ namespace Simpiens.Simulation.Life
         SeeAFriend = 4,
         /// <summary>Somewhere new: a venue not yet tried, wanted by the curious.</summary>
         SomewhereNew = 5,
+        /// <summary>Treat oneself to a personal good at the stall with spare gold (Epic LIFE-2, L5.3).</summary>
+        TreatMyself = 6,
+        /// <summary>Buy and give a personal good to a warm friend (Epic LIFE-2, L5.3, names the friend).</summary>
+        GiftForAFriend = 7,
     }
 
     /// <summary>What makes a want arise on waking (W.2).</summary>
@@ -35,14 +39,19 @@ namespace Simpiens.Simulation.Life
         FriendUnseen = 4,
         /// <summary>A curious nature (over 0.3), and a venue not yet tried.</summary>
         Curious = 5,
+        /// <summary>Spare gold past the safety floor and a personal good stocked at the stall (L5.3).</summary>
+        TreatSelf = 6,
+        /// <summary>Spare gold past the safety floor, a personal good in stock, and a warm friend (L5.3).</summary>
+        GiftFriend = 7,
     }
 
-    /// <summary>What a want is for: an activity, a venue, or a friend.</summary>
+    /// <summary>What a want is for: an activity, a venue, a friend, or a personal good/gift.</summary>
     public enum WantTarget : byte
     {
         Activity = 1,
         Venue = 2,
         Friend = 3,
+        Good = 4,
     }
 
     /// <summary>
@@ -108,6 +117,8 @@ namespace Simpiens.Simulation.Life
                 new WantDefinition(Want.QuietWalk, "QuietWalk", "A quiet walk", WantTrigger.LowFunQuiet, WantTarget.Activity, Activity.Walk, 24, 20, Thought.AQuietWalk, Thought.NoTimeToMyself),
                 new WantDefinition(Want.SeeAFriend, "SeeAFriend", "To see {0}", WantTrigger.FriendUnseen, WantTarget.Friend, Activity.None, 48, 25, Thought.SawAFriend, Thought.MissedAFriend),
                 new WantDefinition(Want.SomewhereNew, "SomewhereNew", "Somewhere new", WantTrigger.Curious, WantTarget.Venue, Activity.None, 72, 20, Thought.TriedSomewhereNew, Thought.None),
+                new WantDefinition(Want.TreatMyself, "TreatMyself", "Treat myself", WantTrigger.TreatSelf, WantTarget.Good, Activity.None, 36, 22, Thought.TreatedMyself, Thought.None),
+                new WantDefinition(Want.GiftForAFriend, "GiftForAFriend", "A gift for {0}", WantTrigger.GiftFriend, WantTarget.Good, Activity.None, 48, 34, Thought.GaveAGift, Thought.None),
             };
             var byId = new WantDefinition[Capacity];
             foreach (var row in rows)

@@ -22,7 +22,7 @@ namespace Simpiens.Core.Tests
     /// </summary>
     public sealed class TalkScenarioTests
     {
-        private static readonly ulong Seed = ScenarioSeed.Or(SimulationSettings.DefaultSeed);
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // default until re-picked at Epic LIFE-2 Plan 2 (L5 personal goods & gifts: seeds 1..8 all pass; seed 1 topicalTalks=1534, all 7 bits, chemWarmth high=61.0 vs low=45.6)
 
         /// <summary>
         /// Epic LIFE-2 Plan 1 (L4.7) live Definition of Done: on the real outpost with nothing injected over three game days,

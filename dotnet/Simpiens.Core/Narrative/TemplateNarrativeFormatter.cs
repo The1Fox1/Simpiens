@@ -281,6 +281,20 @@ namespace Simpiens.Narrative
                 case ChronicleEventType.CreatureSlain:
                     return $"{actorA} slew a {(Simpiens.Simulation.Creatures.CreatureCatalog.Get((Simpiens.Simulation.Creatures.CreatureKind)(byte)evt.ExtraData)?.DisplayName ?? "creature").ToLowerInvariant()} in {sector}.";
 
+                case ChronicleEventType.GiftGiven:
+                {
+                    Simpiens.Cognition.Planning.GiftTargeting.TryUnpackGiftExtra(evt.ExtraData, out var item, out var reaction);
+                    string itemName = (Simpiens.Simulation.Items.ItemCatalog.Get(item)?.DisplayName ?? "gift").ToLowerInvariant();
+                    string article = itemName.Length > 0 && "aeiou".IndexOf(itemName[0]) >= 0 ? "an" : "a";
+                    if (evt.ActorBId.IsEmpty) return $"{actorA} treated themselves to {article} {itemName} at the stall.";
+                    return reaction switch
+                    {
+                        Simpiens.Simulation.Life.GiftReaction.Loved => $"{actorA} gave {actorB} {article} {itemName}; {actorB} loved it and kept it as a keepsake.",
+                        Simpiens.Simulation.Life.GiftReaction.Awkward => $"{actorA} gave {actorB} {article} {itemName}, though it wasn't quite to {actorB}'s taste.",
+                        _ => $"{actorA} gave {actorB} {article} {itemName} in {sector}.",
+                    };
+                }
+
                 default:
                     return $"{actorA} interacted with {actorB} in {sector}.";
             }

@@ -137,7 +137,7 @@ namespace Simpiens.Cognition.Planning.Handlers
                     new Simpiens.Simulation.Items.WornSwap(wornIn, Simpiens.Simulation.Items.Outfitting.NewPiece(trade.ItemType, Simpiens.Simulation.Items.Grades.Standard))) > 0f) agent.Activity.ToolPurchases++;
                 else if (gear) agent.Activity.GearPurchases++;
                 else if (food) agent.Activity.RecordRationPurchase();
-                else agent.Activity.MedicinePurchases++;
+                else if (Simpiens.Simulation.Items.ItemCatalog.Is(trade.ItemType, Simpiens.Simulation.Items.ItemCategory.Medicine)) agent.Activity.MedicinePurchases++;
                 SimLog.Economy.ZLogInformation($"{SimLog.Agent(node.Id)} bought {trade.Quantity}x {trade.ItemType} for {totalCost}g at {SimLog.Agent(stall.StallEntityId)} (stock {stall.SellStockOf(trade.ItemType)}, treasury {stall.TreasuryGold}g, {verdict} against a calm value of {calmValue:0.#}g, player trust delta {delta.Trust})");
 
                 context.ChronicleService?.RecordEvent(new ChronicleEvent(

@@ -81,5 +81,26 @@ namespace Simpiens.Simulation.Life
             }
             return false;
         }
+
+        /// <summary>
+        /// Buying a personal treat (<paramref name="recipient"/> empty) or giving a gift to <paramref name="recipient"/>
+        /// fulfils a matching <see cref="WantTarget.Good"/> want (Epic LIFE-2, L5.3).
+        /// </summary>
+        public static bool FulfilGood(ref CrawlerLife life, EntityId recipient, long tick, out Want fulfilled)
+        {
+            fulfilled = Want.None;
+            for (int i = 0; i < CrawlerLife.WantCapacity; i++)
+            {
+                var slot = life.WantAt(i);
+                var row = WantTable.Get((Want)slot.Want);
+                if (row == null || row.Target != WantTarget.Good || tick >= slot.ExpiresAt) continue;
+                bool match = recipient.IsEmpty ? slot.Friend.IsEmpty : slot.Friend == recipient;
+                if (!match) continue;
+                fulfilled = row.Id;
+                life.SetWant(i, default);
+                return true;
+            }
+            return false;
+        }
     }
 }

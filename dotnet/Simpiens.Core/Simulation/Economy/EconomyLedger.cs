@@ -239,6 +239,14 @@ namespace Simpiens.Simulation.Economy
             return true;
         }
 
+        public bool TryTransferBetweenAgents(Simpiens.Cognition.Inventory.AgentInventory from, Simpiens.Cognition.Inventory.AgentInventory to, uint amount)
+        {
+            if (from == null || to == null || ReferenceEquals(from, to) || amount == 0 || from.Gold < amount) return false;
+            from.Gold -= (int)amount;
+            to.AddGold((int)amount);
+            return true;
+        }
+
         public void RecordFaucet(uint amount, string faucetName)
         {
             TotalFaucetedGold += amount;

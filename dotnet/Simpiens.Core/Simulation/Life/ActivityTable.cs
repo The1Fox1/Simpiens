@@ -121,6 +121,9 @@ namespace Simpiens.Simulation.Life
         /// <summary>The thought it leaves when a spell ends; none for the fireside.</summary>
         public Thought Thought { get; }
 
+        /// <summary>Friendly wager moved between players at spell end (Epic LIFE-2, L5.5, Q6); 0 for no wager.</summary>
+        public ushort WagerGold { get; init; }
+
         /// <summary>Whether Recreate offers it (every activity but the fireside, which is company's).</summary>
         public bool IsRecreation => Minutes > 0;
 
@@ -152,7 +155,7 @@ namespace Simpiens.Simulation.Life
                 new ActivityDefinition(Activity.Spar, "Spar", "Sparring in the yard", 20, 5, 0, 45, ItemType.None, VarietyGroup.Games, 1, 2, ActivityLean.Bold, AgentVisualState.Rallying, Thought.AGoodBout),
                 new ActivityDefinition(Activity.Ale, "Ale", "An ale", 20, 5, 0, 45, ItemType.Ale, VarietyGroup.Drink, 0, 0, ActivityLean.Sociable, AgentVisualState.Seated, Thought.AnAleAtTheTavern),
                 new ActivityDefinition(Activity.Supper, "Supper", "A stew supper", 10, 0, -40, 45, ItemType.Stew, VarietyGroup.Meal, 0, 0, ActivityLean.None, AgentVisualState.Seated, Thought.ASupperAtTheTavern),
-                new ActivityDefinition(Activity.Dice, "Dice", "Dice", 30, 10, 0, 60, ItemType.None, VarietyGroup.Games, 1, 4, ActivityLean.Bold, AgentVisualState.Seated, Thought.AGameOfDice),
+                new ActivityDefinition(Activity.Dice, "Dice", "Dice", 30, 10, 0, 60, ItemType.None, VarietyGroup.Games, 1, 4, ActivityLean.Bold, AgentVisualState.Seated, Thought.AGameOfDice) { WagerGold = 2 },
             };
             var byId = new ActivityDefinition[Capacity];
             foreach (var row in rows)

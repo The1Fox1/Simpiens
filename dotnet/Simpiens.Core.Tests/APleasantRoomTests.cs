@@ -79,7 +79,7 @@ namespace Simpiens.Core.Tests
         /// 23/23, days hold on 22/23, and all criteria pass on 19/23. On seed 424242: bare 15.48h (beauty 0, 0 pleasant thoughts)
         /// -> decorated 20.20h (+4.73h, beauty 5, 25 pleasant thoughts, 3 buys).
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(6); // 1 until re-picked at Epic LIFE-2 Plan 1 (L4 topical talks: 19/23 more evening, 17/23 all pass; seed 6 bare 21.20h -> dec 30.14h, +8.94h); GateSeeds[0] (424242) before Epic PLACES plan 4
+        private static readonly ulong Seed = ScenarioSeed.Or(9); // 6 until re-picked at Epic LIFE-2 Plan 2 (L5 personal goods & gifts: 15/23 more evening, 14/23 all pass, mean 20.95h -> 22.61h; seed 9 bare 15.73h -> dec 24.46h, +8.73h); 1 until LIFE-2 Plan 1; 424242 before PLACES plan 4
 
         [Fact]
         public void APleasantRoom()

@@ -28,7 +28,7 @@ namespace Simpiens.Testing.Life
         private void ValidateTheTable()
         {
             var all = WantTable.All;
-            Assert(all.Count == 5, $"D20's five wants ({all.Count}).");
+            Assert(all.Count == 7, $"D20's five wants plus Epic LIFE-2 L5's two personal-good wants ({all.Count}).");
             foreach (var row in all)
             {
                 Assert(row.Name == row.Id.ToString() && !string.IsNullOrEmpty(row.Words) && row.Words.All(c => c < 256), $"{row.Id}: its name and Latin-1 words.");
@@ -37,7 +37,7 @@ namespace Simpiens.Testing.Life
                 Assert((row.Target == WantTarget.Activity) == (row.Activity != Activity.None), $"{row.Id}: an activity exactly when it is for one.");
                 if (row.Activity != Activity.None) Assert(ActivityTable.Get(row.Activity)?.IsRecreation == true, $"{row.Id}: its activity is a recreation.");
                 bool names = row.Words.Contains("{0}");
-                Assert(names == (row.Target == WantTarget.Friend), $"{row.Id}: names the friend exactly when it is for one.");
+                Assert(names == (row.Target == WantTarget.Friend || row.Trigger == WantTrigger.GiftFriend), $"{row.Id}: names the friend exactly when it is for one.");
                 var fulfilled = ThoughtTable.Get(row.Fulfilled);
                 Assert(fulfilled != null && fulfilled.Value > 0 && fulfilled.NamesSubject == names, $"{row.Id}: a good thought when it comes true, naming as it does.");
                 if (row.Expired != Thought.None) Assert(ThoughtTable.Get(row.Expired).Value < 0 && ThoughtTable.Get(row.Expired).NamesSubject == names, $"{row.Id}: a small bad one when it runs out.");

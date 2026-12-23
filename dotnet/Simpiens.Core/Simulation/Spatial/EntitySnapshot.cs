@@ -16,6 +16,8 @@ namespace Simpiens.Simulation.Spatial
         public readonly bool IsCollapsed;
         public readonly float Hunger;
         public readonly ItemType ResourceKind;
+        /// <summary>Favourite taste tag of a pawn (byte-backed <c>TasteTag</c>, 0 for non-pawns / unset; Epic LIFE-2, L5.4).</summary>
+        public readonly byte TasteLike;
 
         public EntitySnapshot(EntityId id, Vec2 position, Vec2 velocity, float radius, EntityType type)
             : this(id, position, velocity, radius, type, false, 0f)
@@ -23,13 +25,14 @@ namespace Simpiens.Simulation.Spatial
         }
 
         public EntitySnapshot(EntityId id, Vec2 position, Vec2 velocity, float radius, EntityType type, bool isCollapsed, float hunger)
-            : this(id, position, velocity, radius, type, isCollapsed, hunger, ItemType.None)
+            : this(id, position, velocity, radius, type, isCollapsed, hunger, ItemType.None, 0)
         {
         }
 
-        public EntitySnapshot(EntityId id, Vec2 position, Vec2 velocity, float radius, EntityType type, bool isCollapsed, float hunger, ItemType resourceKind)
+        public EntitySnapshot(EntityId id, Vec2 position, Vec2 velocity, float radius, EntityType type, bool isCollapsed, float hunger, ItemType resourceKind, byte tasteLike = 0)
         {
             ResourceKind = resourceKind;
+            TasteLike = tasteLike;
             Id = id;
             Position = position;
             Velocity = velocity;
