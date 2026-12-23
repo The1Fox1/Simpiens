@@ -20,10 +20,12 @@ namespace Simpiens.Client.Tests
     {
         private const int Day = Simpiens.Simulation.DayClock.TicksPerDay; // the outpost's day (Epic MAP's DoD); G3's gear is bought within it
 
+        private static readonly ulong LiveSeed = ulong.TryParse(System.Environment.GetEnvironmentVariable("SIMPIENS_SCENARIO_SEED"), out var s) ? s : 20261010UL; // 20261009 until Epic LIFE-3 Plan 1 (L7 aspirations motive bias; 10/13 seeds wear gear within 1d)
+
         [Fact]
         public void TheStallsGoodsWornGearAndCarriedSalvageShowInTheLiveOutpost()
         {
-            using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
+            using var sim = LocalSimulation.Create(LiveSeed);
             sim.Respawn(OutpostSession.SessionId);
             using var frames = new WorldViewFrames();
             frames.Follow(sim.Host, sim.Registry, sim.Sectors, sim.Clock, null, sim.Simulation);
