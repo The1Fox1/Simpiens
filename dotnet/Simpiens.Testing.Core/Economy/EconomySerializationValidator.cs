@@ -33,7 +33,7 @@ namespace Simpiens.Testing.Economy
         {
             AssertSize<ItemInstance>(16);
             AssertSize<BountyContract>(64);
-            AssertSize<TradeStallData>(356); // 356 since Epic 11's S3.2: a table of 32 for the manuals (D11, inside format 12, unreleased); 52 since Epic 10 G2 (format 3); 56 since G3 (format 4); 84 since item system I5: a goods table of 8, so new items don't change it (format 6); 96 since Epic 10 Part 2's W3: a table of 10 (D49); 136 since W4: each good's grades and worn pieces (D57, D58; both inside format 10, unreleased); 196 since Epic 10 Part 3's K1.2: a table of 16 (format 11); 276 since K4.4: a table of 24 (D25, inside format 11, unreleased)
+            AssertSize<TradeStallData>(516); // 516 since Epic LIFE-2 plan 2 (L5.1, format 18): a table of 48 for personal goods plus headroom; 356 since Epic 11's S3.2 (32 goods); 276 since K4.4 (24); 196 since K1.2 (16)
             AssertSize<Simpiens.Simulation.Items.WornEquipment>(256); // Epic 10 Part 3, K1.2 (format 11): a record for each of 16 slot ids, so a new slot changes nothing here
             AssertSize<Simpiens.Simulation.Skills.CrawlerTraits>(Simpiens.Simulation.Skills.CrawlerTraits.Size); // Epic 11, S0.4 (format 12): 256 bytes, with room for every Epic 11 field
             AssertSize<Simpiens.Simulation.Skills.TeacherRecord>(20); // a skill and its first teacher's id
@@ -41,7 +41,7 @@ namespace Simpiens.Testing.Economy
             AssertSize<Simpiens.Simulation.Life.CrawlerLife>(Simpiens.Simulation.Life.CrawlerLife.Size); // Epic LIFE-1, L0.8 (format 15): 512 bytes, room for the life core's fields
             AssertSize<Simpiens.Simulation.Life.ThoughtSlot>(8);
             AssertSize<Simpiens.Simulation.Life.KeepsakeSlot>(24); // Epic LIFE-2, L5.0 (inside CrawlerLife 512B): 2 slots at bytes 300..347
-            AssertSize<Simpiens.Simulation.Places.BusinessState>(380); // Epic PLACES plan 3, B.1 (format 16): its building, its owner, its account (the stall's record) and its profit day
+            AssertSize<Simpiens.Simulation.Places.BusinessState>(540); // 540 since Epic LIFE-2 plan 2 (format 18, TradeStallData 356 -> 516); 380 since Epic PLACES plan 3, B.1 (format 16)
             AssertSize<Simpiens.Simulation.Workshops.MasterpieceRecord>(132); // Epic 11, S8.1 (format 14): a masterpiece's provenance, its ids on 4-byte boundaries
             AssertSize<Simpiens.Cognition.Social.AffinityRecord>(12); // Epic LIFE-2, L4.0 (inside format 17): 3 padding bytes reclaimed for Stage, KnownFacts, TalkFlags
             TestLog.Log("[PASS] Test 1: ItemInstance, BountyContract, TradeStallData and AffinityRecord keep their saved sizes.");

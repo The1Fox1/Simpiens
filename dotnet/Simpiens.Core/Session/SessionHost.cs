@@ -489,6 +489,9 @@ namespace Simpiens.Core.Session
             life.SetCuriosity((curious.Range(-1f, 1f) + curious.Range(-1f, 1f)) * 0.5f);
             // Its chronotype (Epic LIFE-1 plan 3, R.1, D28): a lark, the average or an owl, on its own salt after every earlier draw
             life.SetChronotype(Simpiens.Simulation.Life.Routine.Draw(seed, state.AgentId));
+            // Its personal tastes (Epic LIFE-2, L5.2, Q4): favourite and disliked tag, deterministic on SimRandomSalt.Taste
+            Simpiens.Simulation.Life.TasteRules.Draw(seed, state.AgentId, state.Personality, life.Curiosity, out var tasteLike, out var tasteDislike);
+            life.SetTastes(tasteLike, tasteDislike);
             state.Life = life;
             // Its calling, from its best skill and the technique it took there (Epic 11, S5.3, D21); not told
             var traits = state.Traits;

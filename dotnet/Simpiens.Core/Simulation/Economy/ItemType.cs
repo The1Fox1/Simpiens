@@ -40,6 +40,13 @@ namespace Simpiens.Simulation.Economy
         MedicinePrimer = 31,
         // The tavern's menu (Epic LIFE-1 plan 2, T.3, D19): served at the tavern, never carried; the caravan brings them while a tavern stands
         Ale           = 32,
-        Stew          = 33
+        Stew          = 33,
+        // Personal goods & gifts (Epic LIFE-2, L5.1, Q4): one per TasteTag, supplied by the caravan (two also forgeable)
+        SpicedCake    = 34,
+        CarvedCharm   = 35,
+        WovenScarf    = 36,
+        GlassCurio    = 37,
+        SilverBand    = 38,
+        PressedBloom  = 39
     }
 }

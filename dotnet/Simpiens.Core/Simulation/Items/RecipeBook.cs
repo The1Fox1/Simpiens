@@ -68,7 +68,10 @@ namespace Simpiens.Simulation.Items
             // The tavern's stew (Epic PLACES plan 2, T.5, D4): two from a ration and a herb, an hour at the kitchen
             new Recipe(ItemType.Stew, 2, StationKind.Kitchen, workTicks: (ushort)DayClock.Hours(1), new RecipeInput(ItemType.Ration, 1), new RecipeInput(ItemType.MedicinalHerb, 1)) { Challenge = 3 },
             // The tavern's ale (Epic PLACES plan 2, T.4, D5): a batch of four from two herbs, eight game hours' ferment with nobody at the barrel
-            new Recipe(ItemType.Ale, 4, StationKind.BrewBarrel, workTicks: (ushort)DayClock.Hours(8), new RecipeInput(ItemType.MedicinalHerb, 2)) { Challenge = 2 }
+            new Recipe(ItemType.Ale, 4, StationKind.BrewBarrel, workTicks: (ushort)DayClock.Hours(8), new RecipeInput(ItemType.MedicinalHerb, 2)) { Challenge = 2 },
+            // Personal keepsakes at the forge (Epic LIFE-2, L5.1, Q4): carved charm from ore and hide, silver band from ore and glowstone
+            new Recipe(ItemType.CarvedCharm, StationKind.Forge, workTicks: (ushort)DayClock.Hours(1), new RecipeInput(ItemType.IronOre, 1), new RecipeInput(ItemType.Hide, 1)) { Challenge = 4 },
+            new Recipe(ItemType.SilverBand, StationKind.Forge, workTicks: (ushort)DayClock.Hours(2), new RecipeInput(ItemType.IronOre, 1), new RecipeInput(ItemType.Glowstone, 1)) { Challenge = 6 }
         };
 
         /// <summary>

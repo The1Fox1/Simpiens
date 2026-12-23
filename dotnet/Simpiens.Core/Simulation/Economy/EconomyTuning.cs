@@ -180,6 +180,13 @@ namespace Simpiens.Simulation.Economy
             // Served at a business's tables, at these prices (Epic PLACES plan 3, B.4, D5, D11): the stall trades neither
             items[(int)ItemType.Ale] = new ItemTerms(3, StallRole.None, 4, 0);
             items[(int)ItemType.Stew] = new ItemTerms(6, StallRole.None, 10, 0);
+            // Personal goods & gifts (Epic LIFE-2, L5.1, Q4): sold on the stall shelf, brought in modest stock by the caravan (CarvedCharm & SilverBand also forgeable)
+            items[(int)ItemType.SpicedCake] = new ItemTerms(12, StallRole.Sells, 10, 0);
+            items[(int)ItemType.CarvedCharm] = new ItemTerms(20, StallRole.Sells, 16, 0);
+            items[(int)ItemType.WovenScarf] = new ItemTerms(15, StallRole.Sells, 12, 0);
+            items[(int)ItemType.GlassCurio] = new ItemTerms(22, StallRole.Sells, 18, 0);
+            items[(int)ItemType.SilverBand] = new ItemTerms(75, StallRole.Sells, 60, 0);
+            items[(int)ItemType.PressedBloom] = new ItemTerms(12, StallRole.Sells, 10, 0);
             return items;
         }
 

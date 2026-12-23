@@ -97,6 +97,13 @@ namespace Simpiens.Presentation.Art
             // The tavern's menu (Epic LIFE-1 plan 2, T.3): a pewter tankard under its foam, a wooden bowl of stew
             ["ale"] = new ItemLook(ItemShapes.Mug, new Rgba32(150, 152, 160), new Rgba32(244, 232, 196), carried: ItemShapes.MugInHand),
             ["stew"] = new ItemLook(ItemShapes.Bowl, new Rgba32(150, 98, 58), new Rgba32(204, 120, 54), carried: ItemShapes.BowlInHand),
+            // Personal goods & gifts (Epic LIFE-2, L5.1, Q4): one distinctive look per TasteTag
+            ["spiced-cake"] = new ItemLook(ItemShapes.Cake, new Rgba32(178, 110, 56), new Rgba32(244, 230, 200)),
+            ["carved-charm"] = new ItemLook(ItemShapes.Charm, new Rgba32(212, 192, 152), new Rgba32(158, 108, 62)),
+            ["woven-scarf"] = new ItemLook(ItemShapes.Scarf, new Rgba32(188, 64, 68), new Rgba32(228, 184, 96)),
+            ["glass-curio"] = new ItemLook(ItemShapes.Curio, new Rgba32(84, 208, 224), new Rgba32(198, 158, 76)),
+            ["silver-band"] = new ItemLook(ItemShapes.Ring, new Rgba32(210, 218, 230), new Rgba32(251, 191, 36)),
+            ["pressed-bloom"] = new ItemLook(ItemShapes.Bloom, new Rgba32(216, 124, 172), new Rgba32(94, 174, 114)),
         };
 
         public static bool TryGet(string artKey, out ItemLook look) => _looks.TryGetValue(artKey ?? string.Empty, out look);

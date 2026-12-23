@@ -17,6 +17,7 @@ namespace Simpiens.Core.Tests
         private static readonly Dictionary<string, string> Allowed = new Dictionary<string, string>
         {
             ["Simpiens.Core/Simulation/Life/TasteTable.cs"] = "the table: the taste tags' rows",
+            ["Simpiens.Core/Simulation/Items/ItemCatalog.cs"] = "the catalog: each personal good's TasteTag (Epic LIFE-2, L5.1)",
         };
 
         private static readonly string[] Projects = { "Simpiens.Core", "Simpiens.Presentation", "Simpiens.Client", "Simpiens.Hosting" };

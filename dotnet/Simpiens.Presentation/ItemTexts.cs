@@ -70,6 +70,13 @@ namespace Simpiens.Presentation
             // The bosses' trophies (Epic 10 Part 3, K10)
             _texts[(int)ItemType.MatriarchPelt] = new ItemText("Matriarch's pelt", "Taken from the warren's Matriarch", "Matriarch's pelt", "Matriarch's pelts", "MATRIARCH'S PELT");
             _texts[(int)ItemType.KeeperStone] = new ItemText("Keeper's stone", "The Gatekeeper's ember heart", "Keeper's stone", "Keeper's stones", "KEEPER'S STONE");
+            // Personal goods & gifts (Epic LIFE-2, L5.1, Q4)
+            _texts[(int)ItemType.SpicedCake] = new ItemText("Spiced cake", "Sweet personal treat from the caravan", "Spiced cake", "Cake", "SPICED CAKE");
+            _texts[(int)ItemType.CarvedCharm] = new ItemText("Carved charm", "Crafted keepsake; forged from ore and a hide", "Carved charm", "Charm", "CARVED CHARM");
+            _texts[(int)ItemType.WovenScarf] = new ItemText("Woven scarf", "Warm woven gift from the caravan", "Woven scarf", "Scarf", "WOVEN SCARF");
+            _texts[(int)ItemType.GlassCurio] = new ItemText("Glass curio", "Curious glass prism from the caravan", "Glass curio", "Curio", "GLASS CURIO");
+            _texts[(int)ItemType.SilverBand] = new ItemText("Silver band", "Finer keepsake; forged from ore and glowstone", "Silver band", "Band", "SILVER BAND");
+            _texts[(int)ItemType.PressedBloom] = new ItemText("Pressed bloom", "Wild pressed flower from the caravan", "Pressed bloom", "Bloom", "PRESSED BLOOM");
         }
 
         public static ItemText Of(ItemType item)
