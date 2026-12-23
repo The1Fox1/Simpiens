@@ -245,7 +245,7 @@ CI (`.github/workflows/dotnet.yml`) runs the tests (the client's in the pinned i
 - **The numbers and measurements** are in [`docs/skills-model.md`](docs/skills-model.md).
 
 ### Who a crawler is living as: the life record
-- **One record** (Epic LIFE-1, L0.8, D6): `CrawlerLife` (`Simulation/Life/`), 512 bytes after the traits record in the crawler's record, saved whole (format 15, the life core's one raise) and copied for cognition (`AgentContext.Life`). It holds thoughts (16 slots) and the four crawlers they name, and room for wants, fun, the day's rhythm (plans 2 and 3), taste and keepsakes (LIFE-2) and an aspiration (LIFE-3).
+- **One record** (Epic LIFE-1, L0.8, D6): `CrawlerLife` (`Simulation/Life/`), 512 bytes after the traits record in the crawler's record, saved whole (format 15, the life core's one raise) and copied for cognition (`AgentContext.Life`). It holds thoughts (16 slots) and the four crawlers they name, wants, fun, the day's rhythm (plans 2 and 3), taste, keepsakes and partner/courtship (`296..375`, LIFE-2), leaving `136` spare bytes (`376..511`) for an aspiration (LIFE-3).
 - **A new field** goes into its spare bytes, laid out in the plan's D6, so its size and the save's format don't change (`EconomySerializationValidator` pins 512). A field reads 0 as "none", so a save made before it loads unchanged; an `EntityId` or wider field sits on a 4-byte boundary.
 - **The checks:** the round trip in `SessionCaptureValidator` and `SessionRestoreValidator`; the world hash mixes the record once anything is written.
 - **The rules and numbers** are in [`docs/life-model.md`](docs/life-model.md).
@@ -303,6 +303,14 @@ CI (`.github/workflows/dotnet.yml`) runs the tests (the client's in the pinned i
   3. At least one personal good in `ItemCatalog` with `ItemCategory.Personal` and `Taste = <tag>` (plus `ItemArt`, `ItemTexts`, `EconomyTuning` item terms, and optional `SupplyTuning` caravan terms or `RecipeBook` recipe).
 - **Nothing else:** spawn taste draws, `GiftTargeting` safety-floor shopping (`SafetyFloor = max(RationPrice, RationReferencePrice) * 3`), `GiveGiftAction` delivery, `KeepsakeRules` keepsake recording in `CrawlerLife` (`300..347`), `MindModel` taste/keepsake lines, and `WorldEffects`/`WorldAudioDirector` gift cues follow.
 - **The checks:** `TasteValidator` & `GiftingValidator` (including end-to-end `GoapPlanner` `BuyGift -> GiveGift`, safety floor, keepsakes, conserved dice wagers, and 0-byte allocs); `TasteNamesTests` (code names a `TasteTag` only in `TasteTable`, `TasteRules`, and `ItemCatalog`).
+
+### Adding a bond stage
+- **A bond stage is a row** (Epic LIFE-2 plan 3, L6.0, A2): relationship stages held symmetrically on `AffinityRecord.Stage` (byte 5, `sizeof == 12`) with exclusive partner/courtship state in `CrawlerLife` bytes `348..375` (`28`B, `Size == 512`, `136`B spare).
+  1. A `BondStage` value (`1..8`, under `BondStageTable.Capacity`). Never reuse one: `AffinityRecord` saves it.
+  2. Its row in `BondStageTable`: display label, leisure multiplier, altruism and rescue priority bonuses, and behavioural flags (`GrantsWithPartnerThought`, `IsProtectedByHysteresis`, `IsHostile`, `IsRescueWorthy`, `IsRomantic`).
+  3. Transition thresholds, hysteresis, cooldowns, and eligibility rules in `BondRules` (using `SimRandomSalt.Romance = 29` for romance rolls; callers outside `BondStageTable`/`BondRules` read helpers, never switch on `BondStage` literals).
+- **Nothing else:** `Leisure`, `RecreateIntentHandler`, `Intention`, `AgentMemory`/`Rescue`, `SimulationManager.Kindle`, `GiftTargeting`, `DossierModel` badges, `WorldViewFrame`/`WorldScene` selected-crawler bond arcs, `BondScenes`, `WorldEffects`, and `MorningCardModel` follow.
+- **The checks:** `BondsValidator` (symmetry, hysteresis, monogamy, cooldowns, bereavement, mid-courtship/post-partner round-trips at format `18`); `BondStageNamesTests` (code names `BondStage` literals only in `BondStageTable` and `BondRules`).
 
 ### Adding a chronotype
 - **A chronotype is a value and a waking hour** (Epic LIFE-1 plan 3, R.1, D28): a `Chronotype` value (a byte, never reused: byte 279 of the life record holds it; 0 is the average), its waking minute in `Routine.WakeMinute`, and its odds in `Routine.Draw` (the draw's constants; a new one takes its share from the average's).
