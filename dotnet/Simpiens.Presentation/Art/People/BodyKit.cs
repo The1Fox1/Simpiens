@@ -110,7 +110,9 @@ namespace Simpiens.Presentation.Art.People
                 if (colours.HasWeapon) WeaponOn(keys, head.BodyTop); // in the hand (Epic 10 Part 3, K3.4)
             }
 
-            for (int i = 0; i < keys.Length; i++) into[i] = colours.Of(keys[i], head.Lying);
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                    into[y * Size + x] = colours.Of(keys[y * Size + x], x, y, head, shift);
         }
 
         // --- Hair, at the head anchor: the hair's top row T, the eyes E, the chin C; the head's inside is columns 5 to 10 ---
@@ -362,17 +364,17 @@ namespace Simpiens.Presentation.Art.People
             if (over.IndexOf(keys[y * Size + x]) >= 0) keys[y * Size + x] = key;
         }
 
-        /// <summary>A look's colours by key, resolved once per bake: what shows worn takes its place (the helm's, the mask's, the coat's).</summary>
+        /// <summary>A look's colours by key, resolved once per bake with 3-tone directional Hearthlight ramps (ART-1, zero allocations).</summary>
         private readonly struct Colours
         {
-            private readonly Rgba32 _skin, _hair, _hairShade, _shirt, _trousers, _helm, _brim, _lamp, _mask, _filter, _blade, _hilt;
+            private readonly Ramp _skin, _hair, _shirt, _trousers;
+            private readonly Rgba32 _helm, _brim, _lamp, _mask, _filter, _blade, _hilt;
 
             public Colours(in CrawlerLook look, in WornLook worn)
             {
-                _skin = LookPalettes.SkinOf(look);
-                _hair = LookPalettes.HairOf(look);
-                _hairShade = SpriteKit.RampOf(_hair).Shade;
-                _trousers = SpriteKit.RampOf(LookPalettes.SecondaryOf(look)).Shade;
+                _skin = SpriteKit.RampOf(LookPalettes.SkinOf(look));
+                _hair = SpriteKit.RampOf(LookPalettes.HairOf(look));
+                _trousers = SpriteKit.RampOf(SpriteKit.RampOf(LookPalettes.SecondaryOf(look)).Shade);
                 HasHelm = LookOf(worn.On(Worn.Head), out var helm);
                 _helm = HasHelm ? helm.Primary : Rgba32.Clear;
                 _brim = HasHelm ? SpriteKit.RampOf(helm.Primary).Shade : Rgba32.Clear;
@@ -380,8 +382,8 @@ namespace Simpiens.Presentation.Art.People
                 HasMask = LookOf(worn.On(Worn.Face), out var face);
                 _mask = HasMask ? face.Primary : Rgba32.Clear;
                 _filter = HasMask ? face.Secondary : Rgba32.Clear;
-                // A coat over the shirt (Epic 10 Part 3, K1.5): the shirt's keys in the coat's colour
-                _shirt = LookOf(worn.On(Worn.Torso), out var coat) ? coat.Primary : LookPalettes.PrimaryOf(look);
+                // A coat over the shirt (Epic 10 Part 3, K1.5): the shirt's keys in the coat's colour ramp
+                _shirt = SpriteKit.RampOf(LookOf(worn.On(Worn.Torso), out var coat) ? coat.Primary : LookPalettes.PrimaryOf(look));
                 // A weapon in the hand (K3.4): its blade in its primary colour, its hilt in its secondary
                 HasWeapon = LookOf(worn.On(Worn.Hand), out var weapon);
                 _blade = HasWeapon ? weapon.Primary : Rgba32.Clear;
@@ -398,26 +400,38 @@ namespace Simpiens.Presentation.Art.People
             public bool HasMask { get; }
             public bool HasWeapon { get; }
 
-            public Rgba32 Of(char key, bool asleep) => key switch
+            /// <summary>Top-left directional 3-tone shading (ART-1): lit crown/shoulders pop cleanly against dark floors; asleep keeps flat bunk blanket.</summary>
+            public Rgba32 Of(char key, int x, int y, in HeadAnchor head, int shift)
             {
-                '.' => Rgba32.Clear,
-                'K' => _skin,
-                'H' => _hair,
-                HairShade => _hairShade,
-                'C' => asleep ? ProceduralSprites.CrawlerKeyColour('C', asleep: true) : _shirt,
-                'S' => asleep ? ProceduralSprites.CrawlerKeyColour('S', asleep: true) : _trousers,
-                Helm => _helm,
-                Brim => _brim,
-                Lamp => _lamp,
-                Mask => _mask,
-                Filter => _filter,
-                Blade => _blade,
-                Hilt => _hilt,
-                Tabard => TabardColour,
-                Device => TabardDevice,
-                Scar => ScarColour,
-                _ => ProceduralSprites.CrawlerKeyColour(key),
-            };
+                bool asleep = head.Lying;
+                int bodyTop = head.BodyTop + shift;
+                return key switch
+                {
+                    '.' => Rgba32.Clear,
+                    'K' => !asleep && y >= head.Chin && x >= 9 ? _skin.Shade : _skin.Base,
+                    'H' => !asleep && y <= head.HairTop && x <= 7 ? _hair.Highlight : !asleep && x >= 9 ? _hair.Shade : _hair.Base,
+                    HairShade => _hair.Shade,
+                    'C' => asleep ? ProceduralSprites.CrawlerKeyColour('C', asleep: true)
+                        : y <= bodyTop && x <= 8 ? _shirt.Highlight
+                        : x >= 10 ? _shirt.Shade
+                        : _shirt.Base,
+                    'S' => asleep ? ProceduralSprites.CrawlerKeyColour('S', asleep: true)
+                        : y >= Size - 2 ? _trousers.Deep
+                        : x >= 9 ? _trousers.Shade
+                        : _trousers.Base,
+                    Helm => _helm,
+                    Brim => _brim,
+                    Lamp => _lamp,
+                    Mask => _mask,
+                    Filter => _filter,
+                    Blade => _blade,
+                    Hilt => _hilt,
+                    Tabard => TabardColour,
+                    Device => TabardDevice,
+                    Scar => ScarColour,
+                    _ => ProceduralSprites.CrawlerKeyColour(key),
+                };
+            }
         }
     }
 }

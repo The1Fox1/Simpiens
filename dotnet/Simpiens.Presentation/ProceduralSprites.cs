@@ -187,34 +187,47 @@ namespace Simpiens.Presentation
             Agent(AgentVisualState.Sleeping, 0, PatternSleep0, sleepPalette, "Agent_Sleep_0");
             Agent(AgentVisualState.Sleeping, 1, PatternSleep1, sleepPalette, "Agent_Sleep_1");
 
-            // 12. Resource (Berry Bush)
+            // 12. Resource Nodes (ART-1): four distinct Hearthlight silhouettes with grounded contact shadows (retiring cloned berry-bush blobs)
+            var contact = new Rgba32(14, 12, 22, 88);
             var bushPalette = new Dictionary<char, Rgba32>
             {
                 { '.', Rgba32.Clear },
-                { '#', new Rgba32(20, 50, 25, 255) },
-                { 'G', new Rgba32(34, 139, 34, 255) },
-                { 'R', new Rgba32(220, 38, 28, 255) }
+                { '~', contact },
+                { '#', new Rgba32(28, 38, 24, 255) },
+                { 'L', new Rgba32(94, 138, 64, 255) },   // sunlit upper foliage
+                { 'G', new Rgba32(58, 98, 46, 255) },    // mid foliage
+                { 'g', new Rgba32(38, 66, 34, 255) },    // shaded underside
+                { 'W', new Rgba32(92, 62, 38, 255) },    // woody stem
+                { 'R', new Rgba32(188, 52, 46, 255) },   // crimson berry
+                { 'r', new Rgba32(226, 92, 74, 255) },   // berry glint
             };
             _resourceSprite = CreateSprite(PatternBerryBush, bushPalette, "Resource_BerryBush");
 
-            // 12b. Salvage nodes: tinted variants of the bush pattern so ore/herb nodes read distinctly
             var orePalette = new Dictionary<char, Rgba32>
             {
                 { '.', Rgba32.Clear },
-                { '#', new Rgba32(30, 41, 59, 255) },
-                { 'G', new Rgba32(100, 116, 139, 255) },
-                { 'R', new Rgba32(234, 88, 12, 255) }
+                { '~', contact },
+                { '#', new Rgba32(30, 30, 38, 255) },
+                { 'H', new Rgba32(128, 126, 134, 255) }, // lit rock facet
+                { 'S', new Rgba32(88, 88, 98, 255) },    // mid stone
+                { 's', new Rgba32(56, 56, 66, 255) },    // shaded rock
+                { 'O', new Rgba32(196, 102, 44, 255) },  // iron/copper ore vein
+                { 'o', new Rgba32(232, 152, 78, 255) },  // metallic glint
             };
-            _oreVeinSprite = CreateSprite(PatternBerryBush, orePalette, "Resource_OreVein");
+            _oreVeinSprite = CreateSprite(PatternOreVein, orePalette, "Resource_OreVein");
 
             var herbPalette = new Dictionary<char, Rgba32>
             {
                 { '.', Rgba32.Clear },
-                { '#', new Rgba32(20, 60, 50, 255) },
-                { 'G', new Rgba32(45, 212, 191, 255) },
-                { 'R', new Rgba32(216, 180, 254, 255) }
+                { '~', contact },
+                { '#', new Rgba32(24, 42, 36, 255) },
+                { 'L', new Rgba32(106, 168, 128, 255) }, // lit sage frond
+                { 'G', new Rgba32(62, 122, 92, 255) },   // mid herb leaf
+                { 'g', new Rgba32(38, 78, 62, 255) },    // deep leaf shade
+                { 'P', new Rgba32(196, 162, 224, 255) }, // lavender blossom
+                { 'p', new Rgba32(234, 218, 242, 255) }, // petal tip
             };
-            _herbPatchSprite = CreateSprite(PatternBerryBush, herbPalette, "Resource_HerbPatch");
+            _herbPatchSprite = CreateSprite(PatternHerbPatch, herbPalette, "Resource_HerbPatch");
 
             // 11. Stone Wall (impassable map wall)
             var wallPalette = new Dictionary<char, Rgba32>
@@ -226,17 +239,22 @@ namespace Simpiens.Presentation
             };
             _wallSprite = CreateSprite(PatternStoneWall, wallPalette, "Obstacle_StoneWall");
 
-            // 12. Campfire (Gathering Anchor with animated embers & flames)
+            // 12. Campfire (ART-1: perspective 2:1 stone hearth ring, crossed logs, ember bed, upright flames, contact shadow)
             var campfirePalette = new Dictionary<char, Rgba32>
             {
                 { '.', Rgba32.Clear },
-                { 'S', new Rgba32(100, 116, 139, 255) }, // Slate ring stones
-                { 's', new Rgba32(71, 85, 105, 255) },   // Shadow stones
-                { 'W', new Rgba32(120, 53, 15, 255) },   // Charred wood logs
-                { 'w', new Rgba32(69, 26, 3, 255) },     // Dark wood bark
-                { 'F', new Rgba32(239, 68, 68, 255) },   // Flame red outer
-                { 'O', new Rgba32(249, 115, 22, 255) },  // Flame orange core
-                { 'Y', new Rgba32(253, 224, 71, 255) }   // Embers bright yellow
+                { '~', contact },
+                { '#', new Rgba32(36, 30, 34, 255) },    // warm dark stone outline
+                { 'L', new Rgba32(148, 140, 132, 255) }, // lit ring stone
+                { 'S', new Rgba32(104, 98, 94, 255) },   // mid ring stone
+                { 's', new Rgba32(68, 64, 68, 255) },    // shaded ring stone
+                { 'W', new Rgba32(118, 68, 34, 255) },   // charred wood logs
+                { 'w', new Rgba32(68, 36, 18, 255) },    // dark wood bark
+                { 'e', new Rgba32(156, 38, 26, 255) },   // deep embers
+                { 'F', new Rgba32(226, 76, 32, 255) },   // flame outer red-orange
+                { 'O', new Rgba32(246, 134, 34, 255) },  // flame mid orange
+                { 'Y', new Rgba32(254, 218, 96, 255) },  // bright gold core
+                { 'H', new Rgba32(255, 246, 204, 255) }, // white-hot heart
             };
             _campfireSprites[0] = CreateSprite(PatternCampfire0, campfirePalette, "Anchor_Campfire_0");
             _campfireSprites[1] = CreateSprite(PatternCampfire1, campfirePalette, "Anchor_Campfire_1");
@@ -272,16 +290,20 @@ namespace Simpiens.Presentation
             // 15. Selection ring (Epic CLIENT M1.5): generated, not a pattern, as Unity's CameraController made it
             _selectionRing = CreateRing();
 
-            // 15. Glowstone (Epic 10 G2): the hazard sectors' rare salvage, a tinted bush glowing amber and cyan, made last so
-            // every earlier sprite keeps its index
+            // 15. Glowstone (ART-1): faceted amber crystal cluster emerging from dark cavern stone, made last so earlier indices hold
             var glowPalette = new Dictionary<char, Rgba32>
             {
                 { '.', Rgba32.Clear },
-                { '#', new Rgba32(46, 16, 101, 255) },
-                { 'G', new Rgba32(251, 191, 36, 255) },
-                { 'R', new Rgba32(103, 232, 249, 255) }
+                { '~', contact },
+                { '#', new Rgba32(34, 26, 42, 255) },    // dark outline
+                { 'D', new Rgba32(58, 52, 66, 255) },    // basalt base
+                { 'd', new Rgba32(82, 76, 92, 255) },    // basalt rim
+                { 'C', new Rgba32(232, 168, 48, 255) },  // amber crystal mid
+                { 'c', new Rgba32(178, 112, 32, 255) },  // amber crystal shade
+                { 'K', new Rgba32(254, 226, 128, 255) }, // crystal highlight
+                { 'W', new Rgba32(255, 248, 210, 255) }, // bright crystal glint
             };
-            _glowstoneSprite = CreateSprite(PatternBerryBush, glowPalette, "Resource_Glowstone");
+            _glowstoneSprite = CreateSprite(PatternGlowstone, glowPalette, "Resource_Glowstone");
 
             // 16. The trade stall (graphics V5): made last so every earlier sprite keeps its place
             var stallPalette = new Dictionary<char, Rgba32>
@@ -984,20 +1006,80 @@ namespace Simpiens.Presentation
         private static readonly string[] PatternBerryBush =
         {
             "................",
-            ".....######.....",
-            "...##GGGGGG##...",
-            "..#GGGRRGGGGG#..",
-            ".#GGGRRRRGGGG#..",
-            ".#GGGGRRGGGRR#..",
-            "#GGGGGGGGGRRRR#.",
-            "#GRRGGGGGGGRRGG#",
-            "#RRRRGGGRRGGGGG#",
-            ".#RRGGGRRRRGGGG#",
-            ".#GGGGGGGRRGGG#.",
-            "..#GGGGGGGGGG#..",
-            "...##GG##GG##...",
-            ".....##..##.....",
             "................",
+            ".....######.....",
+            "...##LLLLGG##...",
+            "..#LLLrRLLGGG#..",
+            ".#LLLGRRGGGgGG#.",
+            ".#LLGGGGGGgRrG#.",
+            "#LGGGgGGGGGgRGg#",
+            "#GGGrRGGGGggGGg#",
+            ".#gGRRggGGGGgg#.",
+            ".#ggGgggggGggg#.",
+            "..##gggWWgggg#..",
+            "....###WW####...",
+            "....~~#WW#~~~...",
+            ".....~~~~~~~....",
+            "................"
+        };
+
+        private static readonly string[] PatternOreVein =
+        {
+            "................",
+            "................",
+            ".......###......",
+            "......#HHS#.....",
+            "....##HHoOS#....",
+            "...#HHSoOSSS##..",
+            "..#HHSSOSsSSsS#.",
+            ".#HSSsOOsSSoSSs#",
+            ".#SSsSSsSSOoSSs#",
+            ".#sSSoOSsssSSss#",
+            "#sSSOoSsssssSss#",
+            "#ssSSssssssSsss#",
+            ".#ssssssssssss#.",
+            ".##############.",
+            "..~~~~~~~~~~~~..",
+            "................"
+        };
+
+        private static readonly string[] PatternHerbPatch =
+        {
+            "................",
+            "......#p#.......",
+            ".....#pP#..#p#..",
+            "..#p#.#L#.#pP#..",
+            ".#pP#.#LG##L#...",
+            "..#L#.#LGG#L#...",
+            "...#L##LGG#L#...",
+            "..##LLGLGGLL##..",
+            ".#LLLGGgGGLGLL#.",
+            ".#GGgGGgGGgGGG#.",
+            "..#ggGGgGGggg#..",
+            "...#gggGgggg#...",
+            "....##gggg##....",
+            "....~~####~~~...",
+            ".....~~~~~~~....",
+            "................"
+        };
+
+        private static readonly string[] PatternGlowstone =
+        {
+            "................",
+            ".......##.......",
+            "......#WK#......",
+            "......#KC#..##..",
+            "...##.#KC#.#WK#.",
+            "..#WK##KCc##KC#.",
+            "..#KC##KCCc#KCc#",
+            "..#KCc#KCCc#CCc#",
+            ".##CCc#CCCc#Cc##",
+            "#dD#CccCCCccC#Dd",
+            "#dDD#ccCCccC#DD#",
+            "#DDDdd#cc##ddDD#",
+            ".#DDDDDDDDDDDD#.",
+            ".##############.",
+            "..~~~~~~~~~~~~..",
             "................"
         };
 
@@ -1124,41 +1206,41 @@ namespace Simpiens.Presentation
         private static readonly string[] PatternCampfire0 =
         {
             "................",
-            ".....SSSSSS.....",
-            "...SS......SS...",
-            "..S...F..F...S..",
-            ".S...FO..OF...S.",
-            ".S..FOYYYYOF..S.",
-            "S...W.OYYO.W...S",
-            "S..W...YY...W..S",
-            "S..w..OYYO..w..S",
-            "S...W.OYYO.W...S",
-            ".S..FOYYYYOF..S.",
-            ".S...FO..OF...S.",
-            "..S...F..F...S..",
-            "...ss......ss...",
-            ".....ssssss.....",
-            "................"
+            ".......F........",
+            "......FO........",
+            ".....FOYF.......",
+            ".....FOYOF......",
+            "....FOYHYOF.....",
+            "....FOYHYOF.....",
+            "...#FFOYOFF#....",
+            "..#SS#OYO#ss#...",
+            ".#LS#wWYWw#ss#..",
+            "#LS#WWeYeWW#ss#.",
+            "#LSw#eeFee#wsS#.",
+            ".#LSS#####SSs#..",
+            "..#LLSsssSSs#...",
+            "..~~#######~~...",
+            "....~~~~~~~....."
         };
 
         private static readonly string[] PatternCampfire1 =
         {
             "................",
-            ".....SSSSSS.....",
-            "...SS......SS...",
-            "..S....FF....S..",
-            ".S...FFYYFF...S.",
-            ".S..FOOYYOOF..S.",
-            "S...W.YYYY.W...S",
-            "S..W.OYYYYO.W..S",
-            "S..w..YYYY..w..S",
-            "S...W.OYYO.W...S",
-            ".S..FOOYYOOF..S.",
-            ".S...FF..FF...S.",
-            "..S....FF....S..",
-            "...ss......ss...",
-            ".....ssssss.....",
-            "................"
+            "........F.......",
+            ".......OF.......",
+            "......FYOF......",
+            "....F.FOYOF.....",
+            "....FOYYHYF.....",
+            "....FOYHHYOF....",
+            "...#FFOYOYF#....",
+            "..#SS#OYO#ss#...",
+            ".#LS#wWYWw#ss#..",
+            "#LS#WWeYeWW#ss#.",
+            "#LSw#eFYYe#wsS#.",
+            ".#LSS#####SSs#..",
+            "..#LLSsssSSs#...",
+            "..~~#######~~...",
+            "....~~~~~~~....."
         };
 
         private static readonly string[] PatternRally0 =

@@ -25,9 +25,10 @@ namespace Simpiens.Presentation.Art
 
         public static IReadOnlyList<PixelSprite> All => _all;
 
-        // Timber: a dark outline, lit and shaded boards, a darker beam on top
-        private static readonly Rgba32 WoodOutline = new Rgba32(58, 36, 20), WoodLight = new Rgba32(166, 117, 68), Wood = new Rgba32(139, 94, 52),
-            WoodDark = new Rgba32(101, 64, 33), WoodBeam = new Rgba32(118, 78, 42);
+        // Timber: warm dark umber seams, lit and shaded vertical boards, muted cap beam (ART-1)
+        private static readonly Rgba32 WoodOutline = new Rgba32(50, 32, 18), WoodLight = new Rgba32(148, 102, 58), Wood = new Rgba32(126, 84, 46),
+            WoodDark = new Rgba32(82, 52, 28), WoodBeam = new Rgba32(110, 74, 42), WoodBeamLip = new Rgba32(132, 92, 54),
+            WoodLowCap = new Rgba32(82, 56, 34), WoodLowCapLip = new Rgba32(98, 68, 42), Shadow = new Rgba32(14, 12, 22, 84);
         // Plank floor: warm boards, soft seams eliminating repeating-tile moire (ATM-3)
         private static readonly Rgba32 Board = new Rgba32(174, 131, 86), BoardAlt = new Rgba32(162, 120, 78), BoardWarm = new Rgba32(182, 138, 92),
             PlankSeam = new Rgba32(138, 98, 62), Seam = new Rgba32(112, 76, 45), Knot = new Rgba32(134, 94, 58);
@@ -79,7 +80,7 @@ namespace Simpiens.Presentation.Art
             ".......OPO......",
             ".......OPO......",
             "......OOPOO.....",
-            "................",
+            ".....~~~~~~~....",
         };
 
         private static Rgba32[] FromPattern(string[] rows)
@@ -95,6 +96,7 @@ namespace Simpiens.Presentation.Art
                         'B' => Board,
                         'd' => Seam,
                         'P' => WoodBeam,
+                        '~' => Shadow,
                         _ => Rgba32.Clear,
                     };
                 }
@@ -189,29 +191,44 @@ namespace Simpiens.Presentation.Art
 
         // --- Isometric (32 x 16 tiles) ---
 
-        /// <summary>A timber block over one cell, <paramref name="rise"/> pixels tall: a beam on top, vertical boards on its faces (lit left, shaded right), a rail across every eight pixels, a dark outline.</summary>
+        /// <summary>A seamless timber wall block over one cell (ART-1): muted cap beam, continuous vertical boards with no per-tile crate borders, and grounded base.</summary>
         private static Rgba32[] TimberBlock(int rise)
         {
             int width = IsometricSprites.TileWidth, footprint = IsometricSprites.TileHeight, height = footprint + rise;
+            bool isLow = rise <= IsometricSprites.LowWallRise;
             var pixels = new Rgba32[width * height];
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
                     if (!IsometricSprites.InBlock(x, y, width, footprint, rise)) continue;
-                    bool edge = !IsometricSprites.InBlock(x - 1, y, width, footprint, rise) || !IsometricSprites.InBlock(x + 1, y, width, footprint, rise)
-                        || !IsometricSprites.InBlock(x, y - 1, width, footprint, rise) || !IsometricSprites.InBlock(x, y + 1, width, footprint, rise);
+                    bool bottom = !IsometricSprites.InBlock(x, y + 1, width, footprint, rise);
+                    bool topFace = IsometricSprites.InDiamond(x, y, width * 0.5f, footprint * 0.5f, width, footprint);
                     Rgba32 c;
-                    if (edge) c = WoodOutline;
-                    else if (IsometricSprites.InDiamond(x, y, width * 0.5f, footprint * 0.5f, width, footprint)) c = WoodBeam; // the top
+                    if (topFace)
+                    {
+                        bool frontLip = y >= footprint / 2 - 1 && !IsometricSprites.InDiamond(x, y + 1, width * 0.5f, footprint * 0.5f, width, footprint);
+                        uint grain = IsometricSprites.Hash(x, y, isLow ? 0x62u : 0x61u) % 7;
+                        if (isLow)
+                            c = frontLip ? (x < width / 2 ? WoodLowCapLip : WoodLowCap) : grain == 0 ? WoodDark : WoodLowCap;
+                        else
+                            c = frontLip ? (x < width / 2 ? WoodBeamLip : WoodBeam) : grain == 0 ? WoodDark : WoodBeam;
+                    }
+                    else if (bottom)
+                    {
+                        c = WoodOutline;
+                    }
                     else
                     {
                         float dx = MathF.Abs(x + 0.5f - width * 0.5f) / (width * 0.5f);
                         float topEdge = footprint * 0.5f + footprint * 0.5f * (1f - dx);
-                        int down = (int)(y + 0.5f - topEdge);
+                        int down = Math.Max(0, (int)(y + 0.5f - topEdge));
                         int along = x < width / 2 ? x : x - width / 2;
-                        bool seam = along % 4 == 0 || (down % 8 == 7 && rise > IsometricSprites.LowWallRise);
-                        c = seam ? WoodDark : x < width / 2 ? WoodLight : Wood;
+                        bool vertSeam = (along % 4 == 0) && x > 0 && x < width - 1 && x != width / 2;
+                        bool rail = down % 9 == 8 && !isLow;
+                        if (vertSeam || rail) c = WoodDark;
+                        else if (x < width / 2) c = (along / 4 & 1) == 0 ? WoodLight : Wood;
+                        else c = (along / 4 & 1) == 0 ? Wood : WoodDark;
                     }
                     pixels[y * width + x] = c;
                 }
@@ -219,7 +236,7 @@ namespace Simpiens.Presentation.Art
             return pixels;
         }
 
-        /// <summary>A low block of pale stone over one cell: a lit top, courses of three pixels on its faces, mortar between.</summary>
+        /// <summary>A seamless low block of pale foundation stone over one cell (ART-1).</summary>
         private static Rgba32[] StoneBlock(int rise)
         {
             int width = IsometricSprites.TileWidth, footprint = IsometricSprites.TileHeight, height = footprint + rise;
@@ -229,13 +246,12 @@ namespace Simpiens.Presentation.Art
                 for (int x = 0; x < width; x++)
                 {
                     if (!IsometricSprites.InBlock(x, y, width, footprint, rise)) continue;
-                    bool edge = !IsometricSprites.InBlock(x - 1, y, width, footprint, rise) || !IsometricSprites.InBlock(x + 1, y, width, footprint, rise)
-                        || !IsometricSprites.InBlock(x, y - 1, width, footprint, rise) || !IsometricSprites.InBlock(x, y + 1, width, footprint, rise);
+                    bool bottom = !IsometricSprites.InBlock(x, y + 1, width, footprint, rise);
+                    bool topFace = IsometricSprites.InDiamond(x, y, width * 0.5f, footprint * 0.5f, width, footprint);
                     Rgba32 c;
-                    if (edge) c = Mortar;
-                    else if (IsometricSprites.InDiamond(x, y, width * 0.5f, footprint * 0.5f, width, footprint))
+                    if (bottom) c = Mortar;
+                    else if (topFace)
                     {
-                        // The top: blocks in mortar, staggered
                         int row = y / 3;
                         c = y % 3 == 2 || (x + (row & 1) * 4) % 8 == 7 ? Mortar : Stone;
                     }

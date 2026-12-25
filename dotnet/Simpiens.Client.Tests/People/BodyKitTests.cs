@@ -163,6 +163,7 @@ namespace Simpiens.Client.Tests.People
         public void TheCoatColoursTheShirtAndShowsWithTheHelm()
         {
             Assert.True(Simpiens.Presentation.Art.ItemArt.TryGet(Simpiens.Simulation.Items.ItemCatalog.Get(ItemType.HazardGear).ArtKey, out var coat));
+            var coatRamp = Simpiens.Presentation.Art.SpriteKit.RampOf(coat.Primary);
             ItemArtLook(out var helm, out var lamp);
             var coated = Bake(Basis, WornLook.Wearing(ItemType.HazardGear));
             var both = Bake(Basis, Geared);
@@ -179,14 +180,15 @@ namespace Simpiens.Client.Tests.People
                         {
                             if (keys[y][x] != 'C') continue;
                             shirt++;
-                            if (coated[at + y * BodyKit.Size + x] == coat.Primary) coloured++;
+                            var p = coated[at + y * BodyKit.Size + x];
+                            if (p == coatRamp.Base || p == coatRamp.Highlight || p == coatRamp.Shade) coloured++;
                         }
                     if (head.Lying) Assert.Equal(0, coloured);
                     else Assert.True(shirt > 0 && coloured >= shirt - 4, $"{state} {f}: {coloured} of {shirt} shirt keys in the coat's colour."); // a build may widen or narrow it
                     if (head.Lying) continue;
                     var crown = both[at + head.HairTop * BodyKit.Size + HeadAnchor.Left + 2];
                     Assert.True(crown == helm || crown == lamp, $"{state} {f}: the hard hat shows over the coat.");
-                    Assert.Contains(coat.Primary, both.AsSpan(at, BodyKit.PixelsPerFrame).ToArray());
+                    Assert.Contains(coatRamp.Base, both.AsSpan(at, BodyKit.PixelsPerFrame).ToArray());
                 }
             }
         }

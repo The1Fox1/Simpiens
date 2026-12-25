@@ -51,12 +51,19 @@ namespace Simpiens.Presentation
         public static PixelSprite DrillYard { get; }
         public static PixelSprite Bar { get; }
 
-        // Top-down's palette (ProceduralSprites): flagstone, rock, slate walls, the bunk's wood, pillow and blanket
+        // Hearthlight & Deep Stone palette (Epic ART Plan 1, ART-1): quiet bedrock, warm weathered stone walls, rich oak/linen props
         private static readonly Rgba32 Flagstone = new Rgba32(232, 232, 232), Speckle = new Rgba32(212, 212, 212), Joint = new Rgba32(190, 190, 190);
-        private static readonly Rgba32 RockBase = new Rgba32(58, 56, 64), RockDark = new Rgba32(46, 44, 52), RockLight = new Rgba32(74, 72, 82);
-        private static readonly Rgba32 Mortar = new Rgba32(30, 41, 59), Bevel = new Rgba32(148, 163, 184), Brick = new Rgba32(71, 85, 105), BrickLit = new Rgba32(96, 110, 131);
-        private static readonly Rgba32 Wood = new Rgba32(120, 72, 32), WoodShadow = new Rgba32(78, 45, 18), Pillow = new Rgba32(241, 245, 249), Blanket = new Rgba32(79, 110, 196), BlanketFold = new Rgba32(55, 79, 150);
+        private static readonly Rgba32 RockBase = new Rgba32(22, 21, 28), RockDark = new Rgba32(16, 15, 21), RockLight = new Rgba32(29, 28, 37);
+        private static readonly Rgba32 Mortar = new Rgba32(38, 37, 46), BaseEdge = new Rgba32(28, 27, 35);
+        private static readonly Rgba32 StoneCap = new Rgba32(102, 98, 95), StoneCapGrain = new Rgba32(92, 88, 86), StoneCapLip = new Rgba32(118, 113, 108);
+        private static readonly Rgba32 LowCap = new Rgba32(72, 70, 76), LowCapGrain = new Rgba32(64, 62, 68), LowCapLip = new Rgba32(84, 81, 86);
+        private static readonly Rgba32 BrickLit = new Rgba32(96, 92, 89), BrickLitAlt = new Rgba32(88, 84, 82), BrickLitHi = new Rgba32(106, 101, 97);
+        private static readonly Rgba32 BrickShade = new Rgba32(65, 64, 74), BrickShadeAlt = new Rgba32(58, 57, 67);
+        private static readonly Rgba32 WoodLit = new Rgba32(138, 92, 50), Wood = new Rgba32(118, 76, 40), WoodShadow = new Rgba32(84, 52, 26), WoodDeep = new Rgba32(50, 32, 18);
+        private static readonly Rgba32 Pillow = new Rgba32(228, 220, 202), PillowShade = new Rgba32(196, 186, 166);
+        private static readonly Rgba32 BlanketLit = new Rgba32(96, 118, 154), Blanket = new Rgba32(76, 96, 130), BlanketFold = new Rgba32(58, 74, 104);
         private static readonly Rgba32 Gold = new Rgba32(250, 204, 21);
+        private static readonly Rgba32 ContactCore = new Rgba32(12, 10, 20, 108), ContactRim = new Rgba32(12, 10, 20, 48);
 
         static IsometricSprites()
         {
@@ -66,7 +73,7 @@ namespace Simpiens.Presentation
             LowWall = Add("Iso_Wall_Low", WallPixels(LowWallRise), TileWidth, TileHeight + LowWallRise);
             Bunk = Add("Iso_Bunk", BunkPixels(), BunkWidth, BunkHeight + BunkRise);
             SelectionRing = Add("Iso_Selection_Ring", EllipsePixels(22, 12, 11f, 6f, ring: true, Gold), 22, 12);
-            Shadow = Add("Iso_Shadow", EllipsePixels(12, 6, 6f, 3f, ring: false, new Rgba32(0, 0, 0, 90)), 12, 6);
+            Shadow = Add("Iso_Shadow", SoftShadowPixels(12, 6), 12, 6);
             Stall = Add("Iso_Stall", StallPixels(), StallWidth, StallHeight + StallRise);
             Forge = Add("Iso_Forge", ForgePixels(), ForgeWidth, ForgeHeight + ForgeRise);
             Still = Add("Iso_Still", StillPixels(), StillWidth, StillHeight + StillRise);
@@ -124,7 +131,7 @@ namespace Simpiens.Presentation
                 for (int x = 0; x < TileWidth; x++)
                 {
                     if (!InDiamond(x, y, TileWidth * 0.5f, TileHeight * 0.5f, TileWidth, TileHeight)) continue;
-                    uint h = Hash(x, y, 0x2Bu) % 9;
+                    uint h = Hash(x, y, 0x2Bu) % 17;
                     pixels[y * TileWidth + x] = h == 0 ? RockDark : h == 1 ? RockLight : RockBase;
                 }
             }
@@ -132,33 +139,62 @@ namespace Simpiens.Presentation
         }
 
         /// <summary>
-        /// A slate block over one cell, <paramref name="rise"/> pixels tall: a lit top face (the cell's diamond, raised),
-        /// a lit left face and a shaded right face with staggered courses of brick, and a mortar outline.
+        /// A weathered Hearthlight stone wall over one cell, <paramref name="rise"/> pixels tall (Epic ART Plan 1, ART-1):
+        /// seamless cap and masonry courses with no per-tile Lego perimeter box, warm lit left face, cool shaded right face,
+        /// subtle bevel lip along the front crest, darkened cap on cutaway stubs, and a grounded base shadow edge.
         /// </summary>
         private static Rgba32[] WallPixels(int rise)
         {
             int width = TileWidth, height = TileHeight + rise;
+            bool isLow = rise <= LowWallRise;
             var pixels = new Rgba32[width * height];
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
                     if (!InBlock(x, y, width, TileHeight, rise)) continue;
-                    bool edge = !InBlock(x - 1, y, width, TileHeight, rise) || !InBlock(x + 1, y, width, TileHeight, rise)
-                        || !InBlock(x, y - 1, width, TileHeight, rise) || !InBlock(x, y + 1, width, TileHeight, rise);
+                    bool bottom = !InBlock(x, y + 1, width, TileHeight, rise);
+                    bool topFace = InDiamond(x, y, width * 0.5f, TileHeight * 0.5f, width, TileHeight);
                     Rgba32 colour;
-                    if (edge) colour = Mortar;
-                    else if (InDiamond(x, y, width * 0.5f, TileHeight * 0.5f, width, TileHeight)) colour = Bevel; // the top face
+                    if (topFace)
+                    {
+                        // Front lip where the cap meets the vertical faces gets a crisp 1px bevel highlight; no tile-edge black box
+                        bool frontLip = y >= TileHeight / 2 - 1 && !InDiamond(x, y + 1, width * 0.5f, TileHeight * 0.5f, width, TileHeight);
+                        uint grain = Hash(x, y, isLow ? 0x91u : 0x53u) % 7;
+                        if (isLow)
+                            colour = frontLip ? (x < width / 2 ? LowCapLip : LowCap) : grain == 0 ? LowCapGrain : LowCap;
+                        else
+                            colour = frontLip ? (x < width / 2 ? StoneCapLip : StoneCap) : grain == 0 ? StoneCapGrain : grain == 1 && x < width / 2 ? StoneCapLip : StoneCap;
+                    }
+                    else if (bottom)
+                    {
+                        colour = BaseEdge;
+                    }
                     else
                     {
-                        // A face: courses of 6 pixels below the top face's lower edge, bricks 8 long, staggered by course
+                        // Staggered courses of 6 pixels below the top lip, bricks 8 long; seamless across x=0..31 (no dark border at x==0/31)
                         float dx = MathF.Abs(x + 0.5f - width * 0.5f) / (width * 0.5f);
                         float topEdge = TileHeight * 0.5f + TileHeight * 0.5f * (1f - dx);
-                        int down = (int)(y + 0.5f - topEdge);
+                        int down = Math.Max(0, (int)(y + 0.5f - topEdge));
                         int course = down / 6;
                         int along = (x < width / 2 ? x : x - width / 2) + (course & 1) * 4;
-                        bool joint = down % 6 == 5 || along % 8 == 0;
-                        colour = joint ? Mortar : x < width / 2 ? BrickLit : Brick;
+                        int brickId = along / 8;
+                        bool horizJoint = down % 6 == 5;
+                        bool vertJoint = (along % 8 == 0) && x > 0 && x < width - 1 && !(x == width / 2 - 1 || x == width / 2);
+                        if (horizJoint || vertJoint)
+                        {
+                            colour = Mortar;
+                        }
+                        else if (x < width / 2)
+                        {
+                            uint h = Hash(brickId + 3, course + 11, 0xA1u) % 5;
+                            colour = down % 6 == 0 && h == 0 ? BrickLitHi : h == 1 ? BrickLitAlt : BrickLit;
+                        }
+                        else
+                        {
+                            uint h = Hash(brickId + 17, course + 5, 0xB2u) % 4;
+                            colour = h == 0 ? BrickShadeAlt : BrickShade;
+                        }
                     }
                     pixels[y * width + x] = colour;
                 }
@@ -177,50 +213,123 @@ namespace Simpiens.Presentation
             return py > footprintHeight * 0.5f - reach && py < footprintHeight * 0.5f + rise + reach;
         }
 
-        /// <summary>The stall's counter: a wooden block with a red-and-cream striped cloth over its top.</summary>
+        /// <summary>The stall's counter (ART-1): panelled oak counter with a draped weathered burgundy-and-linen striped cloth, corner trim, and grounded base.</summary>
         private static Rgba32[] StallPixels()
         {
             int width = StallWidth, height = StallHeight + StallRise;
-            var red = new Rgba32(220, 38, 38);
-            var cream = new Rgba32(254, 243, 199);
+            var burgundy = new Rgba32(158, 48, 44);
+            var burgundyShade = new Rgba32(118, 34, 32);
+            var linen = new Rgba32(226, 212, 180);
+            var linenShade = new Rgba32(188, 172, 142);
             var pixels = new Rgba32[width * height];
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
                     if (!InBlock(x, y, width, StallHeight, StallRise)) continue;
+                    bool bottom = !InBlock(x, y + 1, width, StallHeight, StallRise);
+                    bool outerSide = !InBlock(x - 1, y, width, StallHeight, StallRise) || !InBlock(x + 1, y, width, StallHeight, StallRise);
+                    bool topFace = InDiamond(x, y, width * 0.5f, StallHeight * 0.5f, width, StallHeight);
+                    bool stripe = ((x + 2 * y) / 6 & 1) == 0;
                     Rgba32 colour;
-                    if (InDiamond(x, y, width * 0.5f, StallHeight * 0.5f, width, StallHeight)) colour = (x + 2 * y) / 6 % 2 == 0 ? red : cream;
-                    else colour = x < width / 2 ? Wood : WoodShadow;
+                    if (topFace)
+                    {
+                        bool topEdge = !InDiamond(x, y - 1, width * 0.5f, StallHeight * 0.5f, width, StallHeight);
+                        bool shadeRight = x >= width / 2;
+                        colour = topEdge ? WoodDeep : stripe ? (shadeRight ? burgundyShade : burgundy) : (shadeRight ? linenShade : linen);
+                    }
+                    else if (bottom)
+                    {
+                        colour = WoodDeep;
+                    }
+                    else
+                    {
+                        float dx = MathF.Abs(x + 0.5f - width * 0.5f) / (width * 0.5f);
+                        float topEdge = StallHeight * 0.5f + StallHeight * 0.5f * (1f - dx);
+                        int down = Math.Max(0, (int)(y + 0.5f - topEdge));
+                        if (down <= 1)
+                        {
+                            // Draped cloth overhang lip with scalloped fringe feel
+                            bool drape = down == 0 || ((x / 2) & 1) == 0;
+                            if (drape) colour = stripe ? burgundyShade : linenShade;
+                            else colour = WoodDeep;
+                        }
+                        else if (outerSide || x == width / 2 - 1 || x == width / 2)
+                        {
+                            colour = WoodDeep;
+                        }
+                        else
+                        {
+                            bool plankSeam = x % 4 == 0 || down == 2;
+                            colour = plankSeam ? WoodDeep : x < width / 2 ? (x % 8 < 4 ? WoodLit : Wood) : WoodShadow;
+                        }
+                    }
                     pixels[y * width + x] = colour;
                 }
             }
             return pixels;
         }
 
-        /// <summary>The forge: a stone hearth with a bed of coals glowing on its top.</summary>
+        /// <summary>The forge (ART-1): weathered stone hearth with recessed glowing firebox arch, hot ember pit, and a dark iron anvil on the side ledge.</summary>
         private static Rgba32[] ForgePixels()
         {
             int width = ForgeWidth, height = ForgeHeight + ForgeRise;
-            var stone = new Rgba32(96, 110, 131);
-            var stoneDark = new Rgba32(71, 85, 105);
-            var coal = new Rgba32(234, 88, 12);
-            var coalDark = new Rgba32(153, 27, 27);
-            var hot = new Rgba32(250, 204, 21);
+            var iron = new Rgba32(58, 62, 72);
+            var ironLit = new Rgba32(94, 98, 110);
+            var ironDark = new Rgba32(30, 32, 38);
+            var coal = new Rgba32(228, 92, 22);
+            var coalDark = new Rgba32(142, 30, 24);
+            var hot = new Rgba32(252, 202, 62);
             var pixels = new Rgba32[width * height];
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
                     if (!InBlock(x, y, width, ForgeHeight, ForgeRise)) continue;
+                    bool bottom = !InBlock(x, y + 1, width, ForgeHeight, ForgeRise);
+                    bool outerSide = !InBlock(x - 1, y, width, ForgeHeight, ForgeRise) || !InBlock(x + 1, y, width, ForgeHeight, ForgeRise);
+                    bool topFace = InDiamond(x, y, width * 0.5f, ForgeHeight * 0.5f, width, ForgeHeight);
+                    bool coalPit = InDiamond(x, y, width * 0.5f - 1f, ForgeHeight * 0.5f, width * 54 / 100, ForgeHeight * 54 / 100);
+                    bool pitRim = !coalPit && InDiamond(x, y, width * 0.5f - 1f, ForgeHeight * 0.5f, width * 68 / 100, ForgeHeight * 68 / 100);
                     Rgba32 colour;
-                    if (InDiamond(x, y, width * 0.5f, ForgeHeight * 0.5f, width * 6 / 10, ForgeHeight * 6 / 10))
-                        colour = Hash(x, y, 0xF0F0u) % 7 == 0 ? hot : Hash(x, y, 0x0F0Fu) % 3 == 0 ? coalDark : coal;
-                    else if (InDiamond(x, y, width * 0.5f, ForgeHeight * 0.5f, width, ForgeHeight)) colour = stone;
-                    else colour = x < width / 2 ? stone : stoneDark;
+                    if (coalPit)
+                        colour = Hash(x, y, 0xF0F0u) % 6 == 0 ? hot : Hash(x, y, 0x0F0Fu) % 3 == 0 ? coalDark : coal;
+                    else if (pitRim)
+                        colour = Mortar;
+                    else if (topFace)
+                        colour = !InDiamond(x, y - 1, width * 0.5f, ForgeHeight * 0.5f, width, ForgeHeight) ? Mortar : x < width / 2 ? StoneCapLip : StoneCap;
+                    else if (bottom || outerSide)
+                        colour = BaseEdge;
+                    else
+                    {
+                        float dx = MathF.Abs(x + 0.5f - width * 0.5f) / (width * 0.5f);
+                        float topEdge = ForgeHeight * 0.5f + ForgeHeight * 0.5f * (1f - dx);
+                        int down = Math.Max(0, (int)(y + 0.5f - topEdge));
+                        bool joint = down % 5 == 4 || (x + (down / 5) * 3) % 6 == 0;
+                        colour = joint ? Mortar : x < width / 2 ? BrickLit : BrickShade;
+                    }
                     pixels[y * width + x] = colour;
                 }
             }
+            // Recessed firebox arch on front-left face glowing with embers
+            for (int y = 16; y <= 20; y++)
+            {
+                for (int x = 6; x <= 11; x++)
+                {
+                    if (!InBlock(x, y, width, ForgeHeight, ForgeRise)) continue;
+                    bool archRim = y == 16 || x == 6 || x == 11;
+                    if (archRim) pixels[y * width + x] = BaseEdge;
+                    else pixels[y * width + x] = (x + y) % 3 == 0 ? hot : y == 17 ? coalDark : coal;
+                }
+            }
+            // Wrought-iron anvil perched on the right stone ledge
+            for (int x = 21; x <= 28; x++)
+            {
+                if (x >= 22 && x <= 27) pixels[7 * width + x] = ironLit;
+                pixels[8 * width + x] = x == 21 || x == 28 ? ironDark : iron;
+            }
+            for (int x = 23; x <= 26; x++) pixels[9 * width + x] = ironDark;
+            for (int x = 22; x <= 27; x++) pixels[10 * width + x] = x == 22 || x == 27 ? ironDark : iron;
             return pixels;
         }
 
@@ -317,73 +426,103 @@ namespace Simpiens.Presentation
         }
 
         /// <summary>
-        /// The tavern (Epic LIFE-1 plan 2, T.3): a planked footprint, a counter raised on it (its top in light wood, its faces in
-        /// shade), and two tankards on the counter, foam on top.
+        /// The tavern bar (ART-1): a grounded panelled oak counter with overhanging polished lip, brass footrail,
+        /// squat pewter tankards with handles and creamy foam, and an amber tavern bottle.
         /// </summary>
         private static Rgba32[] BarPixels()
         {
             int width = BarWidth, height = BarHeight + BarRise;
-            var plank = new Rgba32(120, 84, 48);
-            var plankDark = new Rgba32(96, 64, 34);
-            var top = new Rgba32(168, 116, 64);
-            var face = new Rgba32(120, 72, 32);
-            var faceDark = new Rgba32(78, 45, 18);
-            var pewter = new Rgba32(150, 152, 160);
-            var foam = new Rgba32(244, 232, 196);
+            var topLit = new Rgba32(182, 134, 82);
+            var top = new Rgba32(156, 108, 62);
+            var face = new Rgba32(118, 74, 38);
+            var faceDark = new Rgba32(82, 48, 24);
+            var brass = new Rgba32(188, 148, 64);
+            var pewter = new Rgba32(142, 146, 156);
+            var pewterDark = new Rgba32(84, 88, 98);
+            var foam = new Rgba32(242, 232, 202);
+            var bottle = new Rgba32(168, 108, 42);
+            var bottleHi = new Rgba32(226, 174, 92);
             var pixels = new Rgba32[width * height];
-            // The planked footprint, on the floor
+            // Soft contact shadow around the bar footprint
             for (int y = 0; y < BarHeight; y++)
                 for (int x = 0; x < width; x++)
-                    if (InDiamond(x, y, width * 0.5f, BarHeight * 0.5f, width, BarHeight))
-                        pixels[(y + BarRise) * width + x] = (x + y) % 4 == 0 ? plankDark : plank;
-            // The counter: a smaller diamond lifted by the rise, its faces dropped to the floor
-            int counterWidth = 22, counterHeight = 10;
-            float cx = width * 0.5f, cy = BarRise + BarHeight * 0.5f - 2f;
+                    if (InDiamond(x, y, width * 0.5f, BarHeight * 0.5f, width - 2, BarHeight))
+                        pixels[(y + BarRise) * width + x] = InDiamond(x, y, width * 0.5f, BarHeight * 0.5f, width - 8, BarHeight - 3) ? ContactCore : ContactRim;
+            // Panelled oak counter
+            int counterWidth = 24, counterHeight = 12;
+            float cx = width * 0.5f, cy = BarRise + BarHeight * 0.5f - 1f;
             for (int x = 0; x < width; x++)
             {
                 int lowest = -1;
                 for (int y = 0; y < height; y++)
                 {
                     if (!InDiamond(x, y, cx, cy - BarRise + 2f, counterWidth, counterHeight)) continue;
-                    pixels[y * width + x] = top;
+                    bool rim = !InDiamond(x, y - 1, cx, cy - BarRise + 2f, counterWidth, counterHeight);
+                    pixels[y * width + x] = rim ? WoodDeep : x < cx ? topLit : top;
                     lowest = y;
                 }
                 if (lowest < 0) continue;
-                for (int y = lowest + 1; y <= lowest + BarRise - 2 && y < height; y++) pixels[y * width + x] = x < cx ? face : faceDark;
+                int bodyEnd = Math.Min(height - 1, lowest + BarRise - 2);
+                for (int y = lowest + 1; y <= bodyEnd; y++)
+                {
+                    int down = y - lowest;
+                    if (y == bodyEnd) pixels[y * width + x] = WoodDeep;
+                    else if (down == 1) pixels[y * width + x] = WoodDeep; // overhang shadow under bar lip
+                    else if (down == BarRise - 3 && MathF.Abs(x - cx) < counterWidth * 0.4f) pixels[y * width + x] = brass; // brass footrail
+                    else if ((x % 4 == 0) || x == (int)cx) pixels[y * width + x] = WoodDeep;
+                    else pixels[y * width + x] = x < cx ? face : faceDark;
+                }
             }
-            // Two tankards on the counter
+            // Two squat tankards with dark outline, handle, and foam cap
             foreach (int mx in new[] { (int)cx - 6, (int)cx + 3 })
             {
-                int my = (int)(cy - BarRise + 1f);
-                for (int y = my - 3; y <= my; y++) { pixels[y * width + mx] = pewter; pixels[y * width + mx + 1] = pewter; }
-                pixels[(my - 4) * width + mx] = foam;
-                pixels[(my - 4) * width + mx + 1] = foam;
+                int my = (int)(cy - BarRise + 2f);
+                pixels[(my - 3) * width + mx] = foam;
+                pixels[(my - 3) * width + mx + 1] = foam;
+                pixels[(my - 2) * width + mx] = pewter;
+                pixels[(my - 2) * width + mx + 1] = pewterDark;
+                pixels[(my - 2) * width + mx + 2] = pewterDark; // handle
+                pixels[(my - 1) * width + mx] = pewter;
+                pixels[(my - 1) * width + mx + 1] = pewterDark;
+                pixels[my * width + mx] = WoodDeep;
+                pixels[my * width + mx + 1] = WoodDeep;
             }
+            // Small amber tavern bottle in the middle
+            int bx = (int)cx - 1, by = (int)(cy - BarRise + 1f);
+            pixels[(by - 3) * width + bx] = bottleHi;
+            pixels[(by - 2) * width + bx] = bottleHi;
+            pixels[(by - 1) * width + bx] = bottle;
+            pixels[(by - 1) * width + bx + 1] = bottle;
+            pixels[by * width + bx] = WoodDeep;
+            pixels[by * width + bx + 1] = WoodDeep;
             return pixels;
         }
 
-        /// <summary>A station's empty plot: a roped square on the floor with a stake at each corner, where one may be built.</summary>
+        /// <summary>A station's empty plot (ART-1): weathered oak corner stakes casting shadows, coiled hemp rope perimeter, and dusted chalk bounds.</summary>
         private static Rgba32[] PlotPixels()
         {
             int width = PlotWidth, height = PlotHeight;
-            var rope = new Rgba32(161, 98, 7);
-            var stake = new Rgba32(120, 72, 32);
+            var rope = new Rgba32(174, 138, 82);
+            var ropeShade = new Rgba32(118, 86, 46);
+            var stakeLit = new Rgba32(138, 92, 50);
+            var stakeShade = new Rgba32(72, 46, 24);
             var pixels = new Rgba32[width * height];
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
-                    bool edge = InDiamond(x, y, width * 0.5f, height * 0.5f, width, height) && !InDiamond(x, y, width * 0.5f, height * 0.5f, width - 6, height - 3);
-                    if (!edge) continue;
-                    bool corner = x < 3 || x >= width - 3 || y < 2 || y >= height - 2;
-                    if (corner) pixels[y * width + x] = stake;
-                    else if ((x / 2) % 2 == 0) pixels[y * width + x] = rope;
+                    bool outer = InDiamond(x, y, width * 0.5f, height * 0.5f, width - 2, height - 1);
+                    bool inner = InDiamond(x, y, width * 0.5f, height * 0.5f, width - 6, height - 3);
+                    if (!outer || inner) continue;
+                    bool corner = x < 4 || x >= width - 4 || y < 2 || y >= height - 2;
+                    if (corner) pixels[y * width + x] = y < height / 2 ? stakeLit : stakeShade;
+                    else if (((x + y) / 2 & 1) == 0) pixels[y * width + x] = (x & 1) == 0 ? rope : ropeShade;
                 }
             }
             return pixels;
         }
 
-        /// <summary>A low wooden frame with a blanket on top and the pillow at its far end.</summary>
+        /// <summary>A warm oak bunk (ART-1): headboard posts, shaded linen pillow, muted woven wool quilt with folds, and grounded base.</summary>
         private static Rgba32[] BunkPixels()
         {
             int width = BunkWidth, height = BunkHeight + BunkRise;
@@ -393,11 +532,44 @@ namespace Simpiens.Presentation
                 for (int x = 0; x < width; x++)
                 {
                     if (!InBlock(x, y, width, BunkHeight, BunkRise)) continue;
+                    bool bottom = !InBlock(x, y + 1, width, BunkHeight, BunkRise);
+                    bool sideEdge = !InBlock(x - 1, y, width, BunkHeight, BunkRise) || !InBlock(x + 1, y, width, BunkHeight, BunkRise);
+                    bool topFace = InDiamond(x, y, width * 0.5f, BunkHeight * 0.5f, width, BunkHeight);
                     Rgba32 colour;
-                    if (InDiamond(x, y, width * 0.5f, BunkHeight * 0.5f, width, BunkHeight))
-                        colour = y < 4 ? Pillow : (x + y) % 5 == 0 ? BlanketFold : Blanket;
-                    else colour = x < width / 2 ? Wood : WoodShadow;
+                    if (topFace)
+                    {
+                        bool farEdge = y < BunkHeight / 2 && !InDiamond(x, y - 1, width * 0.5f, BunkHeight * 0.5f, width, BunkHeight);
+                        if (farEdge) colour = WoodDeep; // timber headboard rim
+                        else if (y < 4) colour = y == 3 || x > width / 2 + 2 ? PillowShade : Pillow;
+                        else if (y == 4) colour = PillowShade; // folded sheet turn-down
+                        else colour = (x + y) % 5 == 0 ? BlanketFold : x < width / 2 ? BlanketLit : Blanket;
+                    }
+                    else if (bottom || sideEdge)
+                    {
+                        colour = WoodDeep;
+                    }
+                    else
+                    {
+                        colour = x < width / 2 ? Wood : WoodShadow;
+                    }
                     pixels[y * width + x] = colour;
+                }
+            }
+            return pixels;
+        }
+
+        /// <summary>Two-tier feathered elliptical contact shadow in warm dark indigo (ART-1).</summary>
+        private static Rgba32[] SoftShadowPixels(int width, int height)
+        {
+            var pixels = new Rgba32[width * height];
+            float rx = width * 0.5f, ry = height * 0.5f;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float dx = (x + 0.5f - rx) / rx, dy = (y + 0.5f - ry) / ry;
+                    float d = MathF.Sqrt(dx * dx + dy * dy);
+                    if (d < 1f) pixels[y * width + x] = d < 0.65f ? ContactCore : ContactRim;
                 }
             }
             return pixels;

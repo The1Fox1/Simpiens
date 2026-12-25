@@ -30,9 +30,9 @@ namespace Simpiens.Presentation.Art
                 BadgeOffset = new Vec2(-0.3f, 0.3f), BadgeHeight = 1f, // a role badge beside the head, to its left on screen (Epic 11, S5.8)
                 ThoughtOffset = new Vec2(0.3f, -0.3f), ThoughtHeight = 1f, // what it is doing, beside the head to its right on screen (Epic LIFE-1 plan 3, V.4)
                 RideOffset = Vec2.Zero, RideHeight = 0.55f, // a carried crawler across the shoulders (Epic 10 Part 3, K5.8a)
-                // Along the counter's front edge, 12 px apart on screen ((s, -s) on the floor is horizontal), on its top (8 px up)
-                DisplaySlots = new[] { (new Vec2(-0.5625f, 0.5625f), 0.5f), (new Vec2(-0.1875f, 0.1875f), 0.5f), (new Vec2(0.1875f, -0.1875f), 0.5f), (new Vec2(0.5625f, -0.5625f), 0.5f) },
-                DisplayPicture = ItemPicture.Map,
+                // Along the counter's front edge, neatly spaced with proportional 8x8 wares (ART-1)
+                DisplaySlots = new[] { (new Vec2(-0.46f, 0.46f), 0.44f), (new Vec2(-0.15f, 0.15f), 0.44f), (new Vec2(0.15f, -0.15f), 0.44f), (new Vec2(0.46f, -0.46f), 0.44f) },
+                DisplayPicture = ItemPicture.Carried,
             };
             foreach (var kind in GroundSprites.Kinds) // the grounds' tiles, by variant (Epic PLACES plan 4, L.1)
                 for (int v = 0; v < GroundSprites.Variants; v++) art.Add(ArtKeys.Ground(kind, v), Sheet, new[] { GroundSprites.Name(kind, v, isometric: true) }, tileW, tileH);
@@ -91,11 +91,11 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.Decor("lantern"), Sheet, new[] { DecorSprites.Lantern }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Decor("torch"), Sheet, new[] { DecorSprites.Torch }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Decor("banner"), Sheet, new[] { DecorSprites.Banner }, Standing, Standing, pivotY: FeetPivot)
-               .Add(ArtKeys.Decor("rug"), Sheet, new[] { DecorSprites.Rug }, 2f * Standing, 1.375f * Standing) // laid on the floor at its footprint (E.2)
+               .Add(ArtKeys.Decor("rug"), Sheet, new[] { DecorSprites.IsoRug }, DecorSprites.IsoRugWidth, DecorSprites.IsoRugHeight) // native 2:1 iso rug (ART-1, zero affine shear)
                .Add(ArtKeys.Decor("plant"), Sheet, new[] { DecorSprites.Plant }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Decor("trophy"), Sheet, new[] { DecorSprites.Trophy }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.PropHearth, Sheet, new[] { "Anchor_Campfire_0", "Anchor_Campfire_1" }, Standing, Standing, pivotY: FeetPivot,
-                   framesPerSecond: TopDownArtTable.HearthFramesPerSecond, pulseRate: TopDownArtTable.HearthPulseRate, pulseAmplitude: TopDownArtTable.HearthPulseAmplitude)
+                   framesPerSecond: TopDownArtTable.HearthFramesPerSecond) // crisp flame frames without fractional scale pulse (ART-1)
                .Add(ArtKeys.PropBunk, Sheet, new[] { "Iso_Bunk" }, IsometricSprites.BunkWidth, IsometricSprites.BunkHeight + IsometricSprites.BunkRise,
                    pivotY: IsometricSprites.BlockPivotY(IsometricSprites.BunkHeight, IsometricSprites.BunkRise))
                .Add(ArtKeys.PropStall, Sheet, new[] { "Iso_Stall" }, IsometricSprites.StallWidth, IsometricSprites.StallHeight + IsometricSprites.StallRise,
