@@ -544,3 +544,26 @@ Replaced wholesale whole-map `TryGossip` in `SocialDynamics` with `ConversationR
 - **Live DoDs:** `CreatureCycleTests.CreaturesKeepTheirHours` (Floor 1, `13.0%` nocturnal night vs `0.3%` day, `0` safe-hub intrusions, format-`18` save/load); `DrifterArchetypeTests.StrangersPassThrough` (seed `20261009`, 7d, all archetypes + Miner skill + Bard sets + mid-visit format-`18` save/load).
 - **Regression measurements (23 gate seeds):** `MeasureClearsOnTheGateSeeds` **20/23** cleared / **8/23** carried / **0/23** deaths; `MeasureUnderArmedClearsOnTheGateSeeds` **2/23** deaths (`7`, `8`); `MeasureAPleasantRoomOnTheGateSeeds` **12/23** all pass (`23/23` pleasant thoughts & days hold, mean `21.14h -> 21.29h`); `MeasureACallingEmergesOnTheGateSeeds` (80 seeds `21–100`) **9/80** Warden emerged / **5/80** all pass.
 - **Verification & scaling:** KNI & MonoGame **0 warnings**, `golden check` **3/3 exact**, `EconomySoak` **21/21** (`0` ledger violations), `Simpiens.Core.Tests` **434/434**, clean container `scripts/test-client-in-container.sh` **728/728** (`0` steady alloc bytes, `26` visually inspected Mesa baselines updated). `PopulationScalingProbe` (Release, 20,000 ticks, ledger balanced `True`): **12 (cold)** `5,824 ticks/s`, **16** `21,265 ticks/s`, **24** `12,319 ticks/s`, **48** `6,516 ticks/s` (expedition cost `23,372` vs `26,576` ticks/s, **`+14%`** time).
+
+---
+
+## 12. The Life Core Gate (Epic LIFE-3, Plan 3 — L9, 2026-12-25)
+
+### 12.1 Cross-epic 23-seed series incidence (`LifeThreeTogetherTests.MeasureLifeThreeTogetherOnTheGateSeeds`)
+Measured across all 23 gate seeds × 8 game days with nothing injected (only typed player commands: `WorkshopPlayer`, `DecorPlayer`, and `PetitionPlayer`), testing every pillar of the life core (`LIFE-1`, `PLACES`, `LIFE-2`, `LIFE-3 L7`, `LIFE-3 L8`) running simultaneously:
+
+| Pillar | Incidence (23 seeds × 8d) | Notes |
+| :--- | :---: | :--- |
+| **LIFE-1** (`DayIntention.Rest` + `AGoodMeal` + `SleptInABunk`) | **23 / 23** (100%) | Every seed takes days off, eats meals, and sleeps in bunks |
+| **PLACES** (innkeeper Tavern Hall served + evening takings + `APleasantRoom`) | **23 / 23** (100%) | `24–52` tavern serves/seed, `40–71` pleasant room thoughts/seed |
+| **LIFE-2** (`KnownFact` + peer gift + keepsake + `PartnerFormed` + `WithPartner`) | **11 / 23** (48%) | `23/23` facts, `22/23` peer gifts, `20/23` keepsakes, `15/23` partners, `13/23` `WithPartner` |
+| **LIFE-3 (`L7`)** (spawn aspirations + typed `AnswerPetition` grant + fulfilment) | **21 / 23** (91%) | `23/23` petitions granted (`3–5`/seed), `21/23` aspirations fulfilled (`1–10`/seed) |
+| **LIFE-3 (`L8`)** (nocturnal night > 2× day + `0` hub intrusions + `>= 3` archetypes + `HeardABard`) | **23 / 23** (100%) | `12–13%` nocturnal night vs `0%` day, **`0` safe-hub intrusions** across `184` sim-days, `23/23` all 4 archetypes, `7–99` `HeardABard` thoughts/seed |
+| **All 5 pillars together + clean days** | **10 / 23** (43%) | Seeds `424242`, `20261010`, `1`, `2`, `5`, `10`, `11`, `12`, `14`, `18` |
+| **Days hold (zero faults/anomalies/deaths)** | **22 / 23** (96%) | Zero deaths, zero starvation, zero conservation/fog/intent faults; 1 transient `1.0s` pawn-stacking blip on seed `15` at `t76073` |
+
+### 12.2 Series gate scenarios, invariants & final scaling
+- **Core gate (`LifeThreeTogetherTests.LifeThreeTogether`, seed `424242`):** proves all 5 life-core pillars live together over 8 days with typed commands only, captures a format-`18` save once all beats are on record, verifies byte-identical round-trip & identical `WorldStateHash`, re-attaches typed-command players to the restored `LocalSimulation`, and runs 1 full post-load game day with `0` conservation violations, `0` fog leaks, `0` intent faults, `0` safe-hub intrusions, and `0` anomalies/deaths.
+- **Client gate (`LifeThreeClientGateTests`):** (1) live offscreen `1280×720` natural petition emergence -> Map Alert Rail `"Petition"` -> Dossier Mind tab `Grant`/`Decline` fit within 720p -> typed `AnswerPetition` execution -> Mind row hidden -> return to map view auto-clears the alert; (2) live Isometric `CaravanPick` -> read-only `TRADING` Inspector card -> auto-drop on departure -> deep night (`22:00`) living world (`HasNightLighting`, `AmbientFauna`, emissives, nocturnal cycles) across 60 steady frames with **`0` allocated bytes**.
+- **Final Milestone 6 invariants:** `SessionSaveHeader.CurrentFormatVersion == 18`, `CrawlerLife.Size == 512` (`SpareBytes == 111`), `sizeof(AffinityRecord) == 12`, `StateFact == 52/64`, `ThoughtTable == 62/64`, `golden check` **3/3 exact**, `EconomySoak` **21/21** (`0` violations/starving/collapses), `Simpiens.Core.Tests` **437/437**, clean container `scripts/test-client-in-container.sh` **730/730** (`0` changed Mesa baselines, `0` steady alloc bytes), KNI & MonoGame **0 warnings**.
+- **Final `PopulationScalingProbe` (Release, 20,000 ticks, ledger balanced `True`):** **12 (cold)** `5,251 ticks/s`, **16** `19,778 ticks/s`, **24** `10,234 ticks/s`, **48** `6,001 ticks/s`; expedition cost (`800` ticks): `23,220` vs `24,761 ticks/s` (**`+7%`** time).

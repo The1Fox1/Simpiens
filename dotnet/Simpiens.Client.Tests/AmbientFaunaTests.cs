@@ -113,15 +113,12 @@ namespace Simpiens.Client.Tests
             Assert.True(sawMouse, "Outskirt mice dart briefly along rocky/dirt wall edges over a cycle.");
 
             // Steady-frame zero allocation check
-            items.Clear();
-            pen.Begin(ViewMode.Isometric.Projection);
-            fauna.Draw(pen, fog, viewSeconds: 3.0f, tick: nightTick); // warm
-            items.Clear();
-            pen.Begin(ViewMode.Isometric.Projection);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            fauna.Draw(pen, fog, viewSeconds: 3.1f, tick: nightTick);
-            long alloc = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(0, alloc);
+            AllocationCheck.AssertZero(() =>
+            {
+                items.Clear();
+                pen.Begin(ViewMode.Isometric.Projection);
+                fauna.Draw(pen, fog, viewSeconds: 3.1f, tick: nightTick);
+            }, warmup: 2, context: "AmbientFauna Draw");
 
             // Fog gating: when the entire floor is shrouded in an uncharted sector, zero fauna draws
             var unchartedBuilder = new MapDefinitionBuilder("DarkTest", map.PlayableBounds);

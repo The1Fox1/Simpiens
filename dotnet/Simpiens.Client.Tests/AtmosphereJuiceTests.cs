@@ -111,22 +111,17 @@ namespace Simpiens.Client.Tests
             Assert.Contains(scene.Labels, l => l.Kind == LabelKind.Popup && l.Text.Contains('+'));
             Assert.Contains(scene.Labels, l => l.Kind == LabelKind.Popup && l.Text.StartsWith('-'));
 
-            // Warm up buffers and tiered JIT (matching FrameAllocationTests) before checking zero steady-frame allocations
-            for (int i = 0; i < 10; i++)
-            {
-                scene.Advance(map, frames, 2.01f + i * 0.01f);
-                scene.Present(map, frames, 2.01f + i * 0.01f);
-            }
-
             // Zero-allocation check across repeated Advance + Present ticks
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 60; i++)
+            float t = 2.01f;
+            AllocationCheck.AssertZero(() =>
             {
-                scene.Advance(map, frames, 2.12f + i * 0.01f);
-                scene.Present(map, frames, 2.12f + i * 0.01f);
-            }
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(0, allocated);
+                for (int i = 0; i < 60; i++)
+                {
+                    t += 0.01f;
+                    scene.Advance(map, frames, t);
+                    scene.Present(map, frames, t);
+                }
+            }, warmup: 1, context: "AtmosphereJuice Advance+Present");
         }
 
         [Fact]

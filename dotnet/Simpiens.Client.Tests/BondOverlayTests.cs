@@ -84,11 +84,10 @@ namespace Simpiens.Client.Tests
             Assert.Equal(unselectedBars + 9, selectedBars);
 
             // Zero allocations on steady frame
-            scene.Present(map, frames, 1f, selection);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int f = 0; f < 10; f++) scene.Present(map, frames, 1f, selection);
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(0, allocated);
+            AllocationCheck.AssertZero(() =>
+            {
+                for (int f = 0; f < 10; f++) scene.Present(map, frames, 1f, selection);
+            }, warmup: 2, context: "BondOverlay Present");
 
             // Peer behind uncharted fog: 0 bond arc beads
             b.Position = new Vec2(-40f, 12f); // deep uncharted west
@@ -162,9 +161,10 @@ namespace Simpiens.Client.Tests
             model.Dismiss();
             Assert.False(model.IsOpen);
 
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++) model.Refresh();
-            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            AllocationCheck.AssertZero(() =>
+            {
+                for (int i = 0; i < 10; i++) model.Refresh();
+            }, warmup: 1, context: "MorningCard Refresh");
         }
     }
 }
