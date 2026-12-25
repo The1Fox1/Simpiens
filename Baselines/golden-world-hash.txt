@@ -2,7 +2,7 @@
 # Re-record only for a deliberate behaviour change, in its own commit: simpiens golden record --out Baselines/golden-world-hash.txt
 # t <tick> total/economy/bounties/map/groups <WorldStateHash parts>; a <agent hash> <name> | <description, for diagnosis only>
 seed 424242 session outpost
-t 0 total 1263307288c74646 economy 794627beedcec8de bounties a4f33c36438532e6 map f569f571239359ae groups 7f63903143cf0eb1
+t 0 total 7fa8392bca57d6b2 economy 794627beedcec8de bounties a4f33c36438532e6 map 28daa32ad8cd2e81 groups 7f63903143cf0eb1
   a b166fb8447ca67d1 SwarmAgent_0 | pos (-4.000,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a e90d8bf3e64611d7 SwarmAgent_9 | pos (1.400,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a 642391eee557ae27 SwarmAgent_7 | pos (-2.200,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
@@ -15,7 +15,7 @@ t 0 total 1263307288c74646 economy 794627beedcec8de bounties a4f33c36438532e6 ma
   a ab5096a5aeadbb52 SwarmAgent_11 | pos (5.000,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a e7bf80c025fde5a2 SwarmAgent_5 | pos (5.000,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a 555de9dea2a8a354 SwarmAgent_1 | pos (-2.200,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
-t 100 total 4b0ad7fccd6cef1d economy 794627beedcec8de bounties 5ab7922b64b02382 map f569f571239359ae groups 7f63903143cf0eb1
+t 100 total d90ed3d5be293a55 economy 794627beedcec8de bounties 5ab7922b64b02382 map 28daa32ad8cd2e81 groups 7f63903143cf0eb1
   a ff64e9846eec32d4 SwarmAgent_0 | pos (1.185,-13.601) hunger 20.99 energy 99.39 gold 15 intent ScoutIntent goal FulfillBounty
   a 80b97bdc5225118e SwarmAgent_9 | pos (3.887,2.833) hunger 20.99 energy 98.83 gold 15 intent WanderIntent goal EarnIncome
   a f39199d59340c91d SwarmAgent_7 | pos (-0.220,-2.460) hunger 20.99 energy 98.84 gold 15 intent WanderIntent goal EarnIncome
@@ -28,7 +28,7 @@ t 100 total 4b0ad7fccd6cef1d economy 794627beedcec8de bounties 5ab7922b64b02382 
   a 6ae2f492b00f5a95 SwarmAgent_11 | pos (3.895,-10.919) hunger 20.99 energy 99.39 gold 15 intent WanderIntent goal EarnIncome
   a 46053cdf77db399b SwarmAgent_5 | pos (5.293,5.598) hunger 20.99 energy 98.83 gold 15 intent WanderIntent goal EarnIncome
   a 26863795d075dfbc SwarmAgent_1 | pos (0.896,-1.368) hunger 20.99 energy 98.84 gold 15 intent none goal none
-t 200 total f0eb7ce58b0b4aa0 economy 794627beedcec8de bounties 5ab7922b64b02382 map f569f571239359ae groups 7f63903143cf0eb1
+t 200 total df7595db15563678 economy 794627beedcec8de bounties 5ab7922b64b02382 map 28daa32ad8cd2e81 groups 7f63903143cf0eb1
   a f90e72b87a6623ff SwarmAgent_0 | pos (-5.092,1.279) hunger 21.98 energy 98.40 gold 15 intent ScoutIntent goal FulfillBounty
   a 34fd784dddbebb21 SwarmAgent_9 | pos (2.813,21.237) hunger 21.98 energy 97.65 gold 15 intent WanderIntent goal EarnIncome
   a 84a7b513fa23ab59 SwarmAgent_7 | pos (-14.476,2.243) hunger 21.98 energy 97.76 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -41,7 +41,7 @@ t 200 total f0eb7ce58b0b4aa0 economy 794627beedcec8de bounties 5ab7922b64b02382 
   a 1ca2535be9f656fd SwarmAgent_11 | pos (-7.700,1.500) hunger 21.98 energy 98.39 gold 15 intent WanderIntent goal EarnIncome
   a 3246e682b1c6eafb SwarmAgent_5 | pos (3.579,20.250) hunger 21.98 energy 97.66 gold 15 intent WanderIntent goal EarnIncome
   a 338c357719466540 SwarmAgent_1 | pos (-14.732,1.264) hunger 21.98 energy 97.76 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 300 total 3af40cd565b2f39d economy 794627beedcec8de bounties 5ab7922b64b02382 map db7f5bf5bd75529c groups 7f63903143cf0eb1
+t 300 total 02aef8160eabb260 economy 794627beedcec8de bounties 5ab7922b64b02382 map 3cdda428a47d36a1 groups 7f63903143cf0eb1
   a 750d1a8440bd5cea SwarmAgent_0 | pos (-21.500,6.900) hunger 22.98 energy 97.23 gold 15 intent ScoutIntent goal FulfillBounty
   a 3a1e4d6cc6cb77d8 SwarmAgent_9 | pos (4.518,6.738) hunger 22.98 energy 96.48 gold 15 intent WanderIntent goal GatherAtAnchor
   a d94e3df5c82432c3 SwarmAgent_7 | pos (-14.476,2.243) hunger 22.98 energy 96.58 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -54,7 +54,7 @@ t 300 total 3af40cd565b2f39d economy 794627beedcec8de bounties 5ab7922b64b02382 
   a 0575d77e1c648f24 SwarmAgent_11 | pos (-13.863,2.108) hunger 22.98 energy 97.21 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 9ec759deefc7747c SwarmAgent_5 | pos (6.949,2.169) hunger 22.98 energy 96.48 gold 15 intent WanderIntent goal EarnIncome
   a 09ed624ba1e3b26b SwarmAgent_1 | pos (-13.979,2.503) hunger 22.98 energy 96.58 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 400 total b128598cad1ea855 economy 794627beedcec8de bounties 5ab7922b64b02382 map 2863b36777587d74 groups 7f63903143cf0eb1
+t 400 total 15fcc3037860abff economy 794627beedcec8de bounties 5ab7922b64b02382 map 6e2906a05bf94fed groups 7f63903143cf0eb1
   a c8941b3e96030ee5 SwarmAgent_0 | pos (-19.110,11.524) hunger 23.97 energy 96.59 gold 15 intent ScoutIntent goal FulfillBounty
   a 362579b8e42a7dab SwarmAgent_9 | pos (1.957,0.018) hunger 23.97 energy 95.80 gold 15 intent IdleIntent goal GatherAtAnchor
   a 821d81293045b361 SwarmAgent_7 | pos (-14.476,2.243) hunger 23.97 energy 95.40 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -67,7 +67,7 @@ t 400 total b128598cad1ea855 economy 794627beedcec8de bounties 5ab7922b64b02382 
   a 90c26d564239e077 SwarmAgent_11 | pos (-13.863,2.108) hunger 23.97 energy 96.03 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 8f148972497b000e SwarmAgent_5 | pos (11.932,1.792) hunger 23.97 energy 95.30 gold 15 intent HarvestResourceIntent goal EarnIncome
   a d795b04d8bced2a9 SwarmAgent_1 | pos (-13.979,2.503) hunger 23.97 energy 95.40 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 500 total 9a449bc2e2f8700e economy 8e7f6dc435420a96 bounties 5ab7922b64b02382 map 2a0e281e3610f840 groups 7f63903143cf0eb1
+t 500 total df76760af6d58a7b economy 8e7f6dc435420a96 bounties 5ab7922b64b02382 map 6e2906a05bf94fed groups 7f63903143cf0eb1
   a 93e8e76a7cb709fe SwarmAgent_0 | pos (-19.110,11.524) hunger 24.96 energy 96.20 gold 15 intent ScoutIntent goal FulfillBounty
   a b7a5ec4c7e289e49 SwarmAgent_9 | pos (1.957,0.018) hunger 24.96 energy 95.41 gold 15 intent IdleIntent goal GatherAtAnchor
   a 67a8c0582afa0f7c SwarmAgent_7 | pos (-8.466,2.335) hunger 24.96 energy 94.39 gold 15 intent TradeIntent goal EarnIncome
@@ -80,7 +80,7 @@ t 500 total 9a449bc2e2f8700e economy 8e7f6dc435420a96 bounties 5ab7922b64b02382 
   a 5ab7ebd333d99b7e SwarmAgent_11 | pos (-8.869,2.357) hunger 24.96 energy 94.85 gold 15 intent WanderIntent goal EarnIncome
   a ec4977fc5b68094f SwarmAgent_5 | pos (11.532,1.808) hunger 24.96 energy 94.12 gold 15 intent WanderIntent goal EarnIncome
   a 4bf7fe60007ccb5a SwarmAgent_1 | pos (-7.500,2.500) hunger 24.96 energy 94.40 gold 15 intent TradeIntent goal EarnIncome
-t 600 total bb2b2af5d26f09b0 economy 1291d8d427e08507 bounties 5ab7922b64b02382 map 2a0e281e3610f840 groups 7f63903143cf0eb1
+t 600 total f9fe821a4a07164d economy 1291d8d427e08507 bounties 5ab7922b64b02382 map 6e2906a05bf94fed groups 7f63903143cf0eb1
   a 9eeef310bfa3abea SwarmAgent_0 | pos (-18.709,4.275) hunger 25.95 energy 95.35 gold 15 intent WanderIntent goal FulfillBounty
   a 461d1db5bbfe22c7 SwarmAgent_9 | pos (11.149,1.688) hunger 25.95 energy 94.70 gold 15 intent HarvestResourceIntent goal EarnIncome
   a f66c886a676a2d73 SwarmAgent_7 | pos (-0.690,-1.168) hunger 25.95 energy 93.71 gold 20 intent IdleIntent goal GatherAtAnchor
@@ -93,7 +93,7 @@ t 600 total bb2b2af5d26f09b0 economy 1291d8d427e08507 bounties 5ab7922b64b02382 
   a 995412c583f6dca5 SwarmAgent_11 | pos (-11.564,1.567) hunger 25.95 energy 94.24 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 8320d203b10e97c9 SwarmAgent_5 | pos (-4.501,2.441) hunger 25.95 energy 93.01 gold 15 intent TradeIntent goal EarnIncome
   a ef41069db94c9183 SwarmAgent_1 | pos (-0.632,-0.753) hunger 25.95 energy 93.75 gold 20 intent IdleIntent goal GatherAtAnchor
-t 700 total 814ced97fbf954cc economy f89083c1fdc2043e bounties 5ab7922b64b02382 map 088e69eb87bdd683 groups 7f63903143cf0eb1
+t 700 total 8d76ac3fa8bf66b1 economy f89083c1fdc2043e bounties 5ab7922b64b02382 map a054d50a91db843f groups 7f63903143cf0eb1
   a bed39f83f32a5e3c SwarmAgent_0 | pos (-7.236,3.350) hunger 26.94 energy 94.50 gold 15 intent DeliverBountyIntent goal FulfillBounty
   a c0ad7118fe77cbbc SwarmAgent_9 | pos (17.226,-1.363) hunger 26.70 energy 93.83 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 35f7089d85024f7a SwarmAgent_7 | pos (-0.690,-1.168) hunger 26.94 energy 93.30 gold 20 intent IdleIntent goal GatherAtAnchor
@@ -106,7 +106,7 @@ t 700 total 814ced97fbf954cc economy f89083c1fdc2043e bounties 5ab7922b64b02382 
   a 5972bbc18d1f823e SwarmAgent_11 | pos (-5.125,1.842) hunger 26.94 energy 93.07 gold 20 intent WanderIntent goal EarnIncome
   a 555aa0567ab7ea83 SwarmAgent_5 | pos (0.832,1.550) hunger 26.94 energy 92.44 gold 21 intent HarvestResourceIntent goal EarnIncome
   a c7d3fc611bc35048 SwarmAgent_1 | pos (-0.632,-0.753) hunger 26.94 energy 93.36 gold 20 intent IdleIntent goal GatherAtAnchor
-t 800 total 091d254b5f3b13a8 economy 1d9c58a521eea92f bounties 5b2a969b42d238a4 map 2991a651dffd1455 groups 7f63903143cf0eb1
+t 800 total 7c0459a7748ff560 economy 1d9c58a521eea92f bounties 5b2a969b42d238a4 map 58f20e3c6ab38902 groups 7f63903143cf0eb1
   a fea6a681e7dec586 SwarmAgent_0 | pos (-7.236,3.350) hunger 27.94 energy 94.11 gold 30 intent ClaimBountyIntent goal FulfillBounty
   a 7eae083c05b6819b SwarmAgent_9 | pos (17.226,-1.363) hunger 27.69 energy 92.65 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 47fc582546ec122d SwarmAgent_7 | pos (-0.690,-1.168) hunger 27.94 energy 92.91 gold 20 intent IdleIntent goal GatherAtAnchor
@@ -119,7 +119,7 @@ t 800 total 091d254b5f3b13a8 economy 1d9c58a521eea92f bounties 5b2a969b42d238a4 
   a b864e0de9e4b0183 SwarmAgent_11 | pos (10.634,2.597) hunger 27.94 energy 91.89 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 6f322ca10a0982a6 SwarmAgent_5 | pos (16.809,-0.913) hunger 27.94 energy 91.26 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 43d39d50dd86b63c SwarmAgent_1 | pos (-0.632,-0.753) hunger 27.94 energy 92.97 gold 20 intent none goal none
-t 900 total fe9bb7a70921ffbf economy 377cc28ea4e2806c bounties cb19bafdabc5bf2c map 2991a651dffd1455 groups 7f63903143cf0eb1
+t 900 total 886008e6be685287 economy 377cc28ea4e2806c bounties cb19bafdabc5bf2c map 58f20e3c6ab38902 groups 7f63903143cf0eb1
   a 0a0cdb87042e9f71 SwarmAgent_0 | pos (-17.915,-1.939) hunger 28.93 energy 92.94 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a a91847e6b9c722cc SwarmAgent_9 | pos (7.559,0.245) hunger 28.68 energy 91.47 gold 15 intent WanderIntent goal EarnIncome
   a f7932f713f3c0bce SwarmAgent_7 | pos (-3.290,0.820) hunger 28.93 energy 91.84 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -132,7 +132,7 @@ t 900 total fe9bb7a70921ffbf economy 377cc28ea4e2806c bounties cb19bafdabc5bf2c 
   a 22784a065ff43b14 SwarmAgent_11 | pos (-9.345,1.689) hunger 28.93 energy 90.71 gold 20 intent HarvestResourceIntent goal EarnIncome
   a f6ec674ac2410a1a SwarmAgent_5 | pos (6.842,0.310) hunger 28.93 energy 90.09 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 111235652a615746 SwarmAgent_1 | pos (-3.925,0.881) hunger 28.93 energy 91.90 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1000 total 0ad58ceac3225a7d economy 377cc28ea4e2806c bounties cb19bafdabc5bf2c map 411ae1c2ca9145c9 groups 7f63903143cf0eb1
+t 1000 total 68f2e61e583b8c6f economy 377cc28ea4e2806c bounties cb19bafdabc5bf2c map b30685f812999def groups 7f63903143cf0eb1
   a 13be8a9c3f1a7687 SwarmAgent_0 | pos (-17.915,-1.939) hunger 29.92 energy 91.76 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a 3e206f86376781ce SwarmAgent_9 | pos (-3.687,2.115) hunger 29.67 energy 90.73 gold 15 intent TradeIntent goal EarnIncome
   a 618ecac97915c3ae SwarmAgent_7 | pos (-19.155,1.632) hunger 29.92 energy 90.67 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -145,7 +145,7 @@ t 1000 total 0ad58ceac3225a7d economy 377cc28ea4e2806c bounties cb19bafdabc5bf2c
   a d4c93b9f1c84114b SwarmAgent_11 | pos (-21.500,7.900) hunger 29.92 energy 89.54 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 3830070761915440 SwarmAgent_5 | pos (-12.943,3.235) hunger 29.92 energy 89.02 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 906bec8327eef1df SwarmAgent_1 | pos (-19.980,3.002) hunger 29.92 energy 90.73 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1100 total b0e4fdfc855b71ad economy cce379d03e2d1355 bounties cb19bafdabc5bf2c map cab34fbecd7ec0f7 groups 7f63903143cf0eb1
+t 1100 total c9a3a0eda3f88763 economy cce379d03e2d1355 bounties cb19bafdabc5bf2c map f4e7e02ee22b14a6 groups 7f63903143cf0eb1
   a 917039c6b48286ed SwarmAgent_0 | pos (-15.045,-0.116) hunger 30.91 energy 90.59 gold 30 intent WanderIntent goal FulfillBounty
   a f056fd5586058fef SwarmAgent_9 | pos (-17.365,3.946) hunger 30.66 energy 89.79 gold 21 intent HarvestResourceIntent goal EarnIncome
   a cda81b4c193ddfde SwarmAgent_7 | pos (-22.264,10.645) hunger 30.91 energy 89.49 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -158,7 +158,7 @@ t 1100 total b0e4fdfc855b71ad economy cce379d03e2d1355 bounties cb19bafdabc5bf2c
   a 2847a58ec0d4e3cd SwarmAgent_11 | pos (-21.489,10.965) hunger 30.91 energy 88.36 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 558020fa1c648544 SwarmAgent_5 | pos (-21.142,10.614) hunger 30.91 energy 87.84 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 3b0f02853e25c8f2 SwarmAgent_1 | pos (-21.559,10.532) hunger 30.91 energy 89.55 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1200 total c3cbd303d4ee3c5e economy cce379d03e2d1355 bounties cb19bafdabc5bf2c map 3ce6bb02021c914b groups 7f63903143cf0eb1
+t 1200 total 230a515553cb5bb9 economy cce379d03e2d1355 bounties cb19bafdabc5bf2c map 717c46b35b51c4d2 groups 7f63903143cf0eb1
   a 2311a4ea224bc225 SwarmAgent_0 | pos (-7.406,1.976) hunger 31.90 energy 89.87 gold 30 intent DeliverBountyIntent goal FulfillBounty
   a cfd8f4ab3e9d8bf6 SwarmAgent_9 | pos (-21.291,10.726) hunger 31.66 energy 88.61 gold 21 intent HarvestResourceIntent goal EarnIncome
   a b8fd5fcefe70c768 SwarmAgent_7 | pos (-22.390,10.977) hunger 31.90 energy 88.31 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -171,7 +171,7 @@ t 1200 total c3cbd303d4ee3c5e economy cce379d03e2d1355 bounties cb19bafdabc5bf2c
   a 57c25f77f2149130 SwarmAgent_11 | pos (-21.783,11.783) hunger 31.90 energy 87.18 gold 20 intent HarvestResourceIntent goal EarnIncome
   a a48325c8f7484062 SwarmAgent_5 | pos (-21.571,9.374) hunger 31.90 energy 86.67 gold 21 intent HarvestResourceIntent goal EarnIncome
   a cba694e3f5f83fed SwarmAgent_1 | pos (-11.772,3.248) hunger 31.90 energy 88.39 gold 20 intent WanderIntent goal EarnIncome
-t 1300 total 2cb26a790ee92d64 economy bea1b4ea7e046887 bounties cbf29ce484222325 map d383568f92ea9e02 groups 7f63903143cf0eb1
+t 1300 total 8df1e385464516f7 economy bea1b4ea7e046887 bounties cbf29ce484222325 map 717c46b35b51c4d2 groups 7f63903143cf0eb1
   a 0f1237cd438a0e31 SwarmAgent_0 | pos (-23.069,4.310) hunger 32.90 energy 88.80 gold 55 intent HarvestResourceIntent goal EarnIncome
   a e69184d70ac5aa7d SwarmAgent_9 | pos (-20.782,11.403) hunger 32.65 energy 87.43 gold 21 intent HarvestResourceIntent goal EarnIncome
   a e8ed09127f5722ce SwarmAgent_7 | pos (-22.390,10.977) hunger 32.90 energy 87.14 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -184,7 +184,7 @@ t 1300 total 2cb26a790ee92d64 economy bea1b4ea7e046887 bounties cbf29ce484222325
   a 9d91e39aed82cbfb SwarmAgent_11 | pos (-21.783,11.783) hunger 32.90 energy 86.00 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 56e9d335a7ab2b80 SwarmAgent_5 | pos (-9.919,2.630) hunger 32.90 energy 85.51 gold 21 intent WanderIntent goal EarnIncome
   a e6d23fdbe64c011c SwarmAgent_1 | pos (8.052,0.605) hunger 32.90 energy 87.21 gold 20 intent WanderIntent goal EarnIncome
-t 1400 total 35016974c70772fb economy 8649479ef89a9dfb bounties cbf29ce484222325 map c5a2ba44681657f3 groups 7f63903143cf0eb1
+t 1400 total 9582ecb8796abdc6 economy 8649479ef89a9dfb bounties cbf29ce484222325 map 009083c4dd82bad0 groups 7f63903143cf0eb1
   a d8a647902eaa0d42 SwarmAgent_0 | pos (-23.069,4.310) hunger 33.89 energy 87.62 gold 55 intent HarvestResourceIntent goal EarnIncome
   a e00055ec2d3d6261 SwarmAgent_9 | pos (-20.985,11.886) hunger 33.64 energy 86.25 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 149be7de8a141801 SwarmAgent_7 | pos (-13.136,3.727) hunger 33.89 energy 85.96 gold 20 intent WanderIntent goal EarnIncome
@@ -197,7 +197,7 @@ t 1400 total 35016974c70772fb economy 8649479ef89a9dfb bounties cbf29ce484222325
   a b9cc243d1924e0ec SwarmAgent_11 | pos (-21.783,11.783) hunger 33.89 energy 84.83 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 9c879937e06a6fb0 SwarmAgent_5 | pos (2.426,-9.687) hunger 33.89 energy 84.33 gold 21 intent WanderIntent goal EarnIncome
   a e4bac190747e7a38 SwarmAgent_1 | pos (12.741,2.247) hunger 33.89 energy 86.03 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1500 total 4aa60da3446c0491 economy 46081458f235f95f bounties cbf29ce484222325 map 7a0e18d4a4dcc5a3 groups 2bb5540e392f0ed1
+t 1500 total e3e6191f174d5acf economy d0092ad975d975c8 bounties cbf29ce484222325 map f8e7d45a68411106 groups 2bb5540e392f0ed1
   a 302e45af32b6ecad SwarmAgent_0 | pos (-23.069,4.310) hunger 34.88 energy 86.44 gold 55 intent HarvestResourceIntent goal EarnIncome
   a 487e9c1712f20ac3 SwarmAgent_9 | pos (-21.783,11.783) hunger 34.63 energy 85.07 gold 21 intent HarvestResourceIntent goal EarnIncome
   a d569533afbd2f371 SwarmAgent_7 | pos (-7.332,3.189) hunger 34.88 energy 85.32 gold 20 intent TradeIntent goal EarnIncome
@@ -208,10 +208,10 @@ t 1500 total 4aa60da3446c0491 economy 46081458f235f95f bounties cbf29ce484222325
   a 86115887e908b617 SwarmAgent_8 | pos (-22.642,4.444) hunger 34.88 energy 85.12 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 9881c0e53fa60056 SwarmAgent_6 | pos (-21.056,11.148) hunger 34.88 energy 88.46 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 6b16f65f53d545ae SwarmAgent_11 | pos (-12.780,3.880) hunger 34.88 energy 83.65 gold 20 intent WanderIntent goal EarnIncome
-  a 9a380befbd763413 Drifter_1 | pos (-0.211,-13.709) hunger 61.43 energy 99.76 gold 24 intent WanderIntent goal PurchaseProvisions
+  a 8b0d3deadba9f83a Drifter_1 | pos (-0.211,-13.709) hunger 69.93 energy 99.76 gold 23 intent WanderIntent goal PurchaseProvisions
   a 993882103122f948 SwarmAgent_5 | pos (0.100,-2.700) hunger 34.88 energy 83.15 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 7eea822ba4d0ab06 SwarmAgent_1 | pos (12.741,2.247) hunger 34.88 energy 84.85 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1600 total 9058e33108e5a584 economy 9b1e6c4f1dfb829f bounties cbf29ce484222325 map b31ae58a27a46032 groups 2bb5540e392f0ed1
+t 1600 total 6e0a963a8ad0592f economy 2f9170b9c30abd08 bounties cbf29ce484222325 map aafdc2b475317354 groups 2bb5540e392f0ed1
   a f3c1aef1ef8c4ae0 SwarmAgent_0 | pos (-7.492,2.658) hunger 35.87 energy 85.31 gold 55 intent TradeIntent goal EarnIncome
   a 85d35ded2b202171 SwarmAgent_9 | pos (-21.697,9.585) hunger 35.62 energy 83.89 gold 21 intent WanderIntent goal EarnIncome
   a 515d3d9cb124fac0 SwarmAgent_7 | pos (0.252,-1.028) hunger 35.87 energy 84.57 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -222,10 +222,10 @@ t 1600 total 9058e33108e5a584 economy 9b1e6c4f1dfb829f bounties cbf29ce484222325
   a b3808b38b4f7c00f SwarmAgent_8 | pos (-22.974,3.805) hunger 35.87 energy 83.95 gold 25 intent HarvestResourceIntent goal EarnIncome
   a a5d67cabdc96b1f0 SwarmAgent_6 | pos (-20.841,11.561) hunger 35.74 energy 87.44 gold 21 intent none goal none
   a e99715193579e569 SwarmAgent_11 | pos (-7.293,3.260) hunger 35.87 energy 83.03 gold 20 intent none goal none
-  a 2c5f0756421edb4d Drifter_1 | pos (-3.726,0.836) hunger 62.43 energy 98.69 gold 24 intent WanderIntent goal PurchaseProvisions
+  a 54278601572ecc13 Drifter_1 | pos (-3.726,0.836) hunger 70.93 energy 98.69 gold 23 intent WanderIntent goal PurchaseProvisions
   a 7741e521e4a90dc0 SwarmAgent_5 | pos (-17.295,4.231) hunger 35.87 energy 81.97 gold 21 intent HarvestResourceIntent goal EarnIncome
   a e716bc7f5c2290a7 SwarmAgent_1 | pos (-3.857,2.471) hunger 35.87 energy 83.67 gold 20 intent WanderIntent goal EarnIncome
-t 1700 total 96f0de4d2bee0433 economy aba4df14f288a9b6 bounties cbf29ce484222325 map b5b43ac08fefeb33 groups 2bb5540e392f0ed1
+t 1700 total 2a19773f56313038 economy 7b526dd0c5807a39 bounties cbf29ce484222325 map bc89a378315aa81e groups 2bb5540e392f0ed1
   a d7a9ecfec8fb5ca9 SwarmAgent_0 | pos (-7.492,2.658) hunger 36.87 energy 84.92 gold 55 intent none goal none
   a 0aa453e19e4e2a5e SwarmAgent_9 | pos (-8.620,3.234) hunger 36.62 energy 82.72 gold 21 intent WanderIntent goal EarnIncome
   a ff6083900579e0bd SwarmAgent_7 | pos (0.252,-1.028) hunger 36.87 energy 84.18 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -236,10 +236,10 @@ t 1700 total 96f0de4d2bee0433 economy aba4df14f288a9b6 bounties cbf29ce484222325
   a 2d3fc0a40c5a9108 SwarmAgent_8 | pos (-22.974,3.805) hunger 36.87 energy 82.77 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 72fc8baf0434d553 SwarmAgent_6 | pos (-20.841,11.561) hunger 36.62 energy 87.09 gold 21 intent none goal none
   a 8f4c308955f3f34d SwarmAgent_11 | pos (-7.293,3.260) hunger 36.87 energy 82.64 gold 20 intent none goal none
-  a 294224619fb570b2 Drifter_1 | pos (-5.804,1.017) hunger 63.42 energy 98.20 gold 9 intent EatCarriedFoodIntent goal none
+  a 109a673d707d7215 Drifter_1 | pos (-5.804,1.017) hunger 71.92 energy 98.20 gold 8 intent EatCarriedFoodIntent goal none
   a 965041ccc1de6d3f SwarmAgent_5 | pos (-22.127,4.525) hunger 36.87 energy 81.05 gold 21 intent none goal none
   a ce0c5d91d099fb81 SwarmAgent_1 | pos (0.343,2.485) hunger 36.87 energy 83.06 gold 26 intent HarvestResourceIntent goal EarnIncome
-t 1800 total 99fb6e239578b2bb economy aba4df14f288a9b6 bounties cbf29ce484222325 map f3069024ac3cc92c groups 2bb5540e392f0ed1
+t 1800 total 42d36ecc76641d50 economy 7b526dd0c5807a39 bounties cbf29ce484222325 map e4fbace23292db7c groups 2bb5540e392f0ed1
   a c75a37513d1228b1 SwarmAgent_0 | pos (-7.492,2.658) hunger 37.86 energy 84.53 gold 55 intent none goal none
   a 915ea6dd014ce271 SwarmAgent_9 | pos (-7.982,2.849) hunger 37.61 energy 82.20 gold 21 intent none goal none
   a 091213f9eef6264e SwarmAgent_7 | pos (0.252,-1.028) hunger 37.86 energy 83.79 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -250,10 +250,10 @@ t 1800 total 99fb6e239578b2bb economy aba4df14f288a9b6 bounties cbf29ce484222325
   a 3cada479419ab177 SwarmAgent_8 | pos (-22.974,3.805) hunger 37.61 energy 82.39 gold 25 intent none goal none
   a 857e9473af37af4c SwarmAgent_6 | pos (-20.841,11.561) hunger 37.61 energy 86.70 gold 21 intent none goal none
   a bd03180b78a10d70 SwarmAgent_11 | pos (-7.293,3.260) hunger 37.86 energy 82.25 gold 20 intent none goal none
-  a 575eb31d4b6a3217 Drifter_1 | pos (-5.804,1.017) hunger 24.41 energy 97.81 gold 9 intent none goal none
+  a 0ef88f40a8f16279 Drifter_1 | pos (-5.804,1.017) hunger 32.91 energy 97.81 gold 8 intent none goal none
   a bb532b88e35016a8 SwarmAgent_5 | pos (-22.127,4.525) hunger 37.86 energy 80.66 gold 21 intent none goal none
   a 90bb3b9be17c3684 SwarmAgent_1 | pos (11.343,2.500) hunger 37.86 energy 81.88 gold 26 intent HarvestResourceIntent goal EarnIncome
-t 1900 total 4d1d48a88cc05e70 economy aba4df14f288a9b6 bounties cbf29ce484222325 map 493e3f6cc9b8b9aa groups 2bb5540e392f0ed1
+t 1900 total 42c80ca1b6b1d18c economy 7b526dd0c5807a39 bounties cbf29ce484222325 map cc8626fb85bb7642 groups 2bb5540e392f0ed1
   a 49d334581283c125 SwarmAgent_0 | pos (-7.492,2.658) hunger 38.85 energy 84.13 gold 55 intent none goal none
   a f8a77821b9fe7e0c SwarmAgent_9 | pos (-7.982,2.849) hunger 38.60 energy 81.80 gold 21 intent none goal none
   a 3a1b6e6d8466ae76 SwarmAgent_7 | pos (0.252,-1.028) hunger 38.85 energy 83.40 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -264,10 +264,10 @@ t 1900 total 4d1d48a88cc05e70 economy aba4df14f288a9b6 bounties cbf29ce484222325
   a ed68e94df5558ec7 SwarmAgent_8 | pos (-22.974,3.805) hunger 38.60 energy 82.00 gold 25 intent none goal none
   a 9d379451e577a591 SwarmAgent_6 | pos (-20.841,11.561) hunger 38.60 energy 86.31 gold 21 intent none goal none
   a 1ffaff4add6dca34 SwarmAgent_11 | pos (-7.293,3.260) hunger 38.85 energy 81.86 gold 20 intent none goal none
-  a b6a741b59ef10d6a Drifter_1 | pos (-5.804,1.017) hunger 25.40 energy 97.42 gold 9 intent none goal none
+  a 0444d1e5e4ea4ab1 Drifter_1 | pos (-5.804,1.017) hunger 33.90 energy 97.42 gold 8 intent none goal none
   a 74f2293bf344fe54 SwarmAgent_5 | pos (-22.127,4.525) hunger 38.85 energy 80.27 gold 21 intent none goal none
   a c5c39bd448e99dcc SwarmAgent_1 | pos (11.343,2.500) hunger 38.85 energy 80.70 gold 26 intent HarvestResourceIntent goal EarnIncome
-t 2000 total 94b71b505aa50048 economy aba4df14f288a9b6 bounties cbf29ce484222325 map fd1bc5d317c1e7ae groups 2bb5540e392f0ed1
+t 2000 total 068df8a16eb5250c economy 7b526dd0c5807a39 bounties cbf29ce484222325 map 47bb375435678a9f groups 2bb5540e392f0ed1
   a 080722d92dffb424 SwarmAgent_0 | pos (-7.492,2.658) hunger 39.84 energy 83.74 gold 55 intent none goal none
   a 34038ab7b56fd5ab SwarmAgent_9 | pos (-7.982,2.849) hunger 39.59 energy 81.41 gold 21 intent none goal none
   a 8e585409010978ad SwarmAgent_7 | pos (0.252,-1.028) hunger 39.84 energy 83.00 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -278,10 +278,10 @@ t 2000 total 94b71b505aa50048 economy aba4df14f288a9b6 bounties cbf29ce484222325
   a c46a4e5f199bfa91 SwarmAgent_8 | pos (-22.974,3.805) hunger 39.59 energy 81.61 gold 25 intent none goal none
   a fb6e40edab60b4ea SwarmAgent_6 | pos (-20.841,11.561) hunger 39.59 energy 85.91 gold 21 intent none goal none
   a 274d41cd0ff10c82 SwarmAgent_11 | pos (-7.293,3.260) hunger 39.84 energy 81.46 gold 20 intent none goal none
-  a 324fc881f3a5e9e4 Drifter_1 | pos (-5.804,1.017) hunger 26.40 energy 97.03 gold 9 intent none goal none
+  a 847fe2c0d632ab61 Drifter_1 | pos (-5.804,1.017) hunger 34.89 energy 97.03 gold 8 intent none goal none
   a 6650504366f8593f SwarmAgent_5 | pos (-22.127,4.525) hunger 39.84 energy 79.87 gold 21 intent none goal none
   a 5bb47184a7c4605e SwarmAgent_1 | pos (-4.457,2.500) hunger 39.84 energy 79.67 gold 26 intent TradeIntent goal EarnIncome
-t 2100 total c32c2b5511c99d25 economy b8d7e9967d2500bb bounties cbf29ce484222325 map d416c6569789540c groups 2bb5540e392f0ed1
+t 2100 total fed625e916662d1e economy 328570a7afbd1f34 bounties cbf29ce484222325 map f75f565ff844a539 groups 2bb5540e392f0ed1
   a ac835791ff2778fa SwarmAgent_0 | pos (-7.492,2.658) hunger 40.83 energy 83.35 gold 55 intent none goal none
   a e951677d9a1e31d8 SwarmAgent_9 | pos (-7.982,2.849) hunger 40.59 energy 81.02 gold 21 intent none goal none
   a d587a61ec10efb70 SwarmAgent_7 | pos (0.252,-1.028) hunger 40.83 energy 82.61 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -292,10 +292,10 @@ t 2100 total c32c2b5511c99d25 economy b8d7e9967d2500bb bounties cbf29ce484222325
   a 4928c1841cf7baa4 SwarmAgent_8 | pos (-22.974,3.805) hunger 40.59 energy 81.21 gold 25 intent none goal none
   a 7aef1b5b89a40d7d SwarmAgent_6 | pos (-20.841,11.561) hunger 40.59 energy 85.52 gold 21 intent none goal none
   a a7557d6d09267868 SwarmAgent_11 | pos (-7.293,3.260) hunger 40.83 energy 81.07 gold 20 intent none goal none
-  a 7bbe2f4972cb8bd6 Drifter_1 | pos (-5.804,1.017) hunger 27.39 energy 96.63 gold 9 intent none goal none
+  a f39a641c27949091 Drifter_1 | pos (-5.804,1.017) hunger 35.89 energy 96.63 gold 8 intent none goal none
   a 502f8f8c7607a284 SwarmAgent_5 | pos (-22.127,4.525) hunger 40.83 energy 79.48 gold 21 intent none goal none
   a f9bc801fad3b4b62 SwarmAgent_1 | pos (4.743,2.500) hunger 40.83 energy 78.91 gold 32 intent HarvestResourceIntent goal EarnIncome
-t 2200 total 30e57fd0d8d3f99d economy b8d7e9967d2500bb bounties cbf29ce484222325 map 23d3ab5e8df09cde groups 2bb5540e392f0ed1
+t 2200 total c522ece9f8b9d528 economy 328570a7afbd1f34 bounties cbf29ce484222325 map 4bc8951071112437 groups 2bb5540e392f0ed1
   a 449586357499d817 SwarmAgent_0 | pos (-7.492,2.658) hunger 41.83 energy 82.96 gold 55 intent none goal none
   a e1e521f22e887e7c SwarmAgent_9 | pos (-7.982,2.849) hunger 41.58 energy 80.63 gold 21 intent none goal none
   a e82aa36c85173a86 SwarmAgent_7 | pos (0.252,-1.028) hunger 41.83 energy 82.22 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -306,10 +306,10 @@ t 2200 total 30e57fd0d8d3f99d economy b8d7e9967d2500bb bounties cbf29ce484222325
   a 5a23b4dbbd619ada SwarmAgent_8 | pos (-22.974,3.805) hunger 41.58 energy 80.82 gold 25 intent none goal none
   a 78eb23218ea65d4d SwarmAgent_6 | pos (-20.841,11.561) hunger 41.58 energy 85.13 gold 21 intent none goal none
   a 77be43abaf566de0 SwarmAgent_11 | pos (-7.293,3.260) hunger 41.83 energy 80.68 gold 20 intent none goal none
-  a 254778a1b2a30eab Drifter_1 | pos (-5.804,1.017) hunger 28.38 energy 96.24 gold 9 intent none goal none
+  a d9ea6a463a75b631 Drifter_1 | pos (-5.804,1.017) hunger 36.88 energy 96.24 gold 8 intent none goal none
   a 2652c72b34e965f0 SwarmAgent_5 | pos (-22.127,4.525) hunger 41.83 energy 79.09 gold 21 intent none goal none
   a f176a502625af7cc SwarmAgent_1 | pos (11.343,2.500) hunger 41.83 energy 77.73 gold 32 intent HarvestResourceIntent goal EarnIncome
-t 2300 total e893c3c8a65b68e2 economy b8d7e9967d2500bb bounties cbf29ce484222325 map 7fc9e23c1b4c011d groups 2bb5540e392f0ed1
+t 2300 total 2971228c7ac1fd6d economy 328570a7afbd1f34 bounties cbf29ce484222325 map 4bc8951071112437 groups 2bb5540e392f0ed1
   a 13479c421cac93b1 SwarmAgent_0 | pos (-7.492,2.658) hunger 42.82 energy 82.56 gold 55 intent none goal none
   a 50aeadb7748ba6ec SwarmAgent_9 | pos (-7.982,2.849) hunger 42.57 energy 80.23 gold 21 intent none goal none
   a 4f265da8c6326e0f SwarmAgent_7 | pos (0.252,-1.028) hunger 42.82 energy 81.82 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -320,10 +320,10 @@ t 2300 total e893c3c8a65b68e2 economy b8d7e9967d2500bb bounties cbf29ce484222325
   a b142f4a565429a7a SwarmAgent_8 | pos (-22.974,3.805) hunger 42.57 energy 80.43 gold 25 intent none goal none
   a 0e93926b48298a8e SwarmAgent_6 | pos (-20.841,11.561) hunger 42.57 energy 84.74 gold 21 intent none goal none
   a c1af187a188fe9da SwarmAgent_11 | pos (-0.505,-0.582) hunger 42.82 energy 80.02 gold 20 intent IdleIntent goal GatherAtAnchor
-  a 3dc2a87f1b6b4ee8 Drifter_1 | pos (-5.804,1.017) hunger 29.37 energy 95.85 gold 9 intent none goal none
+  a 83a6a1a47f116daa Drifter_1 | pos (-5.804,1.017) hunger 37.87 energy 95.85 gold 8 intent none goal none
   a 5e45f4af29f3c47f SwarmAgent_5 | pos (-22.127,4.525) hunger 42.82 energy 78.70 gold 21 intent none goal none
   a 755e92f52e338b92 SwarmAgent_1 | pos (7.343,2.500) hunger 42.82 energy 76.55 gold 32 intent WanderIntent goal EarnIncome
-t 2400 total 419a3561a02ef8a2 economy b8d7e9967d2500bb bounties cbf29ce484222325 map dc569dc2890766cb groups 2bb5540e392f0ed1
+t 2400 total 917fc2674197c0ef economy 328570a7afbd1f34 bounties cbf29ce484222325 map 064b15d878b81c2c groups 2bb5540e392f0ed1
   a 1b4f7d58693850ae SwarmAgent_0 | pos (-7.492,2.658) hunger 43.81 energy 82.17 gold 55 intent none goal none
   a 6cbed353ba631907 SwarmAgent_9 | pos (-7.982,2.849) hunger 43.56 energy 79.84 gold 21 intent none goal none
   a 7601337ada744d28 SwarmAgent_7 | pos (0.252,-1.028) hunger 43.81 energy 81.43 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -334,10 +334,10 @@ t 2400 total 419a3561a02ef8a2 economy b8d7e9967d2500bb bounties cbf29ce484222325
   a 5b6d3f2fa66c640f SwarmAgent_8 | pos (-22.974,3.805) hunger 43.56 energy 80.04 gold 25 intent none goal none
   a f4386610eb59c9c2 SwarmAgent_6 | pos (-20.841,11.561) hunger 43.56 energy 84.34 gold 21 intent none goal none
   a 8dd474986b7c5ce3 SwarmAgent_11 | pos (-0.505,-0.582) hunger 43.81 energy 79.63 gold 20 intent IdleIntent goal GatherAtAnchor
-  a 40ee039515700d65 Drifter_1 | pos (-5.804,1.017) hunger 30.36 energy 95.45 gold 9 intent none goal none
+  a c2fd7f67e4663bba Drifter_1 | pos (-5.804,1.017) hunger 38.86 energy 95.45 gold 8 intent none goal none
   a ec8dc29b387ed441 SwarmAgent_5 | pos (-22.127,4.525) hunger 43.81 energy 78.30 gold 21 intent none goal none
   a c2a4ad17df77c313 SwarmAgent_1 | pos (-4.457,2.500) hunger 43.81 energy 75.69 gold 32 intent TradeIntent goal EarnIncome
-t 2500 total 31bb70ea880aead8 economy 24e7bbc3539e377c bounties cbf29ce484222325 map ed854345359e1df0 groups 2bb5540e392f0ed1
+t 2500 total 9ab34867cf0a0cf3 economy ab3a34b221061903 bounties cbf29ce484222325 map 4338802702a93dee groups 2bb5540e392f0ed1
   a dcb06c6d70a066dc SwarmAgent_0 | pos (-7.492,2.658) hunger 44.80 energy 81.78 gold 55 intent none goal none
   a a48208ca5b75facc SwarmAgent_9 | pos (-7.982,2.849) hunger 44.55 energy 79.45 gold 21 intent none goal none
   a 63db467bd32364cb SwarmAgent_7 | pos (0.252,-1.028) hunger 44.80 energy 81.04 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -348,10 +348,10 @@ t 2500 total 31bb70ea880aead8 economy 24e7bbc3539e377c bounties cbf29ce484222325
   a 1b0b23dd88ea7cfb SwarmAgent_8 | pos (-22.974,3.805) hunger 44.55 energy 79.64 gold 25 intent none goal none
   a f3b2518627abbe4b SwarmAgent_6 | pos (-20.841,11.561) hunger 44.55 energy 83.95 gold 21 intent none goal none
   a b1f16d82d51979b7 SwarmAgent_11 | pos (-0.505,-0.582) hunger 44.80 energy 79.24 gold 20 intent IdleIntent goal GatherAtAnchor
-  a 3f5c7912cacf3554 Drifter_1 | pos (-5.804,1.017) hunger 31.36 energy 95.06 gold 9 intent none goal none
+  a 4180e384113743d1 Drifter_1 | pos (-5.804,1.017) hunger 39.85 energy 95.06 gold 8 intent none goal none
   a b8ed2e0760d7d187 SwarmAgent_5 | pos (-22.127,4.525) hunger 44.80 energy 77.91 gold 21 intent none goal none
   a 9b193151f187edea SwarmAgent_1 | pos (8.922,0.063) hunger 44.80 energy 74.87 gold 38 intent HarvestResourceIntent goal EarnIncome
-t 2600 total c0b937a9634ee56a economy 57bc900498fc82b5 bounties cbf29ce484222325 map 4de83a0ce6ff8756 groups 2bb5540e392f0ed1
+t 2600 total dd53efbd86841e7a economy fcd88066bea9857e bounties cbf29ce484222325 map 44a987b8b63584b2 groups 2bb5540e392f0ed1
   a 3646408dd775db35 SwarmAgent_0 | pos (-6.349,3.024) hunger 45.79 energy 81.33 gold 60 intent WanderIntent goal EarnIncome
   a a1a29067e260fc1e SwarmAgent_9 | pos (-9.148,2.564) hunger 45.55 energy 79.00 gold 26 intent WanderIntent goal EarnIncome
   a 655247522bc42ff4 SwarmAgent_7 | pos (0.252,-1.028) hunger 45.79 energy 80.65 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -362,10 +362,10 @@ t 2600 total c0b937a9634ee56a economy 57bc900498fc82b5 bounties cbf29ce484222325
   a e03097e3b0bb9aae SwarmAgent_8 | pos (-21.599,11.160) hunger 45.55 energy 78.62 gold 25 intent HarvestResourceIntent goal EarnIncome
   a b194f37a29ecd301 SwarmAgent_6 | pos (-21.964,11.986) hunger 45.55 energy 82.93 gold 21 intent HarvestResourceIntent goal EarnIncome
   a b1e46ba0ec27eab6 SwarmAgent_11 | pos (-0.505,-0.582) hunger 45.79 energy 78.85 gold 20 intent IdleIntent goal GatherAtAnchor
-  a 73d49dbae2009607 Drifter_1 | pos (-21.033,4.396) hunger 32.35 energy 94.05 gold 9 intent HarvestResourceIntent goal EarnIncome
+  a f14288720457187f Drifter_1 | pos (-21.033,4.396) hunger 40.85 energy 94.05 gold 8 intent HarvestResourceIntent goal EarnIncome
   a 455e5f4280489f90 SwarmAgent_5 | pos (-22.018,10.924) hunger 45.79 energy 76.89 gold 21 intent HarvestResourceIntent goal EarnIncome
   a c7bb55fb0a947c4e SwarmAgent_1 | pos (16.990,-1.407) hunger 45.79 energy 73.69 gold 38 intent HarvestResourceIntent goal EarnIncome
-t 2700 total a76cca38e51bdac2 economy 57bc900498fc82b5 bounties cbf29ce484222325 map d069e0e9484057e7 groups 2bb5540e392f0ed1
+t 2700 total c06e9ea7f3187c0c economy fcd88066bea9857e bounties cbf29ce484222325 map bc91030fabf3ec75 groups 2bb5540e392f0ed1
   a 3b3387711367343d SwarmAgent_0 | pos (5.005,15.085) hunger 46.79 energy 80.15 gold 60 intent WanderIntent goal EarnIncome
   a 2bb6084b3f4a753b SwarmAgent_9 | pos (-15.626,-12.879) hunger 46.54 energy 77.82 gold 26 intent HarvestResourceIntent goal EarnIncome
   a aea9f56f5996b097 SwarmAgent_7 | pos (0.252,-1.028) hunger 46.79 energy 80.25 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -376,10 +376,10 @@ t 2700 total a76cca38e51bdac2 economy 57bc900498fc82b5 bounties cbf29ce484222325
   a be712dc4d9f2e5d0 SwarmAgent_8 | pos (-21.599,11.160) hunger 46.54 energy 77.44 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 124827c07a875594 SwarmAgent_6 | pos (-21.964,11.986) hunger 46.54 energy 81.75 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 95d0804db3976661 SwarmAgent_11 | pos (-1.726,0.103) hunger 46.79 energy 78.39 gold 20 intent WanderIntent goal LiquidateSalvage
-  a b92fc393fbe92ecb Drifter_1 | pos (-20.988,11.108) hunger 33.34 energy 92.87 gold 9 intent HarvestResourceIntent goal EarnIncome
+  a ad867c2ee5f93ff1 Drifter_1 | pos (-20.988,11.108) hunger 41.84 energy 92.87 gold 8 intent HarvestResourceIntent goal EarnIncome
   a c2773bda512f0d8b SwarmAgent_5 | pos (-22.018,10.924) hunger 46.79 energy 75.71 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 1864475fd0225243 SwarmAgent_1 | pos (14.624,-1.005) hunger 46.79 energy 72.51 gold 38 intent WanderIntent goal EarnIncome
-t 2800 total 36133d3b2868a830 economy e403dde633811db7 bounties cbf29ce484222325 map 3dcfdba493a6738c groups 2bb5540e392f0ed1
+t 2800 total fcefd72ba03157f4 economy 8775ab337bd9045c bounties cbf29ce484222325 map 5cd4b302d9be31ce groups 2bb5540e392f0ed1
   a ba4e4e66e4ea7f15 SwarmAgent_0 | pos (5.823,14.253) hunger 47.78 energy 78.98 gold 60 intent WanderIntent goal EarnIncome
   a ca832b01936d25c8 SwarmAgent_9 | pos (-15.626,-12.879) hunger 47.53 energy 76.64 gold 26 intent HarvestResourceIntent goal EarnIncome
   a b364742fb837cc48 SwarmAgent_7 | pos (0.252,-1.028) hunger 47.78 energy 79.86 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -390,10 +390,10 @@ t 2800 total 36133d3b2868a830 economy e403dde633811db7 bounties cbf29ce484222325
   a 9d303469e3886833 SwarmAgent_8 | pos (-21.596,10.960) hunger 47.53 energy 76.26 gold 25 intent WanderIntent goal EarnIncome
   a 73e8d373bbac574c SwarmAgent_6 | pos (-21.621,6.300) hunger 47.53 energy 80.57 gold 21 intent WanderIntent goal EarnIncome
   a 9859e1aecb3cbb25 SwarmAgent_11 | pos (-2.949,0.785) hunger 47.78 energy 77.78 gold 25 intent WanderIntent goal GatherAtAnchor
-  a bbcfd6e96a4b6c79 Drifter_1 | pos (-21.184,11.223) hunger 34.33 energy 91.70 gold 9 intent HarvestResourceIntent goal EarnIncome
+  a b9113b5a2c4a67cb Drifter_1 | pos (-21.184,11.223) hunger 42.83 energy 91.70 gold 8 intent HarvestResourceIntent goal EarnIncome
   a 25965ea36f5f46db SwarmAgent_5 | pos (-21.584,5.542) hunger 47.78 energy 74.53 gold 21 intent WanderIntent goal EarnIncome
   a 536045deceda271a SwarmAgent_1 | pos (-4.502,2.245) hunger 47.78 energy 71.47 gold 38 intent TradeIntent goal EarnIncome
-t 2900 total 80e062982234841c economy e4b1e6989ecad2b6 bounties cbf29ce484222325 map c0febd5ad3cfb08d groups 2bb5540e392f0ed1
+t 2900 total 1290832e2f4256d3 economy 3f95f636791dcfed bounties cbf29ce484222325 map 5cd4b302d9be31ce groups 2bb5540e392f0ed1
   a 7f3202d8ffc01228 SwarmAgent_0 | pos (12.647,-2.927) hunger 48.77 energy 77.80 gold 60 intent WanderIntent goal EarnIncome
   a de96eb7a66553fe4 SwarmAgent_9 | pos (-14.778,-7.142) hunger 48.52 energy 75.46 gold 26 intent WanderIntent goal EarnIncome
   a 765e5c0dd609b697 SwarmAgent_7 | pos (0.252,-1.028) hunger 48.77 energy 79.47 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -404,10 +404,10 @@ t 2900 total 80e062982234841c economy e4b1e6989ecad2b6 bounties cbf29ce484222325
   a 7e4d0aa1ee14cc6c SwarmAgent_8 | pos (-8.950,3.375) hunger 48.52 energy 75.09 gold 25 intent WanderIntent goal EarnIncome
   a 4af4c52668bf1238 SwarmAgent_6 | pos (-8.151,3.341) hunger 48.52 energy 79.55 gold 21 intent TradeIntent goal EarnIncome
   a 2276bc5d1ce41ef5 SwarmAgent_11 | pos (-0.509,-0.588) hunger 48.77 energy 77.27 gold 25 intent IdleIntent goal GatherAtAnchor
-  a 0eb458c440fda2c4 Drifter_1 | pos (-23.996,4.012) hunger 35.32 energy 90.52 gold 9 intent HarvestResourceIntent goal EarnIncome
+  a 814a8c236268b38d Drifter_1 | pos (-23.996,4.012) hunger 43.82 energy 90.52 gold 8 intent HarvestResourceIntent goal EarnIncome
   a 8de87700e2e8fb60 SwarmAgent_5 | pos (-7.367,3.202) hunger 48.77 energy 73.54 gold 21 intent TradeIntent goal EarnIncome
   a 8b1512cff0a83e98 SwarmAgent_1 | pos (-10.456,2.991) hunger 48.77 energy 70.83 gold 44 intent HarvestResourceIntent goal EarnIncome
-t 3000 total 95d64917db246bc3 economy 61af0b8476b3abf0 bounties cbf29ce484222325 map fe52535f1d6f807a groups 2bb5540e392f0ed1
+t 3000 total 00e5a42fdcc388e1 economy 432d35bd5d65acfb bounties cbf29ce484222325 map 397c749f66b257ea groups 2bb5540e392f0ed1
   a 96777a605bbc4d71 SwarmAgent_0 | pos (16.840,-2.274) hunger 49.76 energy 76.62 gold 60 intent HarvestResourceIntent goal EarnIncome
   a b8e01de1dd8f7851 SwarmAgent_9 | pos (-6.796,1.229) hunger 49.52 energy 74.46 gold 26 intent TradeIntent goal EarnIncome
   a 2097fa05b6a8f455 SwarmAgent_7 | pos (0.252,-1.028) hunger 49.76 energy 79.07 gold 25 intent IdleIntent goal GatherAtAnchor
@@ -418,12 +418,12 @@ t 3000 total 95d64917db246bc3 economy 61af0b8476b3abf0 bounties cbf29ce484222325
   a dfb76297aeb2b0b0 SwarmAgent_8 | pos (-8.321,3.280) hunger 49.52 energy 74.20 gold 25 intent TradeIntent goal LiquidateSalvage
   a 6c8f5b98cd8beca1 SwarmAgent_6 | pos (-16.290,-0.779) hunger 49.52 energy 78.78 gold 26 intent HarvestResourceIntent goal EarnIncome
   a 04453f65a6715a7e SwarmAgent_11 | pos (-0.509,-0.588) hunger 49.76 energy 76.87 gold 25 intent IdleIntent goal GatherAtAnchor
-  a 8d560cf9de0f06cb Drifter_1 | pos (-23.996,4.012) hunger 36.32 energy 89.34 gold 9 intent HarvestResourceIntent goal EarnIncome
+  a 60583d9f5c956bf3 Drifter_1 | pos (-23.996,4.012) hunger 44.82 energy 89.34 gold 8 intent HarvestResourceIntent goal EarnIncome
   a 5740f63c212ddd17 SwarmAgent_5 | pos (-10.692,2.232) hunger 49.76 energy 72.74 gold 26 intent HarvestResourceIntent goal EarnIncome
   a 7a79c059cf2865cf SwarmAgent_1 | pos (-23.069,4.310) hunger 49.76 energy 69.65 gold 44 intent HarvestResourceIntent goal EarnIncome
 end
 seed 20261009 session outpost
-t 0 total 50c8bf6a2fc899cb economy 69c772442248f620 bounties a4f33c36438532e6 map a65fa0b9218aeed4 groups 4532c77284b7c969
+t 0 total ce7f14c79e0a42b6 economy 69c772442248f620 bounties a4f33c36438532e6 map 9820fd1c7ca433b8 groups 4532c77284b7c969
   a e1af95ef24a21b4d SwarmAgent_10 | pos (3.200,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a 8348885c1634460d SwarmAgent_4 | pos (3.200,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a c5e037506aa1bcd2 SwarmAgent_9 | pos (1.400,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
@@ -436,7 +436,7 @@ t 0 total 50c8bf6a2fc899cb economy 69c772442248f620 bounties a4f33c36438532e6 ma
   a ba59ff118b3ea3bc SwarmAgent_2 | pos (-0.400,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a 92817c809f740d4d SwarmAgent_1 | pos (-2.200,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a 7aa799725aed9a5a SwarmAgent_7 | pos (-2.200,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
-t 100 total 044c22088c2e8b90 economy 69c772442248f620 bounties a25a1238c8b3d395 map a65fa0b9218aeed4 groups 4532c77284b7c969
+t 100 total 4c20bb86e6dcff79 economy 69c772442248f620 bounties a25a1238c8b3d395 map 9820fd1c7ca433b8 groups 4532c77284b7c969
   a 82966a4a79815fb0 SwarmAgent_10 | pos (2.884,-10.810) hunger 20.99 energy 99.39 gold 15 intent ScoutIntent goal FulfillBounty
   a 046526b2b50ce841 SwarmAgent_4 | pos (2.818,-8.814) hunger 20.99 energy 99.39 gold 15 intent WanderIntent goal EarnIncome
   a f79c4f3d7e87666e SwarmAgent_9 | pos (2.493,-10.932) hunger 20.99 energy 99.39 gold 15 intent WanderIntent goal EarnIncome
@@ -449,7 +449,7 @@ t 100 total 044c22088c2e8b90 economy 69c772442248f620 bounties a25a1238c8b3d395 
   a 3fd01922bafbf396 SwarmAgent_2 | pos (9.336,0.475) hunger 20.99 energy 98.83 gold 15 intent WanderIntent goal EarnIncome
   a ab0f264bb45ca127 SwarmAgent_1 | pos (7.700,-0.501) hunger 20.99 energy 98.83 gold 15 intent WanderIntent goal EarnIncome
   a 6874ece9da14c93e SwarmAgent_7 | pos (-0.860,-1.980) hunger 20.99 energy 98.84 gold 15 intent WanderIntent goal EarnIncome
-t 200 total 1d6577ea0573c169 economy 69c772442248f620 bounties a25a1238c8b3d395 map a65fa0b9218aeed4 groups 4532c77284b7c969
+t 200 total c7ca0c3eb1e24dd8 economy 69c772442248f620 bounties a25a1238c8b3d395 map 9820fd1c7ca433b8 groups 4532c77284b7c969
   a 95719ca3574b225f SwarmAgent_10 | pos (-8.380,3.660) hunger 21.98 energy 98.42 gold 15 intent ScoutIntent goal FulfillBounty
   a 2d90dac6ee579b43 SwarmAgent_4 | pos (-10.294,3.431) hunger 21.98 energy 98.33 gold 15 intent WanderIntent goal EarnIncome
   a c238147041893acc SwarmAgent_9 | pos (-7.697,1.390) hunger 21.98 energy 98.43 gold 15 intent WanderIntent goal EarnIncome
@@ -462,7 +462,7 @@ t 200 total 1d6577ea0573c169 economy 69c772442248f620 bounties a25a1238c8b3d395 
   a e468506918fb7253 SwarmAgent_2 | pos (11.810,1.770) hunger 21.98 energy 97.65 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 676f2c23795a73c8 SwarmAgent_1 | pos (12.500,1.500) hunger 21.98 energy 97.65 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 9d56538d8c166716 SwarmAgent_7 | pos (-17.730,-1.694) hunger 21.98 energy 97.76 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 300 total 79e2e432c00e2b5b economy 69c772442248f620 bounties a25a1238c8b3d395 map f88badb882504adf groups 4532c77284b7c969
+t 300 total 15a77e4cd3e0b6de economy 69c772442248f620 bounties a25a1238c8b3d395 map 3fb43e6d86a1fd28 groups 4532c77284b7c969
   a 3d4eaa18854b7e61 SwarmAgent_10 | pos (-20.949,10.736) hunger 22.98 energy 97.24 gold 15 intent ScoutIntent goal FulfillBounty
   a f4b9d30825402517 SwarmAgent_4 | pos (-14.433,3.403) hunger 22.98 energy 97.15 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 3a5dc06f628dde90 SwarmAgent_9 | pos (-14.932,2.358) hunger 22.98 energy 97.25 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -475,7 +475,7 @@ t 300 total 79e2e432c00e2b5b economy 69c772442248f620 bounties a25a1238c8b3d395 
   a ed59e641fcdbaa2a SwarmAgent_2 | pos (-2.178,2.343) hunger 22.98 energy 96.47 gold 15 intent WanderIntent goal EarnIncome
   a 8d33cfea66e01676 SwarmAgent_1 | pos (12.500,1.500) hunger 22.98 energy 96.47 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 17bbea0475592146 SwarmAgent_7 | pos (-17.730,-1.694) hunger 22.98 energy 96.58 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 400 total fc27d01d66c6ad54 economy 0431361d3be1a673 bounties a25a1238c8b3d395 map ee3f0fc52c232b35 groups 4532c77284b7c969
+t 400 total 779eec25d544dfb3 economy 0431361d3be1a673 bounties a25a1238c8b3d395 map ee44a4546cb9c492 groups 4532c77284b7c969
   a 8acab2de064e78a0 SwarmAgent_10 | pos (-19.110,11.524) hunger 23.97 energy 96.77 gold 15 intent ScoutIntent goal FulfillBounty
   a 02bdde35d4ffa896 SwarmAgent_4 | pos (-14.433,3.403) hunger 23.97 energy 95.97 gold 15 intent HarvestResourceIntent goal EarnIncome
   a c37b15da4c1e2dcc SwarmAgent_9 | pos (-14.932,2.358) hunger 23.97 energy 96.07 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -488,7 +488,7 @@ t 400 total fc27d01d66c6ad54 economy 0431361d3be1a673 bounties a25a1238c8b3d395 
   a f7f01f0086f738a7 SwarmAgent_2 | pos (-3.701,2.442) hunger 23.97 energy 95.97 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 22491dc9cd82014a SwarmAgent_1 | pos (-3.456,2.045) hunger 23.97 energy 95.29 gold 15 intent WanderIntent goal EarnIncome
   a 78a1100cc093b941 SwarmAgent_7 | pos (-17.730,-1.694) hunger 23.97 energy 95.40 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 500 total 7d3ff8e6e97109c4 economy 8395cf2cf968786c bounties a25a1238c8b3d395 map 52a4345827ed1958 groups 4532c77284b7c969
+t 500 total cf21e8b99a7bbf18 economy 8395cf2cf968786c bounties a25a1238c8b3d395 map ee44a4546cb9c492 groups 4532c77284b7c969
   a dee562ce89c9f26e SwarmAgent_10 | pos (-19.110,11.524) hunger 24.96 energy 96.38 gold 15 intent ScoutIntent goal FulfillBounty
   a 57d6c681a0bec79f SwarmAgent_4 | pos (-0.430,-1.044) hunger 24.71 energy 95.20 gold 15 intent WanderIntent goal GatherAtAnchor
   a 384d2e6180690cb8 SwarmAgent_9 | pos (-17.810,-1.731) hunger 24.71 energy 95.19 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -501,7 +501,7 @@ t 500 total 7d3ff8e6e97109c4 economy 8395cf2cf968786c bounties a25a1238c8b3d395 
   a f851b331f8a73443 SwarmAgent_2 | pos (11.297,2.502) hunger 24.96 energy 94.79 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 05345e71f636c67b SwarmAgent_1 | pos (-7.045,2.301) hunger 24.96 energy 94.79 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 19f9539e7e685664 SwarmAgent_7 | pos (-7.412,1.995) hunger 24.96 energy 94.48 gold 15 intent TradeIntent goal EarnIncome
-t 600 total 701014c2eacb3962 economy 039814c663e7b1f8 bounties a25a1238c8b3d395 map 52a4345827ed1958 groups 4532c77284b7c969
+t 600 total ce182870954bede6 economy 039814c663e7b1f8 bounties a25a1238c8b3d395 map ee44a4546cb9c492 groups 4532c77284b7c969
   a 332c68492ce5dd9a SwarmAgent_10 | pos (-14.523,3.938) hunger 25.95 energy 95.36 gold 15 intent WanderIntent goal FulfillBounty
   a c57c3b6dc500a35b SwarmAgent_4 | pos (0.079,-1.362) hunger 25.70 energy 94.79 gold 15 intent IdleIntent goal GatherAtAnchor
   a 2d211f1a01b0b62a SwarmAgent_9 | pos (-17.810,-1.731) hunger 25.70 energy 94.02 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -514,7 +514,7 @@ t 600 total 701014c2eacb3962 economy 039814c663e7b1f8 bounties a25a1238c8b3d395 
   a 6c2d3bb86545cb57 SwarmAgent_2 | pos (9.097,2.502) hunger 25.95 energy 93.61 gold 21 intent WanderIntent goal EarnIncome
   a 7e7a6482cfb948ed SwarmAgent_1 | pos (5.927,2.052) hunger 25.95 energy 93.63 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 10905e063d8076cf SwarmAgent_7 | pos (-16.778,-1.132) hunger 25.95 energy 93.62 gold 20 intent WanderIntent goal EarnIncome
-t 700 total 307b3a4da0546336 economy 039814c663e7b1f8 bounties a25a1238c8b3d395 map 6c083bc3fb7f6c72 groups 4532c77284b7c969
+t 700 total c1f1df120592b63a economy 039814c663e7b1f8 bounties a25a1238c8b3d395 map 7ff82b7cc9e616e5 groups 4532c77284b7c969
   a 226cd21ed9379d0f SwarmAgent_10 | pos (-7.236,3.350) hunger 26.94 energy 94.68 gold 15 intent DeliverBountyIntent goal FulfillBounty
   a 872ff4185670fa09 SwarmAgent_4 | pos (0.079,-1.362) hunger 26.70 energy 94.39 gold 15 intent IdleIntent goal GatherAtAnchor
   a 1434d551c36f3849 SwarmAgent_9 | pos (-12.570,1.463) hunger 26.70 energy 92.84 gold 15 intent WanderIntent goal EarnIncome
@@ -527,7 +527,7 @@ t 700 total 307b3a4da0546336 economy 039814c663e7b1f8 bounties a25a1238c8b3d395 
   a 1bbe7ae301f56aeb SwarmAgent_2 | pos (-4.500,2.500) hunger 26.94 energy 92.68 gold 21 intent TradeIntent goal EarnIncome
   a 78b04ce75bc0ff26 SwarmAgent_1 | pos (16.854,-0.838) hunger 26.94 energy 92.45 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 389abddc9b131e2c SwarmAgent_7 | pos (0.184,1.594) hunger 26.94 energy 92.44 gold 20 intent WanderIntent goal EarnIncome
-t 800 total cde35470b7df5735 economy 946f290d716d7444 bounties 337795e35e15449b map 34a9f73aca0ca232 groups 4532c77284b7c969
+t 800 total a220fc98f1a23dfe economy 946f290d716d7444 bounties 337795e35e15449b map 36c65e407c0540c0 groups 4532c77284b7c969
   a 982f6ad32a5ebc92 SwarmAgent_10 | pos (-10.587,2.035) hunger 27.94 energy 94.14 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a 98a2f222e8696dcd SwarmAgent_4 | pos (-2.946,0.190) hunger 27.69 energy 93.86 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 2172033a8763f60a SwarmAgent_9 | pos (-7.412,1.994) hunger 27.69 energy 92.22 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -540,7 +540,7 @@ t 800 total cde35470b7df5735 economy 946f290d716d7444 bounties 337795e35e15449b 
   a e15a6a61dada354d SwarmAgent_2 | pos (-8.075,2.921) hunger 27.94 energy 92.14 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 25f4b46ddfaaf832 SwarmAgent_1 | pos (17.132,-1.368) hunger 27.94 energy 91.27 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 5d24ac100bf6bdbb SwarmAgent_7 | pos (1.926,1.796) hunger 27.94 energy 91.26 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 900 total 7c1f650cdef2bed7 economy 310164103f4158a8 bounties 337795e35e15449b map bd5b6c44debbb678 groups 4532c77284b7c969
+t 900 total 6acff1861cbe272b economy 310164103f4158a8 bounties 337795e35e15449b map 9a66d4b79d21385a groups 4532c77284b7c969
   a 7940d273d2b32b81 SwarmAgent_10 | pos (-23.257,4.246) hunger 28.93 energy 92.97 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a ef4bbbddd5be5bae SwarmAgent_4 | pos (-19.162,1.792) hunger 28.68 energy 92.69 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 67ebbbd87bac6f4d SwarmAgent_9 | pos (-21.500,5.900) hunger 28.68 energy 91.05 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -553,7 +553,7 @@ t 900 total 7c1f650cdef2bed7 economy 310164103f4158a8 bounties 337795e35e15449b 
   a bbe259a1231d0b23 SwarmAgent_2 | pos (-21.500,10.700) hunger 28.93 energy 90.96 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 75514f05a616753d SwarmAgent_1 | pos (2.949,0.324) hunger 28.68 energy 90.39 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 5cb8bca9cded3bf4 SwarmAgent_7 | pos (-17.111,-1.313) hunger 28.93 energy 90.08 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1000 total e8ef727769bf6dd0 economy e0495221e270e102 bounties 337795e35e15449b map 7092eded54e14167 groups 4532c77284b7c969
+t 1000 total ad47fe5e423c64a2 economy e0495221e270e102 bounties 337795e35e15449b map 9a66d4b79d21385a groups 4532c77284b7c969
   a fbdf6d4f014593f2 SwarmAgent_10 | pos (-23.257,4.246) hunger 29.92 energy 91.79 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a c1ee3ec975b23d5b SwarmAgent_4 | pos (-20.926,10.810) hunger 29.67 energy 91.51 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 9d162e97a276c6cc SwarmAgent_9 | pos (-22.125,10.945) hunger 29.67 energy 89.87 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -566,7 +566,7 @@ t 1000 total e8ef727769bf6dd0 economy e0495221e270e102 bounties 337795e35e15449b
   a 838be03c560ab959 SwarmAgent_2 | pos (-20.932,11.637) hunger 29.92 energy 89.78 gold 27 intent HarvestResourceIntent goal EarnIncome
   a ac20fd62430308a3 SwarmAgent_1 | pos (-16.374,3.421) hunger 29.67 energy 89.22 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 365fd12a87803194 SwarmAgent_7 | pos (-21.796,10.661) hunger 29.92 energy 88.91 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1100 total 0253597298d6ad8a economy 5b2d4ead26fa2abd bounties 337795e35e15449b map 6cb58418598cfabc groups 4532c77284b7c969
+t 1100 total 7e149f55b1acabf5 economy 5b2d4ead26fa2abd bounties 337795e35e15449b map 25ca04ba716b1498 groups 4532c77284b7c969
   a 29cb4ee7cf8ed7ed SwarmAgent_10 | pos (-22.262,4.145) hunger 30.91 energy 90.61 gold 30 intent WanderIntent goal FulfillBounty
   a e32a3ab91d94d2ce SwarmAgent_4 | pos (-21.905,12.012) hunger 30.66 energy 90.33 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 59ffd538fcdd679c SwarmAgent_9 | pos (-22.125,10.945) hunger 30.66 energy 88.70 gold 20 intent HarvestResourceIntent goal EarnIncome
@@ -579,7 +579,7 @@ t 1100 total 0253597298d6ad8a economy 5b2d4ead26fa2abd bounties 337795e35e15449b
   a 5820b8f84cffb2f5 SwarmAgent_2 | pos (-23.975,4.066) hunger 30.91 energy 88.61 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 7f26911fe3e67ded SwarmAgent_1 | pos (-22.081,10.009) hunger 30.66 energy 88.05 gold 21 intent HarvestResourceIntent goal EarnIncome
   a d1aa557ada8937ae SwarmAgent_7 | pos (-21.785,11.294) hunger 30.91 energy 87.73 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1200 total c0be36bc7df4ca3b economy 5b2d4ead26fa2abd bounties 337795e35e15449b map 5de5226f07663971 groups 4532c77284b7c969
+t 1200 total 8c98b53c6a961efe economy 5b2d4ead26fa2abd bounties 337795e35e15449b map 8025b3801b73968b groups 4532c77284b7c969
   a 5be48df4c9780b62 SwarmAgent_10 | pos (-7.492,2.651) hunger 31.90 energy 89.55 gold 30 intent DeliverBountyIntent goal FulfillBounty
   a d6118810d64e4146 SwarmAgent_4 | pos (-21.905,12.012) hunger 31.66 energy 89.15 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 970f668b92661f16 SwarmAgent_9 | pos (-19.309,4.298) hunger 31.66 energy 87.52 gold 20 intent WanderIntent goal EarnIncome
@@ -592,7 +592,7 @@ t 1200 total c0be36bc7df4ca3b economy 5b2d4ead26fa2abd bounties 337795e35e15449b
   a 05f069c8aa5061b7 SwarmAgent_2 | pos (-23.975,4.066) hunger 31.90 energy 87.43 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 5652e5991d4f86e8 SwarmAgent_1 | pos (-9.528,4.525) hunger 31.66 energy 86.88 gold 21 intent WanderIntent goal EarnIncome
   a d17b255a970e0ed9 SwarmAgent_7 | pos (-21.785,11.294) hunger 31.90 energy 86.55 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 1300 total 90333c1bce5a30da economy 5283f7efb617771d bounties cbf29ce484222325 map ce678b11d1db1a15 groups 4532c77284b7c969
+t 1300 total 7a477fa33e929987 economy 5283f7efb617771d bounties cbf29ce484222325 map 8025b3801b73968b groups 4532c77284b7c969
   a 76798a59d8730632 SwarmAgent_10 | pos (0.051,-1.045) hunger 32.90 energy 88.82 gold 55 intent WanderIntent goal GatherAtAnchor
   a cca0e377134dc18f SwarmAgent_4 | pos (-21.905,12.012) hunger 32.65 energy 87.97 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 5b3d01c1345f3090 SwarmAgent_9 | pos (-8.156,3.272) hunger 32.65 energy 86.68 gold 20 intent TradeIntent goal EarnIncome
@@ -605,7 +605,7 @@ t 1300 total 90333c1bce5a30da economy 5283f7efb617771d bounties cbf29ce484222325
   a a1833bf9804686bc SwarmAgent_2 | pos (-23.975,4.066) hunger 32.90 energy 86.26 gold 27 intent HarvestResourceIntent goal EarnIncome
   a aac875120b80431a SwarmAgent_1 | pos (5.108,12.268) hunger 32.65 energy 85.70 gold 21 intent WanderIntent goal EarnIncome
   a f819055ecbac3edf SwarmAgent_7 | pos (-21.580,8.359) hunger 32.90 energy 85.38 gold 20 intent WanderIntent goal EarnIncome
-t 1400 total 8f2d45879120e7fb economy baa34b6d7b406ecf bounties cbf29ce484222325 map d840ee2a95c056bc groups ccdc99445ef05089
+t 1400 total 9056d7ba4bf4c3e0 economy fd917253723a0b44 bounties cbf29ce484222325 map c3d862d81b5175f5 groups ccdc99445ef05089
   a e756606a74b6dc5e SwarmAgent_10 | pos (0.204,-1.120) hunger 33.89 energy 88.42 gold 55 intent IdleIntent goal GatherAtAnchor
   a f52a56475b79b512 SwarmAgent_4 | pos (-18.758,4.387) hunger 33.64 energy 86.79 gold 15 intent WanderIntent goal EarnIncome
   a dbb78b6b4790a963 SwarmAgent_9 | pos (-21.933,4.369) hunger 33.64 energy 85.73 gold 25 intent HarvestResourceIntent goal EarnIncome
@@ -616,10 +616,10 @@ t 1400 total 8f2d45879120e7fb economy baa34b6d7b406ecf bounties cbf29ce484222325
   a 9dae0c92429c27ca SwarmAgent_0 | pos (-23.224,4.250) hunger 33.89 energy 86.04 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 52dafdb52483c1c9 SwarmAgent_5 | pos (-21.500,11.500) hunger 33.89 energy 86.31 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 5072dea61f2b2ced SwarmAgent_2 | pos (-7.494,2.630) hunger 33.89 energy 85.16 gold 27 intent TradeIntent goal EarnIncome
-  a 9ab428d67b415bbf Drifter_1 | pos (3.568,-1.748) hunger 53.26 energy 98.91 gold 22 intent WanderIntent goal SatiateHunger
+  a fda0e4308378eb35 Drifter_1 | pos (3.568,-1.748) hunger 45.00 energy 98.91 gold 21 intent WanderIntent goal EarnIncome
   a 28fb79dd7c70ecbd SwarmAgent_1 | pos (5.043,11.648) hunger 33.64 energy 84.52 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 4192370abba2104d SwarmAgent_7 | pos (-7.310,3.230) hunger 33.89 energy 84.26 gold 20 intent TradeIntent goal EarnIncome
-t 1500 total dfe8cf8b7d884575 economy cbe64e87f9c1a90f bounties cbf29ce484222325 map f35b5095002c9d62 groups ccdc99445ef05089
+t 1500 total 846e0d6b13a601ab economy 0ed4756df0bb4584 bounties cbf29ce484222325 map 972b2432437f1a4a groups ccdc99445ef05089
   a 2fa2f2c9a45b08bd SwarmAgent_10 | pos (0.204,-1.120) hunger 34.88 energy 88.02 gold 55 intent IdleIntent goal GatherAtAnchor
   a 49144129a0ca4961 SwarmAgent_4 | pos (-8.208,3.360) hunger 34.63 energy 85.98 gold 15 intent TradeIntent goal EarnIncome
   a 55fff495042e57f0 SwarmAgent_9 | pos (-23.256,4.660) hunger 34.63 energy 84.55 gold 25 intent HarvestResourceIntent goal EarnIncome
@@ -630,10 +630,10 @@ t 1500 total dfe8cf8b7d884575 economy cbe64e87f9c1a90f bounties cbf29ce484222325
   a f6daff5d2044b54f SwarmAgent_0 | pos (-23.224,4.250) hunger 34.88 energy 84.86 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 65eaa3a4ec2e9297 SwarmAgent_5 | pos (-21.500,11.500) hunger 34.88 energy 85.13 gold 21 intent HarvestResourceIntent goal EarnIncome
   a e5fcf8fc9fd8a8e9 SwarmAgent_2 | pos (-0.663,-0.701) hunger 34.88 energy 84.52 gold 32 intent WanderIntent goal GatherAtAnchor
-  a 464a838244f283ca Drifter_1 | pos (5.379,18.169) hunger 54.25 energy 97.83 gold 22 intent WanderIntent goal SatiateHunger
+  a 27e73351f240259b Drifter_1 | pos (5.379,18.169) hunger 45.99 energy 97.83 gold 21 intent WanderIntent goal EarnIncome
   a dfe6e33bf82b02de SwarmAgent_1 | pos (-10.199,4.771) hunger 34.63 energy 83.34 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 16c05e5cd88b1196 SwarmAgent_7 | pos (-7.310,3.230) hunger 34.88 energy 83.87 gold 20 intent none goal none
-t 1600 total 95acd50cb617c970 economy cbe64e87f9c1a90f bounties cbf29ce484222325 map d2cbe0f6eb18566c groups ccdc99445ef05089
+t 1600 total 2409e63cd703194e economy 0ed4756df0bb4584 bounties cbf29ce484222325 map 77c432f9ac8255da groups ccdc99445ef05089
   a a2ddcaf25e4a67df SwarmAgent_10 | pos (0.204,-1.120) hunger 35.87 energy 87.63 gold 55 intent IdleIntent goal GatherAtAnchor
   a 269647b3479db6f3 SwarmAgent_4 | pos (-8.208,3.360) hunger 35.62 energy 85.58 gold 15 intent none goal none
   a d6124492699ff352 SwarmAgent_9 | pos (-23.256,4.660) hunger 35.38 energy 84.00 gold 25 intent none goal none
@@ -644,10 +644,10 @@ t 1600 total 95acd50cb617c970 economy cbe64e87f9c1a90f bounties cbf29ce484222325
   a f21aefd3c973c93e SwarmAgent_0 | pos (-23.224,4.250) hunger 35.62 energy 84.32 gold 25 intent none goal none
   a 0b0c3d43a6ba79cb SwarmAgent_5 | pos (-12.734,3.730) hunger 35.87 energy 83.95 gold 21 intent WanderIntent goal EarnIncome
   a 6b8fe37d161712d8 SwarmAgent_2 | pos (-0.663,-0.701) hunger 35.87 energy 84.12 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 3c5619fc2d96c181 Drifter_1 | pos (4.609,21.345) hunger 55.24 energy 96.65 gold 22 intent HarvestResourceIntent goal SatiateHunger
+  a 6b6f7af0caeca4f3 Drifter_1 | pos (4.360,21.204) hunger 46.98 energy 97.30 gold 21 intent none goal none
   a cd036d27591abadc SwarmAgent_1 | pos (-13.900,4.500) hunger 35.62 energy 82.80 gold 21 intent none goal none
   a 6fed351e7a08d1de SwarmAgent_7 | pos (-7.310,3.230) hunger 35.87 energy 83.47 gold 20 intent none goal none
-t 1700 total 5f4256aba9c1016c economy cbe64e87f9c1a90f bounties cbf29ce484222325 map de7f0d3c6054d815 groups ccdc99445ef05089
+t 1700 total a2cb61b83b2fde2c economy 0ed4756df0bb4584 bounties cbf29ce484222325 map 65fb8666242fd348 groups ccdc99445ef05089
   a 0133b63e8a0b447b SwarmAgent_10 | pos (0.204,-1.120) hunger 36.87 energy 87.24 gold 55 intent IdleIntent goal GatherAtAnchor
   a 3e3a306cc48b08c8 SwarmAgent_4 | pos (-8.208,3.360) hunger 36.62 energy 85.19 gold 15 intent none goal none
   a 66220c5b98bc6b34 SwarmAgent_9 | pos (-23.256,4.660) hunger 36.37 energy 83.61 gold 25 intent none goal none
@@ -658,10 +658,10 @@ t 1700 total 5f4256aba9c1016c economy cbe64e87f9c1a90f bounties cbf29ce484222325
   a bfd65613c30324bb SwarmAgent_0 | pos (-23.224,4.250) hunger 36.62 energy 83.93 gold 25 intent none goal none
   a 637f6da40657bfa2 SwarmAgent_5 | pos (-8.973,2.983) hunger 36.87 energy 82.92 gold 21 intent none goal none
   a 901842d9f995531b SwarmAgent_2 | pos (-0.663,-0.701) hunger 36.87 energy 83.73 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 0980ab06aa611f02 Drifter_1 | pos (4.609,21.345) hunger 6.24 energy 95.99 gold 22 intent none goal none
+  a d29cebba7e4dfa11 Drifter_1 | pos (4.360,21.204) hunger 47.97 energy 96.90 gold 21 intent none goal none
   a 1f96a3cf728a2d73 SwarmAgent_1 | pos (-13.900,4.500) hunger 36.62 energy 82.41 gold 21 intent none goal none
   a 6004c9958292b58f SwarmAgent_7 | pos (-7.310,3.230) hunger 36.87 energy 83.08 gold 20 intent none goal none
-t 1800 total dde9db5216620c8a economy 3b1be612838c12e0 bounties cbf29ce484222325 map fea1b28964bd7fa2 groups ccdc99445ef05089
+t 1800 total da22b44c73c83eaa economy 7a5b6f66c44a1473 bounties cbf29ce484222325 map a777142b3da4af8a groups ccdc99445ef05089
   a b7c911a20a316c56 SwarmAgent_10 | pos (0.204,-1.120) hunger 37.86 energy 86.85 gold 55 intent IdleIntent goal GatherAtAnchor
   a e826e755f453584a SwarmAgent_4 | pos (-8.208,3.360) hunger 37.61 energy 84.80 gold 15 intent none goal none
   a 454a180f43039c10 SwarmAgent_9 | pos (-23.256,4.660) hunger 37.36 energy 83.21 gold 25 intent none goal none
@@ -672,10 +672,10 @@ t 1800 total dde9db5216620c8a economy 3b1be612838c12e0 bounties cbf29ce484222325
   a 614e8ea19829f03c SwarmAgent_0 | pos (-23.224,4.250) hunger 37.61 energy 83.53 gold 25 intent none goal none
   a 8ca93025599937ad SwarmAgent_5 | pos (-8.973,2.983) hunger 37.86 energy 82.52 gold 21 intent none goal none
   a 9f9cb88bbc6dff21 SwarmAgent_2 | pos (-0.663,-0.701) hunger 37.86 energy 83.33 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 4f4126a8ae666bb6 Drifter_1 | pos (4.609,21.345) hunger 7.23 energy 95.60 gold 22 intent none goal none
+  a 7f00c1775443570b Drifter_1 | pos (4.360,21.204) hunger 48.97 energy 96.51 gold 21 intent none goal none
   a 0ae4aef2396bacb5 SwarmAgent_1 | pos (-13.900,4.500) hunger 37.61 energy 82.02 gold 21 intent none goal none
   a 48391c6091a32aa1 SwarmAgent_7 | pos (-7.310,3.230) hunger 37.86 energy 82.69 gold 20 intent none goal none
-t 1900 total 8ee239c2356f6ecc economy ddffb93e16a133cd bounties cbf29ce484222325 map 89354903edb82f88 groups ccdc99445ef05089
+t 1900 total a8cd06a087a950ab economy 5fd70806f1bf013e bounties cbf29ce484222325 map 9fc4a6091e0decf1 groups ccdc99445ef05089
   a 107917865c79223a SwarmAgent_10 | pos (0.204,-1.120) hunger 38.85 energy 86.45 gold 55 intent IdleIntent goal GatherAtAnchor
   a 33a266117a16f06e SwarmAgent_4 | pos (-8.208,3.360) hunger 38.60 energy 84.41 gold 15 intent none goal none
   a a5f8a8c6574978c3 SwarmAgent_9 | pos (-23.256,4.660) hunger 38.35 energy 82.82 gold 25 intent none goal none
@@ -686,10 +686,10 @@ t 1900 total 8ee239c2356f6ecc economy ddffb93e16a133cd bounties cbf29ce484222325
   a 5ecb3f69a88b4ce0 SwarmAgent_0 | pos (-23.224,4.250) hunger 38.60 energy 83.14 gold 25 intent none goal none
   a 0e865ff3d9c2232a SwarmAgent_5 | pos (-8.973,2.983) hunger 38.85 energy 82.13 gold 21 intent none goal none
   a 5a4945de17133d5e SwarmAgent_2 | pos (-0.663,-0.701) hunger 38.85 energy 82.94 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 08d74a7d9cd21d6d Drifter_1 | pos (4.609,21.345) hunger 8.22 energy 95.21 gold 22 intent none goal none
+  a 4622c1304f2fea13 Drifter_1 | pos (4.360,21.204) hunger 49.96 energy 96.12 gold 21 intent none goal none
   a c3edb2a546847e23 SwarmAgent_1 | pos (-13.900,4.500) hunger 38.60 energy 81.62 gold 21 intent none goal none
   a e4212643ccfa991b SwarmAgent_7 | pos (-7.310,3.230) hunger 38.85 energy 82.30 gold 20 intent none goal none
-t 2000 total da9786201fecaf3c economy ddffb93e16a133cd bounties cbf29ce484222325 map 7eebe3a08f1aa701 groups ccdc99445ef05089
+t 2000 total cca62509e9b9bafa economy 5fd70806f1bf013e bounties cbf29ce484222325 map 1eb67acb5ff6cc1c groups ccdc99445ef05089
   a d6350c897df67848 SwarmAgent_10 | pos (0.204,-1.120) hunger 39.84 energy 86.06 gold 55 intent IdleIntent goal GatherAtAnchor
   a 5bfc421d58f09837 SwarmAgent_4 | pos (-8.208,3.360) hunger 39.59 energy 84.01 gold 15 intent none goal none
   a a4673b426956f93c SwarmAgent_9 | pos (-23.256,4.660) hunger 39.35 energy 82.43 gold 25 intent none goal none
@@ -700,10 +700,10 @@ t 2000 total da9786201fecaf3c economy ddffb93e16a133cd bounties cbf29ce484222325
   a a701b9a8c61dc562 SwarmAgent_0 | pos (-23.224,4.250) hunger 39.59 energy 82.75 gold 25 intent none goal none
   a 9b96966271e328e9 SwarmAgent_5 | pos (-8.973,2.983) hunger 39.84 energy 81.74 gold 21 intent none goal none
   a c70c65f17303f431 SwarmAgent_2 | pos (-0.663,-0.701) hunger 39.84 energy 82.55 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 9dd095a1028201dc Drifter_1 | pos (4.609,21.345) hunger 9.21 energy 94.81 gold 22 intent none goal none
+  a bc82be2d29ae5832 Drifter_1 | pos (4.360,21.204) hunger 50.95 energy 94.98 gold 21 intent HarvestResourceIntent goal SatiateHunger
   a 97daaa4838dab4c0 SwarmAgent_1 | pos (-13.900,4.500) hunger 39.59 energy 81.23 gold 21 intent none goal none
   a ee9fb77e8c3c1c23 SwarmAgent_7 | pos (-7.310,3.230) hunger 39.84 energy 81.90 gold 20 intent none goal none
-t 2100 total 3933250c2cb6a146 economy ddffb93e16a133cd bounties cbf29ce484222325 map 24e3bfbfe92c9406 groups 376f66550dcb2d73
+t 2100 total 88afe874db93d74a economy 5fd70806f1bf013e bounties cbf29ce484222325 map 1eb67acb5ff6cc1c groups 376f66550dcb2d73
   a 7d2861dbc7775c1b SwarmAgent_10 | pos (0.204,-1.120) hunger 40.83 energy 85.67 gold 55 intent IdleIntent goal GatherAtAnchor
   a b61ce512db2c8f1a SwarmAgent_4 | pos (-8.208,3.360) hunger 40.59 energy 83.62 gold 15 intent none goal none
   a 7c82ce4889fbdc85 SwarmAgent_9 | pos (-23.256,4.660) hunger 40.34 energy 82.04 gold 25 intent none goal none
@@ -714,10 +714,10 @@ t 2100 total 3933250c2cb6a146 economy ddffb93e16a133cd bounties cbf29ce484222325
   a 7457d2960465446d SwarmAgent_0 | pos (-23.224,4.250) hunger 40.59 energy 82.35 gold 25 intent none goal none
   a f437330aa1e7b685 SwarmAgent_5 | pos (-8.973,2.983) hunger 40.83 energy 81.34 gold 21 intent none goal none
   a ec10c890af04322b SwarmAgent_2 | pos (-0.663,-0.701) hunger 40.83 energy 82.15 gold 32 intent IdleIntent goal GatherAtAnchor
-  a f25061472ccb1a00 Drifter_1 | pos (4.609,21.345) hunger 10.20 energy 94.42 gold 22 intent none goal none
+  a 27c40c137b82fe81 Drifter_1 | pos (4.360,21.204) hunger 1.94 energy 94.44 gold 21 intent none goal none
   a 219557b9890a12f3 SwarmAgent_1 | pos (-13.900,4.500) hunger 40.59 energy 80.84 gold 21 intent none goal none
   a 6a97795cae967877 SwarmAgent_7 | pos (-7.310,3.230) hunger 40.83 energy 81.51 gold 20 intent none goal none
-t 2200 total be05fc94be826c47 economy 47452110d9cadc22 bounties cbf29ce484222325 map 3f6a359c851fd461 groups 376f66550dcb2d73
+t 2200 total 79f134c1fb33eb32 economy 4db20ff7e8612ea9 bounties cbf29ce484222325 map 831b2ecf5fbc0af6 groups 376f66550dcb2d73
   a 0663f7b36ce74526 SwarmAgent_10 | pos (0.204,-1.120) hunger 41.83 energy 85.27 gold 55 intent IdleIntent goal GatherAtAnchor
   a 62cba14fd737d718 SwarmAgent_4 | pos (-8.208,3.360) hunger 41.58 energy 83.23 gold 15 intent none goal none
   a 39d413198400013c SwarmAgent_9 | pos (-23.256,4.660) hunger 41.33 energy 81.64 gold 25 intent none goal none
@@ -728,10 +728,10 @@ t 2200 total be05fc94be826c47 economy 47452110d9cadc22 bounties cbf29ce484222325
   a 082bea2a5b6a585d SwarmAgent_0 | pos (-23.224,4.250) hunger 41.58 energy 81.96 gold 25 intent none goal none
   a 38a4905047f99c8c SwarmAgent_5 | pos (-8.973,2.983) hunger 41.83 energy 80.95 gold 21 intent none goal none
   a 124c5c46cb86ac42 SwarmAgent_2 | pos (-0.663,-0.701) hunger 41.83 energy 81.76 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 39f6374eba2ebf75 Drifter_1 | pos (4.609,21.345) hunger 11.20 energy 94.03 gold 22 intent none goal none
+  a 3df99600219825ed Drifter_1 | pos (4.360,21.204) hunger 2.94 energy 94.04 gold 21 intent none goal none
   a aa9bff66e1ea4df8 SwarmAgent_1 | pos (-13.900,4.500) hunger 41.58 energy 80.44 gold 21 intent none goal none
   a 5e9fbc4be4abe6ed SwarmAgent_7 | pos (-7.310,3.230) hunger 41.83 energy 81.12 gold 20 intent none goal none
-t 2300 total 5b75b0a19442b7e9 economy 88876829ac542d23 bounties cbf29ce484222325 map 1d624d071e0d39cf groups 376f66550dcb2d73
+t 2300 total 918f88970c23149c economy 53b9ccbf8d01e990 bounties cbf29ce484222325 map 2f58af8508ac7faf groups 376f66550dcb2d73
   a 88012aac80b37062 SwarmAgent_10 | pos (0.204,-1.120) hunger 42.82 energy 84.88 gold 55 intent IdleIntent goal GatherAtAnchor
   a 89164981a875eb13 SwarmAgent_4 | pos (-8.208,3.360) hunger 42.57 energy 82.83 gold 15 intent none goal none
   a 0918ce3099f82834 SwarmAgent_9 | pos (-23.059,4.627) hunger 42.32 energy 81.23 gold 25 intent WanderIntent goal GatherAtAnchor
@@ -742,10 +742,10 @@ t 2300 total 5b75b0a19442b7e9 economy 88876829ac542d23 bounties cbf29ce484222325
   a 5bf3e34b8f700fa8 SwarmAgent_0 | pos (-23.026,4.221) hunger 42.57 energy 81.55 gold 25 intent WanderIntent goal GatherAtAnchor
   a b4a8ce3db07060fd SwarmAgent_5 | pos (-8.791,2.900) hunger 42.82 energy 80.54 gold 21 intent WanderIntent goal GatherAtAnchor
   a d8dbf901449d3d6b SwarmAgent_2 | pos (-0.663,-0.701) hunger 42.82 energy 81.37 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 8fde2a77bf0b4fd8 Drifter_1 | pos (4.609,21.345) hunger 12.19 energy 93.63 gold 22 intent none goal none
+  a da4239297ca5479b Drifter_1 | pos (4.360,21.204) hunger 3.93 energy 93.65 gold 21 intent none goal none
   a ba059d6c5f2575c8 SwarmAgent_1 | pos (-13.709,4.439) hunger 42.57 energy 80.04 gold 21 intent WanderIntent goal GatherAtAnchor
   a c5bf478bff189ff9 SwarmAgent_7 | pos (-7.136,3.132) hunger 42.82 energy 80.71 gold 20 intent WanderIntent goal GatherAtAnchor
-t 2400 total 59894976e3c9664e economy 88876829ac542d23 bounties cbf29ce484222325 map 1dcbb18bdde1a9a9 groups 376f66550dcb2d73
+t 2400 total c800b7d302df55cd economy 53b9ccbf8d01e990 bounties cbf29ce484222325 map 42604bf3b6682125 groups 376f66550dcb2d73
   a 6939b5720ec4f529 SwarmAgent_10 | pos (0.204,-1.120) hunger 43.81 energy 84.49 gold 55 intent IdleIntent goal GatherAtAnchor
   a 00adee1e88328b75 SwarmAgent_4 | pos (-8.208,3.360) hunger 43.56 energy 82.44 gold 15 intent none goal none
   a 55f5d4076bed2ce1 SwarmAgent_9 | pos (-3.515,0.848) hunger 43.31 energy 80.06 gold 25 intent WanderIntent goal GatherAtAnchor
@@ -756,10 +756,10 @@ t 2400 total 59894976e3c9664e economy 88876829ac542d23 bounties cbf29ce484222325
   a da85c049ab352576 SwarmAgent_0 | pos (-4.514,1.498) hunger 43.56 energy 80.37 gold 25 intent WanderIntent goal GatherAtAnchor
   a baa72673c40be614 SwarmAgent_5 | pos (-0.691,-1.654) hunger 43.81 energy 79.88 gold 21 intent IdleIntent goal GatherAtAnchor
   a bd475fbf386d6484 SwarmAgent_2 | pos (-0.663,-0.701) hunger 43.81 energy 80.98 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 3dd076c61c47b6a8 Drifter_1 | pos (4.609,21.345) hunger 13.18 energy 93.24 gold 22 intent none goal none
+  a a298a5ee2f06b936 Drifter_1 | pos (4.360,21.204) hunger 4.92 energy 93.26 gold 21 intent none goal none
   a d51bbe9281907374 SwarmAgent_1 | pos (-1.047,-1.360) hunger 43.56 energy 79.03 gold 21 intent WanderIntent goal GatherAtAnchor
   a e323e7b031974566 SwarmAgent_7 | pos (0.029,-0.094) hunger 43.81 energy 80.09 gold 20 intent IdleIntent goal GatherAtAnchor
-t 2500 total b8a294fcf4852265 economy 88876829ac542d23 bounties cbf29ce484222325 map eabc424d05ca59ea groups 376f66550dcb2d73
+t 2500 total 0ce259d5a83ffe5b economy 53b9ccbf8d01e990 bounties cbf29ce484222325 map 7e6a3441c08b9667 groups 376f66550dcb2d73
   a a88c988573034823 SwarmAgent_10 | pos (0.204,-1.120) hunger 44.80 energy 84.09 gold 55 intent IdleIntent goal GatherAtAnchor
   a c910b2a824053a37 SwarmAgent_4 | pos (-8.208,3.360) hunger 44.55 energy 82.05 gold 15 intent none goal none
   a 820a07d27ac6f81e SwarmAgent_9 | pos (-1.464,-0.269) hunger 44.31 energy 79.23 gold 25 intent none goal none
@@ -770,10 +770,10 @@ t 2500 total b8a294fcf4852265 economy 88876829ac542d23 bounties cbf29ce484222325
   a 3f739d072f3f08ce SwarmAgent_0 | pos (0.059,-1.519) hunger 44.55 energy 79.58 gold 25 intent IdleIntent goal GatherAtAnchor
   a 01e8ab3080ece4b3 SwarmAgent_5 | pos (-0.691,-1.654) hunger 44.80 energy 79.49 gold 21 intent IdleIntent goal GatherAtAnchor
   a 7603e6a5d1e6d802 SwarmAgent_2 | pos (-0.663,-0.701) hunger 44.80 energy 80.58 gold 32 intent IdleIntent goal GatherAtAnchor
-  a fef644de4bf5e007 Drifter_1 | pos (4.609,21.345) hunger 14.17 energy 92.85 gold 22 intent none goal none
+  a 4f920e73a170ab7d Drifter_1 | pos (4.360,21.204) hunger 5.91 energy 92.86 gold 21 intent none goal none
   a f26d87aaf83756fb SwarmAgent_1 | pos (-1.063,-1.436) hunger 44.55 energy 78.05 gold 21 intent WanderIntent goal GatherAtAnchor
   a 6f0f3e13e613edf2 SwarmAgent_7 | pos (0.029,-0.094) hunger 44.80 energy 79.70 gold 20 intent IdleIntent goal GatherAtAnchor
-t 2600 total 7cb896f899e64d1b economy ca255b43938b8e89 bounties cbf29ce484222325 map 277b67f5af96c36d groups 376f66550dcb2d73
+t 2600 total 63f312e15be85e29 economy f88f26769e3147ce bounties cbf29ce484222325 map b05d84fcf43b9d07 groups 376f66550dcb2d73
   a 3e4ddbdb36c27abe SwarmAgent_10 | pos (0.204,-1.120) hunger 45.79 energy 83.70 gold 55 intent IdleIntent goal GatherAtAnchor
   a 5c9f79e6b1fe03e9 SwarmAgent_4 | pos (-9.511,3.181) hunger 45.55 energy 81.59 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 5abf8229b5093889 SwarmAgent_9 | pos (-9.727,3.642) hunger 45.30 energy 78.17 gold 25 intent HarvestResourceIntent goal EarnIncome
@@ -784,10 +784,10 @@ t 2600 total 7cb896f899e64d1b economy ca255b43938b8e89 bounties cbf29ce484222325
   a e09da33710e59cf8 SwarmAgent_0 | pos (0.059,-1.519) hunger 45.55 energy 79.19 gold 25 intent IdleIntent goal GatherAtAnchor
   a 6c9c6619e0c4414e SwarmAgent_5 | pos (-4.156,1.057) hunger 45.79 energy 78.92 gold 21 intent WanderIntent goal LiquidateSalvage
   a 20186c6c173d71bd SwarmAgent_2 | pos (-0.663,-0.701) hunger 45.79 energy 80.19 gold 32 intent IdleIntent goal GatherAtAnchor
-  a d33da97035fac954 Drifter_1 | pos (3.711,6.454) hunger 15.16 energy 91.83 gold 22 intent HarvestResourceIntent goal EarnIncome
+  a 3b7a61eb2da42269 Drifter_1 | pos (3.710,6.450) hunger 6.90 energy 91.84 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 6689db12c7d11b0e SwarmAgent_1 | pos (-11.131,3.425) hunger 45.55 energy 77.09 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 907c455286b30d1f SwarmAgent_7 | pos (-3.763,1.567) hunger 45.79 energy 79.13 gold 20 intent TradeIntent goal LiquidateSalvage
-t 2700 total 827d3d0fcab7426f economy fd8672b6bc1b178d bounties cbf29ce484222325 map fa3f9acf4deaf1ed groups 376f66550dcb2d73
+t 2700 total 9a87ca95bbd390c5 economy a3ac0039dd0cb0da bounties cbf29ce484222325 map b05d84fcf43b9d07 groups 376f66550dcb2d73
   a d125b023e3a71dc6 SwarmAgent_10 | pos (0.204,-1.120) hunger 46.79 energy 83.31 gold 55 intent IdleIntent goal GatherAtAnchor
   a 45877b84bca86f5c SwarmAgent_4 | pos (-23.259,4.247) hunger 46.54 energy 80.41 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 52c592bef1f5fa2e SwarmAgent_9 | pos (-17.367,-1.369) hunger 46.29 energy 77.00 gold 25 intent HarvestResourceIntent goal EarnIncome
@@ -798,10 +798,10 @@ t 2700 total 827d3d0fcab7426f economy fd8672b6bc1b178d bounties cbf29ce484222325
   a 1e74ead41e19ceb2 SwarmAgent_0 | pos (-1.368,-0.920) hunger 46.54 energy 78.72 gold 25 intent HarvestResourceIntent goal EarnIncome
   a c6c4626b1f9f5ffc SwarmAgent_5 | pos (-9.147,2.518) hunger 46.79 energy 78.30 gold 26 intent HarvestResourceIntent goal EarnIncome
   a 9b51b1e32f9ccad4 SwarmAgent_2 | pos (-0.663,-0.701) hunger 46.79 energy 79.80 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 96a0e1109995f3cc Drifter_1 | pos (-16.097,4.344) hunger 16.16 energy 90.65 gold 22 intent HarvestResourceIntent goal EarnIncome
+  a be3014c35e1e0f16 Drifter_1 | pos (-16.097,4.344) hunger 7.90 energy 90.66 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 627b898186dbd528 SwarmAgent_1 | pos (-17.801,-1.791) hunger 46.54 energy 75.92 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 3fc446341c07bbfb SwarmAgent_7 | pos (-10.403,3.036) hunger 46.79 energy 78.46 gold 25 intent HarvestResourceIntent goal EarnIncome
-t 2800 total 8920e82c86075549 economy 31f409616acd9071 bounties cbf29ce484222325 map 699439fc58059ad2 groups 376f66550dcb2d73
+t 2800 total 25d2f8f481a0f9e7 economy 4fd55934a20b09c6 bounties cbf29ce484222325 map a27491e07de8bb1a groups 376f66550dcb2d73
   a 6fc66df6abbbe666 SwarmAgent_10 | pos (0.204,-1.120) hunger 47.78 energy 82.92 gold 55 intent IdleIntent goal GatherAtAnchor
   a 1273cbdb078fbfb6 SwarmAgent_4 | pos (-23.259,4.247) hunger 47.53 energy 79.23 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 72e94a4826db3990 SwarmAgent_9 | pos (-17.367,-1.369) hunger 47.28 energy 75.82 gold 25 intent HarvestResourceIntent goal EarnIncome
@@ -812,10 +812,10 @@ t 2800 total 8920e82c86075549 economy 31f409616acd9071 bounties cbf29ce484222325
   a 707daa1351f2a6e4 SwarmAgent_0 | pos (-17.421,-0.851) hunger 47.53 energy 77.55 gold 25 intent HarvestResourceIntent goal EarnIncome
   a fa1a1c977b570a9e SwarmAgent_5 | pos (-16.957,-1.281) hunger 47.78 energy 77.13 gold 26 intent HarvestResourceIntent goal EarnIncome
   a 5124a08308f95667 SwarmAgent_2 | pos (-0.663,-0.701) hunger 47.78 energy 79.40 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 876c4c9486d9e91c Drifter_1 | pos (-23.025,3.901) hunger 17.15 energy 89.47 gold 22 intent HarvestResourceIntent goal EarnIncome
+  a 2a41ac3c4a4904fb Drifter_1 | pos (-23.025,3.901) hunger 8.89 energy 89.49 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 93a55e848f564342 SwarmAgent_1 | pos (-17.801,-1.791) hunger 47.53 energy 74.74 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 61da9eeece164966 SwarmAgent_7 | pos (-17.733,-1.119) hunger 47.78 energy 77.29 gold 25 intent HarvestResourceIntent goal EarnIncome
-t 2900 total a06156314c456c93 economy 6ef39f6ddbed4856 bounties cbf29ce484222325 map 918625641aa828db groups 376f66550dcb2d73
+t 2900 total 676ecdfdf63ff015 economy 51124f9aa4afcf01 bounties cbf29ce484222325 map 5e32dbaf5fbed2ca groups 376f66550dcb2d73
   a 1e641af253aec161 SwarmAgent_10 | pos (0.204,-1.120) hunger 48.77 energy 82.52 gold 55 intent IdleIntent goal GatherAtAnchor
   a b8ac10a919438dc3 SwarmAgent_4 | pos (-23.259,4.247) hunger 48.52 energy 78.06 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 51fff30c4a2cf947 SwarmAgent_9 | pos (-13.020,0.866) hunger 48.28 energy 74.64 gold 25 intent WanderIntent goal EarnIncome
@@ -826,10 +826,10 @@ t 2900 total a06156314c456c93 economy 6ef39f6ddbed4856 bounties cbf29ce484222325
   a 55c62b01d97cd2ab SwarmAgent_0 | pos (-23.057,4.838) hunger 48.52 energy 76.38 gold 25 intent HarvestResourceIntent goal EarnIncome
   a ec501fda22bd1ae1 SwarmAgent_5 | pos (-23.406,4.626) hunger 48.77 energy 75.96 gold 26 intent HarvestResourceIntent goal EarnIncome
   a 0065c198932fda66 SwarmAgent_2 | pos (-0.663,-0.701) hunger 48.77 energy 79.01 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 1e0be48ea30ea2c3 Drifter_1 | pos (-23.025,3.901) hunger 18.14 energy 88.29 gold 22 intent HarvestResourceIntent goal EarnIncome
+  a ce952ec3a0e19927 Drifter_1 | pos (-23.025,3.901) hunger 9.88 energy 88.31 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 6188edcfc6db1eff SwarmAgent_1 | pos (-13.356,1.228) hunger 48.52 energy 73.56 gold 21 intent WanderIntent goal EarnIncome
   a c1e942ffebf19135 SwarmAgent_7 | pos (-17.733,-1.119) hunger 48.77 energy 76.11 gold 25 intent HarvestResourceIntent goal EarnIncome
-t 3000 total 2b9b7bf47cb97d38 economy 2ccc50adbedb0cce bounties cbf29ce484222325 map 292ab30599db5533 groups 376f66550dcb2d73
+t 3000 total 736b0ef4ca3acb03 economy fe62857ab4355389 bounties cbf29ce484222325 map 02668df804451485 groups 376f66550dcb2d73
   a ef1007980e139d69 SwarmAgent_10 | pos (0.204,-1.120) hunger 49.76 energy 82.13 gold 55 intent IdleIntent goal GatherAtAnchor
   a a9c0d1c3f1d8c6c3 SwarmAgent_4 | pos (-16.556,3.049) hunger 49.52 energy 76.88 gold 20 intent WanderIntent goal LiquidateSalvage
   a 7f4a68e0a8e7da2e SwarmAgent_9 | pos (-8.335,2.158) hunger 49.27 energy 73.98 gold 25 intent TradeIntent goal EarnIncome
@@ -840,12 +840,12 @@ t 3000 total 2b9b7bf47cb97d38 economy 2ccc50adbedb0cce bounties cbf29ce484222325
   a 2945260ffa1fbc9b SwarmAgent_0 | pos (-22.106,10.942) hunger 49.52 energy 75.21 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 6a4f5be2f1c61e95 SwarmAgent_5 | pos (-23.406,4.626) hunger 49.76 energy 74.78 gold 26 intent HarvestResourceIntent goal EarnIncome
   a b4e40795d3759f7c SwarmAgent_2 | pos (-0.663,-0.701) hunger 49.76 energy 78.62 gold 32 intent IdleIntent goal GatherAtAnchor
-  a 94a725cf4925e01e Drifter_1 | pos (-16.049,3.327) hunger 19.13 energy 87.11 gold 22 intent WanderIntent goal EarnIncome
+  a b559b368d4b4fe05 Drifter_1 | pos (-16.049,3.327) hunger 10.87 energy 87.13 gold 21 intent WanderIntent goal EarnIncome
   a b0aa620366b1a7e8 SwarmAgent_1 | pos (-7.410,1.987) hunger 49.52 energy 72.92 gold 21 intent TradeIntent goal EarnIncome
   a 3cc4e2fd24ef33b1 SwarmAgent_7 | pos (-12.367,1.566) hunger 49.76 energy 74.93 gold 25 intent WanderIntent goal EarnIncome
 end
 seed 20261010 session outpost
-t 0 total 6dd505c2f41e7bd0 economy 2cc58df744e7cb72 bounties a4f33c36438532e6 map 9fb80e095b10e5ec groups f559a8703e412c19
+t 0 total be652136dca071ce economy 2cc58df744e7cb72 bounties a4f33c36438532e6 map 3ef0f73fcd693583 groups f559a8703e412c19
   a f09bb0522eb16985 SwarmAgent_8 | pos (-0.400,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a d8d5f77a4ced61bd SwarmAgent_6 | pos (-4.000,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a 34d6384d70082761 SwarmAgent_0 | pos (-4.000,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
@@ -858,7 +858,7 @@ t 0 total 6dd505c2f41e7bd0 economy 2cc58df744e7cb72 bounties a4f33c36438532e6 ma
   a 223e3d2513dac497 SwarmAgent_10 | pos (3.200,-16.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a e091c3d59dbd9847 SwarmAgent_1 | pos (-2.200,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
   a eb02269edf6865a9 SwarmAgent_5 | pos (5.000,-14.000) hunger 20.00 energy 100.00 gold 15 intent none goal none
-t 100 total b96cd28333653bb6 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 map 9fb80e095b10e5ec groups f559a8703e412c19
+t 100 total 9fc593fea3a3d1d0 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 map 3ef0f73fcd693583 groups f559a8703e412c19
   a 447e9375952e1bac SwarmAgent_8 | pos (2.480,-12.719) hunger 20.99 energy 99.39 gold 15 intent ScoutIntent goal FulfillBounty
   a caac19fc6e9ac69e SwarmAgent_6 | pos (3.936,-0.982) hunger 20.99 energy 98.84 gold 15 intent WanderIntent goal EarnIncome
   a 3c1f7f6b649f9019 SwarmAgent_0 | pos (1.185,-13.601) hunger 20.99 energy 99.39 gold 15 intent WanderIntent goal EarnIncome
@@ -871,7 +871,7 @@ t 100 total b96cd28333653bb6 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 
   a 7ff2d38aedd8162a SwarmAgent_10 | pos (-2.300,-0.900) hunger 20.99 energy 98.83 gold 15 intent WanderIntent goal EarnIncome
   a 349e5d30c425fe48 SwarmAgent_1 | pos (2.102,-13.447) hunger 20.99 energy 99.39 gold 15 intent WanderIntent goal EarnIncome
   a 9412d7b3526bfc4a SwarmAgent_5 | pos (-4.528,1.122) hunger 20.99 energy 98.83 gold 15 intent WanderIntent goal EarnIncome
-t 200 total 9a1dac88428df66b economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 map 9fb80e095b10e5ec groups f559a8703e412c19
+t 200 total 9184fbac60b65189 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 map 3ef0f73fcd693583 groups f559a8703e412c19
   a 19a254a38c1fccc5 SwarmAgent_8 | pos (-6.933,2.571) hunger 21.98 energy 98.33 gold 15 intent ScoutIntent goal FulfillBounty
   a 35ac74bfec50e46f SwarmAgent_6 | pos (6.215,18.888) hunger 21.98 energy 97.76 gold 15 intent WanderIntent goal EarnIncome
   a 69ec9773cd05259e SwarmAgent_0 | pos (8.379,-0.645) hunger 21.98 energy 98.33 gold 15 intent WanderIntent goal EarnIncome
@@ -884,7 +884,7 @@ t 200 total 9a1dac88428df66b economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 
   a fc907b317a4fa183 SwarmAgent_10 | pos (-14.790,-5.990) hunger 21.98 energy 97.65 gold 15 intent WanderIntent goal EarnIncome
   a 116e29689013c2e6 SwarmAgent_1 | pos (-4.900,1.500) hunger 21.98 energy 98.33 gold 15 intent WanderIntent goal EarnIncome
   a 72f8eb7ac48f7e3e SwarmAgent_5 | pos (-14.982,3.468) hunger 21.98 energy 97.65 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 300 total 26368a2c81aa9f97 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 map 5e0c168a8507187d groups f559a8703e412c19
+t 300 total 085777bcfa7664e6 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 map 3ef0f73fcd693583 groups f559a8703e412c19
   a b33afcea5fd01b8a SwarmAgent_8 | pos (-21.498,9.300) hunger 22.98 energy 97.15 gold 15 intent ScoutIntent goal FulfillBounty
   a 63997c0837cf5c12 SwarmAgent_6 | pos (6.507,5.227) hunger 22.98 energy 96.59 gold 15 intent WanderIntent goal EarnIncome
   a aa74c95a54b246df SwarmAgent_0 | pos (19.719,-10.539) hunger 22.98 energy 97.16 gold 15 intent WanderIntent goal EarnIncome
@@ -897,7 +897,7 @@ t 300 total 26368a2c81aa9f97 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 
   a 5f8bd69f8e017728 SwarmAgent_10 | pos (-14.168,-8.226) hunger 22.98 energy 96.47 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 6ae7fe3546d255d4 SwarmAgent_1 | pos (-17.462,-1.376) hunger 22.98 energy 97.16 gold 15 intent HarvestResourceIntent goal EarnIncome
   a cf3c7bb77018dab7 SwarmAgent_5 | pos (-14.982,3.468) hunger 22.98 energy 96.47 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 400 total c8458f0f49942518 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 map ad855adfb88add13 groups f559a8703e412c19
+t 400 total 19da4ed4fa8aa4ef economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 map c3debb405d57b759 groups f559a8703e412c19
   a 4cf08442df77de50 SwarmAgent_8 | pos (-19.110,11.524) hunger 23.97 energy 96.61 gold 15 intent ScoutIntent goal FulfillBounty
   a 60ebf9a5aefa7999 SwarmAgent_6 | pos (11.906,1.779) hunger 23.97 energy 95.41 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 60063db076a4af68 SwarmAgent_0 | pos (11.362,-9.879) hunger 23.97 energy 95.98 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -910,7 +910,7 @@ t 400 total c8458f0f49942518 economy 2cc58df744e7cb72 bounties 6dc9267c30bd8dd3 
   a 69c74a590f28e5dd SwarmAgent_10 | pos (-14.168,-8.226) hunger 23.97 energy 95.29 gold 15 intent HarvestResourceIntent goal EarnIncome
   a be5bc79a8b9052bd SwarmAgent_1 | pos (-17.462,-1.376) hunger 23.97 energy 95.98 gold 15 intent HarvestResourceIntent goal EarnIncome
   a 701ad6ad00253bdc SwarmAgent_5 | pos (-14.982,3.468) hunger 23.97 energy 95.29 gold 15 intent HarvestResourceIntent goal EarnIncome
-t 500 total 2f8fc56dafd2c1d9 economy c0f207a34d66e4ef bounties 6dc9267c30bd8dd3 map 3e133fe4f6ceff51 groups f559a8703e412c19
+t 500 total 1354900c15822168 economy c0f207a34d66e4ef bounties 6dc9267c30bd8dd3 map 863cfb09c8b89d48 groups f559a8703e412c19
   a 36162234ab5a68f1 SwarmAgent_8 | pos (-19.110,11.524) hunger 24.96 energy 96.21 gold 15 intent ScoutIntent goal FulfillBounty
   a 958250c386f8c53b SwarmAgent_6 | pos (11.906,1.779) hunger 24.96 energy 94.23 gold 15 intent HarvestResourceIntent goal EarnIncome
   a f7bbb2a1c63d9ce5 SwarmAgent_0 | pos (11.362,-9.879) hunger 24.96 energy 94.80 gold 15 intent HarvestResourceIntent goal EarnIncome
@@ -923,7 +923,7 @@ t 500 total 2f8fc56dafd2c1d9 economy c0f207a34d66e4ef bounties 6dc9267c30bd8dd3 
   a 36e1c3a5c7f4edfd SwarmAgent_10 | pos (-14.112,-0.948) hunger 24.96 energy 94.11 gold 15 intent WanderIntent goal EarnIncome
   a a97ba3e7f3df5843 SwarmAgent_1 | pos (-13.967,0.569) hunger 24.96 energy 94.80 gold 15 intent WanderIntent goal EarnIncome
   a 6c4d41974cd9bc48 SwarmAgent_5 | pos (-8.420,2.761) hunger 24.96 energy 94.52 gold 15 intent TradeIntent goal EarnIncome
-t 600 total 31b01712ee8f402f economy 12fcfa1e82da04e7 bounties 6dc9267c30bd8dd3 map 650494093cb4bc8d groups f559a8703e412c19
+t 600 total 66ea4f40a9e3072a economy 12fcfa1e82da04e7 bounties 6dc9267c30bd8dd3 map a079111fbc65a9a1 groups f559a8703e412c19
   a fca1cc2ad2a9ed76 SwarmAgent_8 | pos (-16.317,4.082) hunger 25.95 energy 95.27 gold 15 intent WanderIntent goal FulfillBounty
   a 65f8978d2604c683 SwarmAgent_6 | pos (-4.501,2.440) hunger 25.95 energy 93.05 gold 15 intent none goal EarnIncome
   a 7c44c02096c2d165 SwarmAgent_0 | pos (20.155,-9.550) hunger 25.95 energy 93.62 gold 15 intent WanderIntent goal EarnIncome
@@ -936,7 +936,7 @@ t 600 total 31b01712ee8f402f economy 12fcfa1e82da04e7 bounties 6dc9267c30bd8dd3 
   a d1764f50eeb484c5 SwarmAgent_10 | pos (-6.909,1.307) hunger 25.95 energy 93.36 gold 15 intent TradeIntent goal EarnIncome
   a 18f210357dbc9ea5 SwarmAgent_1 | pos (-7.421,2.019) hunger 25.95 energy 94.24 gold 15 intent TradeIntent goal EarnIncome
   a 8bbdcf229d3fe8ac SwarmAgent_5 | pos (-17.911,-1.936) hunger 25.95 energy 93.61 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 700 total 96e70ead28dec654 economy ea778fe93d961803 bounties 6dc9267c30bd8dd3 map 2c772e8bc16a5b67 groups f559a8703e412c19
+t 700 total a029d0670e443ce6 economy ea778fe93d961803 bounties 6dc9267c30bd8dd3 map 303910a11208c217 groups f559a8703e412c19
   a 32705cf4c5d5c44c SwarmAgent_8 | pos (-7.236,3.350) hunger 26.94 energy 94.51 gold 15 intent DeliverBountyIntent goal FulfillBounty
   a daabcef359841372 SwarmAgent_6 | pos (0.385,1.212) hunger 26.94 energy 92.45 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 51d895877d4d08d9 SwarmAgent_0 | pos (9.700,1.532) hunger 26.94 energy 92.44 gold 15 intent WanderIntent goal EarnIncome
@@ -949,7 +949,7 @@ t 700 total 96e70ead28dec654 economy ea778fe93d961803 bounties 6dc9267c30bd8dd3 
   a 0c5268204b559249 SwarmAgent_10 | pos (-7.925,1.841) hunger 26.94 energy 92.91 gold 30 intent HarvestResourceIntent goal EarnIncome
   a 67a00ee8caf3d864 SwarmAgent_1 | pos (-17.369,-1.349) hunger 26.94 energy 93.13 gold 20 intent HarvestResourceIntent goal EarnIncome
   a c35203de49da5c0d SwarmAgent_5 | pos (-17.911,-1.936) hunger 26.94 energy 92.43 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 800 total e7211ed172f0d000 economy fbc13b3a58fec0a3 bounties c7f83aee25585ab9 map 157fd52175276892 groups f559a8703e412c19
+t 800 total 3a1482b2bbf132a0 economy fbc13b3a58fec0a3 bounties c7f83aee25585ab9 map 773c465ffdc8e18c groups f559a8703e412c19
   a 7b4376aeda693c8b SwarmAgent_8 | pos (-8.911,2.693) hunger 27.94 energy 94.04 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a 43e0499fe0ba7d25 SwarmAgent_6 | pos (16.614,-1.157) hunger 27.94 energy 91.27 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 8b8c151835508ff6 SwarmAgent_0 | pos (-4.779,1.629) hunger 27.94 energy 91.47 gold 15 intent TradeIntent goal EarnIncome
@@ -962,7 +962,7 @@ t 800 total e7211ed172f0d000 economy fbc13b3a58fec0a3 bounties c7f83aee25585ab9 
   a ded63ff507d8f015 SwarmAgent_10 | pos (-14.294,1.991) hunger 27.94 energy 92.22 gold 30 intent HarvestResourceIntent goal EarnIncome
   a 35116576b3f0f45b SwarmAgent_1 | pos (-17.369,-1.349) hunger 27.94 energy 91.95 gold 20 intent HarvestResourceIntent goal EarnIncome
   a ed50134e0666ea4d SwarmAgent_5 | pos (-17.911,-1.936) hunger 27.94 energy 91.25 gold 20 intent HarvestResourceIntent goal EarnIncome
-t 900 total 7cf626a5861e3f9e economy 03a91787b4887d35 bounties c7f83aee25585ab9 map b88aedcc2a3727d2 groups f559a8703e412c19
+t 900 total 771da6f777880b17 economy 03a91787b4887d35 bounties c7f83aee25585ab9 map e6cf72c7888078b6 groups f559a8703e412c19
   a 523fdc409a62bd26 SwarmAgent_8 | pos (-23.265,4.676) hunger 28.93 energy 92.87 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a 40ea3589f4aee635 SwarmAgent_6 | pos (16.870,-1.518) hunger 28.93 energy 90.09 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 9b4361aaa1a03d3f SwarmAgent_0 | pos (0.237,-1.056) hunger 28.93 energy 90.85 gold 60 intent IdleIntent goal GatherAtAnchor
@@ -975,7 +975,7 @@ t 900 total 7cf626a5861e3f9e economy 03a91787b4887d35 bounties c7f83aee25585ab9 
   a 3daed98f2f878d6c SwarmAgent_10 | pos (-21.854,10.583) hunger 28.93 energy 91.05 gold 30 intent HarvestResourceIntent goal EarnIncome
   a c46afbb35438192c SwarmAgent_1 | pos (-23.259,4.247) hunger 28.68 energy 91.08 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 4031bb20bfc303b7 SwarmAgent_5 | pos (-7.406,1.976) hunger 28.93 energy 90.35 gold 20 intent TradeIntent goal EarnIncome
-t 1000 total 02ffcb254a405e39 economy 32aa647453b4950c bounties c7f83aee25585ab9 map 74cdf896bcf4c3dc groups f559a8703e412c19
+t 1000 total 8f843d1d813566c0 economy 32aa647453b4950c bounties c7f83aee25585ab9 map ff0c968867935fc7 groups f559a8703e412c19
   a 7988f63720b562c4 SwarmAgent_8 | pos (-23.265,4.676) hunger 29.92 energy 91.69 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a 48eb3d41ac91481b SwarmAgent_6 | pos (7.218,0.178) hunger 29.92 energy 88.91 gold 21 intent WanderIntent goal EarnIncome
   a 3064834ce6e25cf3 SwarmAgent_0 | pos (0.237,-1.056) hunger 29.92 energy 90.45 gold 60 intent IdleIntent goal GatherAtAnchor
@@ -988,7 +988,7 @@ t 1000 total 02ffcb254a405e39 economy 32aa647453b4950c bounties c7f83aee25585ab9
   a c59a2c4fd7428351 SwarmAgent_10 | pos (-22.101,10.932) hunger 29.92 energy 89.87 gold 30 intent HarvestResourceIntent goal EarnIncome
   a c8d4ee10008d4d12 SwarmAgent_1 | pos (-23.259,4.247) hunger 29.67 energy 89.90 gold 20 intent HarvestResourceIntent goal EarnIncome
   a a31d77c7fa39464b SwarmAgent_5 | pos (-19.636,4.021) hunger 29.92 energy 89.46 gold 25 intent HarvestResourceIntent goal EarnIncome
-t 1100 total b9aae5b0549ced2f economy 8a50608e3387b9ed bounties c7f83aee25585ab9 map 2f096fd2cdb4c98e groups 0673cee9027ce939
+t 1100 total 26a9a5b1dc52844e economy 51c99672de38d67b bounties c7f83aee25585ab9 map 77a7f84d30de412a groups 0673cee9027ce939
   a 6e2d308f7d937596 SwarmAgent_8 | pos (-23.265,4.676) hunger 30.91 energy 90.52 gold 30 intent HarvestResourceIntent goal FulfillBounty
   a e6363db1ae805587 SwarmAgent_6 | pos (-4.523,2.240) hunger 30.91 energy 88.16 gold 21 intent TradeIntent goal EarnIncome
   a d02d9f05088a1620 SwarmAgent_0 | pos (3.032,-0.888) hunger 30.91 energy 89.94 gold 60 intent HarvestResourceIntent goal EarnIncome
@@ -998,11 +998,11 @@ t 1100 total b9aae5b0549ced2f economy 8a50608e3387b9ed bounties c7f83aee25585ab9
   a 266f20abfa188180 SwarmAgent_9 | pos (-21.290,10.951) hunger 30.91 energy 89.61 gold 21 intent HarvestResourceIntent goal EarnIncome
   a be3a58840c41fe6b SwarmAgent_11 | pos (-22.952,3.822) hunger 30.91 energy 88.29 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 1c3969743a74dac6 SwarmAgent_2 | pos (-23.998,4.008) hunger 30.91 energy 89.08 gold 20 intent HarvestResourceIntent goal EarnIncome
-  a 3cc3c4864f641a84 Drifter_1 | pos (1.783,-13.555) hunger 46.23 energy 99.64 gold 25 intent WanderIntent goal EarnIncome
+  a 2a221f78860bab7a Drifter_1 | pos (1.783,-13.555) hunger 69.20 energy 99.64 gold 23 intent WanderIntent goal PurchaseProvisions
   a 0533dc6b26308bfd SwarmAgent_10 | pos (-22.101,10.932) hunger 30.91 energy 88.69 gold 30 intent HarvestResourceIntent goal EarnIncome
   a 5162641ae20e60c8 SwarmAgent_1 | pos (-15.816,3.486) hunger 30.66 energy 88.72 gold 20 intent WanderIntent goal EarnIncome
   a 2392a0a72e4e9be6 SwarmAgent_5 | pos (-22.280,10.534) hunger 30.91 energy 88.29 gold 25 intent HarvestResourceIntent goal EarnIncome
-t 1200 total 916ddd8e5aba9205 economy ee91bfebbca43c46 bounties c7f83aee25585ab9 map 8a648c1e7f4fcd7f groups 0673cee9027ce939
+t 1200 total a07c50be4ba11d4b economy f4f41db34b7989d0 bounties c7f83aee25585ab9 map 191445be026c5d77 groups 0673cee9027ce939
   a 0a059f0cfec57d52 SwarmAgent_8 | pos (-8.383,2.800) hunger 31.90 energy 89.45 gold 30 intent DeliverBountyIntent goal FulfillBounty
   a 0af6792cc5a152f0 SwarmAgent_6 | pos (8.549,-0.707) hunger 31.90 energy 87.23 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 7af56c71ac9f5573 SwarmAgent_0 | pos (17.041,-1.443) hunger 31.90 energy 88.76 gold 60 intent HarvestResourceIntent goal EarnIncome
@@ -1012,11 +1012,11 @@ t 1200 total 916ddd8e5aba9205 economy ee91bfebbca43c46 bounties c7f83aee25585ab9
   a 44bed73b6ee40803 SwarmAgent_9 | pos (-21.783,11.783) hunger 31.90 energy 88.43 gold 21 intent HarvestResourceIntent goal EarnIncome
   a dfc90c0261362358 SwarmAgent_11 | pos (-22.952,3.822) hunger 31.90 energy 87.11 gold 25 intent HarvestResourceIntent goal EarnIncome
   a c981da70fc83776f SwarmAgent_2 | pos (-23.998,4.008) hunger 31.90 energy 87.90 gold 20 intent HarvestResourceIntent goal EarnIncome
-  a d1e4a4805ff92d23 Drifter_1 | pos (-5.660,1.620) hunger 47.23 energy 98.46 gold 25 intent WanderIntent goal EarnIncome
+  a 1c3365a752b7c2ff Drifter_1 | pos (-5.427,1.151) hunger 70.19 energy 98.46 gold 23 intent WanderIntent goal PurchaseProvisions
   a e3ac74f8e811bdaa SwarmAgent_10 | pos (-16.521,4.042) hunger 31.90 energy 87.51 gold 30 intent WanderIntent goal EarnIncome
   a cb9c42361aaf0a89 SwarmAgent_1 | pos (-7.492,2.651) hunger 31.66 energy 88.00 gold 20 intent TradeIntent goal EarnIncome
   a fa72ead47f725060 SwarmAgent_5 | pos (-22.586,10.789) hunger 31.90 energy 87.11 gold 25 intent HarvestResourceIntent goal EarnIncome
-t 1300 total 6550f0322cde0eff economy acfb2fb1d8c6ca74 bounties cbf29ce484222325 map cfc6afa999a25fc0 groups 0673cee9027ce939
+t 1300 total 35e76e29e5c83e93 economy 3be8a1433645b386 bounties cbf29ce484222325 map a73d4004d77717c6 groups 0673cee9027ce939
   a 8d7380879a639b4f SwarmAgent_8 | pos (-16.379,3.991) hunger 32.90 energy 88.73 gold 55 intent HarvestResourceIntent goal EarnIncome
   a cf388db80dfd5bd1 SwarmAgent_6 | pos (24.500,-10.500) hunger 32.90 energy 86.05 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 40c7b839f41611d9 SwarmAgent_0 | pos (17.041,-1.443) hunger 32.90 energy 87.58 gold 60 intent HarvestResourceIntent goal EarnIncome
@@ -1026,11 +1026,11 @@ t 1300 total 6550f0322cde0eff economy acfb2fb1d8c6ca74 bounties cbf29ce484222325
   a 74c37f54385cbd0b SwarmAgent_9 | pos (-21.783,11.783) hunger 32.90 energy 87.25 gold 21 intent HarvestResourceIntent goal EarnIncome
   a 0d5d3c33b2d2f21f SwarmAgent_11 | pos (-8.915,2.759) hunger 32.90 energy 85.93 gold 25 intent WanderIntent goal EarnIncome
   a 1b90f3db426e6271 SwarmAgent_2 | pos (-22.046,11.032) hunger 32.65 energy 87.02 gold 20 intent HarvestResourceIntent goal EarnIncome
-  a a8050cf594f3d4ca Drifter_1 | pos (-21.500,7.500) hunger 48.22 energy 97.28 gold 25 intent WanderIntent goal EarnIncome
+  a 92d68946cf2b437b Drifter_1 | pos (-5.804,1.017) hunger 71.18 energy 98.06 gold 8 intent EatCarriedFoodIntent goal none
   a 0e073d78e3f7c556 SwarmAgent_10 | pos (-8.156,3.272) hunger 32.90 energy 86.78 gold 30 intent TradeIntent goal EarnIncome
   a a7477def7196c6a7 SwarmAgent_1 | pos (-19.827,4.139) hunger 32.65 energy 86.94 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 06545bf292e65017 SwarmAgent_5 | pos (-22.586,10.789) hunger 32.90 energy 85.93 gold 25 intent HarvestResourceIntent goal EarnIncome
-t 1400 total a16077cf55512227 economy 02d2ad26dea3b564 bounties cbf29ce484222325 map f174c09ef0a0020d groups 0673cee9027ce939
+t 1400 total a6244226dea6004f economy 3127fa8164c96b7a bounties cbf29ce484222325 map 9f3be38386d25799 groups 0673cee9027ce939
   a bc2233dd9bbbfdc2 SwarmAgent_8 | pos (-20.933,10.845) hunger 33.89 energy 87.55 gold 55 intent HarvestResourceIntent goal EarnIncome
   a 6c5686a6526d755a SwarmAgent_6 | pos (24.374,-10.879) hunger 33.89 energy 84.87 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 0a0de9c2941ca066 SwarmAgent_0 | pos (2.328,1.156) hunger 33.89 energy 86.41 gold 60 intent WanderIntent goal EarnIncome
@@ -1040,232 +1040,232 @@ t 1400 total a16077cf55512227 economy 02d2ad26dea3b564 bounties cbf29ce484222325
   a 52817ba7896cc268 SwarmAgent_9 | pos (-18.829,4.268) hunger 33.89 energy 86.08 gold 21 intent WanderIntent goal EarnIncome
   a d28e28a853b7c883 SwarmAgent_11 | pos (-7.522,2.619) hunger 33.89 energy 85.49 gold 25 intent none goal none
   a aa6cc19c136b0e64 SwarmAgent_2 | pos (-22.046,11.032) hunger 33.64 energy 85.84 gold 20 intent HarvestResourceIntent goal EarnIncome
-  a 4bcfebe0f633daf1 Drifter_1 | pos (-20.930,10.022) hunger 49.21 energy 96.11 gold 25 intent WanderIntent goal GatherAtAnchor
+  a d098244287331784 Drifter_1 | pos (-2.229,0.528) hunger 32.17 energy 97.50 gold 8 intent WanderIntent goal GatherAtAnchor
   a 00236f33953fb98f SwarmAgent_10 | pos (-8.156,3.272) hunger 33.89 energy 86.39 gold 35 intent none goal none
   a b5b2bc6bba6fa781 SwarmAgent_1 | pos (-21.409,11.040) hunger 33.64 energy 85.76 gold 25 intent HarvestResourceIntent goal EarnIncome
   a a44163574abab16c SwarmAgent_5 | pos (-18.100,4.345) hunger 33.89 energy 84.75 gold 25 intent WanderIntent goal EarnIncome
-t 1500 total d1abd19ecaeb30ef economy 02d2ad26dea3b564 bounties cbf29ce484222325 map 0592c3850c01bf93 groups 0673cee9027ce939
+t 1500 total a132b61404b9232f economy 3127fa8164c96b7a bounties cbf29ce484222325 map 2f5d7428e691edb1 groups 0673cee9027ce939
   a 6b435f1037f1aa3e SwarmAgent_8 | pos (-20.695,11.315) hunger 34.88 energy 86.37 gold 55 intent HarvestResourceIntent goal EarnIncome
   a 6e128bdc3be1d166 SwarmAgent_6 | pos (24.374,-10.879) hunger 34.88 energy 83.69 gold 27 intent HarvestResourceIntent goal EarnIncome
   a b8cea6bfd68009d7 SwarmAgent_0 | pos (-4.521,2.247) hunger 34.88 energy 85.74 gold 60 intent TradeIntent goal EarnIncome
   a abaf7e5ebc9a5a21 SwarmAgent_7 | pos (15.333,-11.211) hunger 34.88 energy 84.04 gold 60 intent WanderIntent goal EarnIncome
-  a 8ae7096180e28cc3 SwarmAgent_4 | pos (-21.198,10.706) hunger 34.16 energy 85.47 gold 20 intent HarvestResourceIntent goal EarnIncome
+  a b576febc180c0ede SwarmAgent_4 | pos (-21.150,10.731) hunger 34.16 energy 85.47 gold 20 intent HarvestResourceIntent goal EarnIncome
   a 3436173624a9b193 SwarmAgent_3 | pos (-21.763,11.790) hunger 34.63 energy 83.87 gold 27 intent HarvestResourceIntent goal EarnIncome
   a a323ff8043333ce5 SwarmAgent_9 | pos (-7.331,3.282) hunger 34.88 energy 85.22 gold 21 intent TradeIntent goal EarnIncome
   a 9eed58d43d00d779 SwarmAgent_11 | pos (-7.522,2.619) hunger 34.88 energy 85.09 gold 25 intent none goal none
   a 3388bff9fdcc0e47 SwarmAgent_2 | pos (-21.646,6.249) hunger 34.63 energy 84.66 gold 20 intent WanderIntent goal EarnIncome
-  a 950ba04ece763fc9 Drifter_1 | pos (-11.284,2.554) hunger 50.20 energy 94.94 gold 25 intent WanderIntent goal GatherAtAnchor
+  a 62caae83f3b72c59 Drifter_1 | pos (0.135,-1.279) hunger 33.16 energy 96.99 gold 8 intent IdleIntent goal GatherAtAnchor
   a 5e692e675b1daedb SwarmAgent_10 | pos (-8.156,3.272) hunger 34.88 energy 86.00 gold 35 intent none goal none
   a cb4da38f94319d19 SwarmAgent_1 | pos (-21.479,11.464) hunger 34.63 energy 84.58 gold 25 intent HarvestResourceIntent goal EarnIncome
   a b7c12cb1f7aeae47 SwarmAgent_5 | pos (-8.155,2.771) hunger 34.88 energy 83.80 gold 25 intent TradeIntent goal EarnIncome
-t 1600 total 5cfab84b6b73b589 economy 0fa656ff7f95ee25 bounties cbf29ce484222325 map bceed68b2e297fea groups 0673cee9027ce939
-  a 307fd0fa8e45c512 SwarmAgent_8 | pos (-9.126,3.702) hunger 35.87 energy 85.20 gold 55 intent WanderIntent goal EarnIncome
+t 1600 total 79454e28797441ae economy 8d97ac93be4ea48f bounties cbf29ce484222325 map 31775d877811cf50 groups 0673cee9027ce939
+  a 7fec1381d6458ddf SwarmAgent_8 | pos (-9.325,3.715) hunger 35.87 energy 85.20 gold 55 intent WanderIntent goal EarnIncome
   a e99886903f6f0fa2 SwarmAgent_6 | pos (11.447,-1.176) hunger 35.87 energy 82.52 gold 27 intent WanderIntent goal EarnIncome
   a 7068bc56dc041e9f SwarmAgent_0 | pos (11.277,2.496) hunger 35.87 energy 84.61 gold 66 intent HarvestResourceIntent goal EarnIncome
   a 9fc19847d6ee3f95 SwarmAgent_7 | pos (19.906,-4.706) hunger 35.87 energy 82.86 gold 60 intent HarvestResourceIntent goal EarnIncome
-  a 42691bd82b53d06d SwarmAgent_4 | pos (-10.667,2.588) hunger 35.15 energy 84.30 gold 20 intent WanderIntent goal EarnIncome
+  a d9bd96c847383d9e SwarmAgent_4 | pos (-8.107,2.137) hunger 35.15 energy 84.30 gold 20 intent WanderIntent goal EarnIncome
   a 18eb4b4b4a6bddc7 SwarmAgent_3 | pos (-21.820,5.456) hunger 35.62 energy 82.69 gold 27 intent WanderIntent goal EarnIncome
   a 7062c0d08092f31e SwarmAgent_9 | pos (-7.331,3.282) hunger 35.87 energy 84.83 gold 21 intent none goal none
   a 168e5d82bb0b9fbc SwarmAgent_11 | pos (-7.522,2.619) hunger 35.87 energy 84.70 gold 25 intent none goal none
   a e2b0d37795e2e16d SwarmAgent_2 | pos (-8.180,3.697) hunger 35.62 energy 83.59 gold 20 intent TradeIntent goal EarnIncome
-  a 1ac8b93a89bfd219 Drifter_1 | pos (0.588,-0.584) hunger 51.20 energy 94.05 gold 25 intent IdleIntent goal GatherAtAnchor
+  a 4173d655bec868a4 Drifter_1 | pos (0.135,-1.279) hunger 34.16 energy 96.59 gold 8 intent IdleIntent goal GatherAtAnchor
   a b1578bc3ab76e6fc SwarmAgent_10 | pos (-8.156,3.272) hunger 35.87 energy 85.60 gold 35 intent none goal none
   a b339f9191da766e6 SwarmAgent_1 | pos (-21.499,4.864) hunger 35.38 energy 83.70 gold 25 intent WanderIntent goal EarnIncome
   a ccf5114af0d96b82 SwarmAgent_5 | pos (-8.155,2.771) hunger 35.87 energy 83.40 gold 25 intent none goal none
-t 1700 total 574e7bdb77d18bf9 economy 0fa656ff7f95ee25 bounties cbf29ce484222325 map 5ad2f113d758f938 groups 0673cee9027ce939
-  a 29ae6bf7a06cc370 SwarmAgent_8 | pos (-9.110,3.349) hunger 36.87 energy 84.47 gold 55 intent none goal none
-  a 71582fb264b7b214 SwarmAgent_6 | pos (-4.627,1.895) hunger 36.87 energy 81.59 gold 27 intent TradeIntent goal EarnIncome
+t 1700 total 4a7bd099b3bc8ab7 economy 8d97ac93be4ea48f bounties cbf29ce484222325 map ccd40dcd7bc2525a groups 0673cee9027ce939
+  a 05ceed7c117075c1 SwarmAgent_8 | pos (-9.110,3.349) hunger 36.87 energy 84.46 gold 55 intent none goal none
+  a 2d7b068df3f40b51 SwarmAgent_6 | pos (-4.627,1.895) hunger 36.87 energy 81.48 gold 27 intent TradeIntent goal EarnIncome
   a 8624e2d4351e6b2b SwarmAgent_0 | pos (11.277,2.496) hunger 36.87 energy 83.43 gold 66 intent HarvestResourceIntent goal EarnIncome
   a b73529295d337bbd SwarmAgent_7 | pos (12.572,2.175) hunger 36.87 energy 81.68 gold 60 intent HarvestResourceIntent goal EarnIncome
-  a a0bc6e9dce0a1d1a SwarmAgent_4 | pos (2.492,-8.887) hunger 36.14 energy 83.23 gold 20 intent WanderIntent goal EarnIncome
+  a 5ef0170e9915884f SwarmAgent_4 | pos (2.497,-11.487) hunger 36.14 energy 83.12 gold 20 intent WanderIntent goal EarnIncome
   a 2df4922999c00bd6 SwarmAgent_3 | pos (-8.648,3.816) hunger 36.62 energy 81.51 gold 27 intent WanderIntent goal EarnIncome
   a eb58606926451479 SwarmAgent_9 | pos (-7.331,3.282) hunger 36.87 energy 84.43 gold 21 intent none goal none
   a 9e159d07776ca908 SwarmAgent_11 | pos (-7.522,2.619) hunger 36.87 energy 84.31 gold 25 intent none goal none
   a fa3cb4fb98db3981 SwarmAgent_2 | pos (-8.180,3.697) hunger 36.62 energy 83.20 gold 20 intent none goal none
-  a edba22b0d1356977 Drifter_1 | pos (0.588,-0.584) hunger 52.19 energy 93.65 gold 25 intent IdleIntent goal GatherAtAnchor
+  a 8454a68d32bbe87b Drifter_1 | pos (12.211,1.836) hunger 35.15 energy 95.61 gold 8 intent HarvestResourceIntent goal EarnIncome
   a 1cb4f46b6e783ab5 SwarmAgent_10 | pos (-8.156,3.272) hunger 36.87 energy 85.21 gold 35 intent none goal none
   a 99fad3fe6f31bfc3 SwarmAgent_1 | pos (-6.109,3.881) hunger 36.37 energy 82.52 gold 25 intent WanderIntent goal EarnIncome
   a e20ccb584bf7704b SwarmAgent_5 | pos (-8.155,2.771) hunger 36.87 energy 83.01 gold 25 intent none goal none
-t 1800 total 9cf6e8118868cea4 economy 0fa656ff7f95ee25 bounties cbf29ce484222325 map 6621a3349780a762 groups 0673cee9027ce939
-  a 5393a814e157b768 SwarmAgent_8 | pos (-9.110,3.349) hunger 37.86 energy 84.08 gold 55 intent none goal none
-  a 7c14ec1e27700cd3 SwarmAgent_6 | pos (4.373,1.952) hunger 37.86 energy 80.83 gold 27 intent HarvestResourceIntent goal EarnIncome
+t 1800 total 825ecdcf98184f65 economy 8d97ac93be4ea48f bounties cbf29ce484222325 map 2e1b15ea71a770c1 groups 0673cee9027ce939
+  a 6b8b848968a6890b SwarmAgent_8 | pos (-9.110,3.349) hunger 37.86 energy 84.07 gold 55 intent none goal none
+  a e9e0170874595452 SwarmAgent_6 | pos (4.373,1.952) hunger 37.86 energy 80.72 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 5f66036496bc0d26 SwarmAgent_0 | pos (-0.523,2.499) hunger 37.86 energy 82.26 gold 66 intent WanderIntent goal EarnIncome
-  a 21788789de21ad70 SwarmAgent_7 | pos (5.173,2.305) hunger 37.86 energy 80.50 gold 60 intent WanderIntent goal EarnIncome
-  a 7ffc94b7f5381207 SwarmAgent_4 | pos (3.088,-11.588) hunger 37.13 energy 82.05 gold 20 intent HarvestResourceIntent goal EarnIncome
+  a 21684daa2e382a44 SwarmAgent_7 | pos (5.233,2.385) hunger 37.86 energy 80.50 gold 60 intent WanderIntent goal EarnIncome
+  a 77d431a5119f8e9d SwarmAgent_4 | pos (-3.890,-15.140) hunger 37.13 energy 82.39 gold 20 intent none goal none
   a a014a1c30f863fb3 SwarmAgent_3 | pos (-5.746,2.794) hunger 37.61 energy 80.90 gold 27 intent WanderIntent goal GatherAtAnchor
   a 028c0fe4243a204a SwarmAgent_9 | pos (-7.331,3.282) hunger 37.86 energy 84.04 gold 21 intent none goal none
   a 7f71963efa92d9b9 SwarmAgent_11 | pos (-7.522,2.619) hunger 37.86 energy 83.91 gold 25 intent none goal none
   a 8f1599449709fea7 SwarmAgent_2 | pos (-8.180,3.697) hunger 37.61 energy 82.80 gold 20 intent none goal none
-  a 2a38d367eba04a01 Drifter_1 | pos (-4.122,1.621) hunger 53.18 energy 93.05 gold 25 intent WanderIntent goal PurchaseProvisions
+  a 6303051f90feac45 Drifter_1 | pos (12.211,1.836) hunger 36.14 energy 94.43 gold 8 intent HarvestResourceIntent goal EarnIncome
   a bd33e6b363401bc9 SwarmAgent_10 | pos (-8.156,3.272) hunger 37.86 energy 84.82 gold 35 intent none goal none
   a 7790b0de2c18891b SwarmAgent_1 | pos (13.643,1.145) hunger 37.36 energy 81.34 gold 25 intent WanderIntent goal EarnIncome
   a f6deb1f5823cb1fb SwarmAgent_5 | pos (-8.155,2.771) hunger 37.86 energy 82.62 gold 25 intent none goal none
-t 1900 total 59123e089191f187 economy 6e9073c7b51729ca bounties cbf29ce484222325 map 5aeef9abc0686792 groups 0673cee9027ce939
-  a 7821ef6c26a9d573 SwarmAgent_8 | pos (-9.110,3.349) hunger 38.85 energy 83.69 gold 55 intent none goal none
-  a 0e3eda00782743fd SwarmAgent_6 | pos (11.172,1.995) hunger 38.85 energy 79.65 gold 27 intent HarvestResourceIntent goal EarnIncome
-  a e9aa808042f19660 SwarmAgent_0 | pos (-3.959,2.358) hunger 38.85 energy 81.64 gold 72 intent HarvestResourceIntent goal EarnIncome
-  a 09fc04cc48e6b3e7 SwarmAgent_7 | pos (-3.566,2.472) hunger 38.85 energy 79.76 gold 60 intent TradeIntent goal EarnIncome
-  a 76498224870892a6 SwarmAgent_4 | pos (11.238,1.498) hunger 38.13 energy 80.99 gold 20 intent none goal none
-  a 875490ba33748c8d SwarmAgent_3 | pos (0.262,-0.951) hunger 38.60 energy 80.22 gold 27 intent IdleIntent goal GatherAtAnchor
+t 1900 total 3dee8d493f3e19ea economy 649f421ff2e11964 bounties cbf29ce484222325 map 4ea93143c2189fff groups 0673cee9027ce939
+  a b4ac710a39aedc7e SwarmAgent_8 | pos (-9.110,3.349) hunger 38.85 energy 83.68 gold 55 intent none goal none
+  a 083f242027767c9e SwarmAgent_6 | pos (20.243,0.868) hunger 38.60 energy 79.85 gold 27 intent HarvestResourceIntent goal EarnIncome
+  a d4c7c1c3c6b11457 SwarmAgent_0 | pos (-3.507,2.006) hunger 38.85 energy 81.65 gold 72 intent HarvestResourceIntent goal EarnIncome
+  a 7591cff5680a1235 SwarmAgent_7 | pos (-3.567,2.465) hunger 38.85 energy 79.76 gold 60 intent TradeIntent goal EarnIncome
+  a 19001eea69744529 SwarmAgent_4 | pos (-3.890,-15.140) hunger 38.13 energy 81.99 gold 20 intent none goal none
+  a 46167d36834a6297 SwarmAgent_3 | pos (0.286,-0.969) hunger 38.60 energy 80.22 gold 27 intent IdleIntent goal GatherAtAnchor
   a fd2d4d6c8677bb4c SwarmAgent_9 | pos (-7.331,3.282) hunger 38.85 energy 83.65 gold 21 intent none goal none
   a d4cbeed49c167a02 SwarmAgent_11 | pos (-7.522,2.619) hunger 38.85 energy 83.52 gold 25 intent none goal none
   a acd1955c19246311 SwarmAgent_2 | pos (-8.180,3.697) hunger 38.60 energy 82.41 gold 20 intent none goal none
-  a b67e42ca7cedcb4f Drifter_1 | pos (-4.641,1.864) hunger 54.17 energy 92.63 gold 10 intent EatCarriedFoodIntent goal SatiateHunger
+  a 9807232383772c6a Drifter_1 | pos (2.815,2.089) hunger 37.13 energy 93.25 gold 8 intent WanderIntent goal EarnIncome
   a d7a5bd9e27e98f7d SwarmAgent_10 | pos (-8.156,3.272) hunger 38.85 energy 84.42 gold 35 intent none goal none
-  a 6539f038bf15ce9e SwarmAgent_1 | pos (12.349,1.830) hunger 38.35 energy 80.17 gold 25 intent HarvestResourceIntent goal EarnIncome
+  a d3adc667e809debb SwarmAgent_1 | pos (12.888,1.567) hunger 38.35 energy 80.90 gold 25 intent none goal none
   a b45638ffb57f0de5 SwarmAgent_5 | pos (-8.155,2.771) hunger 38.85 energy 82.22 gold 25 intent none goal none
-t 2000 total 13a466401648b5bf economy ecc467f26afded93 bounties cbf29ce484222325 map 5aeef9abc0686792 groups 0673cee9027ce939
+t 2000 total e7f4d4902481bab8 economy 254b320dc04cd105 bounties cbf29ce484222325 map 940122dab0875d55 groups 0673cee9027ce939
   a 8b4db338c74c9f65 SwarmAgent_8 | pos (-9.110,3.349) hunger 39.84 energy 83.29 gold 55 intent none goal none
-  a e1daf99e265214d0 SwarmAgent_6 | pos (17.460,1.192) hunger 39.59 energy 78.78 gold 27 intent HarvestResourceIntent goal EarnIncome
-  a 9243a357b9ca5232 SwarmAgent_0 | pos (12.207,1.865) hunger 39.84 energy 80.47 gold 72 intent HarvestResourceIntent goal EarnIncome
-  a 9bf10d1d849acead SwarmAgent_7 | pos (12.050,2.313) hunger 39.84 energy 78.72 gold 66 intent HarvestResourceIntent goal EarnIncome
-  a a0d3f08f97d08458 SwarmAgent_4 | pos (11.238,1.498) hunger 39.12 energy 80.60 gold 20 intent none goal none
-  a 4eddfc0ab496edf5 SwarmAgent_3 | pos (0.262,-0.951) hunger 39.59 energy 79.83 gold 27 intent IdleIntent goal GatherAtAnchor
+  a 5c7f484fb3efa453 SwarmAgent_6 | pos (22.879,0.626) hunger 39.59 energy 78.67 gold 27 intent HarvestResourceIntent goal EarnIncome
+  a 8b8647a721ec4d68 SwarmAgent_0 | pos (16.459,0.850) hunger 39.84 energy 80.47 gold 72 intent HarvestResourceIntent goal EarnIncome
+  a 23d1f1b60629c758 SwarmAgent_7 | pos (12.400,1.088) hunger 39.84 energy 78.72 gold 66 intent HarvestResourceIntent goal EarnIncome
+  a d6d7fa145828c6b7 SwarmAgent_4 | pos (-3.890,-15.140) hunger 39.12 energy 81.60 gold 20 intent none goal none
+  a 954aac34faa104fb SwarmAgent_3 | pos (0.286,-0.969) hunger 39.59 energy 79.83 gold 27 intent IdleIntent goal GatherAtAnchor
   a ffe616e74efa15b8 SwarmAgent_9 | pos (-7.331,3.282) hunger 39.84 energy 83.25 gold 21 intent none goal none
   a 00e34b5da7a0b93f SwarmAgent_11 | pos (-7.522,2.619) hunger 39.84 energy 83.13 gold 25 intent none goal none
   a efdd0f8561dbdeb5 SwarmAgent_2 | pos (-8.180,3.697) hunger 39.59 energy 82.02 gold 20 intent none goal none
-  a 9f788560b17bb7b2 Drifter_1 | pos (-4.641,1.864) hunger 15.16 energy 92.24 gold 10 intent none goal none
+  a 09c520364046de31 Drifter_1 | pos (-4.501,2.445) hunger 38.13 energy 92.56 gold 8 intent TradeIntent goal EarnIncome
   a 1390e14d5b44fd22 SwarmAgent_10 | pos (-7.801,3.088) hunger 39.84 energy 83.56 gold 35 intent WanderIntent goal GatherAtAnchor
-  a 1232ef804357aaa2 SwarmAgent_1 | pos (7.893,1.361) hunger 39.35 energy 78.99 gold 25 intent WanderIntent goal EarnIncome
+  a 03cc47ec2da91ba4 SwarmAgent_1 | pos (17.753,-1.259) hunger 39.35 energy 79.91 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 71003d76693108c7 SwarmAgent_5 | pos (-8.155,2.771) hunger 39.84 energy 81.83 gold 25 intent none goal none
-t 2100 total b38cde6025227164 economy ecc467f26afded93 bounties cbf29ce484222325 map 503cef2c95738bb8 groups 0673cee9027ce939
-  a be567c460704893d SwarmAgent_8 | pos (-9.110,3.349) hunger 40.83 energy 82.90 gold 55 intent none goal none
-  a 2f75d039a81bb22d SwarmAgent_6 | pos (22.879,0.626) hunger 40.59 energy 77.60 gold 27 intent HarvestResourceIntent goal EarnIncome
-  a 8a3725c22b1d0727 SwarmAgent_0 | pos (22.817,1.151) hunger 40.83 energy 79.29 gold 72 intent HarvestResourceIntent goal EarnIncome
-  a 758cc404f21cda22 SwarmAgent_7 | pos (22.537,0.861) hunger 40.83 energy 77.54 gold 66 intent HarvestResourceIntent goal EarnIncome
-  a 91dc7716bc3d701e SwarmAgent_4 | pos (11.238,1.498) hunger 40.11 energy 80.21 gold 20 intent none goal none
-  a 88b4c69f5a0a9666 SwarmAgent_3 | pos (10.840,-0.675) hunger 40.59 energy 79.01 gold 27 intent HarvestResourceIntent goal EarnIncome
+t 2100 total 0ac18b16deac3e97 economy a58c24308d38e01e bounties cbf29ce484222325 map d08a56b87a27c68a groups 0673cee9027ce939
+  a 76ff3ff53930a156 SwarmAgent_8 | pos (-9.110,3.349) hunger 40.83 energy 82.89 gold 55 intent none goal none
+  a 213f262cd4cfb03f SwarmAgent_6 | pos (16.933,0.744) hunger 40.59 energy 77.49 gold 27 intent WanderIntent goal EarnIncome
+  a 0befbb9dd4702713 SwarmAgent_0 | pos (22.817,1.151) hunger 40.83 energy 79.29 gold 72 intent HarvestResourceIntent goal EarnIncome
+  a 391c22a8abdd4d4d SwarmAgent_7 | pos (21.052,0.158) hunger 40.83 energy 77.55 gold 66 intent HarvestResourceIntent goal EarnIncome
+  a 49371aaf1e811341 SwarmAgent_4 | pos (-3.890,-15.140) hunger 40.11 energy 81.21 gold 20 intent none goal none
+  a 6d2706d145f7f661 SwarmAgent_3 | pos (10.864,-0.674) hunger 40.59 energy 79.01 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 1403a06b550c24c5 SwarmAgent_9 | pos (-7.331,3.282) hunger 40.83 energy 82.86 gold 21 intent none goal none
-  a b7e3df9538c6aabf SwarmAgent_11 | pos (-1.622,4.524) hunger 40.83 energy 82.48 gold 25 intent WanderIntent goal EarnIncome
+  a 42c52db1170bce84 SwarmAgent_11 | pos (-3.321,3.739) hunger 40.83 energy 82.48 gold 25 intent WanderIntent goal EarnIncome
   a 42f1aac988633646 SwarmAgent_2 | pos (-8.180,3.697) hunger 40.59 energy 81.62 gold 20 intent none goal none
-  a eb49162cc76f0f7b Drifter_1 | pos (-4.641,1.864) hunger 16.16 energy 91.85 gold 10 intent none goal none
-  a f37cc2a4ec8b9d17 SwarmAgent_10 | pos (-2.373,0.217) hunger 40.83 energy 82.40 gold 35 intent WanderIntent goal GatherAtAnchor
-  a 746881f6242bad3d SwarmAgent_1 | pos (-4.460,2.442) hunger 40.34 energy 78.11 gold 25 intent TradeIntent goal EarnIncome
+  a 1e37cd422c81618f Drifter_1 | pos (-9.390,2.537) hunger 39.12 energy 91.47 gold 14 intent WanderIntent goal EarnIncome
+  a ec0013a04c242163 SwarmAgent_10 | pos (-5.951,2.004) hunger 40.83 energy 82.40 gold 35 intent WanderIntent goal GatherAtAnchor
+  a c3f9b493b8239a19 SwarmAgent_1 | pos (17.753,-1.259) hunger 40.34 energy 78.73 gold 25 intent HarvestResourceIntent goal EarnIncome
   a 2177cb353114807a SwarmAgent_5 | pos (-8.155,2.771) hunger 40.83 energy 81.44 gold 25 intent none goal none
-t 2200 total 04530a04cf9f99b6 economy abee81f81c0e2da8 bounties cbf29ce484222325 map 544df0c5b7fc99af groups 0673cee9027ce939
-  a 488272d50936125b SwarmAgent_8 | pos (-9.110,3.349) hunger 41.83 energy 82.51 gold 55 intent none goal none
-  a 85ec83b57021f9a6 SwarmAgent_6 | pos (17.890,0.950) hunger 41.58 energy 76.42 gold 27 intent WanderIntent goal EarnIncome
-  a d47b0a13eb50babe SwarmAgent_0 | pos (22.817,1.151) hunger 41.83 energy 78.11 gold 72 intent HarvestResourceIntent goal EarnIncome
-  a 2ccc738527e7885b SwarmAgent_7 | pos (18.265,-1.815) hunger 41.83 energy 76.37 gold 66 intent HarvestResourceIntent goal EarnIncome
-  a 4f821df3e641c1bd SwarmAgent_4 | pos (11.238,1.498) hunger 41.10 energy 79.82 gold 20 intent none goal none
-  a ba29cf419c22dde9 SwarmAgent_3 | pos (16.993,-1.437) hunger 41.58 energy 77.84 gold 27 intent HarvestResourceIntent goal EarnIncome
+t 2200 total 6a696812fb7bcfb9 economy a58c24308d38e01e bounties cbf29ce484222325 map d08a56b87a27c68a groups 0673cee9027ce939
+  a c6ce5d870f1e8ce6 SwarmAgent_8 | pos (-9.110,3.349) hunger 41.83 energy 82.50 gold 55 intent none goal none
+  a 3b9a3c17768d6399 SwarmAgent_6 | pos (-3.008,2.287) hunger 41.58 energy 76.31 gold 27 intent WanderIntent goal EarnIncome
+  a 0bd86463b30affed SwarmAgent_0 | pos (22.240,0.989) hunger 41.83 energy 78.11 gold 72 intent WanderIntent goal EarnIncome
+  a c581896ff5591427 SwarmAgent_7 | pos (18.113,-1.920) hunger 41.83 energy 76.37 gold 66 intent HarvestResourceIntent goal EarnIncome
+  a eca7b4ac53f625af SwarmAgent_4 | pos (-3.890,-15.140) hunger 41.10 energy 80.81 gold 20 intent none goal none
+  a a47e0c5c2bf49f13 SwarmAgent_3 | pos (17.016,-1.440) hunger 41.58 energy 77.84 gold 27 intent HarvestResourceIntent goal EarnIncome
   a 5f86687e013d7b40 SwarmAgent_9 | pos (-7.331,3.282) hunger 41.83 energy 82.47 gold 21 intent none goal none
-  a 9ff4922d0b0a263d SwarmAgent_11 | pos (5.293,19.842) hunger 41.83 energy 81.31 gold 25 intent WanderIntent goal EarnIncome
+  a c6d83a057266b97a SwarmAgent_11 | pos (5.390,18.066) hunger 41.83 energy 81.31 gold 25 intent WanderIntent goal EarnIncome
   a 18cd7f13d72f0afc SwarmAgent_2 | pos (-8.180,3.697) hunger 41.58 energy 81.23 gold 20 intent none goal none
-  a 9d2728a68cf89919 Drifter_1 | pos (-4.641,1.864) hunger 17.15 energy 91.45 gold 10 intent none goal none
-  a 78a59e9dddf8569d SwarmAgent_10 | pos (0.225,-1.079) hunger 41.83 energy 81.89 gold 35 intent IdleIntent goal GatherAtAnchor
-  a 52a4fb8b5727d096 SwarmAgent_1 | pos (8.336,0.145) hunger 41.33 energy 77.20 gold 31 intent HarvestResourceIntent goal EarnIncome
+  a 8c6887cb4bc929c0 Drifter_1 | pos (-20.243,11.490) hunger 40.11 energy 90.29 gold 14 intent WanderIntent goal EarnIncome
+  a 4f57af8fe66b9e76 SwarmAgent_10 | pos (0.225,-1.079) hunger 41.83 energy 81.73 gold 35 intent IdleIntent goal GatherAtAnchor
+  a 3d7446faee33d961 SwarmAgent_1 | pos (-1.544,1.817) hunger 41.33 energy 77.55 gold 25 intent WanderIntent goal EarnIncome
   a 290c5256d4228c15 SwarmAgent_5 | pos (-8.155,2.771) hunger 41.83 energy 81.05 gold 25 intent none goal none
-t 2300 total 9d58bb831825d71f economy abee81f81c0e2da8 bounties cbf29ce484222325 map e0d5aa1bd9651908 groups 0673cee9027ce939
-  a d7506877c5671e1b SwarmAgent_8 | pos (-0.662,-0.687) hunger 42.82 energy 81.79 gold 55 intent IdleIntent goal GatherAtAnchor
-  a ae5feff0aef01f08 SwarmAgent_6 | pos (-1.896,2.164) hunger 42.57 energy 75.24 gold 27 intent WanderIntent goal EarnIncome
-  a d63024d97219dc40 SwarmAgent_0 | pos (6.599,1.475) hunger 42.82 energy 76.94 gold 72 intent WanderIntent goal EarnIncome
-  a c6d7caa85a5a50e7 SwarmAgent_7 | pos (8.898,-0.327) hunger 42.82 energy 75.19 gold 66 intent WanderIntent goal EarnIncome
-  a 999968a103ecfef7 SwarmAgent_4 | pos (11.238,1.498) hunger 42.09 energy 79.42 gold 20 intent none goal none
-  a 1f5f579e293a7cc8 SwarmAgent_3 | pos (14.036,-0.931) hunger 42.57 energy 76.66 gold 27 intent WanderIntent goal EarnIncome
-  a e2eb728ab6c6cf83 SwarmAgent_9 | pos (-7.331,3.282) hunger 42.82 energy 82.08 gold 21 intent none goal none
-  a 4cf55498bf82b6df SwarmAgent_11 | pos (6.471,2.932) hunger 42.82 energy 80.13 gold 25 intent WanderIntent goal EarnIncome
-  a e4b4def23a6f29b1 SwarmAgent_2 | pos (-8.180,3.697) hunger 42.57 energy 80.84 gold 20 intent none goal none
-  a 22d55f0287bf02b4 Drifter_1 | pos (-4.641,1.864) hunger 18.14 energy 91.06 gold 10 intent none goal none
-  a fd930250cdbeb147 SwarmAgent_10 | pos (0.225,-1.079) hunger 42.82 energy 81.49 gold 35 intent IdleIntent goal GatherAtAnchor
-  a 1726fd1a9526741a SwarmAgent_1 | pos (17.422,-1.367) hunger 42.32 energy 76.02 gold 31 intent HarvestResourceIntent goal EarnIncome
-  a da0d4ef0fd8b4442 SwarmAgent_5 | pos (-8.155,2.771) hunger 42.82 energy 80.65 gold 25 intent none goal none
-t 2400 total 85309baa4fc5cf8e economy 36500a0b7da44855 bounties cbf29ce484222325 map c009485b01577508 groups 0673cee9027ce939
-  a 817243cd13a4e113 SwarmAgent_8 | pos (-0.662,-0.687) hunger 43.81 energy 81.39 gold 55 intent IdleIntent goal GatherAtAnchor
-  a ce2dc633fb8327c7 SwarmAgent_6 | pos (-4.485,2.401) hunger 43.56 energy 74.75 gold 33 intent none goal none
-  a b2ea1a6d31fc00a0 SwarmAgent_0 | pos (-3.563,2.349) hunger 43.81 energy 76.13 gold 72 intent TradeIntent goal EarnIncome
-  a d40b89918a442657 SwarmAgent_7 | pos (-3.638,1.950) hunger 43.81 energy 74.40 gold 66 intent TradeIntent goal EarnIncome
-  a 59df44f803f7ca87 SwarmAgent_4 | pos (8.620,0.507) hunger 43.09 energy 78.91 gold 20 intent WanderIntent goal GatherAtAnchor
-  a 8be769f85cf5ade5 SwarmAgent_3 | pos (-3.187,1.946) hunger 43.56 energy 75.59 gold 27 intent WanderIntent goal EarnIncome
-  a b5ac863752673df8 SwarmAgent_9 | pos (-2.806,0.720) hunger 43.81 energy 81.45 gold 21 intent WanderIntent goal GatherAtAnchor
-  a 3d5d79d7ec9b8608 SwarmAgent_11 | pos (-1.763,0.985) hunger 43.81 energy 79.07 gold 25 intent WanderIntent goal EarnIncome
-  a 701fbc35e372594b SwarmAgent_2 | pos (-5.736,2.329) hunger 43.56 energy 80.33 gold 20 intent WanderIntent goal GatherAtAnchor
-  a 5b0684cf0c34fa9b Drifter_1 | pos (-2.221,0.456) hunger 19.13 energy 90.57 gold 10 intent WanderIntent goal GatherAtAnchor
-  a 63e821f228fe125e SwarmAgent_10 | pos (0.225,-1.079) hunger 43.81 energy 81.10 gold 35 intent none goal none
-  a 2ba5fdf3e6841251 SwarmAgent_1 | pos (17.422,-1.367) hunger 43.31 energy 74.84 gold 31 intent HarvestResourceIntent goal EarnIncome
-  a 54db112df4268cc1 SwarmAgent_5 | pos (-5.621,1.581) hunger 43.81 energy 80.14 gold 25 intent WanderIntent goal GatherAtAnchor
-t 2500 total d38d97ffffdfd42a economy 36500a0b7da44855 bounties cbf29ce484222325 map 6d7636e6985aee26 groups 0673cee9027ce939
-  a 1513c69bb7ca67d6 SwarmAgent_8 | pos (-0.662,-0.687) hunger 44.80 energy 81.00 gold 55 intent IdleIntent goal GatherAtAnchor
-  a 92861be036f83f85 SwarmAgent_6 | pos (-4.485,2.401) hunger 44.55 energy 74.35 gold 33 intent none goal none
-  a de71cb8b701aa384 SwarmAgent_0 | pos (-0.799,-0.180) hunger 44.80 energy 75.40 gold 72 intent WanderIntent goal GatherAtAnchor
-  a 9f8006fcc582fc2d SwarmAgent_7 | pos (-0.260,-0.037) hunger 44.80 energy 73.70 gold 66 intent WanderIntent goal GatherAtAnchor
-  a 8b61871cab39a2a6 SwarmAgent_4 | pos (3.870,-1.292) hunger 44.08 energy 78.32 gold 20 intent IdleIntent goal GatherAtAnchor
-  a 66346b467733c63e SwarmAgent_3 | pos (0.420,0.164) hunger 44.55 energy 74.71 gold 27 intent IdleIntent goal GatherAtAnchor
-  a 9039317ac76fd725 SwarmAgent_9 | pos (0.133,-0.140) hunger 44.80 energy 80.89 gold 21 intent IdleIntent goal GatherAtAnchor
-  a d25c0422b704b93f SwarmAgent_11 | pos (-19.487,4.118) hunger 44.80 energy 77.89 gold 25 intent WanderIntent goal EarnIncome
-  a 1171f5026ba00e2c SwarmAgent_2 | pos (-1.019,-0.891) hunger 44.55 energy 79.43 gold 20 intent WanderIntent goal GatherAtAnchor
-  a 253b64fb5af29ad4 Drifter_1 | pos (-0.327,-0.439) hunger 20.12 energy 90.17 gold 10 intent IdleIntent goal GatherAtAnchor
-  a b671e2278ecb585a SwarmAgent_10 | pos (0.225,-1.079) hunger 44.80 energy 80.71 gold 35 intent none goal none
-  a fda16cfdf1ecfb6e SwarmAgent_1 | pos (-0.930,1.663) hunger 44.31 energy 73.89 gold 31 intent WanderIntent goal EarnIncome
-  a 5c3a997eb5c946c3 SwarmAgent_5 | pos (-0.700,-1.214) hunger 44.80 energy 79.48 gold 25 intent IdleIntent goal GatherAtAnchor
-t 2600 total be3cfa7dba6ffa63 economy b605f66d7877ea19 bounties cbf29ce484222325 map ae75ff300c0c2462 groups 0673cee9027ce939
+t 2300 total 1ed241d409c8fa73 economy fdc93ff0285564e3 bounties cbf29ce484222325 map 345b8fea5531949e groups 0673cee9027ce939
+  a 5fd210bb35f3fa2e SwarmAgent_8 | pos (-0.662,-0.687) hunger 42.82 energy 81.78 gold 55 intent IdleIntent goal GatherAtAnchor
+  a af7565fb5ccfc3ac SwarmAgent_6 | pos (-4.503,2.403) hunger 42.57 energy 75.86 gold 33 intent none goal none
+  a b22de6376e6651a2 SwarmAgent_0 | pos (2.361,1.901) hunger 42.82 energy 76.94 gold 72 intent WanderIntent goal EarnIncome
+  a 418da7527a42e943 SwarmAgent_7 | pos (3.997,0.611) hunger 42.82 energy 75.19 gold 66 intent WanderIntent goal EarnIncome
+  a 425e51cf6f687990 SwarmAgent_4 | pos (-0.209,-14.195) hunger 42.09 energy 80.42 gold 20 intent RecreateIntent goal Recreate
+  a 0bf5b34923c848fd SwarmAgent_3 | pos (14.059,-0.934) hunger 42.57 energy 76.66 gold 27 intent WanderIntent goal EarnIncome
+  a dbee72ebbb75ad70 SwarmAgent_9 | pos (-4.024,1.410) hunger 42.82 energy 81.92 gold 21 intent WanderIntent goal GatherAtAnchor
+  a 61cf16ce4747ef63 SwarmAgent_11 | pos (6.351,4.728) hunger 42.82 energy 80.13 gold 25 intent WanderIntent goal EarnIncome
+  a ac3a9c4ac0c65e4d SwarmAgent_2 | pos (-4.864,1.841) hunger 42.57 energy 80.68 gold 20 intent WanderIntent goal GatherAtAnchor
+  a babf61321a19df6b Drifter_1 | pos (-21.500,5.700) hunger 41.10 energy 89.40 gold 14 intent WanderIntent goal GatherAtAnchor
+  a 9178cc062be33f52 SwarmAgent_10 | pos (0.225,-1.079) hunger 42.82 energy 81.34 gold 35 intent IdleIntent goal GatherAtAnchor
+  a 399f2be185330ee2 SwarmAgent_1 | pos (-1.291,0.385) hunger 42.32 energy 76.96 gold 25 intent WanderIntent goal GatherAtAnchor
+  a cc628334e0496afb SwarmAgent_5 | pos (-4.716,1.155) hunger 42.82 energy 80.50 gold 25 intent WanderIntent goal GatherAtAnchor
+t 2400 total dfecfb6a96a490e3 economy fdc93ff0285564e3 bounties cbf29ce484222325 map 425020fdeadb6c58 groups 0673cee9027ce939
+  a 5f352dda41c4d22d SwarmAgent_8 | pos (-0.662,-0.687) hunger 43.81 energy 81.39 gold 55 intent IdleIntent goal GatherAtAnchor
+  a ea883fc6948bff4d SwarmAgent_6 | pos (-4.503,2.403) hunger 43.56 energy 75.46 gold 33 intent none goal none
+  a 63ea8bc937b56e87 SwarmAgent_0 | pos (0.342,0.171) hunger 43.81 energy 76.13 gold 72 intent IdleIntent goal GatherAtAnchor
+  a ae2ffb086ca078e6 SwarmAgent_7 | pos (-0.662,-0.039) hunger 43.81 energy 74.37 gold 66 intent WanderIntent goal GatherAtAnchor
+  a ffedf2b4446bb50a SwarmAgent_4 | pos (4.057,3.629) hunger 43.09 energy 80.03 gold 20 intent RecreateIntent goal Recreate
+  a c1e8a88ab23d7d7a SwarmAgent_3 | pos (-2.385,1.167) hunger 43.56 energy 75.66 gold 27 intent WanderIntent goal GatherAtAnchor
+  a 634703b0aae6e9f2 SwarmAgent_9 | pos (-0.658,-1.138) hunger 43.81 energy 81.35 gold 21 intent IdleIntent goal GatherAtAnchor
+  a b2e810f4db79517b SwarmAgent_11 | pos (3.995,-1.852) hunger 43.81 energy 79.11 gold 25 intent IdleIntent goal GatherAtAnchor
+  a 936eae148d4e79c8 SwarmAgent_2 | pos (0.111,-0.171) hunger 43.56 energy 80.10 gold 20 intent IdleIntent goal GatherAtAnchor
+  a dad5b8b546b5f38d Drifter_1 | pos (-3.245,0.880) hunger 42.09 energy 88.22 gold 14 intent WanderIntent goal GatherAtAnchor
+  a 720084774f3cb4c5 SwarmAgent_10 | pos (0.225,-1.079) hunger 43.81 energy 80.94 gold 35 intent none goal none
+  a 81dfbeef53911dd1 SwarmAgent_1 | pos (-0.319,-0.319) hunger 43.31 energy 76.57 gold 25 intent IdleIntent goal GatherAtAnchor
+  a 8cda049bd30b4931 SwarmAgent_5 | pos (-1.097,-0.653) hunger 43.81 energy 79.73 gold 25 intent WanderIntent goal GatherAtAnchor
+t 2500 total 3884d5ffd9fdc658 economy fdc93ff0285564e3 bounties cbf29ce484222325 map 98da900386dae7cd groups 0673cee9027ce939
+  a 0117e6aa89680af0 SwarmAgent_8 | pos (-0.662,-0.687) hunger 44.80 energy 81.00 gold 55 intent IdleIntent goal GatherAtAnchor
+  a 652f0bd8f3ffeaa7 SwarmAgent_6 | pos (-4.503,2.403) hunger 44.55 energy 75.07 gold 33 intent none goal none
+  a 10902bf2a6d5e2bc SwarmAgent_0 | pos (0.342,0.171) hunger 44.80 energy 75.74 gold 72 intent IdleIntent goal GatherAtAnchor
+  a f63be556188ee49c SwarmAgent_7 | pos (-0.070,0.201) hunger 44.80 energy 73.43 gold 66 intent WanderIntent goal GatherAtAnchor
+  a 72cddbcd3d4a9b4b SwarmAgent_4 | pos (1.520,19.898) hunger 44.08 energy 79.64 gold 20 intent RecreateIntent goal Recreate
+  a 6d76053ca066b9a9 SwarmAgent_3 | pos (-0.625,-0.053) hunger 44.55 energy 74.83 gold 27 intent WanderIntent goal GatherAtAnchor
+  a 724967d8363e8d6c SwarmAgent_9 | pos (-0.658,-1.138) hunger 44.80 energy 80.96 gold 21 intent IdleIntent goal GatherAtAnchor
+  a a8a376c0861f514e SwarmAgent_11 | pos (3.995,-1.852) hunger 44.80 energy 78.72 gold 25 intent IdleIntent goal GatherAtAnchor
+  a 79e9d18401840ad3 SwarmAgent_2 | pos (0.111,-0.171) hunger 44.55 energy 79.71 gold 20 intent IdleIntent goal GatherAtAnchor
+  a 9a98bde78132edc7 Drifter_1 | pos (-0.931,-1.611) hunger 43.09 energy 87.64 gold 14 intent IdleIntent goal GatherAtAnchor
+  a 0cd33e3c17a80c41 SwarmAgent_10 | pos (0.225,-1.079) hunger 44.80 energy 80.55 gold 35 intent none goal none
+  a 0f3120f28c131f93 SwarmAgent_1 | pos (-0.319,-0.319) hunger 44.31 energy 76.17 gold 25 intent IdleIntent goal GatherAtAnchor
+  a 6ea3a37432a775f4 SwarmAgent_5 | pos (-0.387,-1.498) hunger 44.80 energy 79.13 gold 25 intent IdleIntent goal GatherAtAnchor
+t 2600 total 62e4f54d93a1239c economy e45b5c598691ed1f bounties cbf29ce484222325 map 63e2e321f26915fd groups 0673cee9027ce939
   a bccd4790cc6dab84 SwarmAgent_8 | pos (-0.662,-0.687) hunger 45.79 energy 80.61 gold 55 intent IdleIntent goal GatherAtAnchor
-  a c9973ccae2461510 SwarmAgent_6 | pos (-3.115,2.117) hunger 45.55 energy 73.90 gold 78 intent HarvestResourceIntent goal EarnIncome
-  a 763ec9ecad555353 SwarmAgent_0 | pos (-3.778,1.402) hunger 45.79 energy 74.70 gold 72 intent TradeIntent goal LiquidateSalvage
-  a c0b8778e3e43a1d2 SwarmAgent_7 | pos (-4.601,1.950) hunger 45.79 energy 72.98 gold 66 intent TradeIntent goal LiquidateSalvage
-  a 0b962738ae9851ce SwarmAgent_4 | pos (3.870,-1.292) hunger 45.07 energy 77.92 gold 20 intent IdleIntent goal GatherAtAnchor
-  a 726405ced0f159f2 SwarmAgent_3 | pos (0.420,0.164) hunger 45.55 energy 74.32 gold 27 intent IdleIntent goal GatherAtAnchor
-  a 6216629c5de59080 SwarmAgent_9 | pos (0.133,-0.140) hunger 45.79 energy 80.50 gold 21 intent IdleIntent goal GatherAtAnchor
-  a b0856d90b3c9f88a SwarmAgent_11 | pos (-22.000,12.000) hunger 45.79 energy 76.72 gold 25 intent HarvestResourceIntent goal EarnIncome
-  a 48778a5ea7a15d06 SwarmAgent_2 | pos (-0.857,-1.612) hunger 45.55 energy 78.84 gold 20 intent IdleIntent goal GatherAtAnchor
-  a f4a370d2c458d5e5 Drifter_1 | pos (-0.327,-0.439) hunger 21.12 energy 89.78 gold 10 intent IdleIntent goal GatherAtAnchor
-  a 526f57fb4de8c3e1 SwarmAgent_10 | pos (-0.127,-0.814) hunger 45.79 energy 79.81 gold 35 intent WanderIntent goal ArmForFight
-  a 834afdbd20dd82f7 SwarmAgent_1 | pos (-3.126,1.215) hunger 45.30 energy 73.01 gold 31 intent WanderIntent goal LiquidateSalvage
-  a c9c3219f05d1ea3c SwarmAgent_5 | pos (-0.700,-1.214) hunger 45.79 energy 79.09 gold 25 intent IdleIntent goal GatherAtAnchor
-t 2700 total 4ebafc44405faf39 economy 4f664f262c85fb38 bounties cbf29ce484222325 map a49430f100ad1ad0 groups 0673cee9027ce939
+  a 5304cb3bb46772ee SwarmAgent_6 | pos (-3.330,1.744) hunger 45.55 energy 74.61 gold 78 intent WanderIntent goal GatherAtAnchor
+  a fbdea148b981ce93 SwarmAgent_0 | pos (-0.221,0.378) hunger 45.79 energy 75.32 gold 72 intent WanderIntent goal LiquidateSalvage
+  a 8cea10efd50e95d3 SwarmAgent_7 | pos (-4.587,1.998) hunger 45.79 energy 72.60 gold 66 intent TradeIntent goal LiquidateSalvage
+  a 952c68f1332915d1 SwarmAgent_4 | pos (3.845,27.094) hunger 45.07 energy 78.48 gold 20 intent RecreateIntent goal Recreate
+  a 28d6fa0ce562ca26 SwarmAgent_3 | pos (-3.866,1.582) hunger 45.55 energy 73.84 gold 27 intent TradeIntent goal LiquidateSalvage
+  a 8cc7812d040cbc5c SwarmAgent_9 | pos (-4.093,1.172) hunger 45.79 energy 80.47 gold 21 intent TradeIntent goal LiquidateSalvage
+  a 6360f42fdb36519d SwarmAgent_11 | pos (2.528,-1.213) hunger 45.79 energy 78.26 gold 25 intent WanderIntent goal LiquidateSalvage
+  a 9ba43f4a4b64ec44 SwarmAgent_2 | pos (0.569,-0.372) hunger 45.55 energy 79.04 gold 20 intent WanderIntent goal LiquidateSalvage
+  a 66e4a926c566347b Drifter_1 | pos (-0.931,-1.611) hunger 44.08 energy 87.25 gold 14 intent IdleIntent goal GatherAtAnchor
+  a 8364d6cc90b67452 SwarmAgent_10 | pos (-0.367,-0.962) hunger 45.79 energy 79.65 gold 35 intent WanderIntent goal ArmForFight
+  a fd0b3e697fc693d5 SwarmAgent_1 | pos (-0.319,-0.319) hunger 45.30 energy 75.78 gold 25 intent IdleIntent goal GatherAtAnchor
+  a 279f6f8a491163b8 SwarmAgent_5 | pos (-0.387,-1.498) hunger 45.79 energy 78.74 gold 25 intent IdleIntent goal GatherAtAnchor
+t 2700 total f128000e07b27339 economy 86fc15e8cc3d5a7c bounties cbf29ce484222325 map 1b9002361418ea77 groups 0673cee9027ce939
   a 284c8f18ee81953c SwarmAgent_8 | pos (-0.662,-0.687) hunger 46.79 energy 80.21 gold 55 intent IdleIntent goal GatherAtAnchor
-  a 2445a39a63378f9d SwarmAgent_6 | pos (15.962,-3.192) hunger 46.54 energy 72.96 gold 78 intent HarvestResourceIntent goal EarnIncome
-  a 7b0f33f6254ad818 SwarmAgent_0 | pos (-3.778,1.402) hunger 46.79 energy 74.30 gold 78 intent TradeIntent goal ArmForFight
-  a 3ea8e3ec3a0a30d2 SwarmAgent_7 | pos (-4.601,1.950) hunger 46.79 energy 72.58 gold 60 intent HarvestResourceIntent goal EarnIncome
-  a 676c89621aa26024 SwarmAgent_4 | pos (15.782,-0.708) hunger 46.06 energy 77.08 gold 20 intent HarvestResourceIntent goal EarnIncome
-  a 2d32b1187c934894 SwarmAgent_3 | pos (0.420,0.164) hunger 46.54 energy 73.92 gold 27 intent IdleIntent goal GatherAtAnchor
-  a 7a5815fae699746e SwarmAgent_9 | pos (-3.779,0.870) hunger 46.79 energy 79.81 gold 21 intent WanderIntent goal LiquidateSalvage
-  a 164a94eb75e17d24 SwarmAgent_11 | pos (-22.000,12.000) hunger 46.79 energy 75.54 gold 25 intent HarvestResourceIntent goal EarnIncome
-  a 4ab34206b216d90f SwarmAgent_2 | pos (-0.857,-1.612) hunger 46.54 energy 78.45 gold 20 intent IdleIntent goal GatherAtAnchor
-  a a082d3b9fd915d10 Drifter_1 | pos (-13.828,3.057) hunger 22.11 energy 88.77 gold 10 intent HarvestResourceIntent goal EarnIncome
-  a 6e8e90cd9fb3f642 SwarmAgent_10 | pos (-3.749,1.807) hunger 46.79 energy 78.87 gold 35 intent TradeIntent goal ArmForFight
-  a 9fcaf7c86ae0d15e SwarmAgent_1 | pos (-5.909,1.844) hunger 46.29 energy 72.40 gold 37 intent HarvestResourceIntent goal EarnIncome
-  a 4b3291568f45468a SwarmAgent_5 | pos (-4.155,1.068) hunger 46.79 energy 78.54 gold 25 intent TradeIntent goal LiquidateSalvage
-t 2800 total b5dc51cefb0f2562 economy b6a4ea076f6a0b38 bounties cbf29ce484222325 map 9ac134ae42e77998 groups 0673cee9027ce939
-  a 55fb3bb3a03c5711 SwarmAgent_8 | pos (-10.048,3.308) hunger 47.78 energy 79.17 gold 55 intent HarvestResourceIntent goal EarnIncome
-  a d7963c9fb57428e3 SwarmAgent_6 | pos (24.943,-15.828) hunger 47.53 energy 71.78 gold 78 intent HarvestResourceIntent goal EarnIncome
-  a 5fb52475cc936fd2 SwarmAgent_0 | pos (-21.500,4.500) hunger 47.78 energy 73.18 gold 66 intent HarvestResourceIntent goal EarnIncome
-  a 0433d9c890bd541c SwarmAgent_7 | pos (13.321,1.109) hunger 47.78 energy 71.40 gold 60 intent HarvestResourceIntent goal EarnIncome
-  a 8fa6e0b20cdc6bc6 SwarmAgent_4 | pos (22.832,0.757) hunger 47.06 energy 75.90 gold 20 intent HarvestResourceIntent goal EarnIncome
-  a 65aec036a6f92ac6 SwarmAgent_3 | pos (-3.655,1.831) hunger 47.53 energy 73.16 gold 27 intent TradeIntent goal LiquidateSalvage
-  a 7b7c60c9fce4f9b7 SwarmAgent_9 | pos (-1.370,-0.045) hunger 47.78 energy 79.20 gold 26 intent WanderIntent goal GatherAtAnchor
-  a 5ee82d948411bd53 SwarmAgent_11 | pos (-22.000,12.000) hunger 47.78 energy 74.36 gold 25 intent HarvestResourceIntent goal EarnIncome
-  a 0d07b1756bd1d218 SwarmAgent_2 | pos (-4.828,1.563) hunger 47.53 energy 77.84 gold 20 intent TradeIntent goal LiquidateSalvage
-  a 5fdcbad0ef7f897c Drifter_1 | pos (-13.828,3.057) hunger 23.10 energy 87.60 gold 10 intent HarvestResourceIntent goal EarnIncome
-  a f28ee6fb7ecaaf4c SwarmAgent_10 | pos (-11.677,3.596) hunger 47.78 energy 78.12 gold 35 intent HarvestResourceIntent goal EarnIncome
-  a 77c2a0d6e4e80a4b SwarmAgent_1 | pos (-21.500,8.100) hunger 47.28 energy 71.23 gold 37 intent HarvestResourceIntent goal EarnIncome
-  a 716ca43c00c7a86a SwarmAgent_5 | pos (-12.500,3.500) hunger 47.78 energy 77.79 gold 30 intent HarvestResourceIntent goal EarnIncome
-t 2900 total aa4e454e4124341d economy 48e8c43a14dc9d0b bounties cbf29ce484222325 map fe0beba63a21bf05 groups 0673cee9027ce939
-  a 3c96f28f7467fe3a SwarmAgent_8 | pos (-21.500,9.300) hunger 48.77 energy 78.00 gold 55 intent HarvestResourceIntent goal EarnIncome
-  a f62bf9a76865d6a8 SwarmAgent_6 | pos (24.943,-15.828) hunger 48.52 energy 70.60 gold 78 intent HarvestResourceIntent goal EarnIncome
-  a 75a0fb5ec902792d SwarmAgent_0 | pos (-23.404,5.312) hunger 48.77 energy 72.01 gold 66 intent HarvestResourceIntent goal EarnIncome
-  a e0c88bacbc6518d5 SwarmAgent_7 | pos (21.428,0.451) hunger 48.66 energy 70.35 gold 60 intent HarvestResourceIntent goal EarnIncome
-  a 1e9eb0709d7c2c6d SwarmAgent_4 | pos (20.835,0.878) hunger 48.05 energy 74.72 gold 20 intent WanderIntent goal EarnIncome
-  a dd8f923757dc8bd2 SwarmAgent_3 | pos (-3.655,1.831) hunger 48.52 energy 72.77 gold 33 intent TradeIntent goal LiquidateSalvage
-  a 7aa5a9d5644b6e1b SwarmAgent_9 | pos (0.270,-0.997) hunger 48.77 energy 78.73 gold 26 intent IdleIntent goal GatherAtAnchor
-  a f3989ac9d6983207 SwarmAgent_11 | pos (-15.624,4.159) hunger 48.77 energy 73.18 gold 25 intent WanderIntent goal EarnIncome
-  a 753d53e9debdce3c SwarmAgent_2 | pos (-14.380,3.624) hunger 48.52 energy 77.04 gold 25 intent HarvestResourceIntent goal EarnIncome
-  a 20ecaab396a45272 Drifter_1 | pos (-13.828,3.057) hunger 24.09 energy 86.42 gold 10 intent HarvestResourceIntent goal EarnIncome
-  a 96abe5d0416c5fbc SwarmAgent_10 | pos (-21.345,10.569) hunger 48.77 energy 76.95 gold 35 intent HarvestResourceIntent goal EarnIncome
-  a c3700b8e25900b92 SwarmAgent_1 | pos (-21.500,11.500) hunger 48.28 energy 70.05 gold 37 intent HarvestResourceIntent goal EarnIncome
-  a fba68c855148c7ec SwarmAgent_5 | pos (-21.762,10.735) hunger 48.77 energy 76.62 gold 30 intent HarvestResourceIntent goal EarnIncome
-t 3000 total 541308e718c63f60 economy baedf2b95051fef5 bounties cbf29ce484222325 map 71f48f208af999bb groups 0673cee9027ce939
-  a fa167c0cb101c3ed SwarmAgent_8 | pos (-21.055,2.644) hunger 49.76 energy 76.83 gold 55 intent HarvestResourceIntent goal EarnIncome
-  a aaea7d9616710285 SwarmAgent_6 | pos (24.620,-15.096) hunger 49.52 energy 69.42 gold 78 intent WanderIntent goal EarnIncome
-  a 365a6366c1843ed7 SwarmAgent_0 | pos (-23.983,4.037) hunger 49.76 energy 70.83 gold 66 intent HarvestResourceIntent goal EarnIncome
-  a 1d00ee4dd9dde559 SwarmAgent_7 | pos (12.741,2.247) hunger 49.52 energy 69.35 gold 60 intent HarvestResourceIntent goal EarnIncome
-  a 3d80e3fc266aba3e SwarmAgent_4 | pos (0.872,2.085) hunger 49.04 energy 73.55 gold 20 intent WanderIntent goal EarnIncome
-  a 234cd612639c79fb SwarmAgent_3 | pos (-13.828,3.057) hunger 49.52 energy 71.62 gold 38 intent HarvestResourceIntent goal EarnIncome
-  a 3855f86c32c4517f SwarmAgent_9 | pos (0.270,-0.997) hunger 49.76 energy 78.33 gold 26 intent IdleIntent goal GatherAtAnchor
-  a d3eae6ead934f99e SwarmAgent_11 | pos (-7.335,3.274) hunger 49.76 energy 72.46 gold 25 intent TradeIntent goal EarnIncome
-  a a9cae6b354b421fb SwarmAgent_2 | pos (-21.260,10.559) hunger 49.52 energy 75.86 gold 25 intent HarvestResourceIntent goal EarnIncome
-  a d17dad0b92c55e33 Drifter_1 | pos (-7.510,2.606) hunger 25.08 energy 85.73 gold 10 intent TradeIntent goal EarnIncome
-  a 33b02d4d85ca4140 SwarmAgent_10 | pos (-22.523,3.766) hunger 49.76 energy 75.79 gold 35 intent HarvestResourceIntent goal EarnIncome
-  a 235326f1115e723d SwarmAgent_1 | pos (-21.500,11.500) hunger 49.27 energy 68.87 gold 37 intent HarvestResourceIntent goal EarnIncome
-  a 2b3d43d6942809a8 SwarmAgent_5 | pos (-22.287,11.017) hunger 49.76 energy 75.44 gold 30 intent HarvestResourceIntent goal EarnIncome
+  a 361cf01dcd5fcb45 SwarmAgent_6 | pos (4.772,-0.186) hunger 46.54 energy 73.58 gold 78 intent HarvestResourceIntent goal EarnIncome
+  a 2c9455a72a91211e SwarmAgent_0 | pos (-3.674,2.076) hunger 46.79 energy 74.76 gold 78 intent TradeIntent goal ArmForFight
+  a 4156f2bc0ede8e48 SwarmAgent_7 | pos (-4.587,1.998) hunger 46.79 energy 72.21 gold 72 intent TradeIntent goal ArmForFight
+  a 8b068eae312b3686 SwarmAgent_4 | pos (7.540,23.899) hunger 46.06 energy 77.30 gold 20 intent RecreateIntent goal Recreate
+  a 74f671dd421cee5f SwarmAgent_3 | pos (-3.866,1.582) hunger 46.54 energy 73.45 gold 33 intent TradeIntent goal LiquidateSalvage
+  a caa44e7f5aa11efa SwarmAgent_9 | pos (-1.872,-0.063) hunger 46.79 energy 79.66 gold 26 intent WanderIntent goal GatherAtAnchor
+  a 07907230c923add0 SwarmAgent_11 | pos (-3.955,1.060) hunger 46.79 energy 77.20 gold 25 intent WanderIntent goal LiquidateSalvage
+  a 329114d9313e7443 SwarmAgent_2 | pos (-3.416,1.752) hunger 46.54 energy 77.97 gold 20 intent WanderIntent goal LiquidateSalvage
+  a 13c27dbdec84d415 Drifter_1 | pos (-3.786,0.488) hunger 45.07 energy 86.70 gold 14 intent HarvestResourceIntent goal EarnIncome
+  a 325217b34cffcf4e SwarmAgent_10 | pos (-4.503,0.861) hunger 46.79 energy 78.92 gold 35 intent TradeIntent goal ArmForFight
+  a 4998adacedfa0ee6 SwarmAgent_1 | pos (-0.319,-0.319) hunger 46.29 energy 75.39 gold 25 intent IdleIntent goal GatherAtAnchor
+  a ff67c347d99742df SwarmAgent_5 | pos (-4.697,0.494) hunger 46.79 energy 77.85 gold 25 intent WanderIntent goal LiquidateSalvage
+t 2800 total 09fb8594c67446db economy 4ef12e66a80a6e54 bounties cbf29ce484222325 map 18bfd25eeeef5197 groups 0673cee9027ce939
+  a d0973f4f0b612cf4 SwarmAgent_8 | pos (-13.766,2.411) hunger 47.78 energy 79.18 gold 55 intent HarvestResourceIntent goal EarnIncome
+  a be013fcd0fd8fdd8 SwarmAgent_6 | pos (22.394,-7.510) hunger 47.53 energy 72.41 gold 78 intent HarvestResourceIntent goal EarnIncome
+  a 9f43c33e9d0964a5 SwarmAgent_0 | pos (-10.323,3.185) hunger 47.78 energy 74.09 gold 78 intent HarvestResourceIntent goal EarnIncome
+  a 81e3392d8205d145 SwarmAgent_7 | pos (-13.828,3.057) hunger 47.78 energy 71.03 gold 60 intent HarvestResourceIntent goal EarnIncome
+  a 10bfe5e5ba762785 SwarmAgent_4 | pos (0.928,22.517) hunger 47.06 energy 76.12 gold 20 intent RecreateIntent goal Recreate
+  a 56ef740bafcdcd0d SwarmAgent_3 | pos (-16.813,-0.774) hunger 47.53 energy 72.44 gold 38 intent HarvestResourceIntent goal EarnIncome
+  a 8ebddc89f08d662b SwarmAgent_9 | pos (0.226,-1.076) hunger 47.78 energy 79.01 gold 26 intent IdleIntent goal GatherAtAnchor
+  a 6fe1edd07f07238f SwarmAgent_11 | pos (-8.842,2.360) hunger 47.78 energy 76.58 gold 30 intent HarvestResourceIntent goal EarnIncome
+  a 96b5be1ef97cde14 SwarmAgent_2 | pos (-4.124,1.804) hunger 47.53 energy 77.36 gold 25 intent HarvestResourceIntent goal EarnIncome
+  a 66798806f2f19330 Drifter_1 | pos (-15.180,0.856) hunger 46.06 energy 85.53 gold 14 intent HarvestResourceIntent goal EarnIncome
+  a 1c480e6ea49a9cc6 SwarmAgent_10 | pos (-15.915,0.236) hunger 47.78 energy 77.98 gold 23 intent HarvestResourceIntent goal EarnIncome
+  a 86cb5f88dbad4a79 SwarmAgent_1 | pos (-3.912,1.306) hunger 47.28 energy 74.59 gold 25 intent TradeIntent goal LiquidateSalvage
+  a d4d35e7e15da9548 SwarmAgent_5 | pos (-8.499,2.775) hunger 47.78 energy 77.23 gold 30 intent HarvestResourceIntent goal EarnIncome
+t 2900 total 4b4b48650f32e2e3 economy 979b2b2f6be01869 bounties cbf29ce484222325 map 79ad130e49a92dfc groups 0673cee9027ce939
+  a 5b98102094dae312 SwarmAgent_8 | pos (-18.358,-1.698) hunger 48.77 energy 78.01 gold 55 intent HarvestResourceIntent goal EarnIncome
+  a 2af22eb9f32ebe3b SwarmAgent_6 | pos (25.065,-15.792) hunger 48.52 energy 71.23 gold 78 intent HarvestResourceIntent goal EarnIncome
+  a f1d9ef1c969dde78 SwarmAgent_0 | pos (-17.300,-1.762) hunger 48.77 energy 72.93 gold 78 intent HarvestResourceIntent goal EarnIncome
+  a e9312083cc8acc5e SwarmAgent_7 | pos (-13.828,3.057) hunger 48.77 energy 69.86 gold 60 intent HarvestResourceIntent goal EarnIncome
+  a 84d1603a610ba280 SwarmAgent_4 | pos (4.761,9.943) hunger 48.05 energy 74.95 gold 20 intent HarvestResourceIntent goal EarnIncome
+  a b1f8e2b3a1b8f5da SwarmAgent_3 | pos (-17.787,-1.780) hunger 48.52 energy 71.27 gold 38 intent HarvestResourceIntent goal EarnIncome
+  a 6e8c8a15ff75b978 SwarmAgent_9 | pos (0.226,-1.076) hunger 48.77 energy 78.62 gold 26 intent IdleIntent goal GatherAtAnchor
+  a 80195a9324d9cbe3 SwarmAgent_11 | pos (-18.165,-0.920) hunger 48.77 energy 75.41 gold 30 intent HarvestResourceIntent goal EarnIncome
+  a 0f3caa7df75fdb2d SwarmAgent_2 | pos (-16.873,-1.571) hunger 48.52 energy 76.19 gold 25 intent HarvestResourceIntent goal EarnIncome
+  a 35e7b28b2aeabb91 Drifter_1 | pos (-17.756,-1.144) hunger 47.06 energy 84.35 gold 14 intent HarvestResourceIntent goal EarnIncome
+  a 2f9765fc6c424d3e SwarmAgent_10 | pos (-17.415,-1.373) hunger 48.77 energy 76.80 gold 23 intent HarvestResourceIntent goal EarnIncome
+  a 931858b25cc23fac SwarmAgent_1 | pos (-13.069,3.310) hunger 48.28 energy 73.82 gold 31 intent none goal none
+  a 425dc37935d769b5 SwarmAgent_5 | pos (-17.576,-2.240) hunger 48.77 energy 76.07 gold 30 intent HarvestResourceIntent goal EarnIncome
+t 3000 total 8b2bb592af1bd817 economy 979b2b2f6be01869 bounties cbf29ce484222325 map d1d91d3bba356977 groups 0673cee9027ce939
+  a 2c60b42127b70a9d SwarmAgent_8 | pos (-21.783,11.783) hunger 49.76 energy 76.83 gold 55 intent HarvestResourceIntent goal EarnIncome
+  a 7039c21064990507 SwarmAgent_6 | pos (25.065,-15.792) hunger 49.52 energy 70.05 gold 78 intent HarvestResourceIntent goal EarnIncome
+  a 80a6ed3163737c1c SwarmAgent_0 | pos (-21.500,9.900) hunger 49.76 energy 71.76 gold 78 intent HarvestResourceIntent goal EarnIncome
+  a f4c6501fa3c31bb9 SwarmAgent_7 | pos (-9.838,2.773) hunger 49.76 energy 68.68 gold 60 intent WanderIntent goal EarnIncome
+  a 115e5e0566f28ac3 SwarmAgent_4 | pos (-11.788,4.584) hunger 49.04 energy 73.77 gold 20 intent HarvestResourceIntent goal EarnIncome
+  a b432dfd4c4fa85fb SwarmAgent_3 | pos (-17.787,-1.780) hunger 49.52 energy 70.09 gold 38 intent HarvestResourceIntent goal EarnIncome
+  a 1c394429231673f7 SwarmAgent_9 | pos (0.226,-1.076) hunger 49.76 energy 78.22 gold 26 intent IdleIntent goal GatherAtAnchor
+  a 396184976a72e08d SwarmAgent_11 | pos (-18.165,-0.920) hunger 49.76 energy 74.23 gold 30 intent HarvestResourceIntent goal EarnIncome
+  a 7d8e8f527d8999e4 SwarmAgent_2 | pos (-14.647,2.024) hunger 49.52 energy 75.03 gold 25 intent HarvestResourceIntent goal EarnIncome
+  a f8152599467e5de6 Drifter_1 | pos (-17.756,-1.144) hunger 48.05 energy 83.17 gold 14 intent HarvestResourceIntent goal EarnIncome
+  a 6392e300d59b1d07 SwarmAgent_10 | pos (-17.415,-1.373) hunger 49.76 energy 75.62 gold 23 intent HarvestResourceIntent goal EarnIncome
+  a 0ae7a7f756e08726 SwarmAgent_1 | pos (-16.897,-1.260) hunger 49.27 energy 72.65 gold 31 intent HarvestResourceIntent goal EarnIncome
+  a df61ab823ef1f3dd SwarmAgent_5 | pos (-23.251,4.243) hunger 49.76 energy 74.89 gold 30 intent HarvestResourceIntent goal EarnIncome
 end
