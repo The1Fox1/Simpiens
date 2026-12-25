@@ -105,6 +105,11 @@ namespace Simpiens.Narrative
                     return $"A depleted salvage or forage node regrew in {sector}.";
 
                 case ChronicleEventType.DrifterArrived:
+                    if (evt.ExtraData > 0f && evt.ExtraData < Simpiens.Simulation.Life.DrifterArchetypeTable.Capacity)
+                    {
+                        var arch = (Simpiens.Simulation.Life.DrifterArchetype)(byte)evt.ExtraData;
+                        return $"{actorA}, a {Simpiens.Simulation.Life.DrifterArchetypeTable.ArrivalWordOf(arch)}, came in by the Road Gate.";
+                    }
                     return $"{actorA}, a drifter, came in by the Road Gate.";
 
                 case ChronicleEventType.DrifterLeft:

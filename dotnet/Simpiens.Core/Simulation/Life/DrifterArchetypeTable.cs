@@ -71,10 +71,10 @@ namespace Simpiens.Simulation.Life
         {
             var rows = new[]
             {
-                new DrifterArchetypeDefinition(DrifterArchetype.Traveller, "Traveller", "Drifter", "passing traveller", 0.34f, 0, 0, 1.0f),
-                new DrifterArchetypeDefinition(DrifterArchetype.ProspectingMiner, "ProspectingMiner", "Prospecting Miner", "prospecting miner", 0.24f, -2, 2, 1.10f, startingMiningMin: 2, startingMiningMax: 4),
-                new DrifterArchetypeDefinition(DrifterArchetype.WanderingBard, "WanderingBard", "Wandering Bard", "wandering bard", 0.22f, -2, 2, 1.15f),
-                new DrifterArchetypeDefinition(DrifterArchetype.RelicPeddler, "RelicPeddler", "Relic Peddler", "relic peddler", 0.20f, 0, 4, 1.05f),
+                new DrifterArchetypeDefinition(DrifterArchetype.Traveller, "Traveller", "Drifter", "passing traveller", 0.34f, 0, 0, 1.00f),
+                new DrifterArchetypeDefinition(DrifterArchetype.ProspectingMiner, "ProspectingMiner", "Prospecting Miner", "prospecting miner", 0.24f, -3, 0, 1.00f, startingMiningMin: 2, startingMiningMax: 4),
+                new DrifterArchetypeDefinition(DrifterArchetype.WanderingBard, "WanderingBard", "Wandering Bard", "wandering bard", 0.22f, -3, 1, 1.05f),
+                new DrifterArchetypeDefinition(DrifterArchetype.RelicPeddler, "RelicPeddler", "Relic Peddler", "relic peddler", 0.20f, 0, 2, 0.95f),
             };
             var byId = new DrifterArchetypeDefinition[Capacity];
             foreach (var row in rows)

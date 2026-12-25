@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Simpiens.Cognition;
+using Simpiens.Cognition.Contracts;
+using Simpiens.Cognition.Planning;
 using Simpiens.Simulation.Economy;
 using Simpiens.Simulation.Items;
 using Simpiens.Simulation.Skills;
 using Simpiens.Simulation.Spatial;
+using Simpiens.Simulation.World;
 
 namespace Simpiens.Simulation.Life
 {
@@ -78,6 +81,93 @@ namespace Simpiens.Simulation.Life
         public static bool IsPeddler(DrifterArchetype archetype) => archetype == DrifterArchetype.RelicPeddler;
 
         /// <summary>
+        /// Gentle motive bias for passing drifters (Epic LIFE-3, L8.2, A3): never distorts survival, duty, or unweighted goals,
+        /// and returns exact 1.0f for classic Travellers.
+        /// </summary>
+        public static float MotiveWeightOf(DrifterArchetype archetype, Motive motive, ActivityFamily family, int hour)
+        {
+            if (family == ActivityFamily.Unweighted || motive == Motive.Hunger || motive == Motive.Rest || motive == Motive.Duty)
+                return 1.0f;
+            switch (archetype)
+            {
+                case DrifterArchetype.ProspectingMiner:
+                    return motive == Motive.Income || family == ActivityFamily.Work ? 1.15f : 1.0f;
+                case DrifterArchetype.WanderingBard:
+                    return IsBardEveningHour(hour) && (motive == Motive.Fun || motive == Motive.Company) ? 1.35f : 1.0f;
+                case DrifterArchetype.RelicPeddler:
+                    return motive == Motive.Want || motive == Motive.Fun ? 1.20f : 1.0f;
+                default:
+                    return 1.0f;
+            }
+        }
+
+        /// <summary>Venue pull factor for drifter archetypes (Wandering Bards strongly favour evening tavern venues).</summary>
+        public static float VenueScoreFactor(DrifterArchetype archetype, bool isTavernVenue, int hour)
+        {
+            if (archetype == DrifterArchetype.WanderingBard && isTavernVenue && IsBardEveningHour(hour))
+                return 1.8f;
+            return 1.0f;
+        }
+
+        /// <summary>True when <paramref name="venue"/> on <paramref name="map"/> is served by a bar/tavern station.</summary>
+        public static bool IsTavernVenue(MapDefinition map, in VenueDefinition venue)
+        {
+            if (map == null || string.IsNullOrEmpty(venue.Station)) return false;
+            var stations = map.Stations;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                if (stations[i].Key == venue.Station)
+                    return StationTable.Get(stations[i].Kind).Work == StationWork.Serve;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Periodic main-thread hook (every <see cref="BardPulseIntervalTicks"/>): any awake Wandering Bard enjoying an evening
+        /// at a tavern venue (or around the hearth when no tavern is open) plays a set that lifts nearby awake listeners with
+        /// <see cref="Thought.HeardABard"/>. Zero allocations.
+        /// </summary>
+        public static void EvaluateBardSets(SimulationManager sim, uint tick)
+        {
+            if (sim?.WorldRegistry == null || sim.Map == null) return;
+            int hour = DayClock.HourOfDay(tick);
+            if (!IsBardEveningHour(hour)) return;
+
+            var entities = sim.WorldRegistry.ActiveEntities;
+            var map = sim.Map;
+            var venues = map.Venues;
+            for (int i = 0; i < entities.Count; i++)
+            {
+                var entity = entities[i];
+                var agent = entity.Agent;
+                if (agent == null || !agent.IsDrifter || agent.HasLeft || agent.IsDowned || agent.IsExhaustionCollapsed) continue;
+                if (!IsBard(agent.Life.DrifterArchetype)) continue;
+                if (agent.VisualState == Simpiens.Entities.AgentVisualState.Sleeping || agent.VisualState == Simpiens.Entities.AgentVisualState.Resting) continue;
+
+                // Must be standing inside a tavern venue (or near a hearth/social venue if tavern is closed)
+                bool atPerformanceSpot = false;
+                for (int v = 0; v < venues.Count; v++)
+                {
+                    var venue = venues[v];
+                    float reach = venue.Radius + 2f;
+                    if ((entity.Position - venue.Position).SqrMagnitude > reach * reach) continue;
+                    if (IsTavernVenue(map, venue) || venue.Station == null)
+                    {
+                        atPerformanceSpot = true;
+                        break;
+                    }
+                }
+                if (!atPerformanceSpot) continue;
+
+                int lifted = ApplyBardPerformance(entity, entities, tick);
+                if (lifted > 0)
+                {
+                    agent.Social = SimMath.Min(100f, agent.Social + 5f);
+                }
+            }
+        }
+
+        /// <summary>
         /// Stamps <see cref="Thought.HeardABard"/> on awake crawlers within <see cref="BardListenRadius"/> of
         /// <paramref name="bard"/> on the main thread. Returns how many listeners were lifted.
         /// </summary>
@@ -93,7 +183,7 @@ namespace Simpiens.Simulation.Life
                 var other = entities[i];
                 var agent = other?.Agent;
                 if (agent == null || other == bard || agent.HasLeft || agent.IsDowned) continue;
-                if (agent.VisualState == Simpiens.Entities.AgentVisualState.Resting) continue;
+                if (agent.VisualState == Simpiens.Entities.AgentVisualState.Resting || agent.VisualState == Simpiens.Entities.AgentVisualState.Sleeping) continue;
                 if ((other.Position - bard.Position).SqrMagnitude > radiusSq) continue;
                 if (agent.Think(Thought.HeardABard, tick)) lifted++;
             }

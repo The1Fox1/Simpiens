@@ -22,6 +22,11 @@ namespace Simpiens.Presentation.Dashboard
             {
                 var agent = node.Agent;
                 string name = context.LegendName(node.Id, node.Name);
+                if (agent.IsDrifter)
+                {
+                    string arch = Simpiens.Simulation.Life.DrifterArchetypeTable.DisplayNameOf(agent.Life.DrifterArchetype);
+                    if (arch != "Drifter") name = $"{name} ({arch})";
+                }
                 string doing = agent.HasActivePlan && agent.ActivePlan.CurrentAction != null
                     ? PlanText.Action(agent.ActivePlan.CurrentAction)
                     : SectorPanelModel.ActivityOf(agent);

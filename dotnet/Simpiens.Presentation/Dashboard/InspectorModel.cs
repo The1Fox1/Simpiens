@@ -85,6 +85,12 @@ namespace Simpiens.Presentation.Dashboard
             Portrait = PortraitKey.Of(node.Id, agent, _moods, _context.Clock?.CurrentTick ?? 0);
             MoodLine = DossierModel.MoodText(Portrait.Mood, agent.Health, agent.IsDowned);
             IntentionLine = LifeTexts.TodayLine(agent.IntentionAt((uint)(_context.Clock?.CurrentTick ?? 0)));
+            if (agent.IsDrifter)
+            {
+                string arch = Simpiens.Simulation.Life.DrifterArchetypeTable.DisplayNameOf(agent.Life.DrifterArchetype);
+                if (arch != "Drifter")
+                    IntentionLine = IntentionLine.Length > 0 ? arch + " · " + IntentionLine : arch;
+            }
             Health = agent.Health;
             Hunger = agent.Hunger;
             Energy = agent.Energy;

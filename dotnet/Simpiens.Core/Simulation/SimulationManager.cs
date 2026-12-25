@@ -1132,6 +1132,12 @@ namespace Simpiens.Simulation
                 Simpiens.Simulation.Life.AspirationRules.EvaluateTick(this, currentTick);
             }
 
+            // Evaluate Wandering Bard evening tavern sets every 600 ticks (Epic LIFE-3, L8.2, A3)
+            if (currentTick > 0 && currentTick % Simpiens.Simulation.Life.DrifterArchetypeRules.BardPulseIntervalTicks == 0)
+            {
+                Simpiens.Simulation.Life.DrifterArchetypeRules.EvaluateBardSets(this, (uint)currentTick);
+            }
+
             _seating.Validate(_activeIntents); // a seat stays taken only while its holder sits there (Epic PLACES plan 1, F.6)
             _drilling.Validate(_activeIntents); // a dummy stays taken only while its holder drills there (Epic PLACES plan 4, Y.2)
 

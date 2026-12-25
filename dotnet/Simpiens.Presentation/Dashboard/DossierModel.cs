@@ -343,7 +343,7 @@ namespace Simpiens.Presentation.Dashboard
             string title = CallingTexts.Title(agent.Skills, agent.Traits);
             if (title.Length == 0) title = _context.Identity != null ? _context.Identity.GetFriendlyTitle(node.Id) : string.Empty;
             Name = Simpiens.Simulation.Skills.EpithetRules.NameWith(friendly, _context.EpithetOf(agent.Traits), title) + _context.DebugSuffix(node.Name); // its epithet (Epic 11, S6.6, D36)
-            Residency = Stay(agent.DepartsAtTick, _context.Clock?.CurrentTick ?? 0);
+            Residency = Stay(agent.DepartsAtTick, _context.Clock?.CurrentTick ?? 0, agent.Life.DrifterArchetype);
             if (Residency.Length > 0) Name += " · " + Residency;
 
             State = agent.VisualState;
@@ -664,13 +664,15 @@ namespace Simpiens.Presentation.Dashboard
             return gear.Quality != Grades.Standard ? Grades.NameOf(gear.Quality) + " " + name : name;
         }
 
-        /// <summary>A drifter's stay in words, in game time (Epic 10 Part 2, T6: "drifter, leaves in 3 h 20 min"); empty for a resident.</summary>
-        public static string Stay(uint departsAtTick, long now)
+        /// <summary>A drifter's stay in words, in game time (Epic 10 Part 2, T6; Epic LIFE-3, L8.2 archetype title); empty for a resident.</summary>
+        public static string Stay(uint departsAtTick, long now, Simpiens.Simulation.Life.DrifterArchetype archetype = default)
         {
             if (departsAtTick == 0) return string.Empty;
+            string label = Simpiens.Simulation.Life.DrifterArchetypeTable.DisplayNameOf(archetype);
+            if (label == "Drifter") label = "drifter";
             long left = departsAtTick - now;
-            if (left <= 0) return "drifter, leaving";
-            return "drifter, leaves in " + OutpostClock.Span(left);
+            if (left <= 0) return label + ", leaving";
+            return label + ", leaves in " + OutpostClock.Span(left);
         }
 
         /// <summary>Formats learned social facts (excluding the internal ChemistryFelt bit) as a comma-separated list (Epic LIFE-2, L4.6).</summary>
