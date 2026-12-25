@@ -669,10 +669,10 @@ namespace Simpiens.Presentation.Dashboard
         {
             if (departsAtTick == 0) return string.Empty;
             string label = Simpiens.Simulation.Life.DrifterArchetypeTable.DisplayNameOf(archetype);
-            if (label == "Drifter") label = "drifter";
+            string arch = !string.Equals(label, "Drifter", System.StringComparison.Ordinal) ? " (" + label + ")" : string.Empty;
             long left = departsAtTick - now;
-            if (left <= 0) return label + ", leaving";
-            return label + ", leaves in " + OutpostClock.Span(left);
+            if (left <= 0) return "drifter, leaving" + arch;
+            return "drifter, leaves in " + OutpostClock.Span(left) + arch;
         }
 
         /// <summary>Formats learned social facts (excluding the internal ChemistryFelt bit) as a comma-separated list (Epic LIFE-2, L4.6).</summary>

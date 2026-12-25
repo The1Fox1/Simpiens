@@ -210,7 +210,7 @@ namespace Simpiens.Client.Tests
             int strikerIndex = -1;
             for (int t = 0; t < 300 && strikerIndex < 0; t++)
             {
-                stray.Position = new Vec2(20f, 14f); // by hand: it stands by the warren
+                stray.Position = new Vec2(22.5f, 16.5f); // by hand: right beside the warren (within tucked-in daytime sight of nocturnal BurrowRat)
                 sim.Step(1);
                 var frame = frames.Current;
                 for (int i = 0; i < frame.Count && strikerIndex < 0; i++) if (frame[i].IsCreature && frame[i].Striking) strikerIndex = i;

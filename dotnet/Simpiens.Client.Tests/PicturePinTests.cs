@@ -214,12 +214,13 @@ namespace Simpiens.Client.Tests
         // Milestone 6A stabilization (2026-12-18): per-tick WorldEffects capture via WorldViewFrames.Captured adds live particles at t300 (t0 items unchanged);
         // MapLabels adds +2px hazard pill gap and roomFade on Uncharted labels (all label pins moved).
         // Epic LIFE-2 Plan 1 (L4, 2026-12-20): topical conversations and peer-seeking move crawlers after tick 0; t0 and all label pins unchanged.
+        // Epic LIFE-3 Plan 2 (L8, 2026-12-24): AmbientFauna outskirt mice & creature day/night cycles move whole-floor t300 items; t0, zoomed views, and all labels unchanged.
         private static readonly (ulong, ulong) PinnedTick0 = (13434126141110945033UL, 4988792304932117301UL);
-        private static readonly (ulong, ulong) PinnedTick300 = (6005204663681983995UL, 4988792304932117301UL);
+        private static readonly (ulong, ulong) PinnedTick300 = (219702400994165872UL, 4988792304932117301UL);
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
         private static readonly (ulong, ulong) PinnedSelectedZoomed = (15637502974415601899UL, 4951539275079158163UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (16104392256017108491UL, 89285924013721537UL);
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (2378060512968928095UL, 89285924013721537UL);
         private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (15959549409021372298UL, 6463166138564836601UL);
     }
 }

@@ -732,17 +732,6 @@ namespace Simpiens.Presentation
             {
                 if (landmarks[i].Row is { Lights: true } row) AddGlow(landmarks[i].Position, row.LightRadius, Rgba32.From(row.LightColour), darkness, viewSeconds);
             }
-            if (_dressing != null)
-            {
-                var fauna = _dressing.Fauna;
-                int hour = DayClock.HourOfDay(frame.Tick);
-                var fireflyColour = new Rgba32(204, 240, 112, 255);
-                for (int i = 0; i < fauna.Fireflies.Count; i++)
-                {
-                    if (fauna.TryFireflyState(i, viewSeconds, hour, out var pos, out _, out float pulse))
-                        AddGlow(pos, 1.15f, fireflyColour, darkness * pulse * 0.45f, viewSeconds);
-                }
-            }
         }
 
         /// <summary>A glow of <paramref name="colour"/> reaching <paramref name="radius"/> round <paramref name="at"/>, laid on the floor, as deep as the night.</summary>
@@ -798,6 +787,17 @@ namespace Simpiens.Presentation
             {
                 if (landmarks[i].Row is { Lights: true } row)
                     AddEmissiveCore(landmarks[i].Position, 0.45f, 10f, Rgba32.From(row.LightColour), darkness, 0.75f, viewSeconds);
+            }
+            if (_dressing != null)
+            {
+                var fauna = _dressing.Fauna;
+                int hour = DayClock.HourOfDay(frame.Tick);
+                var fireflyColour = new Rgba32(204, 240, 112, 255);
+                for (int i = 0; i < fauna.Fireflies.Count; i++)
+                {
+                    if (fauna.TryFireflyState(i, viewSeconds, hour, out var pos, out _, out float pulse))
+                        AddEmissiveCore(pos, 0.35f, 7f * pulse, fireflyColour, darkness, 0.72f * pulse, viewSeconds);
+                }
             }
         }
 
