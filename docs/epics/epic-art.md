@@ -1,6 +1,6 @@
 # Epic ART: Asset Pipeline, Tactics Ogre Pixel Budget & Visual Craft
 
-- **Status**: `ACTIVE` (2026-12-25 on `feat/art-demess` — Plan 1 `ART-1` De-Mess Pass under way).
+- **Status**: `ACTIVE` (2026-12-25 on `feat/art-demess` — **Plan 1 `ART-1` De-Mess Pass DONE** [`c0774517`..`7073c1c6`], ready for producer review/PR; Plans 2–4 `QUEUED`).
 - **Track**: Independent (Milestone 6B: Pre-Alpha Productization & Visual Craft, resuming `Epic CLIENT M7`).
 - **Source**: Producer directive (2026-12-25): immediate code-only De-Mess Pass, expansion to *Tactics Ogre*-scale pixel budgets, and an Agentic Aseprite Asset Studio blueprint.
 - **Builds on**: `Epic CLIENT` (ArtCatalog, SpriteSheets, AtlasLayout, IsometricProjection), `Epic PLACES` (DressingLayer, Landmarks, Buildings), `Epic ATMOSPHERE` (2D multiplicative night lighting, combat juice, crisp zoom).
@@ -31,4 +31,13 @@
 
 ## 2. Acceptance Checklist (Delivered Work Only)
 
-*(Plan 1 `ART-1` in progress on `feat/art-demess`.)*
+### Plan 1 (`ART-1`) — Phase 1 De-Mess Pass (DONE 2026-12-25, `feat/art-demess`)
+- [x] **Palette & Seamless Architecture (`IsometricSprites`, `BuildingSprites`, `AmbientSprites`, `HazardSprites`):** Deep charcoal bedrock (`Iso_Rock`), muted warm weathered stone walls with no per-tile Lego border, darkened cutaway wall caps (`Iso_Wall_Low`, `Building_Iso_TimberWallLow`), seamless vertical-plank timber walls, softened ambient motes, and multi-lobe olive-ochre Foul Air wisps.
+- [x] **Distinct Silhouettes & Grounded Props (`ProceduralSprites`, `IsometricSprites`, `FurnitureSprites`, `HallSprites`, `DecorSprites`, `GateSprites`, `CreatureSprites`):** Replaced the 4 identical `PatternBerryBush` node clones with 4 distinct Hearthlight sprites (Berry Bush, Ore Vein, Herb Patch, Glowstone), converted `Campfire` to a 2:1 perspective oval stone hearth ring, overhauled isometric `Forge`, `Bar`, `Stall`, `Bunk`, `StationPlot`, `Gate_Sealed`/`Gate_Open`, and `Gatekeeper`, added universal contact shadows across Furniture/Hall/Sign/Decor/Nodes/Gate, added native 2:1 pixel-snapped `Decor_Iso_Rug` (`64×32`, zero affine shear), and switched isometric stall display wares to proportional `8×8` `ItemPicture.Carried`.
+- [x] **Shaded Crawlers & Mixel-Free Isometric Motion (`BodyKit`, `WorldScene`, `IsometricArtTable`):** Added zero-alloc top-left 3-tone directional `BodyKit` shading across skin/hair/clothes (preserving sleeping blanket and helm crown invariants), removed fractional isometric crawler tilt/squash and hearth scale pulse in favor of crisp `1:1` pixels with integer `1px` vertical pixel-bob.
+- [x] **Verification & Visual Inspection (`c0774517`, `cd10f218`, `7073c1c6`):** `DeMessPassTests` (`5/5`), `Simpiens.Core.Tests` **437/437** (`0` Core edits), `simpiens golden check` **3/3 exact** (format `18` unchanged), clean container `scripts/test-client-in-container.sh` **735/735** (`38` visually inspected Mesa baselines + `art-pins.txt`, `0` alloc bytes/frame, `AtlasIndependenceTests` exact), KNI & MonoGame `0` warnings. Working plan deleted.
+
+### Deferred to Plans 2–4
+- **`ART-2`:** `Simpiens.ArtBaker` (`AsepriteDotNet`) and Agentic Aseprite Asset Studio scripts (`tools/studio/`, `art-src/`).
+- **`ART-3`:** *Tactics Ogre* pixel-budget expansion (`64×32` ground tiles, `32×48` 4-way 4-frame modular paper-doll crawlers replacing `BodySlots` pre-baking).
+- **`ART-4`:** Full studio hero asset replacement, auto-tiled doorways/arches, `64×64` creature portraits, and in-engine staged cutscenes.
