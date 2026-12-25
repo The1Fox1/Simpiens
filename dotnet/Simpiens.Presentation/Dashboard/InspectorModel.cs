@@ -111,16 +111,17 @@ namespace Simpiens.Presentation.Dashboard
             CrawlerId = node.Id;
             Following = following;
             HasPortrait = false;
+            int hour = DayClock.HourOfDay(_context.Clock?.CurrentTick ?? 0);
             Name = creature.IsNamed ? _context.FriendlyName(creature.Id, kind.DisplayName) : kind.DisplayName; // a named one by its name (Epic 11, S7.7)
             State = StateOf(creature.Mode);
-            Badge = BadgeOf(creature.Mode);
+            Badge = BadgeOf(creature.Mode, kind, creature.IsNamed, hour);
             var map = _context.Sectors?.Map;
             string room = map != null && creature.LairIndex >= 0 && creature.LairIndex < map.Lairs.Count ? map.FindSector(map.Lairs[creature.LairIndex].Position).Name : null;
             MoodLine = creature.IsNamed ? NamedLine(creature, kind, room) : room != null ? $"Wild. Its lair is in {room}." : "Wild.";
             float whole = creature.MaxHealth;
             Health = whole > 0f ? 100f * creature.Health / whole : 0f;
             Hunger = Energy = Social = Frustration = 0f;
-            Action = ActionOf(creature);
+            Action = ActionOf(creature, kind, hour);
         }
 
         // A named creature's line (Epic 11, S7.7, D37): its kind and title, whom it downed first and how many since, its foe
@@ -146,6 +147,21 @@ namespace Simpiens.Presentation.Dashboard
             _ => "RESTING",
         };
 
+        /// <summary>Cycle-aware creature badge (Epic LIFE-3, L8.1): DORMANT when off-cycle resting, PROWLING when night-hunting.</summary>
+        public static string BadgeOf(Simpiens.Simulation.Creatures.CreatureMode mode, Simpiens.Simulation.Creatures.CreatureDefinition kind, bool isNamed, int hour)
+        {
+            if (kind != null)
+            {
+                if (mode == Simpiens.Simulation.Creatures.CreatureMode.Rest
+                    && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, hour))
+                    return "DORMANT";
+                if (mode == Simpiens.Simulation.Creatures.CreatureMode.Roam
+                    && Simpiens.Simulation.Creatures.CreatureCycleRules.IsNightHunting(kind, isNamed, hour))
+                    return "PROWLING";
+            }
+            return BadgeOf(mode);
+        }
+
         // The badge's colour: the crawlers' state colours, by what reads alike
         private static Simpiens.Entities.AgentVisualState StateOf(Simpiens.Simulation.Creatures.CreatureMode mode) => mode switch
         {
@@ -156,17 +172,23 @@ namespace Simpiens.Presentation.Dashboard
             _ => Simpiens.Entities.AgentVisualState.Resting,
         };
 
-        private string ActionOf(Simpiens.Simulation.Creatures.CreatureState creature)
+        private string ActionOf(Simpiens.Simulation.Creatures.CreatureState creature, Simpiens.Simulation.Creatures.CreatureDefinition kind, int hour)
         {
             switch (creature.Mode)
             {
-                case Simpiens.Simulation.Creatures.CreatureMode.Roam: return "Roaming near its lair";
+                case Simpiens.Simulation.Creatures.CreatureMode.Roam:
+                    return Simpiens.Simulation.Creatures.CreatureCycleRules.IsNightHunting(kind, creature.IsNamed, hour)
+                        ? "Prowling in the dark"
+                        : "Roaming near its lair";
                 case Simpiens.Simulation.Creatures.CreatureMode.Chase:
                     var quarry = _context.Registry?.GetEntity(creature.Target);
                     return quarry != null ? $"Hunting {_context.FriendlyName(quarry.Id, quarry.Name)}" : "Hunting";
                 case Simpiens.Simulation.Creatures.CreatureMode.Flee: return "Fleeing to its lair, hurt";
                 case Simpiens.Simulation.Creatures.CreatureMode.Home: return "Going back to its lair";
-                default: return "Resting in its lair";
+                default:
+                    return kind != null && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, hour)
+                        ? "Tucked in, resting"
+                        : "Resting in its lair";
             }
         }
     }

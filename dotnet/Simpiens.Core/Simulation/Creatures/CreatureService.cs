@@ -127,6 +127,7 @@ namespace Simpiens.Simulation.Creatures
         };
 
         private MapDefinition _map;
+        private ulong _safeHubMask; // sectors with outpost facilities/POIs/buildings/venues and no lairs (Epic LIFE-3, L8.1)
         private readonly List<LairState> _lairs = new List<LairState>(4);
         private readonly List<CreatureState> _creatures = new List<CreatureState>(16);
         private ulong _seed;
@@ -211,11 +212,57 @@ namespace Simpiens.Simulation.Creatures
         public bool IsBossAlive(int lairIndex) =>
             lairIndex >= 0 && lairIndex < _lairs.Count && _lairs[lairIndex].Definition.HasBoss && _lairs[lairIndex].Pack > 0 && _lairs[lairIndex].MemberIn(0) != default;
 
+        /// <summary>True when <paramref name="position"/> lies in a safe outpost hub sector (no creature may prowl or chase inside).</summary>
+        public bool IsSafeHub(Vec2 position)
+        {
+            if (_map == null || _safeHubMask == 0UL) return false;
+            byte sector = _map.FindSector(position).Id;
+            return sector < 64 && (_safeHubMask & (1UL << sector)) != 0UL;
+        }
+
+        private static ulong ComputeSafeHubMask(MapDefinition map)
+        {
+            if (map == null) return 0UL;
+            ulong lairSectors = 0UL;
+            for (int i = 0; i < map.Lairs.Count; i++)
+            {
+                byte s = map.FindSector(map.Lairs[i].Position).Id;
+                if (s < 64) lairSectors |= 1UL << s;
+            }
+            ulong safe = 0UL;
+            for (int i = 0; i < map.Sectors.Count; i++)
+            {
+                var sec = map.Sectors[i];
+                if (sec.Id < 64 && sec.Facility) safe |= 1UL << sec.Id;
+            }
+            for (int i = 0; i < map.Pois.Count; i++)
+            {
+                var kind = map.Pois[i].Kind;
+                if (kind == PoiKind.Stall || kind == PoiKind.Hearth || kind == PoiKind.Bunk || kind == PoiKind.GuildBunk || kind == PoiKind.SpawnPoint)
+                {
+                    byte s = map.FindSector(map.Pois[i].Position).Id;
+                    if (s < 64) safe |= 1UL << s;
+                }
+            }
+            for (int i = 0; i < map.Buildings.Count; i++)
+            {
+                byte s = map.Buildings[i].SectorId;
+                if (s < 64) safe |= 1UL << s;
+            }
+            for (int i = 0; i < map.Venues.Count; i++)
+            {
+                byte s = map.FindSector(map.Venues[i].Position).Id;
+                if (s < 64) safe |= 1UL << s;
+            }
+            return safe & ~lairSectors;
+        }
+
         /// <summary>Lays out <paramref name="map"/>'s lairs, empty, when the map changes (a respawn or a load); nothing otherwise.</summary>
         public CreatureService Follow(MapDefinition map)
         {
             if (ReferenceEquals(map, _map)) return this;
             _map = map;
+            _safeHubMask = ComputeSafeHubMask(map);
             _lairs.Clear();
             _creatures.Clear();
             _charted = 0UL;
@@ -228,6 +275,7 @@ namespace Simpiens.Simulation.Creatures
         public void Reset()
         {
             _map = null;
+            _safeHubMask = 0UL;
             _lairs.Clear();
             _creatures.Clear();
             _idCounter = 0;
@@ -375,7 +423,7 @@ namespace Simpiens.Simulation.Creatures
         {
             var kind = CreatureCatalog.Get(lair.Definition.KindIn(slot));
             var creature = new CreatureState(NextId(), kind.Id, lair.Index, slot, PlaceOf(lair.Definition.Position, slot));
-            creature.RestUntil = tick + RestTicks(creature.Id, tick);
+            creature.RestUntil = tick + RestTicks(creature.Id, kind, tick, DayClock.HourOfDay(tick));
             lair.Hold(slot, creature.Id);
             int at = ~IndexOf(creature.Id);
             _creatures.Insert(at < 0 ? _creatures.Count : at, creature);

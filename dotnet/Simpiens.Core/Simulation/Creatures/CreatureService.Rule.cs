@@ -104,14 +104,15 @@ namespace Simpiens.Simulation.Creatures
             }
             var snapshot = world.Snapshot;
             var entities = world.Entities;
+            int hour = DayClock.HourOfDay(tick);
             WholeAgain(entities, tick);
-            for (int i = 0; i < _creatures.Count; i++) Step(_creatures[i], snapshot, entities, tick);
+            for (int i = 0; i < _creatures.Count; i++) Step(_creatures[i], snapshot, entities, tick, hour);
 
             _swings.Clear();
             for (int i = 0; i < _creatures.Count; i++) DecideSwing(_creatures[i], snapshot, entities, tick);
             DecideCrawlerSwings(snapshot, tick);
             for (int i = 0; i < _swings.Count; i++) world.Strike(_swings[i].Target, _swings[i].Attacker.Id, _swings[i].Outcome, tick);
-            for (int i = 0; i < _blows.Count; i++) Land(world, _blows[i], tick);
+            for (int i = 0; i < _blows.Count; i++) Land(world, _blows[i], tick, hour);
 
             // Who knows of a lair now (K2.3, D17): a crawler struck by one of its creatures, or one who sees one
             for (int i = 0; i < _swings.Count; i++) Chart(_swings[i].Attacker.LairIndex, _swings[i].Target.Id, struck: true);
@@ -161,7 +162,7 @@ namespace Simpiens.Simulation.Creatures
 
         // A crawler's blow on a creature: its weapon wears by the landed hit (D7); the creature turns on its attacker if it
         // was minding its own business; at no health it is slain, out of the world, and returns to its place in its time (Q5)
-        private void Land(ICreatureWorld world, in CrawlerSwing blow, uint tick)
+        private void Land(ICreatureWorld world, in CrawlerSwing blow, uint tick, int hour)
         {
             var creature = blow.Creature;
             var agent = blow.Crawler.Agent;
@@ -175,7 +176,7 @@ namespace Simpiens.Simulation.Creatures
                 SimLog.Simulation.ZLogInformation($"{SimLog.Agent(agent.AgentId)}'s ranged weapon broke shooting at {CreatureCatalog.NameOf(creature.Kind)} {creature.Id}");
             if (!blow.Outcome.Hit)
             {
-                Provoke(creature, blow.Crawler);
+                Provoke(creature, blow.Crawler, world.Snapshot, hour);
                 return;
             }
             if (agent?.Inventory != null && CombatRules.WearOnHit(blow.Outcome, agent.Inventory))
@@ -186,7 +187,7 @@ namespace Simpiens.Simulation.Creatures
             if (creature.Health > 0f)
             {
                 if (creature.IsNamed) creature.Foe = blow.Crawler.Id; // a named creature remembers who struck it (Epic 11, S7.3, D33)
-                Provoke(creature, blow.Crawler);
+                Provoke(creature, blow.Crawler, world.Snapshot, hour);
                 return;
             }
             Kills++;
@@ -198,13 +199,13 @@ namespace Simpiens.Simulation.Creatures
         }
 
         // Struck while resting, roaming or going home, a creature turns on whoever struck it, within its leash (a fleeing one
-        // runs on)
-        private void Provoke(CreatureState creature, WorldEntity attacker)
+        // runs on). Even off-cycle tucked-in creatures retaliate when attacked (Epic LIFE-3, L8.1, A1).
+        private void Provoke(CreatureState creature, WorldEntity attacker, SharedWorldSnapshot snapshot, int hour)
         {
             if (creature.Mode == CreatureMode.Chase || creature.Mode == CreatureMode.Flee) return;
             var kind = creature.Definition;
             if (kind == null || creature.LairIndex < 0 || creature.LairIndex >= _lairs.Count) return;
-            if (!IsQuarry(attacker, kind, _lairs[creature.LairIndex].Definition.Position)) return;
+            if (!IsQuarry(attacker, creature, kind, _lairs[creature.LairIndex].Definition.Position, snapshot, hour)) return;
             creature.Mode = CreatureMode.Chase;
             creature.Target = attacker.Id;
             creature.ForgetPath();
@@ -242,7 +243,7 @@ namespace Simpiens.Simulation.Creatures
             SimLog.Simulation.ZLogInformation($"{SimLog.Agent(by)} {(struck ? "was struck from" : "sighted")} {_lairs[lairIndex].Definition.Key}: the lair is charted");
         }
 
-        private void Step(CreatureState c, SharedWorldSnapshot snapshot, IReadOnlyList<WorldEntity> entities, uint tick)
+        private void Step(CreatureState c, SharedWorldSnapshot snapshot, IReadOnlyList<WorldEntity> entities, uint tick, int hour)
         {
             var kind = c.Definition;
             if (kind == null || !c.IsAlive || c.LairIndex < 0 || c.LairIndex >= _lairs.Count) return;
@@ -260,52 +261,74 @@ namespace Simpiens.Simulation.Creatures
             switch (c.Mode)
             {
                 case CreatureMode.Flee:
-                    if (WalkTo(c, kind, c.Home, snapshot, tick) != Walk.Walking) Rest(c, tick);
+                    if (WalkTo(c, kind, c.Home, snapshot, tick) != Walk.Walking) Rest(c, kind, tick, hour);
                     break;
 
                 case CreatureMode.Chase:
                     var quarry = FindCrawler(entities, c.Target);
-                    if (!IsQuarry(quarry, kind, heart))
+                    if (!IsQuarry(quarry, c, kind, heart, snapshot, hour))
                     {
                         GoHome(c);
-                        if (WalkTo(c, kind, c.Home, snapshot, tick) != Walk.Walking) Rest(c, tick);
+                        if (WalkTo(c, kind, c.Home, snapshot, tick) != Walk.Walking) Rest(c, kind, tick, hour);
                         break;
                     }
-                    var front = FrontFor(c, quarry, kind, heart, entities); // the Warden steps in (Epic 11, S5.4, D22)
+                    var front = FrontFor(c, quarry, kind, heart, snapshot, entities, hour); // the Warden steps in (Epic 11, S5.4, D22)
                     if (front != quarry)
                     {
                         quarry = front;
                         c.Target = front.Id;
                         c.ForgetPath();
                     }
-                    if (kind.CallsBrood(c.Health)) CallBrood(c, quarry); // a boss calls her brood to her quarry (K10.2b, Q13)
-                    else if (c.IsNamed) Lead(c, quarry); // a named creature leads its pack (Epic 11, S7.2, D32)
+                    if (kind.CallsBrood(c.Health)) CallBrood(c, quarry, snapshot, hour); // a boss calls her brood to her quarry (K10.2b, Q13)
+                    else if (c.IsNamed) Lead(c, quarry, snapshot, hour); // a named creature leads its pack (Epic 11, S7.2, D32)
                     var me = Combatant.ForCreature(kind, c.Id, c.Position, c.Health, c.Rank);
                     var them = Combatant.ForCrawler(quarry.Agent, quarry.Radius);
-                    if (me.IsRanged && Keep(c, kind, me, them, heart, snapshot)) break; // a spitter keeps its distance (K8.3)
+                    if (me.IsRanged && Keep(c, kind, me, them, heart, snapshot, hour)) break; // a spitter keeps its distance (K8.3)
                     if (CombatRules.Gap(me, them) <= kind.Reach) break; // in reach: it stands and strikes
                     if (WalkTo(c, kind, quarry.Position, snapshot, tick) == Walk.Stuck) GoHome(c);
                     break;
 
                 case CreatureMode.Home:
-                    if (Notice(c, kind, heart, snapshot, entities)) break;
-                    if (WalkTo(c, kind, c.Home, snapshot, tick) != Walk.Walking) Rest(c, tick);
+                    if (Notice(c, kind, heart, snapshot, entities, hour)) break;
+                    if (WalkTo(c, kind, c.Home, snapshot, tick) != Walk.Walking) Rest(c, kind, tick, hour);
                     break;
 
                 case CreatureMode.Roam:
-                    if (Notice(c, kind, heart, snapshot, entities)) break;
-                    if (WalkTo(c, kind, c.Goal, snapshot, tick) != Walk.Walking) Rest(c, tick);
+                    if (Notice(c, kind, heart, snapshot, entities, hour)) break;
+                    // Dawn/dusk turnover (Epic LIFE-3, L8.1, A1): an off-cycle creature caught far from its lair turns homeward to tuck in
+                    if (CreatureCycleRules.IsOffCycle(kind.Cycle, hour)
+                        && Vec2.Distance(c.Position, c.Home) > (float)(kind.Leash * CreatureCycleRules.OffCycleRoamShare + 1f))
+                    {
+                        GoHome(c);
+                        if (WalkTo(c, kind, c.Home, snapshot, tick) != Walk.Walking) Rest(c, kind, tick, hour);
+                        break;
+                    }
+                    if (WalkTo(c, kind, c.Goal, snapshot, tick) != Walk.Walking) Rest(c, kind, tick, hour);
                     break;
 
-                default: // Rest: heal at its place; rested and not wounded, it roams
+                default: // Rest: heal at its place; rested and not wounded, it roams or prowls
                     if (Vec2.Distance(c.Position, c.Home) <= Arrived && c.Health < c.MaxHealth)
                         c.Health = SimMath.Min(c.MaxHealth, (float)(c.Health + c.HealPerTick)); // a named one's grown health (Epic 11, S7.2)
-                    if (Notice(c, kind, heart, snapshot, entities)) break;
-                    if (tick >= c.RestUntil && !Wounded(c, kind) && TryRoamPoint(c, kind, heart, snapshot, tick, out var point))
+                    if (Notice(c, kind, heart, snapshot, entities, hour)) break;
+                    // When the clock crosses into its active hours, trim long off-cycle rest so the world visibly shifts at dusk/dawn
+                    if (!CreatureCycleRules.IsOffCycle(kind.Cycle, hour))
                     {
-                        c.Mode = CreatureMode.Roam;
-                        c.Goal = point;
-                        c.ForgetPath();
+                        uint maxActiveRest = (uint)CombatRules.SecondsToTicks((float)(2f * RestSeconds * CreatureCycleRules.RestFactor(kind.Cycle, hour)));
+                        if (c.RestUntil > tick + maxActiveRest) c.RestUntil = tick + maxActiveRest;
+                    }
+                    if (tick >= c.RestUntil && !Wounded(c, kind))
+                    {
+                        Vec2 point = default;
+                        bool hasPoint = CreatureCycleRules.IsNightHunting(kind, c.IsNamed, hour)
+                            && TryProwlPoint(c, kind, heart, snapshot, entities, hour, out point);
+                        if (!hasPoint)
+                            hasPoint = TryRoamPoint(c, kind, heart, snapshot, tick, hour, out point);
+                        if (hasPoint)
+                        {
+                            c.Mode = CreatureMode.Roam;
+                            c.Goal = point;
+                            c.ForgetPath();
+                        }
                     }
                     break;
             }
@@ -319,19 +342,20 @@ namespace Simpiens.Simulation.Creatures
             }
         }
 
-        // D10: a crawler on its feet, in its sight with nothing walling it off, within its leash of the lair's heart; the
-        // nearest, the lower id on a tie. Wounded past its line, a fleeing kind notices nothing
-        private bool Notice(CreatureState c, CreatureDefinition kind, Vec2 heart, SharedWorldSnapshot snapshot, IReadOnlyList<WorldEntity> entities)
+        // D10 + Epic LIFE-3 L8.1 (A1): a crawler on its feet, in cycle-adjusted sight with nothing walling it off, within its
+        // cycle-adjusted leash of the lair's heart (and never inside a safe hub sector); the nearest, lower id on a tie.
+        private bool Notice(CreatureState c, CreatureDefinition kind, Vec2 heart, SharedWorldSnapshot snapshot, IReadOnlyList<WorldEntity> entities, int hour)
         {
             if ((kind.Flees && Wounded(c, kind)) || entities == null) return false;
+            float sight = CreatureCycleRules.EffectiveSight(kind, hour);
             WorldEntity best = null;
             float bestDistance = float.MaxValue;
             for (int i = 0; i < entities.Count; i++)
             {
                 var e = entities[i];
-                if (!IsQuarry(e, kind, heart)) continue;
+                if (IsSafeHub(e.Position) || !IsQuarry(e, c, kind, heart, snapshot, hour)) continue;
                 float seen = Vec2.Distance(c.Position, e.Position);
-                if (seen > kind.Sight) continue;
+                if (seen > sight) continue;
                 if (snapshot != null && !snapshot.HasLineOfSight(c.Position, e.Position)) continue;
                 float d = DrawnDistance(e.Agent.Expedition, seen); // the front draws the eye (Epic 11, S5.4, D22)
                 if (e.Id == c.Foe && c.Foe != default) d = (float)(d - FoeDraw); // and its foe (S7.3, D33)
@@ -371,7 +395,7 @@ namespace Simpiens.Simulation.Creatures
 
         // A creature after a party's fighter turns on a member of its party holding the front within its draw (the nearest, the
         // lower id on a tie), if that member is quarry it may chase; else it keeps its quarry. Allocates nothing
-        private WorldEntity FrontFor(CreatureState c, WorldEntity quarry, CreatureDefinition kind, Vec2 heart, IReadOnlyList<WorldEntity> entities)
+        private WorldEntity FrontFor(CreatureState c, WorldEntity quarry, CreatureDefinition kind, Vec2 heart, SharedWorldSnapshot snapshot, IReadOnlyList<WorldEntity> entities, int hour)
         {
             var order = quarry?.Agent != null ? quarry.Agent.Expedition : default;
             if (!order.IsFighting || order.HoldsTheFront || entities == null) return quarry;
@@ -382,7 +406,7 @@ namespace Simpiens.Simulation.Creatures
                 var e = entities[i];
                 if (e == quarry || e.Agent == null) continue;
                 float d = (e.Position - c.Position).SqrMagnitude;
-                if (!StepsIn(order, e.Agent.Expedition, d) || !IsQuarry(e, kind, heart)) continue;
+                if (!StepsIn(order, e.Agent.Expedition, d) || !IsQuarry(e, c, kind, heart, snapshot, hour)) continue;
                 if (best != null && (d > bestDistance || (d == bestDistance && e.Id.CompareTo(best.Id) > 0))) continue;
                 best = e;
                 bestDistance = d;
@@ -394,16 +418,16 @@ namespace Simpiens.Simulation.Creatures
         // its call's line, every one of its lair's brood that rests, roams or goes home, and isn't wounded past its own line,
         // turns on the boss's quarry within its leash. Stateless: it holds while she is under the line, so a load changes nothing.
         // The brood after her in id order answer this tick, those before her the next
-        private void CallBrood(CreatureState boss, WorldEntity quarry) => Rally(boss, quarry, inReach: false);
+        private void CallBrood(CreatureState boss, WorldEntity quarry, SharedWorldSnapshot snapshot, int hour) => Rally(boss, quarry, inReach: false, snapshot, hour);
 
         // The lead (Epic 11, S7.2, D32: "while it chases, the pack mates in its lair's reach take the same quarry"): as a boss's call,
         // for a named creature, at any health, and only the mates standing in its lair's reach. The rule reads the rank, never a
         // name. Stateless, as the call is
-        private void Lead(CreatureState leader, WorldEntity quarry) => Rally(leader, quarry, inReach: true);
+        private void Lead(CreatureState leader, WorldEntity quarry, SharedWorldSnapshot snapshot, int hour) => Rally(leader, quarry, inReach: true, snapshot, hour);
 
         // A lair's mates that rest, roam or go home, and aren't wounded past their own line, turn on the leader's quarry within
         // their leash; with inReach, only those standing in the lair's reach
-        private void Rally(CreatureState leader, WorldEntity quarry, bool inReach)
+        private void Rally(CreatureState leader, WorldEntity quarry, bool inReach, SharedWorldSnapshot snapshot, int hour)
         {
             if (leader.LairIndex < 0 || leader.LairIndex >= _lairs.Count) return;
             var lair = _lairs[leader.LairIndex].Definition;
@@ -414,7 +438,7 @@ namespace Simpiens.Simulation.Creatures
                 if (mate == leader || mate.LairIndex != leader.LairIndex || !mate.IsAlive) continue;
                 if (mate.Mode == CreatureMode.Chase || mate.Mode == CreatureMode.Flee) continue;
                 var kind = mate.Definition;
-                if (kind == null || Wounded(mate, kind) || !IsQuarry(quarry, kind, heart)) continue;
+                if (kind == null || Wounded(mate, kind) || !IsQuarry(quarry, mate, kind, heart, snapshot, hour)) continue;
                 if (inReach && !LairReach.Holds(lair, mate.Position)) continue;
                 mate.Mode = CreatureMode.Chase;
                 mate.Target = quarry.Id;
@@ -422,11 +446,17 @@ namespace Simpiens.Simulation.Creatures
             }
         }
 
-        // A crawler worth chasing: on its feet (until K5 a downed crawler limps out, as from a hazard), and within the leash
-        private static bool IsQuarry(WorldEntity e, CreatureDefinition kind, Vec2 heart)
+        // A crawler worth chasing: on its feet, outside safe outpost hub sectors (in any walled world or beyond base leash),
+        // and within its cycle-adjusted leash
+        private bool IsQuarry(WorldEntity e, CreatureState c, CreatureDefinition kind, Vec2 heart, SharedWorldSnapshot snapshot, int hour)
         {
             var agent = e?.Agent;
-            return agent != null && !agent.IsDowned && agent.Health > 0f && !agent.HasLeft && Vec2.Distance(e.Position, heart) <= kind.Leash;
+            if (agent == null || agent.IsDowned || agent.Health <= 0f || agent.HasLeft) return false;
+            float dist = Vec2.Distance(e.Position, heart);
+            float leash = CreatureCycleRules.EffectiveLeash(kind, c.IsNamed, hour);
+            if (dist > leash) return false;
+            if ((snapshot != null || dist > kind.Leash) && IsSafeHub(e.Position)) return false;
+            return true;
         }
 
         private void DecideSwing(CreatureState c, SharedWorldSnapshot snapshot, IReadOnlyList<WorldEntity> entities, uint tick)
@@ -538,9 +568,8 @@ namespace Simpiens.Simulation.Creatures
         }
 
         // A ranged creature's ground (K8.3, D48, as a shooting crawler's, K8.2b): inside its keep-away line it steps back from its
-        // quarry, wall-checked and within its leash; in range with a clear line it holds and spits. True when it stays put or
-        // stepped back; false to close as a biter does
-        private static bool Keep(CreatureState c, CreatureDefinition kind, in Combatant me, in Combatant them, Vec2 heart, SharedWorldSnapshot snapshot)
+        // quarry, wall-checked and within its cycle-adjusted leash (never into a safe hub sector); in range with a clear line it holds and spits.
+        private bool Keep(CreatureState c, CreatureDefinition kind, in Combatant me, in Combatant them, Vec2 heart, SharedWorldSnapshot snapshot, int hour)
         {
             float gap = CombatRules.Gap(me, them);
             bool clear = snapshot == null || snapshot.HasLineOfSight(me.Position, them.Position);
@@ -549,7 +578,9 @@ namespace Simpiens.Simulation.Creatures
                 var away = (c.Position - them.Position).Normalized;
                 if (away == Vec2.Zero) away = Vec2.Up;
                 var candidate = c.Position + away * (float)(kind.Speed * SimulationClock.FixedTickDeltaTime);
-                if ((candidate - heart).SqrMagnitude <= kind.Leash * kind.Leash
+                float leash = CreatureCycleRules.EffectiveLeash(kind, c.IsNamed, hour);
+                if ((candidate - heart).SqrMagnitude <= leash * leash
+                    && !IsSafeHub(candidate)
                     && (snapshot == null || (snapshot.IsStaticWalkable(candidate) && snapshot.IsSegmentStaticClear(c.Position, candidate))))
                 {
                     c.Position = candidate;
@@ -609,18 +640,51 @@ namespace Simpiens.Simulation.Creatures
             return true;
         }
 
+        // Night hunter stalking (Epic LIFE-3, L8.1, A1): smarter nocturnal predators actively prowl toward the nearest crawler
+        // caught inside their expanded night leash and strictly outside safe outpost hub sectors. Zero allocations; deterministic id tie-break.
+        private bool TryProwlPoint(CreatureState c, CreatureDefinition kind, Vec2 heart, SharedWorldSnapshot snapshot, IReadOnlyList<WorldEntity> entities, int hour, out Vec2 point)
+        {
+            point = default;
+            if (entities == null) return false;
+            WorldEntity best = null;
+            float bestDistSq = float.MaxValue;
+            for (int i = 0; i < entities.Count; i++)
+            {
+                var e = entities[i];
+                if (IsSafeHub(e.Position) || !IsQuarry(e, c, kind, heart, snapshot, hour)) continue;
+                float dSq = (e.Position - c.Position).SqrMagnitude;
+                if (best == null || dSq < bestDistSq || (dSq == bestDistSq && e.Id.CompareTo(best.Id) < 0))
+                {
+                    best = e;
+                    bestDistSq = dSq;
+                }
+            }
+            if (best == null) return false;
+            var candidate = best.Position;
+            if (IsSafeHub(candidate)) return false;
+            if (snapshot?.StaticGrid != null && (!snapshot.StaticGrid.WorldToCell(candidate, out int x, out int y) || !snapshot.StaticGrid.IsCellWalkable(x, y)))
+                return false;
+            point = candidate;
+            return true;
+        }
+
         // A point near the lair's heart, in its sector and walkable, drawn from (seed, creature, tick); false after four misses
-        private bool TryRoamPoint(CreatureState c, CreatureDefinition kind, Vec2 heart, SharedWorldSnapshot snapshot, uint tick, out Vec2 point)
+        private bool TryRoamPoint(CreatureState c, CreatureDefinition kind, Vec2 heart, SharedWorldSnapshot snapshot, uint tick, int hour, out Vec2 point)
         {
             var rng = SimRandom.For(_seed, c.Id, tick, SimRandomSalt.CreatureRoam);
-            float reach = (float)(kind.Leash * RoamShareOfLeash);
+            bool offCycle = CreatureCycleRules.IsOffCycle(kind.Cycle, hour);
+            float effectiveLeash = CreatureCycleRules.EffectiveLeash(kind, c.IsNamed, hour);
+            float reach = (float)(effectiveLeash * CreatureCycleRules.RoamShare(kind.Cycle, hour));
+            float minDist = offCycle ? 0.25f : RoamMinimum;
+            var center = offCycle ? c.Home : heart;
             var map = _map;
             byte sector = map != null ? map.FindSector(heart).Id : (byte)0;
             for (int attempt = 0; attempt < 4; attempt++)
             {
                 float angle = rng.Range(0f, (float)(2f * SimMath.PI));
-                float distance = rng.Range(RoamMinimum, reach > RoamMinimum ? reach : RoamMinimum);
-                point = new Vec2((float)(heart.X + (float)(SimMath.Cos(angle) * distance)), (float)(heart.Y + (float)(SimMath.Sin(angle) * distance)));
+                float distance = rng.Range(minDist, reach > minDist ? reach : minDist);
+                point = new Vec2((float)(center.X + (float)(SimMath.Cos(angle) * distance)), (float)(center.Y + (float)(SimMath.Sin(angle) * distance)));
+                if (IsSafeHub(point)) continue;
                 if (map != null && map.FindSector(point).Id != sector) continue;
                 if (snapshot?.StaticGrid != null && (!snapshot.StaticGrid.WorldToCell(point, out int x, out int y) || !snapshot.StaticGrid.IsCellWalkable(x, y))) continue;
                 return true;
@@ -629,11 +693,11 @@ namespace Simpiens.Simulation.Creatures
             return false;
         }
 
-        private void Rest(CreatureState c, uint tick)
+        private void Rest(CreatureState c, CreatureDefinition kind, uint tick, int hour)
         {
             c.Mode = CreatureMode.Rest;
             c.Target = default;
-            c.RestUntil = tick + RestTicks(c.Id, tick);
+            c.RestUntil = tick + RestTicks(c.Id, kind, tick, hour);
             c.ForgetPath();
         }
 
@@ -646,11 +710,12 @@ namespace Simpiens.Simulation.Creatures
 
         private static bool Wounded(CreatureState c, CreatureDefinition kind) => kind.Flees && c.Health < (float)(kind.FleeBelow * c.MaxHealth); // of its own whole health (Epic 11, S7.2)
 
-        // How long a rest lasts: RestSeconds to twice it, drawn from (seed, creature, tick)
-        private uint RestTicks(EntityId id, uint tick)
+        // How long a rest lasts: cycle-scaled RestSeconds to twice it, drawn from (seed, creature, tick)
+        private uint RestTicks(EntityId id, CreatureDefinition kind, uint tick, int hour)
         {
             var rng = SimRandom.For(_seed, id, tick, SimRandomSalt.CreatureRest);
-            float seconds = rng.Range(RestSeconds, (float)(2f * RestSeconds));
+            float factor = kind != null ? CreatureCycleRules.RestFactor(kind.Cycle, hour) : 1f;
+            float seconds = (float)(rng.Range(RestSeconds, (float)(2f * RestSeconds)) * factor);
             return (uint)CombatRules.SecondsToTicks(seconds);
         }
 

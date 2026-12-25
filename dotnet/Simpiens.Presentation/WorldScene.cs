@@ -541,10 +541,15 @@ namespace Simpiens.Presentation
                     if (across != 0f) facesLeft = across < 0f;
                 }
             }
-            ref var item = ref Add(DrawRole.Crawler, Projection.Depth(position), _catalog.Piece(art, Creatures.Moving(entity.Id) ? viewSeconds : 0f), drawnAt, tint);
+            var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
+            bool dormant = entity.CreatureMode == Simpiens.Simulation.Creatures.CreatureMode.Rest
+                && kind != null
+                && frames?.Current != null
+                && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, DayClock.HourOfDay(frames.Current.Tick));
+            var bodyTint = dormant ? Shown(new Rgba32(210, 210, 224, 255), shown) : tint;
+            ref var item = ref Add(DrawRole.Crawler, Projection.Depth(position), _catalog.Piece(art, !dormant && Creatures.Moving(entity.Id) ? viewSeconds : 0f), drawnAt, bodyTint);
             item.FlipX = facesLeft;
             item.Pick = Items.Pickable(entity.Id); // a click selects it, and the inspector shows it
-            var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
             if (kind != null && kind.IsBoss) AddBossBar(kind, entity.CreatureHealth, position, shown, viewSeconds);
             else if (entity.CreatureHealth > 0f && entity.CreatureHealth < 0.995f) AddHealthPip(entity.CreatureHealth, drawnAt, shown, viewSeconds);
             if (entity.CreatureRank > 0) AddNamed(entity, position, shown, viewSeconds, selection);

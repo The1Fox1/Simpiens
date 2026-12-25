@@ -37,7 +37,8 @@ namespace Simpiens.Presentation.Dashboard
                 var kind = creature.Definition;
                 if (kind == null) return string.Empty;
                 string name = creature.IsNamed ? context.FriendlyName(creature.Id, kind.DisplayName) : kind.DisplayName;
-                string badge = InspectorModel.BadgeOf(creature.Mode);
+                int hour = DayClock.HourOfDay(context.Clock?.CurrentTick ?? 0);
+                string badge = InspectorModel.BadgeOf(creature.Mode, kind, creature.IsNamed, hour);
                 float pct = creature.MaxHealth > 0f ? 100f * creature.Health / creature.MaxHealth : 0f;
                 return Invariant($"{name} ({badge}) · Health {pct:F0}%");
             }

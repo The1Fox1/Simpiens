@@ -2,7 +2,7 @@ namespace Simpiens.Simulation.Creatures
 {
     /// <summary>
     /// Pure Dragon's Dogma-style day/night activity multipliers for creatures (Epic LIFE-3, L8.0–L8.1, Q5, A1).
-    /// Zero allocations and zero saved state: active vs tucked-in state derives strictly from <see cref="DayClock.HourOf(long)"/>
+    /// Zero allocations and zero saved state: active vs tucked-in state derives strictly from <see cref="DayClock.HourOfDay(long)"/>
     /// and the creature's <see cref="CreatureDefinition"/>.
     /// </summary>
     public static class CreatureCycleRules
