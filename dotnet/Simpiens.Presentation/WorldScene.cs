@@ -297,7 +297,7 @@ namespace Simpiens.Presentation
                 AddBuildings(map, viewSeconds);
                 AddFurniture(map, viewSeconds);
                 AddDecor(map, frame, viewSeconds);
-                _dressing.Draw(_pen, Fog, viewSeconds); // the layers laid over the floor (phase L)
+                _dressing.Draw(_pen, Fog, viewSeconds, frame?.Tick ?? 0); // the layers laid over the floor (phase L + L8.4 fauna)
             }
 
             if (frame != null)
@@ -431,6 +431,11 @@ namespace Simpiens.Presentation
                 if (!found && map != null && BuildingPick.TryIndex(hovered, map, out int building))
                 {
                     at = map.Buildings[building].Sign;
+                    found = true;
+                }
+                if (!found && CaravanPick.IsCaravan(hovered) && frame.Caravan.IsOnTheMap)
+                {
+                    at = frames.DrawnCaravanPosition();
                     found = true;
                 }
             }
@@ -727,6 +732,17 @@ namespace Simpiens.Presentation
             {
                 if (landmarks[i].Row is { Lights: true } row) AddGlow(landmarks[i].Position, row.LightRadius, Rgba32.From(row.LightColour), darkness, viewSeconds);
             }
+            if (_dressing != null)
+            {
+                var fauna = _dressing.Fauna;
+                int hour = DayClock.HourOfDay(frame.Tick);
+                var fireflyColour = new Rgba32(204, 240, 112, 255);
+                for (int i = 0; i < fauna.Fireflies.Count; i++)
+                {
+                    if (fauna.TryFireflyState(i, viewSeconds, hour, out var pos, out _, out float pulse))
+                        AddGlow(pos, 1.15f, fireflyColour, darkness * pulse * 0.45f, viewSeconds);
+                }
+            }
         }
 
         /// <summary>A glow of <paramref name="colour"/> reaching <paramref name="radius"/> round <paramref name="at"/>, laid on the floor, as deep as the night.</summary>
@@ -1002,7 +1018,7 @@ namespace Simpiens.Presentation
             float shown = Fog.Visibility(position, viewSeconds) * MathF.Min(1f, caravan.Progress / CaravanFade);
             if (shown <= 0f) return;
             float walking = caravan.Stage == CaravanStage.Trading ? 0f : viewSeconds; // it stands while it trades
-            Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(_caravan, walking), position, Shown(White, shown));
+            Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(_caravan, walking), position, Shown(White, shown)).Pick = Items.Pickable(CaravanPick.Id);
         }
 
         /// <summary>The props (resource nodes, the hearth, bunks), each as its visual says; other kinds have no picture.</summary>

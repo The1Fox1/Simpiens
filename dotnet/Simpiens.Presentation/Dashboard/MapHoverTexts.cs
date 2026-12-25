@@ -74,6 +74,13 @@ namespace Simpiens.Presentation.Dashboard
                 return Invariant($"{title} · {state}\n{action}");
             }
 
+            // Caravan merchant (Epic LIFE-3, L8.3, A2)
+            if (frame != null && CaravanPick.IsCaravan(id) && frame.Caravan.IsOnTheMap)
+            {
+                var persona = Simpiens.Simulation.Economy.CaravanPersona.For(context.Simulation?.Seed ?? 0UL);
+                return Invariant($"{persona.Name} ({persona.Title})\nClick to inspect trade goods");
+            }
+
             // Building sign
             var map = context.Sectors?.Map;
             if (map != null && BuildingPick.TryIndex(id, map, out int buildingIndex))

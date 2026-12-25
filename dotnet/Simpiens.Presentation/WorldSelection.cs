@@ -81,6 +81,9 @@ namespace Simpiens.Presentation
         /// </summary>
         public EntityId SelectedCreature { get; private set; }
 
+        /// <summary>True while the trade caravan merchant is selected on the map (Epic LIFE-3, L8.3, A2).</summary>
+        public bool CaravanSelected { get; private set; }
+
         /// <summary>The selected sector id, or -1.</summary>
         public int SelectedSector { get; private set; } = -1;
 
@@ -93,9 +96,9 @@ namespace Simpiens.Presentation
         public void SelectCrawler(EntityId id, bool follow)
         {
             DropOtherWorld();
-            if (SelectedCrawler == id && Following == follow && (id == default || SelectedCreature == default)) return;
+            if (SelectedCrawler == id && Following == follow && (id == default || (SelectedCreature == default && !CaravanSelected))) return;
             SelectedCrawler = id;
-            if (id != default) SelectedCreature = default;
+            if (id != default) { SelectedCreature = default; CaravanSelected = false; }
             Following = follow && id != default;
             Changed?.Invoke();
         }
@@ -104,15 +107,27 @@ namespace Simpiens.Presentation
         public void SelectCreature(EntityId id, bool follow)
         {
             DropOtherWorld();
-            if (SelectedCreature == id && Following == follow && SelectedCrawler == default) return;
+            if (SelectedCreature == id && Following == follow && SelectedCrawler == default && !CaravanSelected) return;
             SelectedCreature = id;
-            if (id != default) SelectedCrawler = default;
+            if (id != default) { SelectedCrawler = default; CaravanSelected = false; }
             Following = follow && id != default;
             Changed?.Invoke();
         }
 
-        /// <summary>The selected crawler or creature; empty for none.</summary>
-        public EntityId Selected => SelectedCrawler != default ? SelectedCrawler : SelectedCreature;
+        /// <summary>Selects the trade caravan merchant (Epic LIFE-3, L8.3, A2); clears crawler/creature selection.</summary>
+        public void SelectCaravan(bool follow)
+        {
+            DropOtherWorld();
+            if (CaravanSelected && Following == follow && SelectedCrawler == default && SelectedCreature == default) return;
+            CaravanSelected = true;
+            SelectedCrawler = default;
+            SelectedCreature = default;
+            Following = follow;
+            Changed?.Invoke();
+        }
+
+        /// <summary>The selected crawler, creature, or caravan merchant; empty for none.</summary>
+        public EntityId Selected => SelectedCrawler != default ? SelectedCrawler : SelectedCreature != default ? SelectedCreature : CaravanSelected ? CaravanPick.Id : default;
 
         public void SelectSector(int sectorId)
         {
@@ -131,16 +146,20 @@ namespace Simpiens.Presentation
 
         public void ClearCrawler()
         {
+            bool hadCaravan = CaravanSelected;
+            CaravanSelected = false;
             if (SelectedCreature != default) SelectCreature(default, false);
-            SelectCrawler(default, false);
+            if (SelectedCrawler != default || Following) SelectCrawler(default, false);
+            else if (hadCaravan) Changed?.Invoke();
         }
 
         /// <summary>Drops everything (the world was rebuilt; the selected crawler no longer exists).</summary>
         public void Clear()
         {
-            if (SelectedCrawler == default && SelectedCreature == default && SelectedSector < 0 && !Following) return;
+            if (SelectedCrawler == default && SelectedCreature == default && !CaravanSelected && SelectedSector < 0 && !Following) return;
             SelectedCrawler = default;
             SelectedCreature = default;
+            CaravanSelected = false;
             SelectedSector = -1;
             Following = false;
             Changed?.Invoke();
@@ -155,6 +174,12 @@ namespace Simpiens.Presentation
         {
             if (picked != default)
             {
+                if (CaravanPick.IsCaravan(picked))
+                {
+                    SelectCaravan(follow: true);
+                    if (TryGetSelectedPosition(out var caravanAt)) SelectSectorAt(caravanAt);
+                    return;
+                }
                 // A creature is selected as a creature (K2.5), anything else picked as a crawler
                 if (_frames != null && _frames.Current.TryGetIndex(picked, out int index) && _frames.Current[index].IsCreature) SelectCreature(picked, follow: true);
                 else SelectCrawler(picked, follow: true);
@@ -182,10 +207,16 @@ namespace Simpiens.Presentation
             return SelectedCrawler != default && _frames != null && _frames.Epoch == _epoch && _frames.TryGetDrawnPosition(SelectedCrawler, out position);
         }
 
-        /// <summary>Where the selected crawler or creature is drawn (the ring, the name, the camera's follow); false as <see cref="TryGetCrawlerPosition"/>.</summary>
+        /// <summary>Where the selected crawler, creature, or caravan is drawn (the ring, the name, the camera's follow); false as <see cref="TryGetCrawlerPosition"/>.</summary>
         public bool TryGetSelectedPosition(out Vec2 position)
         {
             position = default;
+            if (CaravanSelected)
+            {
+                if (_frames == null || _frames.Epoch != _epoch || _frames.Current == null || !_frames.Current.Caravan.IsOnTheMap) return false;
+                position = _frames.DrawnCaravanPosition();
+                return true;
+            }
             var id = Selected;
             return id != default && _frames != null && _frames.Epoch == _epoch && _frames.TryGetDrawnPosition(id, out position);
         }
@@ -200,6 +231,7 @@ namespace Simpiens.Presentation
             if (_frames == null) return;
             if (SelectedCrawler != default && !_frames.Current.TryGetIndex(SelectedCrawler, out _)) ClearCrawler();
             if (SelectedCreature != default && !_frames.Current.TryGetIndex(SelectedCreature, out _)) SelectCreature(default, false); // slain
+            if (CaravanSelected && (_frames.Current == null || !_frames.Current.Caravan.IsOnTheMap)) ClearCrawler();
         }
 
         /// <summary>The frames show another world than the one the selection was made in: drop it.</summary>
@@ -216,9 +248,14 @@ namespace Simpiens.Presentation
             return _identity.GetFriendlyName(SelectedCrawler);
         }
 
-        /// <summary>The name over the selection: the crawler's, or the creature kind's (K2.5), a named creature's own (Epic 11, S7.7).</summary>
+        /// <summary>The name over the selection: the crawler's, the creature kind's (K2.5), a named creature's own (Epic 11, S7.7), or the caravan merchant's (L8.3).</summary>
         public string SelectedName()
         {
+            if (CaravanSelected)
+            {
+                string merchant = NameOf(CaravanPick.Id);
+                return merchant.Length > 0 && !merchant.StartsWith("Entity_", StringComparison.Ordinal) ? merchant : "Caravan Merchant";
+            }
             if (SelectedCrawler != default) return CrawlerName();
             if (SelectedCreature == default || _frames == null || !_frames.Current.TryGetIndex(SelectedCreature, out int index)) return string.Empty;
             if (_frames.Current[index].CreatureRank > 0) return NameOf(SelectedCreature);

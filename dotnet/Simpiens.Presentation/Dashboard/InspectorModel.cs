@@ -60,13 +60,31 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The creature's kind, while one is shown.</summary>
         public Simpiens.Simulation.Creatures.CreatureKind CreatureKind { get; private set; }
 
+        /// <summary>The trade caravan merchant card is shown (Epic LIFE-3, L8.3, A2): read-only portrait, banter, brings and buys.</summary>
+        public bool IsCaravan { get; private set; }
+
+        private ulong _caravanSeed;
+        private bool _hasCaravanCache;
+        private Simpiens.Simulation.Economy.CaravanPersona _caravanPersona;
+        private string _caravanBrings = string.Empty;
+        private string _caravanBuys = string.Empty;
+        private Simpiens.Simulation.Economy.CaravanStage _caravanBanterStage;
+        private uint _caravanBanterVisit = uint.MaxValue;
+        private string _caravanMoodCached = string.Empty;
+
         /// <summary>
-        /// Re-reads <paramref name="crawler"/>, or <paramref name="creature"/> when no crawler is given; neither (none
-        /// selected, or the panels shown) hides the card.
+        /// Re-reads <paramref name="crawler"/>, <paramref name="creature"/>, or the caravan merchant when <paramref name="caravan"/> is true;
+        /// none selected (or panels shown) hides the card.
         /// </summary>
-        public void Refresh(EntityId crawler, bool following, EntityId creature = default)
+        public void Refresh(EntityId crawler, bool following, EntityId creature = default, bool caravan = false)
         {
             IsCreature = false;
+            IsCaravan = false;
+            if (caravan && crawler == default && creature == default)
+            {
+                RefreshCaravan(following);
+                return;
+            }
             if (crawler == default && creature != default)
             {
                 RefreshCreature(creature, following);
@@ -99,6 +117,68 @@ namespace Simpiens.Presentation.Dashboard
             Action = PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null);
             WhyLine = DecisionTexts.HeadlineOf(agent);
             Place = PlaceTexts.Of(_context.Sectors?.Map, node.Position);
+        }
+
+        // The trade caravan merchant (Epic LIFE-3, L8.3, A2): read-only seeded persona, banter, brought goods and exports; zero steady-frame allocations.
+        private void RefreshCaravan(bool following)
+        {
+            var sim = _context.Simulation;
+            var map = _context.Sectors?.Map;
+            long tick = _context.Clock?.CurrentTick ?? 0;
+            if (sim == null || map?.CaravanRoute == null)
+            {
+                IsShown = false;
+                return;
+            }
+            uint interval = sim.Economy.Supply.RestockIntervalTicks;
+            var state = Simpiens.Simulation.Economy.Caravan.At(tick, interval, map.CaravanRoute);
+            if (!state.IsOnTheMap)
+            {
+                IsShown = false;
+                return;
+            }
+            ulong seed = sim.Seed;
+            if (!_hasCaravanCache || _caravanSeed != seed)
+            {
+                _caravanSeed = seed;
+                _caravanPersona = Simpiens.Simulation.Economy.CaravanPersona.For(seed);
+                Simpiens.Simulation.Economy.CaravanPersona.SummarizeTrade(sim.Economy.Supply, out string brings, out string buys);
+                _caravanBrings = "Brings: " + brings;
+                _caravanBuys = "Buys: " + buys;
+                _caravanBanterVisit = uint.MaxValue;
+                _hasCaravanCache = true;
+            }
+            uint visit = interval > 0 ? (uint)(tick / interval) : 0u;
+            if (_caravanBanterVisit != visit || _caravanBanterStage != state.Stage)
+            {
+                _caravanBanterVisit = visit;
+                _caravanBanterStage = state.Stage;
+                _caravanMoodCached = $"{_caravanPersona.Title} - \"{_caravanPersona.Banter(state.Stage, visit)}\"";
+            }
+
+            IsShown = true;
+            IsCaravan = true;
+            CrawlerId = Simpiens.Simulation.Economy.CaravanPersona.SyntheticId;
+            Following = following;
+            Name = _caravanPersona.Name;
+            HasPortrait = _caravanPersona.Look.IsComplete;
+            Portrait = new PortraitKey(_caravanPersona.Look, Mood.Content, CrawlerStanding.Drifter, default);
+            Badge = state.Stage switch
+            {
+                Simpiens.Simulation.Economy.CaravanStage.Arriving => "ARRIVING",
+                Simpiens.Simulation.Economy.CaravanStage.Leaving => "LEAVING",
+                _ => "TRADING",
+            };
+            State = state.Stage == Simpiens.Simulation.Economy.CaravanStage.Trading
+                ? Simpiens.Entities.AgentVisualState.Sharing
+                : Simpiens.Entities.AgentVisualState.Walking;
+            MoodLine = _caravanMoodCached;
+            IntentionLine = string.Empty;
+            Place = string.Empty;
+            Health = 100f;
+            Hunger = Energy = Social = Frustration = 0f;
+            Action = _caravanBrings;
+            WhyLine = _caravanBuys;
         }
 
         // A creature (K2.5): its kind, its lair's room, what it does (after whom), its health against its kind's

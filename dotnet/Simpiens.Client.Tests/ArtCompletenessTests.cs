@@ -131,6 +131,9 @@ namespace Simpiens.Client.Tests
             for (int size = 0; size < AmbientSprites.SmokeSizes; size++) used.Add(catalog.Id(ArtKeys.Smoke(size))); // ambient life (L.6)
             foreach (var kind in GroundSprites.Kinds)
                 for (int v = 0; v < AmbientSprites.MoteVariants; v++) used.Add(catalog.Id(ArtKeys.Mote(kind, v)));
+            used.Add(catalog.Id(ArtKeys.FaunaFirefly)); // ambient fauna (Epic LIFE-3, L8.4)
+            used.Add(catalog.Id(ArtKeys.FaunaMoth));
+            used.Add(catalog.Id(ArtKeys.FaunaMouse));
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4)
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++) used.Add(catalog.Id(ArtKeys.Scatter(kind, look.Class, v)));

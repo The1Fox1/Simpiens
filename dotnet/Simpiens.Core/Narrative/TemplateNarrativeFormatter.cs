@@ -99,6 +99,12 @@ namespace Simpiens.Narrative
                     return "The outpost couldn't pay its upkeep; the stall stops buying salvage until it can.";
 
                 case ChronicleEventType.SupplyCaravanArrived:
+                    if (evt.ActorBId == Simpiens.Simulation.Economy.CaravanPersona.SyntheticId)
+                    {
+                        string merchant = _identityService?.GetFriendlyName(evt.ActorBId);
+                        if (!string.IsNullOrEmpty(merchant) && !merchant.StartsWith("Entity_", StringComparison.Ordinal))
+                            return $"{merchant}'s supply caravan restocked the outpost stall with rations.";
+                    }
                     return "A supply caravan restocked the outpost stall with rations.";
 
                 case ChronicleEventType.ResourceRegrown:
