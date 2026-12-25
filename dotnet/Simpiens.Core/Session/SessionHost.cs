@@ -303,6 +303,9 @@ namespace Simpiens.Core.Session
                 _world.RegisterEntity(bed.Key, bunk);
                 if (!bed.Guild) _residentsBeds.Add((bunk, bed.Position));
             }
+            ulong merchantSeed = _settings != null ? _settings.Seed : SimulationSettings.DefaultSeed;
+            _identity?.RegisterCustomName(Simpiens.Simulation.Economy.CaravanPersona.SyntheticId,
+                Simpiens.Simulation.Economy.CaravanPersona.For(merchantSeed).Name);
             return map;
         }
 

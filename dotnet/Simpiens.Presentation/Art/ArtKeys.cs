@@ -164,6 +164,9 @@ namespace Simpiens.Presentation.Art
 
         /// <summary>A soft shadow on the floor under a crawler; a catalogue without one draws none.</summary>
         public const string CrawlerShadow = "fx/crawler-shadow";
+
+        /// <summary>Presentation-only ambient fauna species (Epic LIFE-3, L8.4, Q6, A4).</summary>
+        public const string FaunaFirefly = "fauna/firefly", FaunaMoth = "fauna/moth", FaunaMouse = "fauna/mouse";
         public const string NodePrefix = "node/";
         /// <summary>What a thing without art of its own is drawn with (<see cref="MissingArt"/>); every catalogue has it.</summary>
         public const string Missing = "fx/missing";

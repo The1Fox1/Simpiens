@@ -22,6 +22,11 @@ namespace Simpiens.Presentation.Dashboard
             {
                 var agent = node.Agent;
                 string name = context.LegendName(node.Id, node.Name);
+                if (agent.IsDrifter)
+                {
+                    string arch = Simpiens.Simulation.Life.DrifterArchetypeTable.DisplayNameOf(agent.Life.DrifterArchetype);
+                    if (arch != "Drifter") name = $"{name} ({arch})";
+                }
                 string doing = agent.HasActivePlan && agent.ActivePlan.CurrentAction != null
                     ? PlanText.Action(agent.ActivePlan.CurrentAction)
                     : SectorPanelModel.ActivityOf(agent);
@@ -37,7 +42,8 @@ namespace Simpiens.Presentation.Dashboard
                 var kind = creature.Definition;
                 if (kind == null) return string.Empty;
                 string name = creature.IsNamed ? context.FriendlyName(creature.Id, kind.DisplayName) : kind.DisplayName;
-                string badge = InspectorModel.BadgeOf(creature.Mode);
+                int hour = DayClock.HourOfDay(context.Clock?.CurrentTick ?? 0);
+                string badge = InspectorModel.BadgeOf(creature.Mode, kind, creature.IsNamed, hour);
                 float pct = creature.MaxHealth > 0f ? 100f * creature.Health / creature.MaxHealth : 0f;
                 return Invariant($"{name} ({badge}) · Health {pct:F0}%");
             }
@@ -66,6 +72,13 @@ namespace Simpiens.Presentation.Dashboard
                         ? "Click to inspect venue"
                         : "Click to open workshop";
                 return Invariant($"{title} · {state}\n{action}");
+            }
+
+            // Caravan merchant (Epic LIFE-3, L8.3, A2)
+            if (frame != null && CaravanPick.IsCaravan(id) && frame.Caravan.IsOnTheMap)
+            {
+                var persona = Simpiens.Simulation.Economy.CaravanPersona.For(context.Simulation?.Seed ?? 0UL);
+                return Invariant($"{persona.Name} ({persona.Title})\nClick to inspect trade goods");
             }
 
             // Building sign

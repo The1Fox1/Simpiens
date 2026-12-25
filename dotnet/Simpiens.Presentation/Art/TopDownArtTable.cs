@@ -63,6 +63,10 @@ namespace Simpiens.Presentation.Art
                     var sprite = SpriteFor(AmbientSprites.MoteName(kind, v));
                     art.Add(ArtKeys.Mote(kind, v), Sheet, new[] { sprite.Name }, sprite.Width / Art, sprite.Height / Art, Art);
                 }
+            // Presentation-only 3-species ambient fauna (Epic LIFE-3, L8.4, A4)
+            art.Add(ArtKeys.FaunaFirefly, Sheet, AmbientFaunaSprites.FireflyFrames, 3f / Art, 3f / Art, Art, framesPerSecond: 2f)
+               .Add(ArtKeys.FaunaMoth, Sheet, AmbientFaunaSprites.MothFrames, 3f / Art, 2f / Art, Art, framesPerSecond: 8f)
+               .Add(ArtKeys.FaunaMouse, Sheet, AmbientFaunaSprites.MouseFrames, 4f / Art, 2f / Art, Art, framesPerSecond: 10f);
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), a pixel a pixel, centred on its point
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++)

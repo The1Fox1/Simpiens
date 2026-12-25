@@ -146,11 +146,12 @@ namespace Simpiens.Presentation.Dashboard
             Refresh();
         }
 
-        /// <summary>The inspector's Follow: the camera follows the selected crawler, or stops.</summary>
+        /// <summary>The inspector's Follow: the camera follows the selected crawler, creature, or caravan, or stops.</summary>
         public void ToggleFollow()
         {
             if (_selection == null || _selection.Selected == default) return;
             if (_selection.Following) _selection.StopFollowing();
+            else if (_selection.CaravanSelected) _selection.SelectCaravan(follow: true); // L8.3
             else if (_selection.SelectedCreature != default) _selection.SelectCreature(_selection.SelectedCreature, follow: true); // K2.5
             else _selection.SelectCrawler(_selection.SelectedCrawler, follow: true);
             Refresh();
@@ -196,6 +197,9 @@ namespace Simpiens.Presentation.Dashboard
 
         /// <summary>The creature the inspector shows (Epic 10 Part 3, K2.5); the dossier is a crawler's alone.</summary>
         public EntityId SelectedCreature => _selection != null ? _selection.SelectedCreature : default;
+
+        /// <summary>True while the trade caravan merchant is selected on the map (Epic LIFE-3, L8.3, A2).</summary>
+        public bool CaravanSelected => _selection != null && _selection.CaravanSelected;
 
         public void TogglePanels()
         {
@@ -338,7 +342,11 @@ namespace Simpiens.Presentation.Dashboard
             Stations.Refresh();
             Buildings.Refresh();
             Techniques.Refresh();
-            Inspector.Refresh(PanelsVisible ? default : SelectedCrawler, _selection != null && _selection.Following, PanelsVisible ? default : SelectedCreature);
+            Inspector.Refresh(
+                PanelsVisible ? default : SelectedCrawler,
+                _selection != null && _selection.Following,
+                PanelsVisible ? default : SelectedCreature,
+                !PanelsVisible && CaravanSelected);
             if (_enableMorningCard) MorningCard.Refresh();
             if (!PanelsVisible) Alerts.Refresh();
             if (!PanelsVisible) return;
@@ -371,8 +379,9 @@ namespace Simpiens.Presentation.Dashboard
         {
             // Dropped because it died: its dossier stays; anything else selected, or a crawler that walked out, ends that
             var now = _selection.SelectedCrawler;
-            _shownDead = now == default && _selection.SelectedCreature == default && _lastCrawler != default && Died(_lastCrawler) ? _lastCrawler
-                : now == default && _selection.SelectedCreature == default ? _shownDead : default;
+            bool otherSelected = _selection.SelectedCreature != default || _selection.CaravanSelected;
+            _shownDead = now == default && !otherSelected && _lastCrawler != default && Died(_lastCrawler) ? _lastCrawler
+                : now == default && !otherSelected ? _shownDead : default;
             _lastCrawler = now;
             int sector = _selection.SelectedSector;
             if (sector > 0 && sector != Sectors.SelectedSectorId && _context.Zones.TryGetZone(sector, out _)) Sectors.SelectedSectorId = sector;
@@ -381,7 +390,7 @@ namespace Simpiens.Presentation.Dashboard
                 Sectors.Refresh(SelectedCrawler);
                 Dossier.Refresh(DossierCrawler, _selection.Following);
             }
-            else Inspector.Refresh(SelectedCrawler, _selection.Following, SelectedCreature);
+            else Inspector.Refresh(SelectedCrawler, _selection.Following, SelectedCreature, _selection.CaravanSelected);
         }
 
         private bool Died(EntityId id)

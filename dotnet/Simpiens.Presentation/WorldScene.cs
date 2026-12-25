@@ -297,7 +297,7 @@ namespace Simpiens.Presentation
                 AddBuildings(map, viewSeconds);
                 AddFurniture(map, viewSeconds);
                 AddDecor(map, frame, viewSeconds);
-                _dressing.Draw(_pen, Fog, viewSeconds); // the layers laid over the floor (phase L)
+                _dressing.Draw(_pen, Fog, viewSeconds, frame?.Tick ?? 0); // the layers laid over the floor (phase L + L8.4 fauna)
             }
 
             if (frame != null)
@@ -433,6 +433,11 @@ namespace Simpiens.Presentation
                     at = map.Buildings[building].Sign;
                     found = true;
                 }
+                if (!found && CaravanPick.IsCaravan(hovered) && frame.Caravan.IsOnTheMap)
+                {
+                    at = frames.DrawnCaravanPosition();
+                    found = true;
+                }
             }
             if (!found) return;
             float shown = Fog.Visibility(at, viewSeconds);
@@ -541,10 +546,15 @@ namespace Simpiens.Presentation
                     if (across != 0f) facesLeft = across < 0f;
                 }
             }
-            ref var item = ref Add(DrawRole.Crawler, Projection.Depth(position), _catalog.Piece(art, Creatures.Moving(entity.Id) ? viewSeconds : 0f), drawnAt, tint);
+            var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
+            bool dormant = entity.CreatureMode == Simpiens.Simulation.Creatures.CreatureMode.Rest
+                && kind != null
+                && frames?.Current != null
+                && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, DayClock.HourOfDay(frames.Current.Tick));
+            var bodyTint = dormant ? Shown(new Rgba32(210, 210, 224, 255), shown) : tint;
+            ref var item = ref Add(DrawRole.Crawler, Projection.Depth(position), _catalog.Piece(art, !dormant && Creatures.Moving(entity.Id) ? viewSeconds : 0f), drawnAt, bodyTint);
             item.FlipX = facesLeft;
             item.Pick = Items.Pickable(entity.Id); // a click selects it, and the inspector shows it
-            var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
             if (kind != null && kind.IsBoss) AddBossBar(kind, entity.CreatureHealth, position, shown, viewSeconds);
             else if (entity.CreatureHealth > 0f && entity.CreatureHealth < 0.995f) AddHealthPip(entity.CreatureHealth, drawnAt, shown, viewSeconds);
             if (entity.CreatureRank > 0) AddNamed(entity, position, shown, viewSeconds, selection);
@@ -778,6 +788,17 @@ namespace Simpiens.Presentation
                 if (landmarks[i].Row is { Lights: true } row)
                     AddEmissiveCore(landmarks[i].Position, 0.45f, 10f, Rgba32.From(row.LightColour), darkness, 0.75f, viewSeconds);
             }
+            if (_dressing != null)
+            {
+                var fauna = _dressing.Fauna;
+                int hour = DayClock.HourOfDay(frame.Tick);
+                var fireflyColour = new Rgba32(204, 240, 112, 255);
+                for (int i = 0; i < fauna.Fireflies.Count; i++)
+                {
+                    if (fauna.TryFireflyState(i, viewSeconds, hour, out var pos, out _, out float pulse))
+                        AddEmissiveCore(pos, 0.35f, 7f * pulse, fireflyColour, darkness, 0.72f * pulse, viewSeconds);
+                }
+            }
         }
 
         private void AddEmissiveCore(Vec2 at, float z, float sizePixels, Rgba32 colour, float darkness, float strength, float viewSeconds)
@@ -997,7 +1018,7 @@ namespace Simpiens.Presentation
             float shown = Fog.Visibility(position, viewSeconds) * MathF.Min(1f, caravan.Progress / CaravanFade);
             if (shown <= 0f) return;
             float walking = caravan.Stage == CaravanStage.Trading ? 0f : viewSeconds; // it stands while it trades
-            Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(_caravan, walking), position, Shown(White, shown));
+            Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(_caravan, walking), position, Shown(White, shown)).Pick = Items.Pickable(CaravanPick.Id);
         }
 
         /// <summary>The props (resource nodes, the hearth, bunks), each as its visual says; other kinds have no picture.</summary>

@@ -354,6 +354,9 @@ namespace Simpiens.Cognition
         /// <summary>Resolves a petition as Granted, Declined, or Expired (Epic LIFE-3, L7.0). Main thread.</summary>
         internal void ResolvePetition(Simpiens.Simulation.Life.PetitionState state, uint tick) => _life.ResolvePetition(state, tick);
 
+        /// <summary>Sets the visiting drifter's archetype (Epic LIFE-3, L8.0). Main thread.</summary>
+        internal void SetDrifterArchetype(Simpiens.Simulation.Life.DrifterArchetype archetype) => _life.SetDrifterArchetype(archetype);
+
         /// <summary>
         /// Thinks <paramref name="thought"/> at <paramref name="tick"/>, naming <paramref name="subject"/> where its row names a
         /// crawler (Epic LIFE-1, L1.2, D7; the epic's A5): the one entry, called where the event happens, on the main thread.

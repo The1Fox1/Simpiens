@@ -90,6 +90,7 @@ namespace Simpiens.Client.Tests
         {
             int sprite = item.SpriteIndex;
             foreach (var air in Simpiens.Presentation.Art.AmbientSprites.All) if (Simpiens.Presentation.Art.SpriteSheets.World.IndexOf(air) == sprite) return true;
+            foreach (var critter in Simpiens.Presentation.Art.AmbientFaunaSprites.All) if (Simpiens.Presentation.Art.SpriteSheets.World.IndexOf(critter) == sprite) return true;
             return false;
         }
 

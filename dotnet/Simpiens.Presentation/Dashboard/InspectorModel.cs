@@ -60,13 +60,32 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The creature's kind, while one is shown.</summary>
         public Simpiens.Simulation.Creatures.CreatureKind CreatureKind { get; private set; }
 
+        /// <summary>The trade caravan merchant card is shown (Epic LIFE-3, L8.3, A2): read-only portrait, banter, brings and buys.</summary>
+        public bool IsCaravan { get; private set; }
+
+        private ulong _caravanSeed;
+        private bool _hasCaravanCache;
+        private Simpiens.Simulation.Economy.CaravanPersona _caravanPersona;
+        private Simpiens.Simulation.People.CrawlerLook _caravanLook;
+        private string _caravanBrings = string.Empty;
+        private string _caravanBuys = string.Empty;
+        private Simpiens.Simulation.Economy.CaravanStage _caravanBanterStage;
+        private uint _caravanBanterVisit = uint.MaxValue;
+        private string _caravanMoodCached = string.Empty;
+
         /// <summary>
-        /// Re-reads <paramref name="crawler"/>, or <paramref name="creature"/> when no crawler is given; neither (none
-        /// selected, or the panels shown) hides the card.
+        /// Re-reads <paramref name="crawler"/>, <paramref name="creature"/>, or the caravan merchant when <paramref name="caravan"/> is true;
+        /// none selected (or panels shown) hides the card.
         /// </summary>
-        public void Refresh(EntityId crawler, bool following, EntityId creature = default)
+        public void Refresh(EntityId crawler, bool following, EntityId creature = default, bool caravan = false)
         {
             IsCreature = false;
+            IsCaravan = false;
+            if (caravan && crawler == default && creature == default)
+            {
+                RefreshCaravan(following);
+                return;
+            }
             if (crawler == default && creature != default)
             {
                 RefreshCreature(creature, following);
@@ -85,6 +104,12 @@ namespace Simpiens.Presentation.Dashboard
             Portrait = PortraitKey.Of(node.Id, agent, _moods, _context.Clock?.CurrentTick ?? 0);
             MoodLine = DossierModel.MoodText(Portrait.Mood, agent.Health, agent.IsDowned);
             IntentionLine = LifeTexts.TodayLine(agent.IntentionAt((uint)(_context.Clock?.CurrentTick ?? 0)));
+            if (agent.IsDrifter)
+            {
+                string arch = Simpiens.Simulation.Life.DrifterArchetypeTable.DisplayNameOf(agent.Life.DrifterArchetype);
+                if (arch != "Drifter")
+                    IntentionLine = IntentionLine.Length > 0 ? arch + " · " + IntentionLine : arch;
+            }
             Health = agent.Health;
             Hunger = agent.Hunger;
             Energy = agent.Energy;
@@ -93,6 +118,69 @@ namespace Simpiens.Presentation.Dashboard
             Action = PlanText.Action(agent.HasActivePlan ? agent.ActivePlan.CurrentAction : null);
             WhyLine = DecisionTexts.HeadlineOf(agent);
             Place = PlaceTexts.Of(_context.Sectors?.Map, node.Position);
+        }
+
+        // The trade caravan merchant (Epic LIFE-3, L8.3, A2): read-only seeded persona, banter, brought goods and exports; zero steady-frame allocations.
+        private void RefreshCaravan(bool following)
+        {
+            var sim = _context.Simulation;
+            var map = _context.Sectors?.Map;
+            long tick = _context.Clock?.CurrentTick ?? 0;
+            if (sim == null || map?.CaravanRoute == null)
+            {
+                IsShown = false;
+                return;
+            }
+            uint interval = sim.Economy.Supply.RestockIntervalTicks;
+            var state = Simpiens.Simulation.Economy.Caravan.At(tick, interval, map.CaravanRoute);
+            if (!state.IsOnTheMap)
+            {
+                IsShown = false;
+                return;
+            }
+            ulong seed = sim.Seed;
+            if (!_hasCaravanCache || _caravanSeed != seed)
+            {
+                _caravanSeed = seed;
+                _caravanPersona = Simpiens.Simulation.Economy.CaravanPersona.For(seed);
+                _caravanLook = Simpiens.Simulation.People.CrawlerLook.Generate(_caravanPersona.LookSeed, Simpiens.Simulation.Economy.CaravanPersona.SyntheticId);
+                Simpiens.Simulation.Economy.CaravanPersona.SummarizeTrade(sim.Economy.Supply, out string brings, out string buys);
+                _caravanBrings = "Brings: " + brings;
+                _caravanBuys = "Buys: " + buys;
+                _caravanBanterVisit = uint.MaxValue;
+                _hasCaravanCache = true;
+            }
+            uint visit = interval > 0 ? (uint)(tick / interval) : 0u;
+            if (_caravanBanterVisit != visit || _caravanBanterStage != state.Stage)
+            {
+                _caravanBanterVisit = visit;
+                _caravanBanterStage = state.Stage;
+                _caravanMoodCached = $"{_caravanPersona.Title} - \"{_caravanPersona.Banter(state.Stage, visit)}\"";
+            }
+
+            IsShown = true;
+            IsCaravan = true;
+            CrawlerId = Simpiens.Simulation.Economy.CaravanPersona.SyntheticId;
+            Following = following;
+            Name = _caravanPersona.Name;
+            HasPortrait = _caravanLook.IsComplete;
+            Portrait = new PortraitKey(_caravanLook, Mood.Content, CrawlerStanding.Drifter, default);
+            Badge = state.Stage switch
+            {
+                Simpiens.Simulation.Economy.CaravanStage.Arriving => "ARRIVING",
+                Simpiens.Simulation.Economy.CaravanStage.Leaving => "LEAVING",
+                _ => "TRADING",
+            };
+            State = state.Stage == Simpiens.Simulation.Economy.CaravanStage.Trading
+                ? Simpiens.Entities.AgentVisualState.Sharing
+                : Simpiens.Entities.AgentVisualState.Walking;
+            MoodLine = _caravanMoodCached;
+            IntentionLine = string.Empty;
+            Place = string.Empty;
+            Health = 100f;
+            Hunger = Energy = Social = Frustration = 0f;
+            Action = _caravanBrings;
+            WhyLine = _caravanBuys;
         }
 
         // A creature (K2.5): its kind, its lair's room, what it does (after whom), its health against its kind's
@@ -111,16 +199,17 @@ namespace Simpiens.Presentation.Dashboard
             CrawlerId = node.Id;
             Following = following;
             HasPortrait = false;
+            int hour = DayClock.HourOfDay(_context.Clock?.CurrentTick ?? 0);
             Name = creature.IsNamed ? _context.FriendlyName(creature.Id, kind.DisplayName) : kind.DisplayName; // a named one by its name (Epic 11, S7.7)
             State = StateOf(creature.Mode);
-            Badge = BadgeOf(creature.Mode);
+            Badge = BadgeOf(creature.Mode, kind, creature.IsNamed, hour);
             var map = _context.Sectors?.Map;
             string room = map != null && creature.LairIndex >= 0 && creature.LairIndex < map.Lairs.Count ? map.FindSector(map.Lairs[creature.LairIndex].Position).Name : null;
             MoodLine = creature.IsNamed ? NamedLine(creature, kind, room) : room != null ? $"Wild. Its lair is in {room}." : "Wild.";
             float whole = creature.MaxHealth;
             Health = whole > 0f ? 100f * creature.Health / whole : 0f;
             Hunger = Energy = Social = Frustration = 0f;
-            Action = ActionOf(creature);
+            Action = ActionOf(creature, kind, hour);
         }
 
         // A named creature's line (Epic 11, S7.7, D37): its kind and title, whom it downed first and how many since, its foe
@@ -146,6 +235,21 @@ namespace Simpiens.Presentation.Dashboard
             _ => "RESTING",
         };
 
+        /// <summary>Cycle-aware creature badge (Epic LIFE-3, L8.1): DORMANT when off-cycle resting, PROWLING when night-hunting.</summary>
+        public static string BadgeOf(Simpiens.Simulation.Creatures.CreatureMode mode, Simpiens.Simulation.Creatures.CreatureDefinition kind, bool isNamed, int hour)
+        {
+            if (kind != null)
+            {
+                if (mode == Simpiens.Simulation.Creatures.CreatureMode.Rest
+                    && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, hour))
+                    return "DORMANT";
+                if (mode == Simpiens.Simulation.Creatures.CreatureMode.Roam
+                    && Simpiens.Simulation.Creatures.CreatureCycleRules.IsNightHunting(kind, isNamed, hour))
+                    return "PROWLING";
+            }
+            return BadgeOf(mode);
+        }
+
         // The badge's colour: the crawlers' state colours, by what reads alike
         private static Simpiens.Entities.AgentVisualState StateOf(Simpiens.Simulation.Creatures.CreatureMode mode) => mode switch
         {
@@ -156,17 +260,23 @@ namespace Simpiens.Presentation.Dashboard
             _ => Simpiens.Entities.AgentVisualState.Resting,
         };
 
-        private string ActionOf(Simpiens.Simulation.Creatures.CreatureState creature)
+        private string ActionOf(Simpiens.Simulation.Creatures.CreatureState creature, Simpiens.Simulation.Creatures.CreatureDefinition kind, int hour)
         {
             switch (creature.Mode)
             {
-                case Simpiens.Simulation.Creatures.CreatureMode.Roam: return "Roaming near its lair";
+                case Simpiens.Simulation.Creatures.CreatureMode.Roam:
+                    return Simpiens.Simulation.Creatures.CreatureCycleRules.IsNightHunting(kind, creature.IsNamed, hour)
+                        ? "Prowling in the dark"
+                        : "Roaming near its lair";
                 case Simpiens.Simulation.Creatures.CreatureMode.Chase:
                     var quarry = _context.Registry?.GetEntity(creature.Target);
                     return quarry != null ? $"Hunting {_context.FriendlyName(quarry.Id, quarry.Name)}" : "Hunting";
                 case Simpiens.Simulation.Creatures.CreatureMode.Flee: return "Fleeing to its lair, hurt";
                 case Simpiens.Simulation.Creatures.CreatureMode.Home: return "Going back to its lair";
-                default: return "Resting in its lair";
+                default:
+                    return kind != null && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, hour)
+                        ? "Tucked in, resting"
+                        : "Resting in its lair";
             }
         }
     }

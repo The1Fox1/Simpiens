@@ -50,6 +50,9 @@ namespace Simpiens.Client.Tests
             for (int size = 0; size < AmbientSprites.SmokeSizes; size++) Row(ArtKeys.Smoke(size), 111); // ambient life (L.6), marked as props
             foreach (var kind in GroundSprites.Kinds)
                 for (int v = 0; v < AmbientSprites.MoteVariants; v++) Row(ArtKeys.Mote(kind, v), 111);
+            Row(ArtKeys.FaunaFirefly, 111, frames: 2); // ambient fauna (Epic LIFE-3, L8.4), marked as props
+            Row(ArtKeys.FaunaMoth, 111, frames: 2);
+            Row(ArtKeys.FaunaMouse, 111, frames: 2);
             foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), marked as a prop
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++) Row(ArtKeys.Scatter(kind, look.Class, v), 111);

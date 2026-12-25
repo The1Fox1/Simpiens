@@ -102,7 +102,7 @@ namespace Simpiens.Simulation.Life
         private KeepsakeSlot _first;
     }
 
-    /// <summary>The record's remaining room for LIFE-3 L8 (drifter archetype byte at 400) and future life fields: 112 bytes at 400..511.</summary>
+    /// <summary>The record's remaining room for future life fields: 111 bytes at 401..511.</summary>
     [InlineArray(CrawlerLife.SpareBytes)]
     public struct LifeSpare
     {
@@ -175,9 +175,12 @@ namespace Simpiens.Simulation.Life
         /// <summary>Aspiration &amp; petition block at 376..399: 4 bytes + 4 uints + 2 ushorts (Epic LIFE-3, L7.0, Q1).</summary>
         public const int AspirationBytes = 24;
 
+        /// <summary>Drifter archetype byte at 400 (Epic LIFE-3, L8.0, Q8, A3).</summary>
+        public const int DrifterArchetypeBytes = 1;
+
         /// <summary>What's left of <see cref="Size"/> after thoughts, subjects, wants, boredom, rhythm, intention, curiosity,
-        /// tried venues, chronotype, variety, intention day, pad, woke, taste, keepsakes, partner and aspiration/petition (112 bytes).</summary>
-        public const int SpareBytes = Size - ThoughtCapacity * 8 - SubjectCapacity * 16 - WantBytes - sizeof(float) - sizeof(float) - sizeof(uint) - 4 - VarietyGroups - sizeof(ushort) - sizeof(ushort) - sizeof(uint) - TasteBytes - KeepsakeBytes - PartnerBytes - AspirationBytes;
+        /// tried venues, chronotype, variety, intention day, pad, woke, taste, keepsakes, partner, aspiration/petition and drifter archetype (111 bytes).</summary>
+        public const int SpareBytes = Size - ThoughtCapacity * 8 - SubjectCapacity * 16 - WantBytes - sizeof(float) - sizeof(float) - sizeof(uint) - 4 - VarietyGroups - sizeof(ushort) - sizeof(ushort) - sizeof(uint) - TasteBytes - KeepsakeBytes - PartnerBytes - AspirationBytes - DrifterArchetypeBytes;
 
         /// <summary>The most weariness holds (D33).</summary>
         public const float MaxWeariness = 100f;
@@ -220,7 +223,8 @@ namespace Simpiens.Simulation.Life
         private uint _aspirationProgress;  // 392: 4
         private ushort _aspirationFlags;   // 396: 2 (bit 0: progress thought stamped, bit 1: follow-on rolled)
         private ushort _aspirationPad;     // 398: 2
-        private LifeSpare _spare;          // 400: 112
+        private byte _drifterArchetype;    // 400: 1 (Epic LIFE-3, L8.0, DrifterArchetype)
+        private LifeSpare _spare;          // 401: 111
 
         // --- Thoughts (L1.2) ---
 
@@ -498,6 +502,13 @@ namespace Simpiens.Simulation.Life
             _petitionTarget = 0u;
             _petitionAt = 0u;
         }
+
+        // --- Drifter archetype (Epic LIFE-3, L8.0, Q8, A3) ---
+
+        /// <summary>Visiting drifter archetype at byte 400 (0 = Traveller / resident default).</summary>
+        public readonly DrifterArchetype DrifterArchetype => (DrifterArchetype)_drifterArchetype;
+
+        public void SetDrifterArchetype(DrifterArchetype archetype) => _drifterArchetype = (byte)archetype;
 
         // --- The record as bytes ---
 

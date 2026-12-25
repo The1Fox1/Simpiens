@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simpiens — Simulation Atlas</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" role="banner">
+      <div class="brand">
+        <span class="lantern-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1 class="brand-title">Simpiens <span class="brand-sep">//</span> Simulation Atlas</h1>
+          <p class="brand-sub" id="meta-subtitle">Loading Core introspection…</p>
+        </div>
+      </div>
+
+      <nav class="lens-nav" role="tablist" aria-label="Simulation Atlas lenses">
+        <button class="lens-tab" role="tab" aria-selected="false" data-lens="map" title="Shortcut: 1">
+          <kbd>1</kbd><span class="tab-full">Domain Map</span><span class="tab-short">Map</span>
+        </button>
+        <button class="lens-tab" role="tab" aria-selected="false" data-lens="goap" title="Shortcut: 2">
+          <kbd>2</kbd><span class="tab-full">GOAP Flow</span><span class="tab-short">GOAP</span>
+        </button>
+        <button class="lens-tab" role="tab" aria-selected="false" data-lens="tables" title="Shortcut: 3">
+          <kbd>3</kbd><span class="tab-full">Data Tables</span><span class="tab-short">Tables</span>
+        </button>
+        <button class="lens-tab" role="tab" aria-selected="false" data-lens="roadmap" title="Shortcut: 4">
+          <kbd>4</kbd><span class="tab-full">Roadmap &amp; Budgets</span><span class="tab-short">Roadmap</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="search-wrap">
+          <input id="global-search" type="search" placeholder="Search domains, goals, facts, tables…" autocomplete="off" aria-label="Global simulation search">
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          <div id="search-results" class="search-results" hidden role="listbox" aria-label="Search matches"></div>
+        </div>
+        <button id="btn-refresh" class="btn-stone" type="button" title="Re-read ROADMAP.md, overlay.json and Core tables">
+          Refresh Live
+        </button>
+      </div>
+    </header>
+
+    <section class="budget-strip" id="budget-strip" aria-label="Architectural budget gauges"></section>
+
+    <section class="filter-bar" id="filter-bar" aria-label="Active lens filters"></section>
+
+    <main class="workspace">
+      <section class="stage" id="stage" aria-live="polite"></section>
+
+      <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+      <aside class="drawer" id="details-drawer" aria-label="Details on demand">
+        <div class="drawer-header">
+          <div>
+            <span class="drawer-kicker" id="drawer-kicker">Details on Demand</span>
+            <h2 class="drawer-title" id="drawer-title">Overview Summary</h2>
+          </div>
+          <button id="drawer-close" class="btn-icon" type="button" aria-label="Close or clear selection" title="Clear selection (Esc)">×</button>
+        </div>
+        <div class="drawer-body" id="drawer-body"></div>
+      </aside>
+    </main>
+
+    <div class="mobile-selection-bar" id="mobile-selection-bar" hidden>
+      <div class="mobile-sel-info">
+        <span class="mobile-sel-kicker" id="mobile-sel-kicker">Selected</span>
+        <strong class="mobile-sel-title" id="mobile-sel-title">Overview Summary</strong>
+      </div>
+      <div class="mobile-sel-actions">
+        <button id="btn-mobile-drawer" class="btn-stone is-primary" type="button">Details ↑</button>
+        <button id="btn-mobile-clear" class="btn-icon" type="button" aria-label="Clear selection">×</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

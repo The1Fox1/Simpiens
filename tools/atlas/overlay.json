@@ -1,0 +1,546 @@
+{
+  "domains": [
+    {
+      "id": "life",
+      "name": "Mind & Life",
+      "subtitle": "Motives, Mood, Rhythm, Wants & Aspirations",
+      "summary": "Governs why crawlers want what they want: MotiveModel urgency scaling, 16-slot thought ring, mood computation, boredom & leisure fun, 24h chronotype rhythms, daily intentions, windfall days off, life aspirations, and player petitions.",
+      "accent": "#38bdf8",
+      "x": 90,
+      "y": 90,
+      "status": "ACTIVE",
+      "complexity": "Very Complex",
+      "epics": ["Epic Alpha", "Epic LIFE-1", "Epic LIFE-2", "Epic LIFE-3"],
+      "directories": ["dotnet/Simpiens.Core/Simulation/Life/", "dotnet/Simpiens.Core/Cognition/Planning/MotiveModel.cs"],
+      "keyTypes": ["CrawlerLife", "MotiveModel", "MoodRules", "ThoughtTable", "WantTable", "ActivityTable", "AspirationTable", "PetitionTable", "Rhythm"],
+      "mechanics": [
+        "Unified MotiveModel & single goal selector",
+        "Thoughts, subjects & mood term weights",
+        "Fun, boredom, variety & venue curiosity",
+        "24h DayClock, chronotypes & windfall days off",
+        "6 Life Aspirations & 5 Player Petitions (L7)",
+        "4 Drifter Archetypes & Merchant Persona (L8)"
+      ]
+    },
+    {
+      "id": "cognition",
+      "name": "Cognition & GOAP",
+      "subtitle": "Off-Thread Planning, Grid A* & Intent Pipeline",
+      "summary": "The zero-allocation cognitive engine: double-buffered SharedWorldSnapshot, pooled off-thread GoapPlanner over 64-bit WorldState bitmasks, CognitionScheduler fixed-tick landing barrier, 8-way Grid A* pathfinding, and modular intent handlers.",
+      "accent": "#f59e0b",
+      "x": 460,
+      "y": 90,
+      "status": "COMPLETED",
+      "complexity": "Very Complex",
+      "epics": ["Epic 3", "Epic 4", "Epic 5", "Epic 6", "Epic CORE"],
+      "directories": ["dotnet/Simpiens.Core/Cognition/Planning/", "dotnet/Simpiens.Core/Cognition/Pathfinding/", "dotnet/Simpiens.Core/Cognition/Memory/"],
+      "keyTypes": ["OutpostGoapDomain", "WorldState", "StateFact", "GoapPlannerPool", "CognitionScheduler", "AsyncPathfinder", "IntentHandlerRegistry", "AgentMemory"],
+      "mechanics": [
+        "Single-writer snapshots & deterministic T+1 barrier",
+        "64-bit WorldState A* GOAP planner (pooled)",
+        "Survival reflex preemption & ambient fallback",
+        "Zero-alloc Grid A* with raycast string-pulling",
+        "Fog-of-war AgentMemory & DecisionSummary ('Why?')"
+      ]
+    },
+    {
+      "id": "economy",
+      "name": "Economy & Trade",
+      "subtitle": "Ledger, Trade Stall, Bounties & Caravan",
+      "summary": "Strict gold-conserving outpost economy: authoritative EconomyLedger, TradeStallData goods table, fair/greedy price valuation per crawler personality, escrowed public bounties (Gather, Scout, Hunt), caravan export quota, upkeep & arrears.",
+      "accent": "#34d399",
+      "x": 830,
+      "y": 90,
+      "status": "COMPLETED",
+      "complexity": "Possibly Complex",
+      "epics": ["Epic 9", "Epic Test-2"],
+      "directories": ["dotnet/Simpiens.Core/Simulation/Economy/", "dotnet/Simpiens.Core/Simulation/Items/"],
+      "keyTypes": ["EconomyLedger", "TradeStallData", "Market", "SupplyService", "BountyContract", "Caravan", "EconomyTuning", "ItemCatalog"],
+      "mechanics": [
+        "Strict gold conservation via EconomyLedger",
+        "Personality-driven reservation prices & TradeFairness",
+        "Escrowed Gather, Scout & Hunt bounties",
+        "Caravan supply/export cycles & outpost upkeep",
+        "Personal goods & 60g safety floor (L5)"
+      ]
+    },
+    {
+      "id": "social",
+      "name": "Social & Bonds",
+      "subtitle": "Affinity Matrix, Conversations, Gifts & Romance",
+      "summary": "Dyadic relationship fabric built on 12-byte AffinityRecords (Warmth, Trust, Fear, Respect, BondStage, 8 KnownFacts). Drives deterministic pair chemistry, 7-topic conversations, peer seeking, taste-matched gifting, keepsakes, romance, and grief.",
+      "accent": "#f472b6",
+      "x": 90,
+      "y": 310,
+      "status": "COMPLETED",
+      "complexity": "Possibly Complex",
+      "epics": ["Epic 7", "Epic Beta", "Epic LIFE-2"],
+      "directories": ["dotnet/Simpiens.Core/Cognition/Social/", "dotnet/Simpiens.Core/Simulation/Social/"],
+      "keyTypes": ["AffinityRecord", "BondStageTable", "ConversationTable", "SocialDynamics", "KeepsakeRules", "TasteTable"],
+      "mechanics": [
+        "4-axis dyadic affinity + 9 BondStages + 8 KnownFacts",
+        "Deterministic pair chemistry & 7-topic conversations",
+        "Bounded MapShare & third-party rumours",
+        "Taste-matched gifting, keepsakes & 2g dice wagers",
+        "Courtship, partnership, bereavement & systemic buffs"
+      ]
+    },
+    {
+      "id": "guild",
+      "name": "Guild & Expeditions",
+      "subtitle": "Groups, Directives, Parties & Barracks",
+      "summary": "Socio-political groups and the player's guild: recruitment gated by trust, daily wages and asking-wage raises, two concurrent parties, expedition & clear directives, party roles/focus fire, barracks lodging, and autonomous order evaluation.",
+      "accent": "#a78bfa",
+      "x": 460,
+      "y": 310,
+      "status": "COMPLETED",
+      "complexity": "Possibly Complex",
+      "epics": ["Epic 8", "Epic 10"],
+      "directories": ["dotnet/Simpiens.Core/Cognition/Groups/", "dotnet/Simpiens.Core/Simulation/Guild/"],
+      "keyTypes": ["GuildService", "GuildParty", "Expedition", "GuildContract", "GroupData", "GroupDirective"],
+      "mechanics": [
+        "Parameter-driven Group & Directive primitives",
+        "Trust-gated recruitment, wages & quitting",
+        "Two concurrent parties (Expedition & Clear orders)",
+        "Orders weighed as motives — crawlers keep autonomy",
+        "Barracks bunks & caravan-cycle wage settlement"
+      ]
+    },
+    {
+      "id": "workshops",
+      "name": "Workshops & Crafting",
+      "subtitle": "Stations, Artisans, Shifts, Recipes & Repair",
+      "summary": "Production loop turning raw ore, herbs, and creature chitin into tools, weapons, armour, draughts, personal goods, and tavern fare. Supports station fixtures, artisan shifts, keep-stocked orders, skill-scaled quality grades, and gear repair.",
+      "accent": "#fb923c",
+      "x": 830,
+      "y": 310,
+      "status": "COMPLETED",
+      "complexity": "Possibly Complex",
+      "epics": ["Epic 10", "Epic PLACES"],
+      "directories": ["dotnet/Simpiens.Core/Simulation/Workshops/", "dotnet/Simpiens.Core/Simulation/Items/"],
+      "keyTypes": ["StationTable", "RecipeBook", "ShiftBlocks", "WorkshopTuning"],
+      "mechanics": [
+        "Station kinds as data (Forge, Still, Bar, Kitchen, Barrel)",
+        "Artisan hiring, 4-block ShiftBlocks & keep-stocked orders",
+        "Skill-scaled grades: Standard, Fine, Masterwork, Masterpiece",
+        "Worn-gear return & forge repair loop",
+        "Self-working stations & business-owned fixtures"
+      ]
+    },
+    {
+      "id": "skills",
+      "name": "Skills & Legend",
+      "subtitle": "Passions, Techniques, Callings & Masterworks",
+      "summary": "Long-arc crawler identity and mastery inside 256B CrawlerTraits: 8 data-driven skills, passions, mastery budget (2 past Apprentice), mentoring/manuals/drill yard, 42 techniques (patron-sponsorable), 15 callings, epithets, scars, and named masterpieces.",
+      "accent": "#facc15",
+      "x": 90,
+      "y": 530,
+      "status": "COMPLETED",
+      "complexity": "Very Complex",
+      "epics": ["Epic 10", "Epic 11"],
+      "directories": ["dotnet/Simpiens.Core/Simulation/Skills/"],
+      "keyTypes": ["CrawlerTraits", "SkillTable", "PassionTable", "TechniqueTable", "CallingTable", "DeedTable", "EpithetTable", "ScarTable", "EarnedTraitTable"],
+      "mechanics": [
+        "8 skills with challenge-scaled XP & passion multipliers",
+        "Mastery budget (<=2 past Apprentice) & wage asks",
+        "42 band techniques & patron sponsorship",
+        "15 Callings with party roles & capstones",
+        "Deeds, epithets, scars & named Masterpiece provenance"
+      ]
+    },
+    {
+      "id": "combat",
+      "name": "Combat & Creatures",
+      "subtitle": "Lairs, Melee/Ranged, Nemesis, Rescue & Bosses",
+      "summary": "Seeded tactical combat over 16 equipment slots: lair packs, melee & ranged line-of-sight shots, loot piles feeding the forge, collapse/bleedout & friend rescue, hunt bounties, Nemesis named creatures with grudges, Matriarch & Gatekeeper bosses.",
+      "accent": "#f87171",
+      "x": 460,
+      "y": 530,
+      "status": "COMPLETED",
+      "complexity": "Very Complex",
+      "epics": ["Epic 10", "Epic 11"],
+      "directories": ["dotnet/Simpiens.Core/Simulation/Combat/", "dotnet/Simpiens.Core/Simulation/Creatures/", "dotnet/Simpiens.Core/Simulation/Loot/"],
+      "keyTypes": ["CombatRules", "CreatureService", "CreatureCatalog", "CreatureTitleTable", "EquipmentSlots", "PileService", "LootRules"],
+      "mechanics": [
+        "Data-driven EquipmentSlots (16-slot capacity)",
+        "Seeded melee & ranged combat with gear wear",
+        "Collapse, bleeding timer, carrying rescue & grief",
+        "Nemesis named creatures, pack leads & grudges",
+        "Matriarch, Gatekeeper boss & Descent Gate breach"
+      ]
+    },
+    {
+      "id": "places",
+      "name": "Places & World",
+      "subtitle": "Buildings, Businesses, Decor, Beauty & Floor 1",
+      "summary": "Physical outpost topology and autonomous resident businesses: multi-rectangle zones (The Winding Delve), buildings on lots, furniture & one-crawler-a-seat claims, resident-owned tavern with till/shelf/staff, decor & computed beauty, and landmarks.",
+      "accent": "#2dd4bf",
+      "x": 830,
+      "y": 530,
+      "status": "COMPLETED",
+      "complexity": "Possibly Complex",
+      "epics": ["Epic MAP", "Epic PLACES"],
+      "directories": ["dotnet/Simpiens.Core/Simulation/Places/", "dotnet/Simpiens.Core/Simulation/World/", "dotnet/Simpiens.Core/Session/Layouts/"],
+      "keyTypes": ["BuildingTable", "FurnitureTable", "DecorTable", "BusinessService", "BusinessState", "DecorRules", "Floor1Layout", "LandmarkTable"],
+      "mechanics": [
+        "Multi-rect zones, StaticNavGrid & Floor1Layout",
+        "Buildings on lots hosting multiple fixture stations",
+        "Furniture seating claims & table service",
+        "Resident-owned businesses (till, shelf, hired staff)",
+        "Decor slots & computed room beauty driving mood"
+      ]
+    },
+    {
+      "id": "persistence",
+      "name": "Persistence & Contracts",
+      "subtitle": "Fixed Ticks, Commands, Seeded RNG & Saves",
+      "summary": "Multiplayer-ready authoritative spine (ROADMAP §1A): fixed 10 Hz logical clock, typed serializable InfluenceEvents, stateless SplitMix64 SimRandom streams, MemoryPack SessionSave (format 18) with FNV-1a checksum, and Chronicle narration.",
+      "accent": "#94a3b8",
+      "x": 460,
+      "y": 730,
+      "status": "COMPLETED",
+      "complexity": "Possibly Complex",
+      "epics": ["Epic CORE", "Epic 9"],
+      "directories": ["dotnet/Simpiens.Core/Simulation/Persistence/", "dotnet/Simpiens.Core/Intervention/", "dotnet/Simpiens.Core/Narrative/"],
+      "keyTypes": ["SimulationManager", "SessionSave", "SaveFile", "InfluenceEvent", "SimRandom", "SimRandomSalt", "ChronicleEvent"],
+      "mechanics": [
+        "Fixed 10 Hz ISimulationClock + DayClock (24h)",
+        "20 typed InfluenceCommandType player commands",
+        "30 stateless SplitMix64 SimRandomSalt streams",
+        "MemoryPack SessionSave (Format 18, FNV-1a checksum)",
+        "Deterministic WorldStateHash & byte-exact reload"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_life_cog_motives",
+      "from": "life",
+      "to": "cognition",
+      "kind": "Motive/Mood",
+      "label": "Motives, wants & aspirations weigh goals",
+      "detail": "MotiveModel scales every GoapGoal BasePriority by mood, chronotype routine, day intention, weariness, wants, and LIFE-3 aspiration bias.",
+      "epic": "Epic LIFE-1",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_cog_life_thoughts",
+      "from": "cognition",
+      "to": "life",
+      "kind": "Thought/Mood",
+      "label": "Completed intents stamp thoughts & variety",
+      "detail": "Intent handlers record positive/negative thoughts, satiate boredom/weariness, advance wants, and update aspiration progress.",
+      "epic": "Epic LIFE-1",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_social_life_mood",
+      "from": "social",
+      "to": "life",
+      "kind": "Thought/Mood",
+      "label": "Talk, gifts, romance & grief shape mood",
+      "detail": "Conversations, loved keepsakes, courtship/partnership, and bereavement stamp high-impact thoughts and unlock partner wants.",
+      "epic": "Epic LIFE-2",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_life_social_seek",
+      "from": "life",
+      "to": "social",
+      "kind": "GOAP Fact",
+      "label": "Friend wants & taste drive SeekPeer / GiveGift",
+      "detail": "Wants targeting friends and personal tastes trigger SeekPeerIntent, venue conversations, and GiveGiftGoal (HasGift -> GiftGiven).",
+      "epic": "Epic LIFE-2",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_economy_social_trust",
+      "from": "economy",
+      "to": "social",
+      "kind": "Affinity",
+      "label": "Trade fairness builds patron Trust",
+      "detail": "Every stall buy/sell is judged against the crawler's reservation price, shifting Trust/Warmth toward the player entity.",
+      "epic": "Epic 9",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_social_guild_recruit",
+      "from": "social",
+      "to": "guild",
+      "kind": "Affinity",
+      "label": "Trust gates recruitment & retention",
+      "detail": "Crawlers only sign guild contracts above a trust threshold and quit if wages fall into arrears or patron trust collapses.",
+      "epic": "Epic 10",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_guild_cog_directives",
+      "from": "guild",
+      "to": "cognition",
+      "kind": "GOAP Fact",
+      "label": "Expedition & Clear directives enter GOAP",
+      "detail": "HasActiveDirective / AtDirectiveWork inject party goals weighed by Duty motive (still overrideable by hunger, injury, or low mood).",
+      "epic": "Epic 8",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_cog_economy_trade",
+      "from": "cognition",
+      "to": "economy",
+      "kind": "Gold/Ledger",
+      "label": "Harvest, sell, buy & bounty fulfilment",
+      "detail": "GOAP economic goals drive autonomous harvesting, salvage sales, ration/gear purchases, and escrowed bounty deliveries.",
+      "epic": "Epic 9",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_economy_workshops_io",
+      "from": "economy",
+      "to": "workshops",
+      "kind": "Loot/Craft",
+      "label": "Stall stock supplies inputs & receives outputs",
+      "detail": "Workstations draw ore, herbs, and chitin from stall stock and return graded tools, weapons, armour, draughts, and personal goods.",
+      "epic": "Epic 10",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_workshops_combat_gear",
+      "from": "workshops",
+      "to": "combat",
+      "kind": "Loot/Craft",
+      "label": "Crafted weapons, armour & draughts arm fighters",
+      "detail": "Forge weapons/plate and Still draughts determine survival in lairs and boss clears; worn gear loops back to the forge for repair.",
+      "epic": "Epic 10",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_combat_economy_loot",
+      "from": "combat",
+      "to": "economy",
+      "kind": "Loot/Craft",
+      "label": "Creature drops & hunt bounties feed the market",
+      "detail": "Slain vermin and bosses drop chitin/materials into LootPiles that crawlers gather and sell; hunt bounties pay proportional to damage dealt.",
+      "epic": "Epic 10",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_guild_combat_clears",
+      "from": "guild",
+      "to": "combat",
+      "kind": "GOAP Fact",
+      "label": "Clear parties focus fire, hold lines & rescue",
+      "detail": "Clear orders coordinate melee fronts, ranged backs, focus fire on named quarries, party retreat rules, and carrying fallen comrades.",
+      "epic": "Epic 10",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_combat_skills_legend",
+      "from": "combat",
+      "to": "skills",
+      "kind": "Skill/Legend",
+      "label": "Blows, kills & survivals forge skills & scars",
+      "detail": "Challenge-scaled combat XP advances Melee/Ranged/Tending; kills increment deeds/epithets; surviving a downing leaves a scar & Nemesis grudge.",
+      "epic": "Epic 11",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_skills_workshops_grade",
+      "from": "skills",
+      "to": "workshops",
+      "kind": "Skill/Legend",
+      "label": "Craft skill & inspiration mint Masterpieces",
+      "detail": "Smithing/Alchemy bands raise item grade odds and speed; inspired Journeymen forge named Masterpieces that track maker, owners, and kills.",
+      "epic": "Epic 11",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_skills_guild_roles",
+      "from": "skills",
+      "to": "guild",
+      "kind": "Skill/Legend",
+      "label": "Callings assign party roles & raise asking wages",
+      "detail": "15 Callings grant Vanguard/Striker/Support/Leader roles and capstones; passing Apprentice triggers asking-wage raise requests.",
+      "epic": "Epic 11",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_places_life_beauty",
+      "from": "places",
+      "to": "life",
+      "kind": "Thought/Mood",
+      "label": "Venues, tavern service & room beauty feed fun",
+      "detail": "Tavern hall, stools, table service, and computed building beauty drive evening leisure, variety, and Pleasant Room thoughts.",
+      "epic": "Epic PLACES",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_places_workshops_fixtures",
+      "from": "places",
+      "to": "workshops",
+      "kind": "Loot/Craft",
+      "label": "Buildings host stations & resident businesses",
+      "detail": "Buildings host multiple fixture stations (bar, kitchen, self-working brew barrel); resident innkeepers run tills, shelves, and hired servers/cooks.",
+      "epic": "Epic PLACES",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_places_economy_till",
+      "from": "places",
+      "to": "economy",
+      "kind": "Gold/Ledger",
+      "label": "Business tills & decor flow through the ledger",
+      "detail": "Tavern takings, staff wages, kitchen ingredients, and player decor purchases all settle strictly through EconomyLedger.",
+      "epic": "Epic PLACES",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_persistence_all_cmd",
+      "from": "persistence",
+      "to": "guild",
+      "kind": "Command",
+      "label": "Typed InfluenceEvents mutate state on tick boundary",
+      "detail": "All 20 player commands (bounties, stall prices, guild, workshops, sponsorship, decor, petitions) queue and apply deterministically on tick.",
+      "epic": "Epic CORE",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_persistence_life_petitions",
+      "from": "persistence",
+      "to": "life",
+      "kind": "Command",
+      "label": "AnswerPetition dispatches through existing handlers",
+      "detail": "Granting a crawler's petition routes into BuildStation, SponsorTechnique, PostBounty, or stock/craft hooks without bespoke bypasses.",
+      "epic": "Epic LIFE-3",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "e_l8_world",
+      "from": "life",
+      "to": "combat",
+      "kind": "Motive/Mood",
+      "label": "Creature daily cycles & living world hours (L8)",
+      "detail": "Delivered in Epic LIFE-3 Plan 2 (L8): creature diurnal/nocturnal sleep/hunt/roam cycles, caravan merchant persona, and 4 drifter archetypes (byte 400 of CrawlerLife).",
+      "epic": "Epic LIFE-3",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e_planned_pricing",
+      "from": "places",
+      "to": "economy",
+      "kind": "Planned Hook",
+      "label": "[§3B Critical] Autonomous business pricing agent",
+      "detail": "Producer-marked critical economy feature: resident business owners adjust prices competitively & profitably from demand/cost signals without cheating the ledger.",
+      "epic": "§3B Critical",
+      "status": "QUEUED",
+      "isPlanned": true
+    },
+    {
+      "id": "e_planned_epic12",
+      "from": "combat",
+      "to": "places",
+      "kind": "Planned Hook",
+      "label": "[Epic 12] Floor 2 descent, relocation & rival guilds",
+      "detail": "Post-LIFE-3 Milestone 7: breaching the Gatekeeper leads to descending to Floor 2, relocating outpost state, rival guilds, and Skill Doctrines/Careers.",
+      "epic": "Epic 12",
+      "status": "QUEUED",
+      "isPlanned": true
+    }
+  ],
+  "plannedHooks": [
+    {
+      "id": "hook_life3_l9",
+      "title": "L9: LifeThreeTogether Series Gate",
+      "epic": "Epic LIFE-3",
+      "status": "ACTIVE",
+      "complexity": "Possibly Complex",
+      "primaryDomain": "life",
+      "touchesDomains": ["life", "social", "places", "economy", "combat"],
+      "budgetImpact": "Verifies full LIFE-1..3 stack (L7 aspirations + L8 living world), soak bands, 0 alloc bytes, and save/load round-trip at format 18.",
+      "summary": "Next active milestone in Epic LIFE-3: series gate proving mood, wants, tavern, talk, gifts, bonds, aspirations, petitions, creature cycles, and drifter archetypes hold together.",
+      "source": "docs/epics/epic-life-3.md"
+    },
+    {
+      "id": "hook_3b_pricing",
+      "title": "Competing Businesses Price for Themselves",
+      "epic": "§3B Critical",
+      "status": "QUEUED",
+      "complexity": "Very Complex",
+      "primaryDomain": "economy",
+      "touchesDomains": ["economy", "places", "life"],
+      "budgetImpact": "Likely needs per-business price memory in BusinessState (check save format bump) and EconomySoak calibration.",
+      "summary": "Producer-marked critical feature: resident-owned businesses model demand and input cost to set competitive, profitable prices strictly through EconomyLedger without cheating.",
+      "source": "docs/ROADMAP.md §3B"
+    },
+    {
+      "id": "hook_3b_debt",
+      "title": "Debt & Debt Collection",
+      "epic": "§3B Idea",
+      "status": "QUEUED",
+      "complexity": "Possibly Complex",
+      "primaryDomain": "economy",
+      "touchesDomains": ["economy", "social", "life"],
+      "budgetImpact": "Ledger liability tracking + affinity/thought consequences when arrears or loans go unpaid.",
+      "summary": "Turns cash shortfalls into systemic stories (owing, collecting, trust fallout) rather than hard dead-ends.",
+      "source": "docs/ROADMAP.md §3B"
+    },
+    {
+      "id": "hook_epic12",
+      "title": "Epic 12: The Descent (Floor 2, Relocation, Rival Guilds & Doctrine)",
+      "epic": "Epic 12",
+      "status": "QUEUED",
+      "complexity": "Very Complex",
+      "primaryDomain": "places",
+      "touchesDomains": ["places", "combat", "guild", "skills", "persistence"],
+      "budgetImpact": "Will likely exceed 64 StateFact bits (currently 52/64) -> requires widening WorldState; uses CrawlerTraits 32B spare for Doctrine/careers.",
+      "summary": "Milestone 7 after Milestone 6B: Floor 2 topology, carrying outpost state across floors, rival guilds, skill doctrines/careers, and F15/F19 long-horizon traces.",
+      "source": "docs/ROADMAP.md"
+    },
+    {
+      "id": "hook_3a_8",
+      "title": "§3A #8: Profiled Scaling Soak & Spatial-Hash Gossip",
+      "epic": "§3A Remediation",
+      "status": "QUEUED",
+      "complexity": "Very Complex",
+      "primaryDomain": "cognition",
+      "touchesDomains": ["cognition", "social", "persistence"],
+      "budgetImpact": "Golden hash re-record expected (partner order changes); targets high crawler counts with cognition tick budgeting.",
+      "summary": "Measured population scaling soak, CognitionScheduler per-tick budgeting, and replacing pair loops with SpatialHashGrid queries.",
+      "source": "docs/ROADMAP.md §3A #8"
+    },
+    {
+      "id": "hook_epic_n",
+      "title": "Epic N: Agentic Narrative Engine (MCP)",
+      "epic": "Epic N",
+      "status": "QUEUED",
+      "complexity": "Very Complex",
+      "primaryDomain": "persistence",
+      "touchesDomains": ["persistence", "life", "social"],
+      "budgetImpact": "Uses existing IContextBuilder & ChronicleEvent seams; strictly read-only context out, typed commands in.",
+      "summary": "Unscheduled LLM/MCP narrative layer sitting atop ChronicleEvent and IContextBuilder without breaking fixed-tick determinism.",
+      "source": "docs/ROADMAP.md"
+    }
+  ],
+  "epicDomainHints": {
+    "Epic 1": ["cognition"],
+    "Epic 2": ["persistence"],
+    "Epic 3": ["cognition"],
+    "Epic 4": ["cognition"],
+    "Epic 5": ["cognition"],
+    "Epic 6": ["cognition"],
+    "Epic Alpha": ["life", "cognition"],
+    "Epic 7": ["social"],
+    "Epic Beta": ["social", "cognition"],
+    "Epic 8": ["guild", "social"],
+    "Epic 9": ["economy", "persistence"],
+    "Epic 10": ["guild", "workshops", "combat", "economy"],
+    "Epic 11": ["skills", "combat", "workshops"],
+    "Epic LIFE-1": ["life", "cognition"],
+    "Epic PLACES": ["places", "workshops", "economy", "life"],
+    "Epic LIFE-2": ["social", "life", "economy"],
+    "Epic LIFE-3": ["life", "combat", "economy", "persistence"],
+    "Epic 12": ["places", "combat", "guild", "skills", "persistence"],
+    "Epic N": ["persistence", "life"],
+    "Epic MAP": ["places", "cognition"],
+    "Epic CORE": ["persistence", "cognition"]
+  }
+}

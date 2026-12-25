@@ -59,6 +59,9 @@ namespace Simpiens.Cognition.Planning
             // Active aspiration gentle motive bias (Epic LIFE-3, L7.1, Q2): exact 1.0f for survival, duty, unweighted, or fulfilled
             if (context.Life.HasAspiration && !context.Life.IsAspirationFulfilled)
                 weight *= Simpiens.Simulation.Life.AspirationTable.MotiveWeightOf(context.Life.AspirationKind, goal.Motive, family);
+            // Visiting drifter archetype bias (Epic LIFE-3, L8.2, A3): exact 1.0f for Travellers, survival, duty, and unweighted
+            if (context.IsDrifter)
+                weight *= Simpiens.Simulation.Life.DrifterArchetypeRules.MotiveWeightOf(context.Life.DrifterArchetype, goal.Motive, family, Simpiens.Simulation.DayClock.HourOfDay(context.CurrentTick));
             return weight;
         }
     }

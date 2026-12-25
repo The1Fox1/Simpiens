@@ -140,12 +140,14 @@ namespace Simpiens.Client.Ui
             _energy.Set(inspector.Energy);
             _social.Set(inspector.Social);
             _frustration.Set(inspector.Frustration);
-            // A creature (Epic 10 Part 3, K2.5): its health alone, and no dossier
-            bool crawler = !inspector.IsCreature;
+            // A creature (K2.5): health alone, no dossier. Caravan merchant (L8.3): portrait, banter, brings/buys, no drive bars or dossier.
+            bool crawler = !inspector.IsCreature && !inspector.IsCaravan;
+            bool showHealth = !inspector.IsCaravan;
+            _health.Visible = showHealth;
             _hunger.Visible = _energy.Visible = _social.Visible = _frustration.Visible = crawler;
             if (OpenDossierButton.Visual.Visible != crawler) OpenDossierButton.Visual.Visible = crawler;
             UiParts.SetText(_action, PlaceTexts.WithDoing(inspector.Action, inspector.Place));
-            string why = crawler ? inspector.WhyLine : string.Empty;
+            string why = (crawler || inspector.IsCaravan) ? inspector.WhyLine : string.Empty;
             UiParts.SetText(_why, why);
             bool showWhy = why.Length > 0;
             if (_why.Visible != showWhy) _why.Visible = showWhy;

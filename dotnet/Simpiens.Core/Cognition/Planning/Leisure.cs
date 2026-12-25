@@ -110,7 +110,10 @@ namespace Simpiens.Cognition.Planning
             float novelty = !life.HasTried(venueIndex) && curiosity > 0f ? 1f + NoveltyPull * curiosity : 1f;
             // A place's beauty (Epic PLACES plan 4, E.4, D5): a pleasant room draws more, a dreary one less, through the motive model's tuning
             float beauty = Considerations.Economy(context).Life.BeautyFactor(snapshot.VenueBeauty(venueIndex));
-            return share * Lean(context.Personality, row.Lean) * distance * (bestSocialPull * rivalPenalty) * variety * novelty * beauty;
+            float drifterFactor = context.IsDrifter
+                ? DrifterArchetypeRules.VenueScoreFactor(life.DrifterArchetype, DrifterArchetypeRules.IsTavernVenue(map, venue), DayClock.HourOfDay(context.CurrentTick))
+                : 1f;
+            return share * Lean(context.Personality, row.Lean) * distance * (bestSocialPull * rivalPenalty) * variety * novelty * beauty * drifterFactor;
         }
 
         /// <summary>

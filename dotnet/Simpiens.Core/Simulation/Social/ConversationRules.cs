@@ -102,9 +102,12 @@ namespace Simpiens.Simulation.Social
 
             var outcome = RollOutcome(chemistry, moodA, moodB, ref rng);
 
-            // 1. Knowledge exchange: bounded sightings transfer (up to MaxSightingsPerTalk each way on MapShare)
+            // 1. Knowledge exchange: bounded sightings transfer (up to MaxSightingsPerTalk each way on MapShare, or when a Relic Peddler shares road tips)
+            bool peddlerTalk = outcome != ConversationOutcome.Awkward
+                && ((a.IsDrifter && DrifterArchetypeRules.IsPeddler(a.Life.DrifterArchetype))
+                    || (b.IsDrifter && DrifterArchetypeRules.IsPeddler(b.Life.DrifterArchetype)));
             int sightingsShared = 0;
-            if (row.Id == ConversationTopic.MapShare)
+            if (row.Id == ConversationTopic.MapShare || peddlerTalk)
             {
                 sightingsShared += TransferBoundedSightings(a.Memory, b.Memory, currentTick, MaxSightingsPerTalk);
                 sightingsShared += TransferBoundedSightings(b.Memory, a.Memory, currentTick, MaxSightingsPerTalk);
@@ -120,6 +123,7 @@ namespace Simpiens.Simulation.Social
 
             // 2. Social facts & third-party rumours
             KnownFact learned = row.LearnsFacts;
+            if (peddlerTalk) learned |= KnownFact.Taste;
             if (MathF.Abs(chemistry) >= 0.35f || outcome != ConversationOutcome.Neutral)
                 learned |= KnownFact.ChemistryFelt;
 
@@ -168,7 +172,7 @@ namespace Simpiens.Simulation.Social
                     if (distressedA) a.Think(Thought.ComfortedBy, currentTick, b.AgentId);
                     if (distressedB) b.Think(Thought.ComfortedBy, currentTick, a.AgentId);
                 }
-                else if (outcome == ConversationOutcome.Warm && (row.Id == ConversationTopic.BoastAndDeeds || row.Id == ConversationTopic.GossipThirdParty))
+                else if (outcome == ConversationOutcome.Warm && (row.Id == ConversationTopic.BoastAndDeeds || row.Id == ConversationTopic.GossipThirdParty || peddlerTalk))
                 {
                     a.Think(Thought.HeardGoodNews, currentTick);
                     b.Think(Thought.HeardGoodNews, currentTick);

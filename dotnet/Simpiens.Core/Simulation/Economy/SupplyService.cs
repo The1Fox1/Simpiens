@@ -312,7 +312,7 @@ namespace Simpiens.Simulation.Economy
             host.ChronicleService?.RecordEvent(new ChronicleEvent(
                 ChronicleEventType.SupplyCaravanArrived,
                 stall.StallEntityId,
-                default,
+                CaravanPersona.SyntheticId,
                 0,
                 currentTick,
                 ChronicleIntensity.Trivial,

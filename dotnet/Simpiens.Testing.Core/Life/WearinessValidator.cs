@@ -38,7 +38,7 @@ namespace Simpiens.Testing.Life
             Assert(life.Weariness == 0f, "And at 0.");
             life.RecordWindfall(0u);
             Assert(life.LastWindfall != 0u, "A windfall at tick 0 still reads as one.");
-            Assert(CrawlerLife.SpareBytes == 112, $"The spare bytes after LIFE-3 L7 Aspiration/Petition are 112 ({CrawlerLife.SpareBytes}).");
+            Assert(CrawlerLife.SpareBytes == 111, $"The spare bytes after LIFE-3 L8 DrifterArchetype are 111 ({CrawlerLife.SpareBytes}).");
         }
 
         private void ValidateWorkWearies()

@@ -145,16 +145,42 @@ namespace Simpiens.Core.Session
             GiveIdentity(state, isDrifter: true);
 
             var rng = SimRandom.For(seed, state.AgentId, tick, SimRandomSalt.DrifterTraits);
-            uint purse = (uint)SimMath.RoundToInt(Draw(ref rng, tuning.PurseMin, tuning.PurseMax));
+            var archetype = Simpiens.Simulation.Life.DrifterArchetypeRules.Draw(seed, state.AgentId, tick);
+            var archRow = Simpiens.Simulation.Life.DrifterArchetypeTable.Get(archetype);
+            state.SetDrifterArchetype(archetype);
+
+            uint basePurse = (uint)SimMath.RoundToInt(Draw(ref rng, tuning.PurseMin, tuning.PurseMax));
+            uint purse = Simpiens.Simulation.Life.DrifterArchetypeRules.ClampPurse(basePurse, archetype, tuning, ref rng);
             state.Hunger = Draw(ref rng, tuning.ArrivalHungerMin, tuning.ArrivalHungerMax);
-            uint stay = (uint)SimMath.RoundToInt(Draw(ref rng, tuning.StayMinTicks, tuning.StayMaxTicks));
+            uint stay = (uint)SimMath.RoundToInt((float)(Draw(ref rng, tuning.StayMinTicks, tuning.StayMaxTicks) * archRow.StayFactor));
             state.DepartsAtTick = (uint)tick + (stay < 1u ? 1u : stay);
+            if (archRow.StartingMiningMax > 0)
+            {
+                var miningSkill = Simpiens.Simulation.Life.DrifterArchetypeRules.MiningSkillId();
+                if (miningSkill != Simpiens.Simulation.Skills.Skill.None)
+                {
+                    int span = archRow.StartingMiningMax - archRow.StartingMiningMin + 1;
+                    int level = archRow.StartingMiningMin + (int)(rng.NextULong() % (ulong)(span > 0 ? span : 1));
+                    var skills = state.Skills;
+                    Simpiens.Simulation.Skills.SkillRules.RaiseAtLeast(ref skills, miningSkill, (byte)level);
+                    state.Skills = skills;
+                }
+            }
+            if (Simpiens.Simulation.Life.DrifterArchetypeRules.IsPeddler(archetype))
+            {
+                var life = state.Life;
+                if (life.Curiosity < 0.45f)
+                {
+                    life.SetCuriosity(0.45f);
+                    state.Life = life;
+                }
+            }
             if (state.Inventory != null) state.Inventory.Gold = (int)purse;
             _simulationManager?.EconomyLedger?.RecordFaucet(purse, "DrifterPurses");
 
-            SimLog.Economy.ZLogInformation($"{SimLog.Agent(state.AgentId)} arrived by the Road Gate with {purse}g, staying until t{state.DepartsAtTick} ({state.Personality.ToString()})");
+            SimLog.Economy.ZLogInformation($"{SimLog.Agent(state.AgentId)} ({archRow.Name}) arrived by the Road Gate with {purse}g, staying until t{state.DepartsAtTick} ({state.Personality.ToString()})");
             int sector = _worldMap?.Sectors != null ? _worldMap.Sectors.GetSectorAt(gate).Id : 0;
-            _simulationManager?.Chronicle?.RecordEvent(new ChronicleEvent(ChronicleEventType.DrifterArrived, state.AgentId, default, sector, (uint)tick));
+            _simulationManager?.Chronicle?.RecordEvent(new ChronicleEvent(ChronicleEventType.DrifterArrived, state.AgentId, default, sector, (uint)tick, extraData: (byte)archetype));
         }
 
         // A newcomer due settles at a spawn point clear of crawlers; a crowded gate makes it wait for the next tick (K5.6)

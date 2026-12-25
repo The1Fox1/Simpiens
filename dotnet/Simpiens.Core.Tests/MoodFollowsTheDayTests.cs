@@ -26,7 +26,7 @@ namespace Simpiens.Core.Tests
         private static readonly ulong DaySeed = ScenarioSeed.Or(1); // 424242 until re-picked at Epic LIFE-2 Plan 3 (L6 bonds; 21/23 gate seeds pass)
 
         /// <summary><c>DeathHasItsCost</c>'s seed: its two, unarmed against the beetles under the Bold rule, bring a death.</summary>
-        private static readonly ulong DeathSeed = ScenarioSeed.Or(4); // with DeathHasItsCost's, since plan 2's L2.6 (6 since T.2, 9 since L2.7-L2.8, 1 since PLACES plan 2 M.4, 7 since PLACES plan 3 M.1, 8 since Epic LIFE-2 Plan 1 L4 topical talks, 4 since Epic LIFE-2 Plan 3 L6 bonds)
+        private static readonly ulong DeathSeed = ScenarioSeed.Or(7); // with DeathHasItsCost's, since plan 2's L2.6 (6 since T.2, 9 since L2.7-L2.8, 1 since PLACES plan 2 M.4, 7 since PLACES plan 3 M.1, 8 since Epic LIFE-2 Plan 1 L4, 4 since Epic LIFE-2 Plan 3 L6, 7 since Epic LIFE-3 Plan 2 L8)
 
         /// <summary>
         /// The DoD (Epic LIFE-1, L1.8), the day: on the real outpost with nothing injected, residents think a good meal and a night

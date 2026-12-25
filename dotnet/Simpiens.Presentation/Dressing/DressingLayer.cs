@@ -106,10 +106,14 @@ namespace Simpiens.Presentation.Dressing
             for (int i = 0; i < _landmarks.Count; i++)
                 _landmarkStands[i] = _landmarks[i].Row?.Stands ?? true;
             Ambient = AmbientLife.Build(tiles, Clear, Salt, everyKind);
+            Fauna = AmbientFauna.Build(tiles, Clear, Salt);
         }
 
         /// <summary>The floor's ambient life (L.6): motes over the grounds, smoke over the hearths.</summary>
         public AmbientLife Ambient { get; }
+
+        /// <summary>Presentation-only 3-species ambient fauna (Epic LIFE-3, L8.4, A4): Garden fireflies, lamp moths, and outskirt mice.</summary>
+        public AmbientFauna Fauna { get; }
 
         /// <summary>The scatter (L.4): the small things lying and standing on the zones' grounds.</summary>
         public IReadOnlyList<ScatterPiece> Pieces => _pieces;
@@ -322,6 +326,7 @@ namespace Simpiens.Presentation.Dressing
                 for (int side = 0; side < 4; side++) _fringeArt[(int)kind, side] = catalog.Id(ArtKeys.Fringe(kind, (FloorSide)side));
             for (int side = 0; side < 4; side++) _shadowArt[side] = catalog.Id(ArtKeys.WallFoot((FloorSide)side));
             Ambient.Resolve(catalog);
+            Fauna.Resolve(catalog);
             _pieceArt = new ArtId[_pieces.Count];
             for (int i = 0; i < _pieces.Count; i++) _pieceArt[i] = catalog.Id(ArtKeys.Scatter(_pieces[i].Kind, _pieces[i].Class, _pieces[i].Variant));
             _landmarkArt = new ArtId[_landmarks.Count];
@@ -369,13 +374,14 @@ namespace Simpiens.Presentation.Dressing
         /// Adds the layers laid over the floor through <paramref name="pen"/>, each faded with the fog over its sector, from the scene's
         /// time <paramref name="viewSeconds"/>.
         /// </summary>
-        public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds)
+        public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds, long tick = 0)
         {
             int before = pen.Items.Count;
             AddEdges(pen);
             AddScatter(pen, fog, viewSeconds);
             AddLandmarks(pen, fog, viewSeconds);
             Ambient.Draw(pen, fog, viewSeconds);
+            Fauna.Draw(pen, fog, viewSeconds, tick);
             LastDrawn = pen.Items.Count - before;
         }
 

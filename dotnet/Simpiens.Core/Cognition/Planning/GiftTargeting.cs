@@ -53,8 +53,40 @@ namespace Simpiens.Cognition.Planning
             if (price == 0 || stall.SellStockOf(item) <= 0) return false;
             maxPrice = Considerations.GearReservationPrice(context, item);
             if (price > maxPrice) return false;
-            int floor = SafetyFloor(stall, Considerations.Economy(context));
+            int floor = context.IsDrifter && DrifterArchetypeRules.IsPeddler(context.Life.DrifterArchetype)
+                ? PeddlerSafetyFloor(stall, Considerations.Economy(context))
+                : SafetyFloor(stall, Considerations.Economy(context));
             return context.Inventory.Gold >= floor + price;
+        }
+
+        /// <summary>Two-ration reserve floor so well-heeled Relic Peddlers pick up at most one stocked curio without distorting stall cash flow.</summary>
+        public static int PeddlerSafetyFloor(in TradeStallData stall, EconomyTuning economy)
+        {
+            var econ = economy ?? EconomyTuning.Default;
+            var food = ResourceTargeting.FoodForSale(stall);
+            int refPrice = (int)MathF.Round(econ.RationReferencePrice);
+            int rationPrice = food != ItemType.None ? stall.SellPriceOf(food) : 0;
+            return Math.Max(rationPrice, refPrice) * 2;
+        }
+
+        private static bool HasRecentSelfTreat(in CrawlerLife life, uint currentTick)
+        {
+            var wants = WantTable.All;
+            for (int w = 0; w < wants.Count; w++)
+            {
+                var row = wants[w];
+                if (row.Trigger != WantTrigger.TreatSelf || row.Fulfilled == Thought.None) continue;
+                var thoughtDef = ThoughtTable.Get(row.Fulfilled);
+                if (thoughtDef == null) continue;
+                uint duration = DayClock.Hours(thoughtDef.Hours);
+                ushort thoughtId = (ushort)row.Fulfilled;
+                for (int i = 0; i < CrawlerLife.ThoughtCapacity; i++)
+                {
+                    var slot = life.ThoughtAt(i);
+                    if (slot.Thought == thoughtId && currentTick >= slot.BegunAt && currentTick - slot.BegunAt < duration) return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>True when a crawler on the main thread (waking wants) holds spare gold past the safety floor for at least one stocked personal good.</summary>
@@ -255,8 +287,23 @@ namespace Simpiens.Cognition.Planning
             exactKnownMatch = false;
             fromWant = false;
 
-            if (context.IsDrifter || context.Inventory == null || context.Inventory.OccupiedSlots >= context.Inventory.Capacity) return false;
+            bool isPeddler = context.IsDrifter && DrifterArchetypeRules.IsPeddler(context.Life.DrifterArchetype);
+            if ((context.IsDrifter && !isPeddler) || context.Inventory == null || context.Inventory.OccupiedSlots >= context.Inventory.Capacity) return false;
             if (!ResourceTargeting.TryGetNearestStall(context, out stall)) return false;
+
+            if (isPeddler)
+            {
+                // Relic Peddlers browse and buy at most one stocked personal good per visit when carrying spare gold
+                if (!HasRecentSelfTreat(context.Life, context.CurrentTick)
+                    && TryChoosePersonalGood(context, stall, context.Life.TasteLike, context.Life.TasteDislike, out good, out maxPrice))
+                {
+                    forPeer = false;
+                    fromWant = false;
+                    exactKnownMatch = context.Life.TasteLike != TasteTag.None && ItemCatalog.Get(good)?.Taste == context.Life.TasteLike;
+                    return true;
+                }
+                return false;
+            }
 
             // Spontaneous gifting runs on a Rest day off (so ordinary work evenings stay free for the tavern);
             // explicit GiftForAFriend / TreatMyself wants run whenever the crawler is free and above the safety floor.
@@ -313,8 +360,10 @@ namespace Simpiens.Cognition.Planning
                 return true;
             }
 
-            // Fallback: if carrying a personal good matching own taste and no warm peer is reachable, enjoy it so pack doesn't stall
-            if (hasSelfWant || (context.Life.TasteLike != TasteTag.None && ItemCatalog.Get(carriedGood)?.Taste == context.Life.TasteLike))
+            // Fallback: if carrying a personal good matching own taste and no warm peer is reachable (or a visiting Relic Peddler), enjoy it so pack doesn't stall
+            if (hasSelfWant
+                || (context.IsDrifter && DrifterArchetypeRules.IsPeddler(context.Life.DrifterArchetype))
+                || (context.Life.TasteLike != TasteTag.None && ItemCatalog.Get(carriedGood)?.Taste == context.Life.TasteLike))
             {
                 isSelfTreat = true;
                 return true;
@@ -327,7 +376,8 @@ namespace Simpiens.Cognition.Planning
         public static bool EvaluateGoal(in AgentContext context, out float priority)
         {
             priority = 0f;
-            if (context.IsDrifter || context.Inventory == null || context.IsDowned || context.StruckRecently) return false;
+            bool isPeddler = context.IsDrifter && DrifterArchetypeRules.IsPeddler(context.Life.DrifterArchetype);
+            if ((context.IsDrifter && !isPeddler) || context.Inventory == null || context.IsDowned || context.StruckRecently) return false;
             if (context.Hunger >= Goals.RecreateGoal.HungerLine || context.Energy < Considerations.TiredEnergy || context.Health < Vitality.TreatWoundsBelow)
                 return false;
             if (context.Expedition.IsActive || context.Station.IsActive) return false;
