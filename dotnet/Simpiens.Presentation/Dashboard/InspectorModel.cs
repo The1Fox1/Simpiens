@@ -66,6 +66,7 @@ namespace Simpiens.Presentation.Dashboard
         private ulong _caravanSeed;
         private bool _hasCaravanCache;
         private Simpiens.Simulation.Economy.CaravanPersona _caravanPersona;
+        private Simpiens.Simulation.People.CrawlerLook _caravanLook;
         private string _caravanBrings = string.Empty;
         private string _caravanBuys = string.Empty;
         private Simpiens.Simulation.Economy.CaravanStage _caravanBanterStage;
@@ -142,6 +143,7 @@ namespace Simpiens.Presentation.Dashboard
             {
                 _caravanSeed = seed;
                 _caravanPersona = Simpiens.Simulation.Economy.CaravanPersona.For(seed);
+                _caravanLook = Simpiens.Simulation.People.CrawlerLook.Generate(_caravanPersona.LookSeed, Simpiens.Simulation.Economy.CaravanPersona.SyntheticId);
                 Simpiens.Simulation.Economy.CaravanPersona.SummarizeTrade(sim.Economy.Supply, out string brings, out string buys);
                 _caravanBrings = "Brings: " + brings;
                 _caravanBuys = "Buys: " + buys;
@@ -161,8 +163,8 @@ namespace Simpiens.Presentation.Dashboard
             CrawlerId = Simpiens.Simulation.Economy.CaravanPersona.SyntheticId;
             Following = following;
             Name = _caravanPersona.Name;
-            HasPortrait = _caravanPersona.Look.IsComplete;
-            Portrait = new PortraitKey(_caravanPersona.Look, Mood.Content, CrawlerStanding.Drifter, default);
+            HasPortrait = _caravanLook.IsComplete;
+            Portrait = new PortraitKey(_caravanLook, Mood.Content, CrawlerStanding.Drifter, default);
             Badge = state.Stage switch
             {
                 Simpiens.Simulation.Economy.CaravanStage.Arriving => "ARRIVING",

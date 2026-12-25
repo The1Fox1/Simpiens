@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Simpiens.Simulation.Items;
-using Simpiens.Simulation.People;
 
 namespace Simpiens.Simulation.Economy
 {
@@ -48,11 +47,11 @@ namespace Simpiens.Simulation.Economy
             "Time to beat the mist back up the road."
         };
 
-        public CaravanPersona(string name, string shortName, CrawlerLook look, uint banterSeed)
+        public CaravanPersona(string name, string shortName, ulong lookSeed, uint banterSeed)
         {
             Name = name;
             ShortName = shortName;
-            Look = look;
+            LookSeed = lookSeed;
             _banterSeed = banterSeed;
         }
 
@@ -64,8 +63,8 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Given name for compact chronicle lines: "Maren".</summary>
         public string ShortName { get; }
 
-        /// <summary>Seeded procedural portrait look.</summary>
-        public CrawlerLook Look { get; }
+        /// <summary>Seed passed by presentation to generate the merchant's portrait bust.</summary>
+        public ulong LookSeed { get; }
 
         public string Title => "Caravan Merchant";
 
@@ -78,8 +77,7 @@ namespace Simpiens.Simulation.Economy
             uint banterSeed = (uint)rng.NextULong();
             string shortName = FirstNames[first];
             string fullName = shortName + " " + Surnames[last];
-            var look = CrawlerLook.Generate(seed ^ 0x4341524156414E21UL, SyntheticId);
-            return new CaravanPersona(fullName, shortName, look, banterSeed);
+            return new CaravanPersona(fullName, shortName, seed ^ 0x4341524156414E21UL, banterSeed);
         }
 
         /// <summary>Deterministic Latin-1 banter line for <paramref name="stage"/> and <paramref name="visitIndex"/>.</summary>

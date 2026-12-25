@@ -162,11 +162,8 @@ namespace Simpiens.Core.Session
                     int span = archRow.StartingMiningMax - archRow.StartingMiningMin + 1;
                     int level = archRow.StartingMiningMin + (int)(rng.NextULong() % (ulong)(span > 0 ? span : 1));
                     var skills = state.Skills;
-                    if (skills.Level(miningSkill) < level)
-                    {
-                        skills.Set(miningSkill, (byte)level);
-                        state.Skills = skills;
-                    }
+                    Simpiens.Simulation.Skills.SkillRules.RaiseAtLeast(ref skills, miningSkill, (byte)level);
+                    state.Skills = skills;
                 }
             }
             if (Simpiens.Simulation.Life.DrifterArchetypeRules.IsPeddler(archetype))

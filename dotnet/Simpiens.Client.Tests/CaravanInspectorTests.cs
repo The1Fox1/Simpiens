@@ -61,7 +61,7 @@ namespace Simpiens.Client.Tests
             Assert.True(inspector.IsShown && inspector.IsCaravan && !inspector.IsCreature);
             Assert.Equal(persona.Name, inspector.Name);
             Assert.Equal("TRADING", inspector.Badge);
-            Assert.True(inspector.HasPortrait && inspector.Portrait.Look.Equals(persona.Look));
+            Assert.True(inspector.HasPortrait && inspector.Portrait.Look.Equals(Simpiens.Simulation.People.CrawlerLook.Generate(persona.LookSeed, CaravanPersona.SyntheticId)));
             Assert.Contains(persona.Title, inspector.MoodLine);
             Assert.StartsWith("Brings: ", inspector.Action);
             Assert.StartsWith("Buys: ", inspector.WhyLine);

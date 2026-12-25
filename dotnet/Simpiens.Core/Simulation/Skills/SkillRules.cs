@@ -239,6 +239,15 @@ namespace Simpiens.Simulation.Skills
         /// <summary>A personality at its extreme makes its skill this many times as likely a talent as one nothing leans (1 + this).</summary>
         public const float LeanWeight = 2f;
 
+        /// <summary>
+        /// Raises <paramref name="skill"/> to at least <paramref name="minLevel"/> at spawn (e.g. a drifter archetype's
+        /// starting trade, Epic LIFE-3 L8.2) without lowering an already-higher starting talent.
+        /// </summary>
+        public static void RaiseAtLeast(ref SkillSet skills, Skill skill, byte minLevel)
+        {
+            if (skills.Level(skill) < minLevel) skills.Set(skill, minLevel);
+        }
+
         private static int Clamp(int level) => level < 0 ? 0 : level > MaxLevel ? MaxLevel : level;
     }
 }

@@ -96,8 +96,8 @@ namespace Simpiens.Testing.Life
         {
             var a = CaravanPersona.For(424242UL);
             var b = CaravanPersona.For(424242UL);
-            Assert(a.Name == b.Name && a.ShortName == b.ShortName && a.Look.Equals(b.Look), "CaravanPersona.For is deterministic.");
-            Assert(a.Look.IsComplete, "Caravan merchant look is complete.");
+            Assert(a.Name == b.Name && a.ShortName == b.ShortName && a.LookSeed == b.LookSeed, "CaravanPersona.For is deterministic.");
+            Assert(Simpiens.Simulation.People.CrawlerLook.Generate(a.LookSeed, CaravanPersona.SyntheticId).IsComplete, "Caravan merchant look is complete.");
             AssertLatin1(a.Name, "Merchant Name");
             AssertLatin1(a.Title, "Merchant Title");
             for (uint v = 0; v < 8; v++)

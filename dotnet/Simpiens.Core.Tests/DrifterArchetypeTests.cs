@@ -163,5 +163,82 @@ namespace Simpiens.Core.Tests
             var restored = loaded.Host.CrawlerStates.First(c => c.AgentId == drifterId);
             Assert.Equal(expected, restored.Life.DrifterArchetype);
         }
+
+        [Fact(Explicit = true)]
+        public void MeasureLivingWorldOnTheGateSeeds()
+        {
+            var seeds = OutpostWatch.GateSeeds;
+            int days = 7;
+            int withBardThought = 0, totalBardThoughts = 0, withDeaths = 0, daysHold = 0, withAll4Archetypes = 0;
+            int nocNightActive = 0, nocNightTotal = 0, nocDayActive = 0, nocDayTotal = 0;
+            int diuDayActive = 0, diuDayTotal = 0, diuNightActive = 0, diuNightTotal = 0;
+            var lines = new string[seeds.Length];
+            var gateLock = new object();
+
+            System.Threading.Tasks.Parallel.For(0, seeds.Length, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 6 }, i =>
+            {
+                ulong seed = seeds[i];
+                using var sim = LocalSimulation.Create(seed);
+                sim.Respawn(OutpostSession.SessionId);
+                var watch = new OutpostWatch(sim);
+                var seenArch = new HashSet<DrifterArchetype>();
+                long horizon = days * (long)DayClock.TicksPerDay;
+                int lNocDayA = 0, lNocDayT = 0, lNocNightA = 0, lNocNightT = 0;
+                int lDiuDayA = 0, lDiuDayT = 0, lDiuNightA = 0, lDiuNightT = 0;
+
+                for (long t = 1; t <= horizon; t++)
+                {
+                    watch.Run(1);
+                    if (t % 30 == 0)
+                    {
+                        foreach (var c in sim.Host.CrawlerStates)
+                            if (c.IsDrifter) seenArch.Add(c.Life.DrifterArchetype);
+
+                        int hour = DayClock.HourOfDay(sim.Clock.CurrentTick);
+                        bool deepDay = hour >= 9 && hour <= 17;
+                        bool deepNight = hour >= 22 || hour <= 4;
+                        foreach (var cr in sim.Simulation.Creatures.Creatures)
+                        {
+                            if (!cr.IsAlive || cr.Definition == null) continue;
+                            bool active = cr.Mode == Simpiens.Simulation.Creatures.CreatureMode.Roam || cr.Mode == Simpiens.Simulation.Creatures.CreatureMode.Chase;
+                            if (cr.Definition.Cycle == Simpiens.Simulation.Creatures.ActivityCycle.Nocturnal)
+                            {
+                                if (deepDay) { lNocDayT++; if (active) lNocDayA++; }
+                                else if (deepNight) { lNocNightT++; if (active) lNocNightA++; }
+                            }
+                            else if (cr.Definition.Cycle == Simpiens.Simulation.Creatures.ActivityCycle.Diurnal)
+                            {
+                                if (deepDay) { lDiuDayT++; if (active) lDiuDayA++; }
+                                else if (deepNight) { lDiuNightT++; if (active) lDiuNightA++; }
+                            }
+                        }
+                    }
+                }
+                watch.Finish();
+                int bard = watch.Thought(Thought.HeardABard);
+                var fails = watch.DayFailures();
+                int deaths = watch.Deaths;
+                lines[i] = $"seed {seed}: arch={seenArch.Count}/4 bard={bard} deaths={deaths} days={(fails.Count == 0 ? "hold" : "FAIL: " + string.Join("; ", fails))}";
+
+                lock (gateLock)
+                {
+                    if (bard > 0) withBardThought++;
+                    totalBardThoughts += bard;
+                    if (deaths > 0) withDeaths++;
+                    if (fails.Count == 0) daysHold++;
+                    if (seenArch.Count == 4) withAll4Archetypes++;
+                    nocDayActive += lNocDayA; nocDayTotal += lNocDayT;
+                    nocNightActive += lNocNightA; nocNightTotal += lNocNightT;
+                    diuDayActive += lDiuDayA; diuDayTotal += lDiuDayT;
+                    diuNightActive += lDiuNightA; diuNightTotal += lDiuNightT;
+                }
+            });
+
+            var output = TestContext.Current.TestOutputHelper;
+            output?.WriteLine($"LivingWorld 23-seed 7d: withBardThought={withBardThought}/{seeds.Length} (total={totalBardThoughts}), all4Arch={withAll4Archetypes}/{seeds.Length}, withDeaths={withDeaths}/{seeds.Length}, daysHold={daysHold}/{seeds.Length}");
+            output?.WriteLine($"  Nocturnal active: night={(float)nocNightActive / Math.Max(1, nocNightTotal):P1} vs day={(float)nocDayActive / Math.Max(1, nocDayTotal):P1}");
+            output?.WriteLine($"  Diurnal   active: day={(float)diuDayActive / Math.Max(1, diuDayTotal):P1} vs night={(float)diuNightActive / Math.Max(1, diuNightTotal):P1}");
+            foreach (var line in lines) output?.WriteLine("  " + line);
+        }
     }
 }

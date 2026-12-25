@@ -63,7 +63,7 @@ namespace Simpiens.Core.Tests
         [Fact]
         public void SpinnersSpitFromRangeAndKeepTheirDistance()
         {
-            var heart = new Vec2(-13f, 1f); // in the Ore Quarry, charted from the start
+            var heart = new Vec2(-16f, 1f); // in the Ore Quarry, charted from the start; far enough west that at = heart + (3, 0) stays in Ore Quarry outside Outpost Square's safe hub (x < -12)
             var map = Floor1Layout.BuildWith(b => b.Lair("test.spinners", CreatureKind.CaveSpinner, heart));
             using var sim = LocalSimulation.Create(SimulationSettings.DefaultSeed);
             sim.Host.Respawn(new OutpostSession(OutpostSession.DefaultCrawlerCount, EconomyTuning.Default, map));

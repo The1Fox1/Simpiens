@@ -59,14 +59,34 @@ namespace Simpiens.Cognition.Planning
             return context.Inventory.Gold >= floor + price;
         }
 
-        /// <summary>Modest 1-ration-plus-margin floor so visiting Relic Peddlers pick up one stocked curio without starving rations.</summary>
+        /// <summary>Two-ration reserve floor so well-heeled Relic Peddlers pick up at most one stocked curio without distorting stall cash flow.</summary>
         public static int PeddlerSafetyFloor(in TradeStallData stall, EconomyTuning economy)
         {
             var econ = economy ?? EconomyTuning.Default;
             var food = ResourceTargeting.FoodForSale(stall);
             int refPrice = (int)MathF.Round(econ.RationReferencePrice);
             int rationPrice = food != ItemType.None ? stall.SellPriceOf(food) : 0;
-            return Math.Max(rationPrice, refPrice) + 4;
+            return Math.Max(rationPrice, refPrice) * 2;
+        }
+
+        private static bool HasRecentSelfTreat(in CrawlerLife life, uint currentTick)
+        {
+            var wants = WantTable.All;
+            for (int w = 0; w < wants.Count; w++)
+            {
+                var row = wants[w];
+                if (row.Trigger != WantTrigger.TreatSelf || row.Fulfilled == Thought.None) continue;
+                var thoughtDef = ThoughtTable.Get(row.Fulfilled);
+                if (thoughtDef == null) continue;
+                uint duration = DayClock.Hours(thoughtDef.Hours);
+                ushort thoughtId = (ushort)row.Fulfilled;
+                for (int i = 0; i < CrawlerLife.ThoughtCapacity; i++)
+                {
+                    var slot = life.ThoughtAt(i);
+                    if (slot.Thought == thoughtId && currentTick >= slot.BegunAt && currentTick - slot.BegunAt < duration) return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>True when a crawler on the main thread (waking wants) holds spare gold past the safety floor for at least one stocked personal good.</summary>
@@ -273,8 +293,9 @@ namespace Simpiens.Cognition.Planning
 
             if (isPeddler)
             {
-                // Relic Peddlers browse and buy a stocked personal good for themselves when they have modest spare gold
-                if (TryChoosePersonalGood(context, stall, context.Life.TasteLike, context.Life.TasteDislike, out good, out maxPrice))
+                // Relic Peddlers browse and buy at most one stocked personal good per visit when carrying spare gold
+                if (!HasRecentSelfTreat(context.Life, context.CurrentTick)
+                    && TryChoosePersonalGood(context, stall, context.Life.TasteLike, context.Life.TasteDislike, out good, out maxPrice))
                 {
                     forPeer = false;
                     fromWant = false;
