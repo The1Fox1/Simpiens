@@ -70,13 +70,18 @@ namespace Simpiens.Testing.Economy
             life.SetPartner(giverB, 2400u);
             life.RecordGiftGiven();
             life.RecordGiftGiven();
+            life.SetAspiration(Simpiens.Simulation.Life.AspirationKind.BecomeAnArtisan, 3000u);
+            life.SetAspirationProgress(4u);
+            life.OpenPetition(Simpiens.Simulation.Life.PetitionKind.HireAtStation, 2u, 3200u);
             var lifeBack = SaveSerializer.Deserialize<Simpiens.Simulation.Life.CrawlerLife>(SaveSerializer.Serialize(life));
-            Assert(Simpiens.Simulation.Life.CrawlerLife.SpareBytes == 136, $"CrawlerLife.SpareBytes is pinned at 136 ({Simpiens.Simulation.Life.CrawlerLife.SpareBytes}).");
-            Assert(lifeBack.Equals(life), "CrawlerLife with Taste, Keepsake and Partner slots round-trips byte-for-byte.");
+            Assert(Simpiens.Simulation.Life.CrawlerLife.SpareBytes == 112, $"CrawlerLife.SpareBytes is pinned at 112 ({Simpiens.Simulation.Life.CrawlerLife.SpareBytes}).");
+            Assert(lifeBack.Equals(life), "CrawlerLife with Taste, Keepsake, Partner and Aspiration/Petition slots round-trips byte-for-byte.");
             Assert(lifeBack.TasteLike == Simpiens.Simulation.Life.TasteTag.Crafted && lifeBack.TasteDislike == Simpiens.Simulation.Life.TasteTag.Sweet && lifeBack.KeepsakeCount == 2,
                 "Restored CrawlerLife keeps Taste and Keepsake fields.");
             Assert(lifeBack.HasPartner && lifeBack.PartnerId == giverB && lifeBack.BondSince == 2400u && lifeBack.GiftsGiven == 2,
                 "Restored CrawlerLife keeps Partner fields.");
+            Assert(lifeBack.AspirationKind == Simpiens.Simulation.Life.AspirationKind.BecomeAnArtisan && lifeBack.AspirationProgress == 4u && lifeBack.HasOpenPetition && lifeBack.PetitionKind == Simpiens.Simulation.Life.PetitionKind.HireAtStation && lifeBack.PetitionTarget == 2u,
+                "Restored CrawlerLife keeps Aspiration and Petition fields.");
             var partnerAffinity = new Simpiens.Cognition.Social.AffinityRecord(70, 60, 0, 35, 12, 2400u,
                 Simpiens.Cognition.Social.BondStage.Partner,
                 Simpiens.Cognition.Social.KnownFact.PartnerStatus | Simpiens.Cognition.Social.KnownFact.Gifted,

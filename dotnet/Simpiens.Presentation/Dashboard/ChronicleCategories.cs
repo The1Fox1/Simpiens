@@ -88,6 +88,9 @@ namespace Simpiens.Presentation.Dashboard
                 evt.EventType is ChronicleEventType.GateBreached
                     or ChronicleEventType.PartnerFormed
                     or ChronicleEventType.PartnerEnded
+                    or ChronicleEventType.AspirationFulfilled
+                    or ChronicleEventType.PetitionRaised
+                    or ChronicleEventType.PetitionAnswered
                     or ChronicleEventType.NamedCreatureSlain
                     or ChronicleEventType.MasterpieceMade
                     or ChronicleEventType.CallingEarned
@@ -197,7 +200,9 @@ namespace Simpiens.Presentation.Dashboard
                 ChronicleEventType.GiftGiven or
                 ChronicleEventType.BondChanged or
                 ChronicleEventType.PartnerFormed or
-                ChronicleEventType.PartnerEnded,
+                ChronicleEventType.PartnerEnded or
+                ChronicleEventType.PetitionRaised or
+                ChronicleEventType.PetitionAnswered,
 
             _ => true,
         };

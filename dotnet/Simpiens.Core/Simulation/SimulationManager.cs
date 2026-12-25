@@ -729,7 +729,7 @@ namespace Simpiens.Simulation
             _chronicleService?.RecordEvent(evt);
         }
 
-        private int GetSectorForPosition(Vec2 position)
+        internal int GetSectorForPosition(Vec2 position)
         {
             return _sectors != null ? _sectors.GetSectorAt(position).Id : 0;
         }
@@ -923,6 +923,11 @@ namespace Simpiens.Simulation
 
                 case InfluenceCommandType.TakeOutDecor:
                     Decor.TakeOut(influence.TakeOutDecor.SlotIndex, (uint)currentTick);
+                    break;
+
+                // Aspirations & petitions (Epic LIFE-3, L7.2, Q3)
+                case InfluenceCommandType.AnswerPetition:
+                    Simpiens.Simulation.Life.AspirationRules.AnswerPetition(this, influence.AnswerPetition.CrawlerId, influence.AnswerPetition.Grant, currentTick);
                     break;
             }
         }
@@ -1119,6 +1124,12 @@ namespace Simpiens.Simulation
             {
                 EvaluateHearthProximity(currentTick);
                 EvaluateLeadershipSuccession(currentTick);
+            }
+
+            // Evaluate resident aspirations and patron petitions every 120 ticks (Epic LIFE-3, L7.2)
+            if (currentTick > 0 && currentTick % Simpiens.Simulation.Life.AspirationRules.EvaluationIntervalTicks == 0)
+            {
+                Simpiens.Simulation.Life.AspirationRules.EvaluateTick(this, currentTick);
             }
 
             _seating.Validate(_activeIntents); // a seat stays taken only while its holder sits there (Epic PLACES plan 1, F.6)

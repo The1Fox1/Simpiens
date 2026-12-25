@@ -47,7 +47,7 @@ namespace Simpiens.Testing.Life
             Assert(life.Chronotype == Chronotype.Average, "A record with none drawn reads as average.");
             life.SetChronotype(Chronotype.Owl);
             Assert(life.Chronotype == Chronotype.Owl && CrawlerLife.BytesOf(life)[279] == (byte)Chronotype.Owl, "The chronotype is the record's byte 279.");
-            Assert(CrawlerLife.SpareBytes == 136, $"Its spare bytes after LIFE-2 L6 Partner are 136 ({CrawlerLife.SpareBytes}).");
+            Assert(CrawlerLife.SpareBytes == 112, $"Its spare bytes after LIFE-3 L7 Aspiration/Petition are 112 ({CrawlerLife.SpareBytes}).");
         }
 
         private void ValidateTheBlocks()

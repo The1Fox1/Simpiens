@@ -336,6 +336,24 @@ namespace Simpiens.Cognition
         /// <summary>Counts a peer gift delivered (Epic LIFE-2, L6.0). Main thread.</summary>
         internal void RecordGiftGiven() => _life.RecordGiftGiven();
 
+        /// <summary>Sets the crawler's active aspiration (Epic LIFE-3, L7.0). Main thread.</summary>
+        internal void SetAspiration(Simpiens.Simulation.Life.AspirationKind kind, uint tick, bool keepFollowOnFlag = false) => _life.SetAspiration(kind, tick, keepFollowOnFlag);
+
+        /// <summary>Updates aspiration progress value (Epic LIFE-3, L7.0). Main thread.</summary>
+        internal void SetAspirationProgress(uint progress) => _life.SetAspirationProgress(progress);
+
+        /// <summary>Sets a bit flag on the crawler's aspiration record (Epic LIFE-3, L7.0). Main thread.</summary>
+        internal void SetAspirationFlag(ushort flag) => _life.SetAspirationFlag(flag);
+
+        /// <summary>Marks the active aspiration fulfilled (Epic LIFE-3, L7.0). Main thread.</summary>
+        internal void FulfilAspiration(uint tick, uint targetProgress) => _life.FulfilAspiration(tick, targetProgress);
+
+        /// <summary>Opens a concrete resident-to-patron petition (Epic LIFE-3, L7.0). Main thread.</summary>
+        internal void OpenPetition(Simpiens.Simulation.Life.PetitionKind kind, uint target, uint tick) => _life.OpenPetition(kind, target, tick);
+
+        /// <summary>Resolves a petition as Granted, Declined, or Expired (Epic LIFE-3, L7.0). Main thread.</summary>
+        internal void ResolvePetition(Simpiens.Simulation.Life.PetitionState state, uint tick) => _life.ResolvePetition(state, tick);
+
         /// <summary>
         /// Thinks <paramref name="thought"/> at <paramref name="tick"/>, naming <paramref name="subject"/> where its row names a
         /// crawler (Epic LIFE-1, L1.2, D7; the epic's A5): the one entry, called where the event happens, on the main thread.

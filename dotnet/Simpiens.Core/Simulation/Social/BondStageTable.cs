@@ -117,5 +117,9 @@ namespace Simpiens.Simulation.Social
         public static bool IsPartnerOrCourting(BondStage stage) => Get(stage)?.IsRomantic ?? false;
 
         public static bool IsBereaved(BondStage stage) => stage == BondStage.Bereaved;
+
+        /// <summary>Compact companion progress score for FindACompanion (0 = none/acquaintance, 1 = friend, 2+ = close friend/courting/partner).</summary>
+        public static int CompanionScoreOf(BondStage stage) =>
+            IsPartner(stage) ? 4 : IsCourting(stage) ? 3 : stage == BondStage.CloseFriend ? 2 : stage == BondStage.Friend ? 1 : 0;
     }
 }

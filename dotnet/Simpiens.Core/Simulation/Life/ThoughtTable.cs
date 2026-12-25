@@ -120,6 +120,15 @@ namespace Simpiens.Simulation.Life
         Heartbroken = 56,
         /// <summary>A deliberate romantic overture was declined (names the peer).</summary>
         RejectedOffer = 57,
+        // Life aspirations & player petitions (Epic LIFE-3, L7.1)
+        /// <summary>Crossed halfway toward their personal dream.</summary>
+        AspirationProgress = 58,
+        /// <summary>Fulfilled their long-term personal dream.</summary>
+        AspirationFulfilled = 59,
+        /// <summary>The patron granted their petition.</summary>
+        PetitionGranted = 60,
+        /// <summary>The patron declined their petition.</summary>
+        PetitionDeclined = 61,
     }
 
     /// <summary>What a thought is about: a need met or missed, an event in its life, or another crawler.</summary>
@@ -268,6 +277,11 @@ namespace Simpiens.Simulation.Life
                 new ThoughtDefinition(Thought.PartnerDied, "PartnerDied", "Lost partner {0}", -30, 240, 1, 1f, ThoughtKind.Social),
                 new ThoughtDefinition(Thought.Heartbroken, "Heartbroken", "Parted ways with {0}", -16, 120, 1, 1f, ThoughtKind.Social),
                 new ThoughtDefinition(Thought.RejectedOffer, "RejectedOffer", "Turned down by {0}", -6, 48, 1, 1f, ThoughtKind.Social),
+                // Epic LIFE-3 Plan 1 (L7.1): aspirations & patron petitions
+                new ThoughtDefinition(Thought.AspirationProgress, "AspirationProgress", "Making headway on my dream", 3, 24, 1, 1f, ThoughtKind.Event),
+                new ThoughtDefinition(Thought.AspirationFulfilled, "AspirationFulfilled", "Realized my dream", 14, 120, 1, 1f, ThoughtKind.Event),
+                new ThoughtDefinition(Thought.PetitionGranted, "PetitionGranted", "The patron heard my request", 8, 48, 1, 1f, ThoughtKind.Event),
+                new ThoughtDefinition(Thought.PetitionDeclined, "PetitionDeclined", "The patron turned me down", -4, 24, 1, 1f, ThoughtKind.Event),
             };
             var byId = new ThoughtDefinition[Capacity];
             foreach (var row in rows)

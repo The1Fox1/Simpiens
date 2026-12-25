@@ -56,6 +56,9 @@ namespace Simpiens.Cognition.Planning
             if (family == ActivityFamily.Work) weight *= Rhythm.OnWork(context);
             // The day's intention (R.7, D34): exactly 1 on a work day
             if (context.Intention != Simpiens.Simulation.Life.DayIntention.Work) weight *= life.Rhythm.IntentionWeight(context.Intention, family, goal.Motive);
+            // Active aspiration gentle motive bias (Epic LIFE-3, L7.1, Q2): exact 1.0f for survival, duty, unweighted, or fulfilled
+            if (context.Life.HasAspiration && !context.Life.IsAspirationFulfilled)
+                weight *= Simpiens.Simulation.Life.AspirationTable.MotiveWeightOf(context.Life.AspirationKind, goal.Motive, family);
             return weight;
         }
     }

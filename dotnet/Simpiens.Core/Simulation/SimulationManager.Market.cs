@@ -27,7 +27,7 @@ namespace Simpiens.Simulation
 
         public bool TryGetBounty(ushort bountyId, out BountyContract bounty) => _market.TryGetBounty(bountyId, out bounty);
 
-        private void ExecutePostBountyCommand(in PostBountyCommand cmd, uint currentTick)
+        internal void ExecutePostBountyCommand(in PostBountyCommand cmd, uint currentTick)
         {
             if (cmd.Type != BountyType.Hunt)
             {

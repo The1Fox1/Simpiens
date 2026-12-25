@@ -102,7 +102,7 @@ namespace Simpiens.Simulation.Life
         private KeepsakeSlot _first;
     }
 
-    /// <summary>The record's remaining room for LIFE-2 Plan 3 (Partner/Courtship, 28B) and LIFE-3 (136B), at 348: zeros until a field is laid in it.</summary>
+    /// <summary>The record's remaining room for LIFE-3 L8 (drifter archetype byte at 400) and future life fields: 112 bytes at 400..511.</summary>
     [InlineArray(CrawlerLife.SpareBytes)]
     public struct LifeSpare
     {
@@ -172,10 +172,12 @@ namespace Simpiens.Simulation.Life
         /// <summary>Partner/courtship block at 348..375: EntityId (16) + BondSince (4) + LastBondActionAt (4) + Kind (1) + GiftsGiven (1) + pad (2) (Epic LIFE-2, L6.0).</summary>
         public const int PartnerBytes = 28;
 
-        /// <summary>What's left of <see cref="Size"/> after the thoughts, their subjects, the wants, boredom, the rhythm's room,
-        /// the intention, curiosity, the tried venues, the chronotype, variety, the intention's day, its padding, when it woke,
-        /// taste bytes, keepsake slots and partner block (136 bytes untouched for LIFE-3).</summary>
-        public const int SpareBytes = Size - ThoughtCapacity * 8 - SubjectCapacity * 16 - WantBytes - sizeof(float) - sizeof(float) - sizeof(uint) - 4 - VarietyGroups - sizeof(ushort) - sizeof(ushort) - sizeof(uint) - TasteBytes - KeepsakeBytes - PartnerBytes;
+        /// <summary>Aspiration &amp; petition block at 376..399: 4 bytes + 4 uints + 2 ushorts (Epic LIFE-3, L7.0, Q1).</summary>
+        public const int AspirationBytes = 24;
+
+        /// <summary>What's left of <see cref="Size"/> after thoughts, subjects, wants, boredom, rhythm, intention, curiosity,
+        /// tried venues, chronotype, variety, intention day, pad, woke, taste, keepsakes, partner and aspiration/petition (112 bytes).</summary>
+        public const int SpareBytes = Size - ThoughtCapacity * 8 - SubjectCapacity * 16 - WantBytes - sizeof(float) - sizeof(float) - sizeof(uint) - 4 - VarietyGroups - sizeof(ushort) - sizeof(ushort) - sizeof(uint) - TasteBytes - KeepsakeBytes - PartnerBytes - AspirationBytes;
 
         /// <summary>The most weariness holds (D33).</summary>
         public const float MaxWeariness = 100f;
@@ -208,7 +210,17 @@ namespace Simpiens.Simulation.Life
         private byte _partnerKind;         // 372: 1 (PartnerKind)
         private byte _giftsGiven;          // 373: 1 (saturated 0..255)
         private ushort _partnerPad;        // 374: 2
-        private LifeSpare _spare;          // 376: 136
+        private byte _aspirationKind;      // 376: 1 (Epic LIFE-3, L7.0)
+        private byte _aspirationStage;     // 377: 1 (AspirationStage)
+        private byte _petitionKind;        // 378: 1 (PetitionKind)
+        private byte _petitionState;       // 379: 1 (PetitionState)
+        private uint _aspirationSince;     // 380: 4 (tick started or fulfilled)
+        private uint _petitionAt;          // 384: 4 (tick opened or resolved)
+        private uint _petitionTarget;      // 388: 4 (station+1, sectorId, technique, or itemType)
+        private uint _aspirationProgress;  // 392: 4
+        private ushort _aspirationFlags;   // 396: 2 (bit 0: progress thought stamped, bit 1: follow-on rolled)
+        private ushort _aspirationPad;     // 398: 2
+        private LifeSpare _spare;          // 400: 112
 
         // --- Thoughts (L1.2) ---
 
@@ -422,6 +434,69 @@ namespace Simpiens.Simulation.Life
         public void RecordGiftGiven()
         {
             if (_giftsGiven < byte.MaxValue) _giftsGiven++;
+        }
+
+        // --- Aspirations & petitions (Epic LIFE-3, L7.0, Q1–Q3) ---
+
+        public const ushort AspirationFlagHalfwayThought = 1 << 0;
+        public const ushort AspirationFlagFollowOn = 1 << 1;
+
+        public readonly AspirationKind AspirationKind => (AspirationKind)_aspirationKind;
+        public readonly AspirationStage AspirationStage => (AspirationStage)_aspirationStage;
+        public readonly bool HasAspiration => AspirationKind != AspirationKind.None && AspirationStage != AspirationStage.None;
+        public readonly bool IsAspirationFulfilled => AspirationStage == AspirationStage.Fulfilled;
+        public readonly uint AspirationSince => _aspirationSince;
+        public readonly uint AspirationProgress => _aspirationProgress;
+        public readonly ushort AspirationFlags => _aspirationFlags;
+
+        public readonly PetitionKind PetitionKind => (PetitionKind)_petitionKind;
+        public readonly PetitionState PetitionState => (PetitionState)_petitionState;
+        public readonly bool HasOpenPetition => PetitionKind != PetitionKind.None && PetitionState == PetitionState.Open;
+        public readonly uint PetitionAt => _petitionAt;
+        public readonly uint PetitionTarget => _petitionTarget;
+
+        public void SetAspiration(AspirationKind kind, uint tick, bool keepFollowOnFlag = false)
+        {
+            _aspirationKind = (byte)kind;
+            _aspirationStage = (byte)(kind == AspirationKind.None ? AspirationStage.None : AspirationStage.Active);
+            _aspirationSince = kind == AspirationKind.None ? 0u : (tick == 0u ? 1u : tick);
+            _aspirationProgress = 0u;
+            _aspirationFlags = keepFollowOnFlag ? AspirationFlagFollowOn : (ushort)0;
+        }
+
+        public void SetAspirationProgress(uint progress) => _aspirationProgress = progress;
+
+        public void SetAspirationFlag(ushort flag) => _aspirationFlags |= flag;
+
+        public void FulfilAspiration(uint tick, uint targetProgress)
+        {
+            if (_aspirationKind == 0) return;
+            _aspirationStage = (byte)AspirationStage.Fulfilled;
+            _aspirationSince = tick == 0u ? 1u : tick;
+            if (targetProgress > _aspirationProgress) _aspirationProgress = targetProgress;
+        }
+
+        public void OpenPetition(PetitionKind kind, uint target, uint tick)
+        {
+            if (kind == PetitionKind.None) return;
+            _petitionKind = (byte)kind;
+            _petitionState = (byte)PetitionState.Open;
+            _petitionTarget = target;
+            _petitionAt = tick == 0u ? 1u : tick;
+        }
+
+        public void ResolvePetition(PetitionState state, uint tick)
+        {
+            _petitionState = (byte)state;
+            _petitionAt = tick == 0u ? 1u : tick;
+        }
+
+        public void ClearPetition()
+        {
+            _petitionKind = 0;
+            _petitionState = 0;
+            _petitionTarget = 0u;
+            _petitionAt = 0u;
         }
 
         // --- The record as bytes ---
