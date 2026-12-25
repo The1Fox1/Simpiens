@@ -23,6 +23,7 @@ namespace Simpiens.Core.Tests
             ["Simpiens.Core/Simulation/Social/ConversationRules.cs"] = "topical conversation outcomes: good talk, awkward talk, comforted by, heard good news (Epic LIFE-2, L4)",
             ["Simpiens.Core/Simulation/Social/BondRules.cs"] = "relationship stage transitions: friends, rivals, courting, partners, partner died, heartbroken, rejected offer (Epic LIFE-2, L6)",
             ["Simpiens.Core/Simulation/Life/AspirationRules.cs"] = "aspiration progress/fulfilment and patron petition granted/declined thoughts (Epic LIFE-3, L7)",
+            ["Simpiens.Core/Simulation/Life/DrifterArchetypeRules.cs"] = "wandering bard evening tavern set lifting nearby listeners (Epic LIFE-3, L8)",
             ["Simpiens.Core/Simulation/Social/SocialDynamics.cs"] = "sharing a hearth with a partner (Epic LIFE-2, L6.3)",
             ["Simpiens.Core/Cognition/Planning/Handlers/ShareResourceIntentHandler.cs"] = "food shared: the giver's and the fed's",
             ["Simpiens.Core/Simulation/Guild/GuildService.cs"] = "a member's wage: paid in full, below its ask, unpaid",

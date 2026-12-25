@@ -129,6 +129,9 @@ namespace Simpiens.Simulation.Life
         PetitionGranted = 60,
         /// <summary>The patron declined their petition.</summary>
         PetitionDeclined = 61,
+        // Living world: visiting drifters & ambient beats (Epic LIFE-3, L8.0)
+        /// <summary>Listened to a wandering bard perform at the tavern.</summary>
+        HeardABard = 62,
     }
 
     /// <summary>What a thought is about: a need met or missed, an event in its life, or another crawler.</summary>
@@ -282,6 +285,8 @@ namespace Simpiens.Simulation.Life
                 new ThoughtDefinition(Thought.AspirationFulfilled, "AspirationFulfilled", "Realized my dream", 14, 120, 1, 1f, ThoughtKind.Event),
                 new ThoughtDefinition(Thought.PetitionGranted, "PetitionGranted", "The patron heard my request", 8, 48, 1, 1f, ThoughtKind.Event),
                 new ThoughtDefinition(Thought.PetitionDeclined, "PetitionDeclined", "The patron turned me down", -4, 24, 1, 1f, ThoughtKind.Event),
+                // Epic LIFE-3 Plan 2 (L8.0): visiting bard performance
+                new ThoughtDefinition(Thought.HeardABard, "HeardABard", "Heard a bard", 4, 12, 1, 1f, ThoughtKind.Event),
             };
             var byId = new ThoughtDefinition[Capacity];
             foreach (var row in rows)

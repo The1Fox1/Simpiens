@@ -84,5 +84,7 @@ namespace Simpiens.Simulation
         public const uint Wager = 28; // deterministic winner of a friendly tavern dice wager (Epic LIFE-2, L5.5, Q6)
         public const uint Romance = 29; // deterministic courtship / partnership acceptance roll (Epic LIFE-2, L6.0, Q7)
         public const uint Aspiration = 30; // deterministic aspiration draw & follow-on roll (Epic LIFE-3, L7.0, Q2)
+        public const uint DrifterArchetype = 31; // deterministic drifter archetype draw on arrival (Epic LIFE-3, L8.0, Q8)
+        public const uint Caravan = 32; // deterministic caravan merchant persona & banter (Epic LIFE-3, L8.0, Q7)
     }
 }

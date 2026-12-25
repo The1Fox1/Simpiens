@@ -2,6 +2,17 @@ using Simpiens.Simulation.Combat;
 
 namespace Simpiens.Simulation.Creatures
 {
+    /// <summary>When a creature kind is active across the 24-hour clock (Epic LIFE-3, L8.0, Q5, A1).</summary>
+    public enum ActivityCycle : byte
+    {
+        /// <summary>Vigilant around the clock (e.g. bosses).</summary>
+        Any = 0,
+        /// <summary>Active by day (06:00–19:59); tucked in / dormant at night (20:00–05:59).</summary>
+        Diurnal = 1,
+        /// <summary>Tucked in / dormant by day (06:00–19:59); out and prowling at night (20:00–05:59).</summary>
+        Nocturnal = 2,
+    }
+
     /// <summary>
     /// What one kind of creature is (Epic 10 Part 3, K0.4; seam A6): its body, what it brings to a fight, how it hunts and
     /// how it heals and returns. Immutable, written once in <see cref="CreatureCatalog"/>.
@@ -85,6 +96,12 @@ namespace Simpiens.Simulation.Creatures
 
         /// <summary>Its kind's loot table (K4); 0 until loot is in play.</summary>
         public ushort LootTableId { get; init; }
+
+        /// <summary>Daily activity rhythm (Epic LIFE-3, L8.0, Q5, A1): diurnal, nocturnal, or vigilant around the clock.</summary>
+        public ActivityCycle Cycle { get; init; }
+
+        /// <summary>True for smarter nocturnal stalkers that actively prowl toward crawlers caught outside safe zones at night (A1).</summary>
+        public bool NightHunter { get; init; }
 
         // Boss traits (Epic 10 Part 3, K10, Q13; seam A6: a boss is a row with traits, and the rule reads the traits, never a
         // kind's name)

@@ -117,6 +117,9 @@ namespace Simpiens.Core.Tests
         public void Aspirations() => new Simpiens.Testing.Life.AspirationsValidator().RunAllValidationTests(); // Epic LIFE-3 plan 1, L7.0-L7.2
 
         [Fact]
+        public void DrifterArchetypes() => new Simpiens.Testing.Life.DrifterArchetypeValidator().RunAllValidationTests(); // Epic LIFE-3 plan 2, L8.0
+
+        [Fact]
         public void Look() => new Simpiens.Testing.People.LookValidator().RunAllValidationTests();
 
         [Fact]
