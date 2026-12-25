@@ -33,6 +33,9 @@ namespace Simpiens.Host
   simpiens golden record --out PATH [--seeds 20261009]
       Writes runs' hashes in the baseline format. Re-record the committed file only for a deliberate behaviour change,
       in its own commit: --out Baselines/golden-world-hash.txt --seeds 424242,20261009,20261010.
+  simpiens atlas [serve|export] [--host 127.0.0.1|0.0.0.0] [--port 4173] [--out PATH] [--no-open] [--root DIR]
+      Introspects Simpiens.Core, docs/ROADMAP.md and tools/atlas/overlay.json to export the living Simulation Atlas
+      snapshot or launch the interactive local web workbench.
 
 Logging: SIMPIENS_LOG=""Default=Info;Planning=Debug"" SIMPIENS_LOG_FILE=Logs/sim.log (or -simlog ...), to standard error.
 Exit code: 0 when every run held, 1 when one failed, 64 for a bad command line.";
@@ -45,6 +48,7 @@ Exit code: 0 when every run held, 1 when one failed, 64 for a bad command line."
                 case "sweep": return Sweep(options, ct);
                 case "soak": return Soak(options, ct);
                 case "golden": return Golden(options, ct);
+                case "atlas": return AtlasCommand.Run(options, ct);
                 case "help":
                 case "--help":
                     Console.WriteLine(Usage);

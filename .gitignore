@@ -17,6 +17,9 @@ container-output/
 core.*
 mono_crash.*
 
+# Generated Simulation Atlas snapshot (regenerated on `simpiens atlas serve|export`)
+/tools/atlas/atlas-data.json
+
 # Left on developers' disks by the Unity project, removed in Epic CLIENT M2.9; delete them by hand
 /[Ll]ibrary/
 /[Tt]emp/
