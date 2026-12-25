@@ -21,10 +21,10 @@ namespace Simpiens.Client.Tests
             game.World.Rig.ZoomAt(crawler.Position, 0.5f); // part of the map off screen: culling at work
 
             for (int i = 0; i < 10; i++) Frame(game, i); // buffers grow once
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++) Frame(game, i);
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.True(allocated == 0, $"100 frames allocated {allocated} bytes.");
+            AllocationCheck.AssertZero(() =>
+            {
+                for (int i = 0; i < 100; i++) Frame(game, i);
+            }, warmup: 0, context: "100 steady world frames");
         }
 
         private static void Frame(SimpiensGame game, int i)

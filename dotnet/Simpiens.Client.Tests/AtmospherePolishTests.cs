@@ -118,10 +118,10 @@ namespace Simpiens.Client.Tests
             Assert.True(game.World.Scene.HasNightLighting);
 
             for (int f = 0; f < 5; f++) game.World.Draw(w, h);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int f = 0; f < 60; f++) game.World.Draw(w, h);
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(0, allocated);
+            AllocationCheck.AssertZero(() =>
+            {
+                for (int f = 0; f < 60; f++) game.World.Draw(w, h);
+            }, warmup: 1, context: "AtmospherePolish Night Draw");
         }
     }
 }

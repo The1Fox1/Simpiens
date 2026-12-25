@@ -73,10 +73,10 @@ namespace Simpiens.Client.Tests
 
             // Zero steady-frame allocations refreshing the Caravan Inspector card
             dashboard.Refresh(); // warm
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            inspector.Refresh(default, following: true, default, caravan: true);
-            long alloc = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(0, alloc);
+            AllocationCheck.AssertZero(
+                () => inspector.Refresh(default, following: true, default, caravan: true),
+                warmup: 2,
+                context: "Caravan Inspector Refresh");
 
             // Once the caravan leaves the map, Update() drops the selection cleanly
             sim.Step((int)(Caravan.TradeTicks + DayClock.Hours(2)));

@@ -270,13 +270,13 @@ namespace Simpiens.Client.Tests
             director.Advance(frameA, null, map, view, 0.033f, 1f, paused: false);
             director.Advance(frameB, null, map, view, 0.033f, 1f, paused: false);
 
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 60; i++)
+            AllocationCheck.AssertZero(() =>
             {
-                director.Advance((i & 1) == 0 ? frameA : frameB, null, map, view, 0.033f, 1f, paused: false);
-            }
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(0, allocated);
+                for (int i = 0; i < 60; i++)
+                {
+                    director.Advance((i & 1) == 0 ? frameA : frameB, null, map, view, 0.033f, 1f, paused: false);
+                }
+            }, warmup: 1, context: "AudioDirector Advance");
         }
 
         [Fact]

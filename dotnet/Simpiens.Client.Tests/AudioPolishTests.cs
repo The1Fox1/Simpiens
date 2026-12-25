@@ -213,16 +213,16 @@ namespace Simpiens.Client.Tests
 
             // Zero allocation check on steady frames through World.Update/Draw + Audio.UpdateWorld/Update
             for (int i = 0; i < 10; i++) game.RunOneFrame();
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 60; i++)
+            AllocationCheck.AssertZero(() =>
             {
-                game.World.Update(1f / 30f, 1280, 720, default, default, hasInput: false);
-                game.World.Draw(1280, 720);
-                game.Audio.UpdateWorld(game.Session.Frames, game.Session.Simulation.Sectors?.Map, game.World.View, 1f / 30f, game.Session.Speed, game.Session.Paused, active: true);
-                game.Audio.Update(1f / 30f, active: true);
-            }
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(0, allocated);
+                for (int i = 0; i < 60; i++)
+                {
+                    game.World.Update(1f / 30f, 1280, 720, default, default, hasInput: false);
+                    game.World.Draw(1280, 720);
+                    game.Audio.UpdateWorld(game.Session.Frames, game.Session.Simulation.Sectors?.Map, game.World.View, 1f / 30f, game.Session.Speed, game.Session.Paused, active: true);
+                    game.Audio.Update(1f / 30f, active: true);
+                }
+            }, warmup: 1, context: "AudioPolish World+Audio");
         }
     }
 }

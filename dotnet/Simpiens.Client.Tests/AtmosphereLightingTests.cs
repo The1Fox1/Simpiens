@@ -118,10 +118,10 @@ namespace Simpiens.Client.Tests
 
             // Steady-state night draw path with lightmap must allocate zero bytes per frame
             for (int i = 0; i < 5; i++) game.World.Draw(width, height);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++) game.World.Draw(width, height);
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(0, allocated);
+            AllocationCheck.AssertZero(() =>
+            {
+                for (int i = 0; i < 100; i++) game.World.Draw(width, height);
+            }, warmup: 1, context: "AtmosphereLighting Night Draw");
         }
     }
 }
