@@ -24,6 +24,7 @@ mono_crash.*
 .env.studio
 /art-src/scratch/
 /tools/studio/__pycache__/
+*.blend1
 
 # Left on developers' disks by the Unity project, removed in Epic CLIENT M2.9; delete them by hand
 /[Ll]ibrary/
