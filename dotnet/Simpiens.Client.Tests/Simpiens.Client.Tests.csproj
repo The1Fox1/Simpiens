@@ -17,6 +17,7 @@
     <PackageReference Include="nkast.Kni.Platform.SDL2.GL" Version="$(KniVersion)" ExcludeAssets="native" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Simpiens.ArtBaker/Simpiens.ArtBaker.csproj" />
     <ProjectReference Include="../Simpiens.Client/Simpiens.Client.csproj" />
     <ProjectReference Include="../Simpiens.FontBaker/Simpiens.FontBaker.csproj" />
     <ProjectReference Include="../Simpiens.Testing.Core/Simpiens.Testing.Core.csproj" />

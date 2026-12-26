@@ -35,5 +35,8 @@
     <!-- KernSmith (MIT), Gum's font generator, for the offline font baker only (dotnet/Simpiens.FontBaker): FreeType
          rasterizes with hinting. The game never loads it: it draws the baked atlases. -->
     <KernSmithVersion>0.21.0</KernSmithVersion>
+    <!-- AsepriteDotNet (MIT), pure .NET .aseprite parser, for the offline art baker only (dotnet/Simpiens.ArtBaker):
+         CI and builds never need an Aseprite binary. The game loads BakedArtPack.bin with zero external deps. -->
+    <AsepriteDotNetVersion>1.9.1</AsepriteDotNetVersion>
   </PropertyGroup>
 </Project>

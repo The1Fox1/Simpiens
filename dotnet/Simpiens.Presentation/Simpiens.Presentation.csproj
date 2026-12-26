@@ -10,4 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="../Simpiens.Core/Simpiens.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Art/Baked/BakedArtPack.bin" Condition="Exists('Art/Baked/BakedArtPack.bin')" LogicalName="Simpiens.Presentation.Art.Baked.BakedArtPack.bin" />
+  </ItemGroup>
 </Project>
