@@ -21,15 +21,19 @@ namespace Simpiens.Presentation.Art
         private static readonly Dictionary<char, Rgba32> Palette = new Dictionary<char, Rgba32>
         {
             { '.', Rgba32.Clear },
-            { 'O', new Rgba32(24, 22, 28, 255) },   // outline
-            { 'U', new Rgba32(150, 144, 134, 255) }, // lit stone
-            { 'T', new Rgba32(118, 112, 104, 255) }, // stone
-            { 't', new Rgba32(82, 78, 74, 255) },    // shaded stone
-            { 'I', new Rgba32(92, 98, 110, 255) },   // iron
-            { 'i', new Rgba32(56, 60, 70, 255) },    // the doors' seam
-            { 'Y', new Rgba32(200, 168, 88, 255) },  // brass rivets
-            { 'E', new Rgba32(255, 140, 60, 255) },  // the ember seal
-            { 'k', new Rgba32(6, 6, 10, 255) },      // the dark beyond
+            { '~', new Rgba32(12, 10, 20, 96) },     // grounded shadow (ART-1)
+            { 'O', new Rgba32(28, 25, 34, 255) },    // stone outline
+            { 'U', new Rgba32(152, 144, 134, 255) }, // lit carved stone
+            { 'T', new Rgba32(112, 106, 100, 255) }, // weathered stone
+            { 't', new Rgba32(74, 71, 76, 255) },    // shaded stone
+            { 'm', new Rgba32(66, 94, 54, 255) },    // ancient moss tuft
+            { 'I', new Rgba32(84, 88, 100, 255) },   // forged iron door
+            { 'J', new Rgba32(114, 118, 132, 255) }, // lit iron bevel
+            { 'i', new Rgba32(46, 48, 58, 255) },    // recessed door seam
+            { 'Y', new Rgba32(204, 166, 82, 255) },  // brass rivets
+            { 'E', new Rgba32(246, 128, 48, 255) },  // ember seal outer
+            { 'F', new Rgba32(255, 224, 116, 255) }, // ember seal heart
+            { 'k', new Rgba32(8, 8, 14, 255) },      // the dark beyond
         };
 
         private static readonly string[] SealedPattern =
@@ -37,34 +41,34 @@ namespace Simpiens.Presentation.Art
             "................................",
             "................................",
             "..........OOOOOOOOOOOO..........",
-            "........OOUUUUUUUUUUUUOO........",
-            ".......OUUTTTTTTTTTTTTUUO.......",
-            "......OUTTOOOOOOOOOOOOTTUO......",
-            ".....OUTTOIIIIIIIIIIIIOTTUO.....",
-            ".....OUTOIIIIIIiiIIIIIIOTUO.....",
-            "....OUTTOIYIIIIiiIIIIYIOTTUO....",
-            "....OUTTOIIIIIIiiIIIIIIOTTUO....",
-            "....OUTTOIIIIIIiiIIIIIIOTTUO....",
-            "....OTTTOIIIIIIiiIIIIIIOTTTO....",
-            "....OTTTOIYIIIIiiIIIIYIOTTTO....",
-            "....OTTtOIIIIIEiiEIIIIIOtTTO....",
-            "....OTTtOIIIIEEiiEEIIIIOtTTO....",
-            "....OTTtOIIIIIEiiEIIIIIOtTTO....",
-            "....OTTTOIYIIIIiiIIIIYIOTTTO....",
-            "....OTTTOIIIIIIiiIIIIIIOTTTO....",
-            "....OTTtOIIIIIIiiIIIIIIOtTTO....",
-            "....OTTtOIIIIIIiiIIIIIIOtTTO....",
-            "....OTTTOIYIIIIiiIIIIYIOTTTO....",
-            "....OTTTOIIIIIIiiIIIIIIOTTTO....",
-            "....OTTtOIIIIIIiiIIIIIIOtTTO....",
-            "....OTTtOIIIIIIiiIIIIIIOtTTO....",
-            "...OUTTTOiiiiiiiiiiiiiiOTTTUO...",
-            "..OUUUUUOOOOOOOOOOOOOOOOUUUUUO..",
-            "..OTTTTTTTTTTTTTTTTTTTTTTTTTTO..",
-            "..OttttttttttttttttttttttttttO..",
-            "..OOOOOOOOOOOOOOOOOOOOOOOOOOOO..",
-            "..OOOOOOOOOOOOOOOOOOOOOOOOOOOO..",
-            "................................",
+            "........OOUUUUUUUUUTTTUO........",
+            ".......OUUTTmTTTTTTTtTTtO.......",
+            "......OUTTOOOOOOOOOOOOTtUO......",
+            ".....OUTTOiJJJJiiJJJJiOTtUO.....",
+            ".....OUTOiJIIIIiiIIIIiOOTUO.....",
+            "....OUTTOiJYIIIiiIIIYiOtTUO.....",
+            "....OUTTOiJIIIIiiIIIIiOtTUO.....",
+            "....OUtTOiJIIIIiiIIIIiOttUO.....",
+            "....OTTTOiJIIIIiiIIIIiOtTTO.....",
+            "....OTTTOiJYIIIiiIIIYiOtTTO.....",
+            "....OTTtOiJIIIEiiEIIIiOttTO.....",
+            "....OTTtOiJIIEFiiFEIIiOttTO.....",
+            "....OTmtOiJIIIEiiEIIIiOttTO.....",
+            "....OTmTOiJYIIIiiIIIYiOtTTO.....",
+            "....OTTTOiJIIIIiiIIIIiOtTTO.....",
+            "....OTTtOiJIIIIiiIIIIiOttTO.....",
+            "....OTTtOiJIIIIiiIIIIiOttTO.....",
+            "....OTTTOiJYIIIiiIIIYiOtTTO.....",
+            "....OTTTOiJIIIIiiIIIIiOtTTO.....",
+            "....OTTtOiJIIIIiiIIIIiOttTO.....",
+            "....OTTtOiJIIIIiiIIIIiOttTO.....",
+            "...OUTTTOiiiiiiiiiiiiiiOTtUO....",
+            "..OUUUUUOOOOOOOOOOOOOOOTUUUO....",
+            "..OTTTTTTTTTTTTTTTTTTTTTttTO....",
+            "..OttttttttttttttttttttttttO....",
+            "..OOOOOOOOOOOOOOOOOOOOOOOOOO....",
+            ".~~~~~~~~~~~~~~~~~~~~~~~~~~~~...",
+            "..~~~~~~~~~~~~~~~~~~~~~~~~~~....",
             "................................",
         };
 
@@ -73,34 +77,34 @@ namespace Simpiens.Presentation.Art
             "................................",
             "................................",
             "..........OOOOOOOOOOOO..........",
-            "........OOUUUUUUUUUUUUOO........",
-            ".......OUUTTTTTTTTTTTTUUO.......",
-            "......OUTTOOOOOOOOOOOOTTUO......",
-            ".....OUTTOkkkkkkkkkkkkOTTUO.....",
+            "........OOUUUUUUUUUTTTUO........",
+            ".......OUUTTmTTTTTTTtTTtO.......",
+            "......OUTTOOOOOOOOOOOOTtUO......",
+            ".....OUTTOkkkkkkkkkkkkOTtUO.....",
             "...OOUTOkkkkkkkkkkkkkkkOTUO.....",
-            "..OIOUTTkkkkkkkkkkkkkkkOTTUO....",
-            "..OIIOTTkkkkkkkkkkkkkkkOTTUO....",
-            "..OIYOTTkkkkkkkkkkkkkkkOTTUO....",
-            "..OIIOTTkkkkkkkkkkkkkkkOTTTO....",
-            "..OIIOTTkkkkkkkkkkkkkkkOTTTO....",
-            "..OIIOTtkkkkkkkkkkkkkkkOtTTO....",
-            "..OIYOTtkkkkkkkkkkkkkkkOtTTO....",
-            "..OIIOTtkkkkkkkkkkkkkkkOtTTO....",
-            "..OIIOTTkkkkkkkkkkkkkkkOTTTO....",
-            "..OIIOTTkkkkkkkkkkkkkkkOTTTO....",
-            "..OIYOTtkkkkkkkkkkkkkkkOtTTO....",
-            "..OIIOTtkkUUUUUUUUUUUkkOtTTO....",
-            "..OIIOTTkkkttttttttttkkOTTTO....",
-            "..OIIOTTkkkkUUUUUUUUkkkOTTTO....",
-            "..OIIOTtkkkkkttttttkkkkOtTTO....",
-            "..OOOOTtkkkkkkUUUUkkkkkOtTTO....",
-            "...OUTTTkkkkkkkttkkkkkkOTTTUO...",
-            "..OUUUUUOOOOOOOOOOOOOOOOUUUUUO..",
-            "..OTTTTTTTTTTTTTTTTTTTTTTTTTTO..",
-            "..OttttttttttttttttttttttttttO..",
-            "..OOOOOOOOOOOOOOOOOOOOOOOOOOOO..",
-            "..OOOOOOOOOOOOOOOOOOOOOOOOOOOO..",
-            "................................",
+            "..OJOUTTkkkkkkkkkkkkkkkOtTUO....",
+            "..OJIOTTkkkkkkkkkkkkkkkOtTUO....",
+            "..OJYOTTkkkkkkkkkkkkkkkOttUO....",
+            "..OJIOTTkkkkkkkkkkkkkkkOtTTO....",
+            "..OJIOTTkkkkkkkkkkkkkkkOtTTO....",
+            "..OJIOTtkkkkkkkkkkkkkkkOttTO....",
+            "..OJYOTtkkkkkkkkkkkkkkkOttTO....",
+            "..OJIOTtkkkkkkkkkkkkkkkOttTO....",
+            "..OJIOTtkkkkkkkkkkkkkkkOtTTO....",
+            "..OJIOTTkkkkkkkkkkkkkkkOtTTO....",
+            "..OJYOTtkkkkkkkkkkkkkkkOttTO....",
+            "..OJIOTtkkUUUUUUUUUUUkkOttTO....",
+            "..OJIOTTkkkttttttttttkkOtTTO....",
+            "..OJIOTTkkkkUUUUUUUUkkkOtTTO....",
+            "..OJIOTtkkkkkttttttkkkkOttTO....",
+            "..OOOOTtkkkkkkUUUUkkkkkOttTO....",
+            "...OUTTTkkkkkkkttkkkkkkOTtUO....",
+            "..OUUUUUOOOOOOOOOOOOOOOTUUUO....",
+            "..OTTTTTTTTTTTTTTTTTTTTTttTO....",
+            "..OttttttttttttttttttttttttO....",
+            "..OOOOOOOOOOOOOOOOOOOOOOOOOO....",
+            ".~~~~~~~~~~~~~~~~~~~~~~~~~~~~...",
+            "..~~~~~~~~~~~~~~~~~~~~~~~~~~....",
             "................................",
         };
 

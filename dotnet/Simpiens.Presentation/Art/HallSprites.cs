@@ -20,7 +20,8 @@ namespace Simpiens.Presentation.Art
         private static readonly Dictionary<char, Rgba32> Palette = new Dictionary<char, Rgba32>
         {
             { '.', Rgba32.Clear },
-            { 'O', new Rgba32(28, 24, 22) },    // outline
+            { '~', new Rgba32(14, 12, 22, 84) }, // soft contact shadow (ART-1)
+            { 'O', new Rgba32(34, 28, 26) },    // warm dark outline
             { 'S', new Rgba32(84, 88, 98) },    // hearth stone
             { 's', new Rgba32(112, 118, 130) }, // its lit top
             { 'f', new Rgba32(234, 88, 12) },   // fire
@@ -58,7 +59,7 @@ namespace Simpiens.Presentation.Art
             "..OSSSSSSSSSSO..",
             "..OSSSSSSSSSSO..",
             "..OOOOOOOOOOOO..",
-            "................",
+            "..~~~~~~~~~~~~..",
         };
 
         private static readonly string[] BrewBarrelPattern =
@@ -78,7 +79,7 @@ namespace Simpiens.Presentation.Art
             ".....OOOOOO.....",
             "...OwwO..OwwO...",
             "...OOOO..OOOO...",
-            "................",
+            "...~~~~~~~~~~...",
         };
 
         private static readonly string[] TrainingDummyPattern =
@@ -98,7 +99,7 @@ namespace Simpiens.Presentation.Art
             "....OOOWwOOO....",
             "....OwwWWwwO....",
             "....OOOOOOOO....",
-            "................",
+            "....~~~~~~~~....",
         };
 
         static HallSprites()

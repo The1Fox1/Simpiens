@@ -19,11 +19,13 @@ namespace Simpiens.Presentation.Art
         private static readonly Dictionary<char, Rgba32> Palette = new Dictionary<char, Rgba32>
         {
             { '.', Rgba32.Clear },
-            { 'O', new Rgba32(58, 36, 20) },    // outline
-            { 'T', new Rgba32(186, 140, 90) },  // a lit top
-            { 'G', new Rgba32(160, 118, 76) },  // the top's grain
-            { 't', new Rgba32(118, 78, 42) },   // its front edge
-            { 'L', new Rgba32(101, 64, 33) },   // legs
+            { '~', new Rgba32(14, 12, 22, 84) }, // soft contact shadow (ART-1)
+            { 'O', new Rgba32(52, 34, 22) },     // warm umber outline
+            { 'H', new Rgba32(204, 158, 106) },  // sunlit bevel
+            { 'T', new Rgba32(178, 132, 84) },   // lit wood top
+            { 'G', new Rgba32(152, 110, 68) },   // top grain
+            { 't', new Rgba32(114, 74, 40) },    // shaded front lip
+            { 'L', new Rgba32(92, 58, 30) },     // shaded legs
         };
 
         private static readonly string[] TablePattern =
@@ -33,17 +35,17 @@ namespace Simpiens.Presentation.Art
             "................",
             "................",
             "..OOOOOOOOOOOO..",
-            ".OTTTTTTTTTTTTO.",
-            ".OTGGTTTTGGTTTO.",
-            ".OTTTTTTTTTTTTO.",
+            ".OHHHHHHHHHHHTO.",
+            ".OTGGTTTTGGTTtO.",
+            ".OTTTTTTTTTTTtO.",
             ".OttttttttttttO.",
             "..OOOOOOOOOOOO..",
             "..OLO......OLO..",
             "..OLO......OLO..",
             "..OLO......OLO..",
             "..OLO......OLO..",
-            "..OOO......OOO..",
-            "................",
+            ".~OOO~~~~~~OOO~.",
+            "..~~~~~~~~~~~~..",
         };
 
         private static readonly string[] StoolPattern =
@@ -57,13 +59,13 @@ namespace Simpiens.Presentation.Art
             "................",
             "................",
             "....OOOOOOOO....",
-            "...OTTTTTTTTO...",
+            "...OHHHHHHTTO...",
             "...OttttttttO...",
             "....OOOOOOOO....",
             ".....OL..LO.....",
             ".....OL..LO.....",
-            ".....OO..OO.....",
-            "................",
+            "....~OO~~OO~....",
+            ".....~~~~~~.....",
         };
 
         private static readonly string[] ChairPattern =
@@ -72,18 +74,18 @@ namespace Simpiens.Presentation.Art
             "................",
             "................",
             ".....OOOOOO.....",
-            ".....OTGGTO.....",
-            ".....OTTTTO.....",
-            ".....OTGGTO.....",
-            ".....OTTTTO.....",
+            ".....OHGGTO.....",
+            ".....OTTTtO.....",
+            ".....OTGGtO.....",
+            ".....OTTTtO.....",
             "....OOOOOOOO....",
-            "...OTTTTTTTTO...",
+            "...OHHHHHHTTO...",
             "...OttttttttO...",
             "....OOOOOOOO....",
             ".....OL..LO.....",
             ".....OL..LO.....",
-            ".....OO..OO.....",
-            "................",
+            "....~OO~~OO~....",
+            ".....~~~~~~.....",
         };
 
         private static readonly string[] BenchPattern =
@@ -97,13 +99,13 @@ namespace Simpiens.Presentation.Art
             "................................",
             "................................",
             "..OOOOOOOOOOOOOOOOOOOOOOOOOOOO..",
-            ".OTTTTGGTTTTTTTTTTTTTTGGTTTTTTO.",
+            ".OHHHHGGHHHHHHHHHHHHHHGGTTTTTTO.",
             ".OttttttttttttttttttttttttttttO.",
             "..OOOOOOOOOOOOOOOOOOOOOOOOOOOO..",
             "...OLO..................OLO.....",
             "...OLO..................OLO.....",
-            "...OOO..................OOO.....",
-            "................................",
+            "..~OOO~~~~~~~~~~~~~~~~~~OOO~....",
+            "...~~~~~~~~~~~~~~~~~~~~~~~~.....",
         };
 
         static FurnitureSprites()

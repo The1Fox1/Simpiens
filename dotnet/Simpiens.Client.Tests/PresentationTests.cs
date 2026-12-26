@@ -133,7 +133,8 @@ namespace Simpiens.Client.Tests
 
         /// <summary>The sprites ported from Unity's AgentSpriteLibrary (M0.2), before the client's own additions.</summary>
         internal const int PortedSpriteCount = 33;
-        internal const ulong PortedArtHash = 12981420596316165723UL; // recorded 2026-10-18 (M0.2) from the port of AgentSpriteLibrary
+        /// <summary>Originally 12981420596316165723UL (M0.2); re-pinned in Epic ART Plan 1 (ART-1, 2026-12-25) when the 3 identical BerryBush node clones and flat top-down Campfire ring were replaced with distinct Hearthlight silhouettes and a 2:1 oval hearth.</summary>
+        internal const ulong PortedArtHash = 1091303240452874079UL;
     }
 
     public class MapTileTests

@@ -42,24 +42,36 @@ namespace Simpiens.Presentation.Art
             for (int i = 0; i < RippleFrames; i++) _all.Add(Ripple(IsoRippleName(i), IsoRippleWidth, IsoRippleHeight, i));
         }
 
-        // Foul air: a sickly green puff that rises a little, swells and thins over its four frames
+        // Foul air (ART-1): an organic multi-lobe billowing olive-ochre gas wisp rising and thinning over four frames (replacing flat discs)
         private static PixelSprite Puff(int frame)
         {
             var pixels = new Rgba32[Size * Size];
-            float radius = 4.5f + frame * 1.75f;
-            float cx = 11.5f, cy = 16.5f - frame * 2f;
-            int alpha = 230 - frame * 45;
-            var body = new Rgba32(150, 190, 52, 255);
-            var core = new Rgba32(206, 232, 96, 255);
+            float rise = frame * 2.1f;
+            float rMain = 3.2f + frame * 1.15f;
+            float rLeft = 2.4f + frame * 0.85f;
+            float rRight = 2.3f + frame * 0.9f;
+            float cx0 = 11.5f + (frame - 1.5f) * 0.4f, cy0 = 17.0f - rise;
+            float cx1 = 8.4f - frame * 0.65f, cy1 = 18.2f - rise * 0.9f;
+            float cx2 = 14.8f + frame * 0.6f, cy2 = 16.0f - rise * 1.1f;
+            int alpha = 176 - frame * 36;
+            var rim = new Rgba32(102, 118, 48, 255);
+            var body = new Rgba32(144, 166, 62, 255);
+            var core = new Rgba32(188, 206, 98, 255);
             for (int y = 0; y < Size; y++)
                 for (int x = 0; x < Size; x++)
                 {
-                    float d = MathF.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy));
-                    if (d > radius) continue;
-                    // Dithered thinning at the rim, so the edge reads as gas, not a disc
-                    if (d > radius - 1.25f && ((x + y + frame) & 1) == 1) continue;
-                    var colour = d < radius * 0.45f ? core : body;
-                    pixels[y * Size + x] = new Rgba32(colour.R, colour.G, colour.B, (byte)alpha);
+                    float px = x + 0.5f, py = y + 0.5f;
+                    float d0 = MathF.Sqrt((px - cx0) * (px - cx0) + (py - cy0) * (py - cy0)) / rMain;
+                    float d1 = MathF.Sqrt((px - cx1) * (px - cx1) + (py - cy1) * (py - cy1)) / rLeft;
+                    float d2 = MathF.Sqrt((px - cx2) * (px - cx2) + (py - cy2) * (py - cy2)) / rRight;
+                    float d = MathF.Min(d0, MathF.Min(d1, d2));
+                    if (d > 1f) continue;
+                    // Organic dithered wispy edge
+                    if (d > 0.72f && ((x + y + frame) & 1) == 1) continue;
+                    if (d > 0.86f && ((x * 3 + y + frame) % 3) != 0) continue;
+                    var colour = d < 0.42f && py < cy0 + 1f ? core : (py > cy0 + 1.5f || d > 0.78f ? rim : body);
+                    int pixelAlpha = d > 0.72f ? alpha * 2 / 3 : alpha;
+                    pixels[y * Size + x] = new Rgba32(colour.R, colour.G, colour.B, (byte)Math.Clamp(pixelAlpha, 0, 255));
                 }
             return new PixelSprite(PuffName(frame), Size, Size, pixels);
         }

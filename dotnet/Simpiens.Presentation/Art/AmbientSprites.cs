@@ -40,11 +40,12 @@ namespace Simpiens.Presentation.Art
             for (int size = 0; size < SmokeSizes; size++) _all.Add(Puff(size));
         }
 
-        /// <summary>A speck: one pixel, two side by side, or a soft cross; a drip is a pixel and its tail.</summary>
+        /// <summary>A speck (ART-1): softened warm translucency so motes read as delicate airborne dust/spores rather than bright white noise dots.</summary>
         private static PixelSprite Mote(GroundKind kind, int variant)
         {
-            var colour = MoteColour(kind);
-            var soft = new Rgba32(colour.R, colour.G, colour.B, 110);
+            var baseColour = MoteColour(kind);
+            var colour = new Rgba32(baseColour.R, baseColour.G, baseColour.B, 148);
+            var soft = new Rgba32(baseColour.R, baseColour.G, baseColour.B, 64);
             Rgba32[] pixels;
             int width, height;
             if (kind == GroundKind.Damp)

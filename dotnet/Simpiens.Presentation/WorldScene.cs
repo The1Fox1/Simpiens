@@ -457,10 +457,16 @@ namespace Simpiens.Presentation
             // rescuer's back, raised and with no shadow of its own
             bool ridden = (entity.Flags & CrawlerFlags.Carried) != 0;
             bool lying = ridden || (entity.Flags & CrawlerFlags.Collapsed) != 0;
-            float tilt = lying ? LyingDegrees : pose.TiltDegrees;
+            bool crispIso = Projection is IsometricProjection;
+            // ART-1: keep isometric standing sprites crisp 1:1 with zero fractional rotation/scale mixels; use integer 1px pixel-bob instead
+            float tilt = lying ? LyingDegrees : crispIso ? 0f : pose.TiltDegrees;
+            float scaleX = crispIso ? 1f : pose.ScaleX;
+            float scaleY = crispIso ? 1f : pose.ScaleY;
+            float bobZ = crispIso && !lying && pose.Frame == 1 && (pose.State is AgentVisualState.Walking or AgentVisualState.Harvesting or AgentVisualState.Panicking or AgentVisualState.Rallying)
+                ? 1f / 16f : 0f;
             if (!_shadow.IsNone && !ridden) Add(DrawRole.Shadow, 0f, _catalog.Piece(_shadow, viewSeconds), position, Shown(White, shown));
             // Wearing its gear (graphics V5): a helmet is the crawler's own variant. Its own body, when it has one (UI-Beta B2)
-            var art = _catalog.Piece(Visuals.Crawler(pose.State, entity.Worn.Topmost), pose.Frame, pose.ScaleX, pose.ScaleY);
+            var art = _catalog.Piece(Visuals.Crawler(pose.State, entity.Worn.Topmost), pose.Frame, scaleX, scaleY);
             if (Bodies != null && Bodies.TryCell(entity, pose.State, pose.Frame, out int body)) art = art.WithSprite(body);
             float depth = Projection.Depth(position);
             int pick = Items.Pickable(entity.Id);
@@ -468,6 +474,7 @@ namespace Simpiens.Presentation
             ref var figure = ref Add(DrawRole.Crawler, depth, art, drawnAt, Shown(White, shown), tilt * DegreesToRadians);
             figure.Pick = pick;
             if (ridden) figure.Z = _catalog.RideHeight;
+            else if (bobZ > 0f) figure.Z = bobZ;
             // Hurt (S3, D71): its red coat, the same sprite as a silhouette right over it; fresh hits always flash at peak for 250ms, then sync to the 2 Hz blink
             float coat = 0f;
             if ((entity.Flags & CrawlerFlags.Hurt) != 0)
@@ -488,6 +495,7 @@ namespace Simpiens.Presentation
                 silhouette.Silhouette = true;
                 silhouette.Pick = pick;
                 if (ridden) silhouette.Z = _catalog.RideHeight;
+                else if (bobZ > 0f) silhouette.Z = bobZ;
             }
             // A guild member's role badge (Epic 11, S5.8, D24), where the catalogue hangs it; not on the fallen
             int role = (int)entity.Role;
@@ -664,15 +672,24 @@ namespace Simpiens.Presentation
                     Add(DrawRole.Prop, Projection.Depth(slot.Position), _catalog.Piece(art, viewSeconds), slot.Position, Shown(White, shown));
                     continue;
                 }
-                // A rug lies on the floor at its footprint, under the floor transform as the fog's cloud does
+                // A rug lies on the floor at its footprint: native 2:1 pixel-snapped sprite in isometric (ART-1, zero affine shear), floor-transformed in top-down
                 var footprint = slot.FootprintOf(piece);
                 ref var item = ref Add(DrawRole.FloorMark, 0f, _catalog.Piece(art, viewSeconds), footprint.Center, Shown(White, shown));
-                item.OnFloor = true;
-                item.Width = footprint.Width;
-                item.Height = footprint.Height;
-                item.PivotX = 0.5f;
-                item.PivotY = 0.5f;
-                item.SnapToPixel = false;
+                if (Projection is IsometricProjection)
+                {
+                    item.PivotX = 0.5f;
+                    item.PivotY = 0.5f;
+                    item.SnapToPixel = true;
+                }
+                else
+                {
+                    item.OnFloor = true;
+                    item.Width = footprint.Width;
+                    item.Height = footprint.Height;
+                    item.PivotX = 0.5f;
+                    item.PivotY = 0.5f;
+                    item.SnapToPixel = false;
+                }
             }
         }
 
