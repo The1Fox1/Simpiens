@@ -39,7 +39,7 @@ namespace Simpiens.Presentation.Art.People
 
     /// <summary>
     /// Pre-resolved <see cref="SpriteSheets.World"/> sprite indices and animation tag ranges for the 11 baked
-    /// Tactics Ogre 32x48 modular crawler layers and baked Forge prop (Epic ART Plan 3, ART-3A).
+    /// Tactics Ogre 32x48 modular crawler layers (Epic ART Plan 3, ART-3A).
     /// Built once at startup; <see cref="Resolve"/> allocates zero bytes per frame.
     /// </summary>
     public static class ModularCrawlerArt
@@ -93,22 +93,11 @@ namespace Simpiens.Presentation.Art.People
         // Pose ranges [0..5] SE, [6..11] NE: idle, walk, work, seated, sleep, collapsed
         private static readonly PoseRange[] _poses = new PoseRange[12];
 
-        // Baked 64x56 Forge indices (unlit=0, lit=1..2)
-        private static readonly int[] _forgeShadow;
-        private static readonly int[] _forgeBody;
-        private static readonly int[] _forgeEmissive;
-
         public static bool IsReady { get; }
-        public static bool HasBakedForge { get; }
         public static float CrawlerWidth { get; }
         public static float CrawlerHeight { get; }
         public static float CrawlerPivotX { get; }
         public static float CrawlerPivotY { get; }
-
-        public static float ForgeWidth { get; }
-        public static float ForgeHeight { get; }
-        public static float ForgePivotX { get; }
-        public static float ForgePivotY { get; }
 
         static ModularCrawlerArt()
         {
@@ -156,18 +145,6 @@ namespace Simpiens.Presentation.Art.People
                 CrawlerPivotY = bodyAsset.PivotY;
                 IsReady = true;
             }
-
-            if (pack.TryGet(BakedArtManifest.PilotForge, out var forgeAsset))
-            {
-                _forgeShadow = IndicesOf(forgeAsset.Layer("shadow"));
-                _forgeBody = IndicesOf(forgeAsset.Layer("body"));
-                _forgeEmissive = IndicesOf(forgeAsset.Layer("emissive"));
-                ForgeWidth = forgeAsset.Width;
-                ForgeHeight = forgeAsset.Height;
-                ForgePivotX = forgeAsset.PivotX;
-                ForgePivotY = forgeAsset.PivotY;
-                HasBakedForge = true;
-            }
         }
 
         private static int[] IndicesOf(BakedLayer layer)
@@ -199,20 +176,6 @@ namespace Simpiens.Presentation.Art.People
             for (int i = 0; i < _armour.Length; i++)
                 if (_armour[i] == spriteIndex) return true;
             return false;
-        }
-
-        /// <summary>Resolves the baked 64x56 Forge frame indices (<c>unlit=0</c>, animated <c>lit=1..2</c>) with zero allocations.</summary>
-        public static void ResolveForge(bool lit, float viewSeconds, out int shadowSprite, out int bodySprite, out int emissiveSprite)
-        {
-            if (!HasBakedForge)
-            {
-                shadowSprite = bodySprite = emissiveSprite = -1;
-                return;
-            }
-            int frame = lit ? (1 + ((int)(viewSeconds * 5.5f) & 1)) : 0;
-            shadowSprite = _forgeShadow[frame];
-            bodySprite = _forgeBody[frame];
-            emissiveSprite = lit ? _forgeEmissive[frame] : -1;
         }
 
         /// <summary>

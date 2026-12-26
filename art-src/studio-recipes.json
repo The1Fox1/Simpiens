@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "palette": "art-src/palettes/hearthlight.gpl",
+  "outlineRgb": [30, 25, 22],
+  "defaults": {
+    "crawlerDurationsMs": [420, 420, 145, 145, 145, 145, 135, 135, 135, 135, 500, 650, 650, 1000, 420, 420, 145, 145, 145, 145, 135, 135, 135, 135, 500, 650, 650, 1000],
+    "crawlerTags": [
+      { "name": "idle_se",      "from": 0,  "to": 1,  "direction": "forward" },
+      { "name": "walk_se",      "from": 2,  "to": 5,  "direction": "forward" },
+      { "name": "work_se",      "from": 6,  "to": 9,  "direction": "forward" },
+      { "name": "seated_se",    "from": 10, "to": 10, "direction": "forward" },
+      { "name": "sleep_se",     "from": 11, "to": 12, "direction": "forward" },
+      { "name": "collapsed_se", "from": 13, "to": 13, "direction": "forward" },
+      { "name": "idle_ne",      "from": 14, "to": 15, "direction": "forward" },
+      { "name": "walk_ne",      "from": 16, "to": 19, "direction": "forward" },
+      { "name": "work_ne",      "from": 20, "to": 23, "direction": "forward" },
+      { "name": "seated_ne",    "from": 24, "to": 24, "direction": "forward" },
+      { "name": "sleep_ne",     "from": 25, "to": 26, "direction": "forward" },
+      { "name": "collapsed_ne", "from": 27, "to": 27, "direction": "forward" }
+    ]
+  },
+  "groups": [
+    {
+      "group": "crawler_rig_11layer",
+      "lane": "blender",
+      "inputs": [
+        "art-src/blender/render_iso_rig.py"
+      ],
+      "script": "art-src/blender/render_iso_rig.py",
+      "outDir": "art-src/scratch/art3_rig",
+      "saveBlend": "art-src/blender/crawler_pilot.blend",
+      "assets": [
+        {
+          "id": "crawler_body",
+          "output": "art-src/crawlers/crawler_body.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "shadow", "src": "shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": 44, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_trousers",
+          "output": "art-src/crawlers/crawler_trousers.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "trousers", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_tunic",
+          "output": "art-src/crawlers/crawler_tunic.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "tunic", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_hair_short",
+          "output": "art-src/crawlers/crawler_hair_short.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "hair_short", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_hair_long",
+          "output": "art-src/crawlers/crawler_hair_long.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "hair_long", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_tabard",
+          "output": "art-src/crawlers/crawler_tabard.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "tabard", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "crawler_armour_coat",
+          "output": "art-src/crawlers/crawler_armour_coat.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "armour_coat", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_helm_iron",
+          "output": "art-src/crawlers/crawler_helm_iron.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "helm_iron", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_tool_pickaxe",
+          "output": "art-src/crawlers/crawler_tool_pickaxe.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "tool_pickaxe", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "crawler_weapon_blade",
+          "output": "art-src/crawlers/crawler_weapon_blade.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "weapon_blade", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "crawler_weapon_bow",
+          "output": "art-src/crawlers/crawler_weapon_bow.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "weapon_bow", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "pilot_props",
+      "lane": "blender",
+      "inputs": [
+        "art-src/blender/render_iso_props.py"
+      ],
+      "script": "art-src/blender/render_iso_props.py",
+      "outDir": "art-src/scratch/art3_props",
+      "assets": [
+        {
+          "id": "pilot_forge",
+          "output": "art-src/props/pilot_forge.aseprite",
+          "width": 64, "height": 56, "pivot": [32, 41], "frameCount": 3,
+          "durationsMs": [500, 180, 180],
+          "tags": [
+            { "name": "unlit", "from": 0, "to": 0, "direction": "forward" },
+            { "name": "lit",   "from": 1, "to": 2, "direction": "forward" }
+          ],
+          "layers": [
+            { "name": "shadow",   "src": "pilot_forge/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "pilot_forge/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "pilot_forge/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": 53,   "checkIsoFootprint": true,  "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "pilot_stone_wall",
+          "output": "art-src/terrain/pilot_stone_wall.aseprite",
+          "width": 64, "height": 68, "pivot": [32, 52], "frameCount": 2,
+          "durationsMs": [1000, 1000],
+          "tags": [
+            { "name": "full",    "from": 0, "to": 0, "direction": "forward" },
+            { "name": "cutaway", "from": 1, "to": 1, "direction": "forward" }
+          ],
+          "layers": [
+            { "name": "body", "src": "pilot_stone_wall/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -27,7 +27,7 @@ namespace Simpiens.Presentation.Art.People
 
         public CrawlerBodies()
         {
-            for (int i = 0; i < _cells.Length; i++) _cells[i] = SpriteSheets.World.IndexOf(BodySlots.All[i]);
+            for (int i = 0; i < _cells.Length; i++) _cells[i] = SpriteSheets.Bodies.IndexOf(BodySlots.All[i]);
         }
 
         /// <summary>Crawlers with a look that got no slot at the last update, so are drawn as today's figure (D2).</summary>

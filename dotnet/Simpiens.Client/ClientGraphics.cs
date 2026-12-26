@@ -58,12 +58,12 @@ namespace Simpiens.Client
         /// </summary>
         public void WriteBodies()
         {
-            var world = _sheets[(int)DrawSheet.World];
+            var bodies = _sheets[(int)DrawSheet.Bodies];
             while (Bodies.TryTakePending(out int slot))
             {
                 Bodies.BakeSlot(slot, _bake);
                 for (int f = 0; f < BodyKit.FrameCount; f++)
-                    world.Write(Bodies.Cell(slot, f), _bake.AsSpan(f * BodyKit.PixelsPerFrame, BodyKit.PixelsPerFrame), _cell);
+                    bodies.Write(Bodies.Cell(slot, f), _bake.AsSpan(f * BodyKit.PixelsPerFrame, BodyKit.PixelsPerFrame), _cell);
             }
         }
 

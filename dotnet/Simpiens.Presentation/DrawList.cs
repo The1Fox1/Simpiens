@@ -18,6 +18,8 @@ namespace Simpiens.Presentation
         Icons = 3,
         /// <summary>The night's shade and the lights' glow (Epic PLACES plan 4, N.1–N.2), sampled smoothly, each sprite in a clear gutter.</summary>
         Night = 4,
+        /// <summary>Top-down dynamic crawler body bake slots (<see cref="Art.People.BodySlots"/>), isolated from the shared world sheet for atlas headroom (ART-4A).</summary>
+        Bodies = 5,
     }
 
     /// <summary>

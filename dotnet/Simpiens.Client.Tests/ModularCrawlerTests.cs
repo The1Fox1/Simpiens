@@ -26,11 +26,8 @@ namespace Simpiens.Client.Tests
         public void ModularCrawlerArtIsReadyAndMapsEveryWorldSheetSprite()
         {
             Assert.True(ModularCrawlerArt.IsReady);
-            Assert.True(ModularCrawlerArt.HasBakedForge);
             Assert.Equal(32f, ModularCrawlerArt.CrawlerWidth);
             Assert.Equal(48f, ModularCrawlerArt.CrawlerHeight);
-            Assert.Equal(64f, ModularCrawlerArt.ForgeWidth);
-            Assert.Equal(56f, ModularCrawlerArt.ForgeHeight);
         }
 
         [Fact]

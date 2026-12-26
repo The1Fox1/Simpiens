@@ -352,6 +352,107 @@ namespace Simpiens.Client.Tests
             }
         }
 
+        [Fact]
+        public void WorldAtlasHasSignificantHeadroomForArt4B()
+        {
+            const long maxArea = (long)AtlasLayout.MaxTextureSize * AtlasLayout.MaxTextureSize;
+            foreach (var order in new[] { AtlasOrder.TallestFirst, AtlasOrder.Reversed })
+            {
+                var world = AtlasLayout.Pack(SpriteSheets.World, gutter: SpriteSheets.Gutter(DrawSheet.World), order);
+                var bodies = AtlasLayout.Pack(SpriteSheets.Bodies, gutter: SpriteSheets.Gutter(DrawSheet.Bodies), order);
+                long worldArea = (long)world.Width * world.Height;
+                double pct = 100.0 * worldArea / maxArea;
+                Assert.True(world.Width <= AtlasLayout.MaxTextureSize && world.Height <= AtlasLayout.MaxTextureSize,
+                    $"World ({order}) packed to {world.Width}x{world.Height}.");
+                Assert.True(bodies.Width <= AtlasLayout.MaxTextureSize && bodies.Height <= AtlasLayout.MaxTextureSize,
+                    $"Bodies ({order}) packed to {bodies.Width}x{bodies.Height}.");
+                Assert.True(pct < 60.0,
+                    $"World ({order}) packed to {world.Width}x{world.Height} ({pct:F1}% of 2048x2048); expected < 60% after moving BodySlots to DrawSheet.Bodies.");
+            }
+        }
+
+        [Fact]
+        public void BakedArtOverlaysResolvesForgeAndAllocatesZeroBytes()
+        {
+            var isoCatalog = IsometricArtTable.Catalog;
+            var isoOverlays = BakedArtOverlays.Build(isoCatalog);
+            var tdOverlays = BakedArtOverlays.Build(TopDownArtTable.Catalog);
+
+            var forgeId = isoCatalog.Id(ArtKeys.PropForge);
+            Assert.True(isoOverlays.HasOverlay(forgeId));
+            Assert.False(tdOverlays.HasOverlay(TopDownArtTable.Catalog.Id(ArtKeys.PropForge)));
+
+            Assert.True(isoOverlays.TryResolveState(forgeId, active: false, 0f, out var unlit));
+            Assert.True(unlit.ShadowSprite >= 0);
+            Assert.True(unlit.BodySprite >= 0);
+            Assert.Equal(-1, unlit.EmissiveSprite);
+            Assert.Equal(64f, unlit.Width);
+            Assert.Equal(56f, unlit.Height);
+            Assert.False(isoOverlays.TryResolveEmissive(forgeId, active: false, 0f, out _));
+
+            Assert.True(isoOverlays.TryResolveState(forgeId, active: true, 0.25f, out var lit));
+            Assert.NotEqual(unlit.BodySprite, lit.BodySprite);
+            Assert.True(lit.EmissiveSprite >= 0);
+            Assert.True(isoOverlays.TryResolveEmissive(forgeId, active: true, 0.25f, out var em));
+            Assert.Equal(lit.EmissiveSprite, em.EmissiveSprite);
+
+            AllocationCheck.AssertZero(() =>
+            {
+                for (int i = 0; i < 200; i++)
+                {
+                    float t = i * 0.05f;
+                    isoOverlays.TryResolveState(forgeId, (i & 1) == 0, t, out _);
+                    isoOverlays.TryResolveEmissive(forgeId, (i & 1) == 0, t, out _);
+                }
+            }, warmup: 2, context: "BakedArtOverlays TryResolveState + TryResolveEmissive");
+        }
+
+        [Fact]
+        public void GenericBakedOverrideRendersWithoutSpecialCases()
+        {
+            using var sim = Simpiens.Hosting.LocalSimulation.Create(Simpiens.Simulation.SimulationSettings.DefaultSeed, services =>
+            {
+                Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<Simpiens.Core.Session.ISessionDefinition>(services);
+                Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<Simpiens.Core.Session.ISessionDefinition>(
+                    services, new Simpiens.Core.Session.OutpostSession(Simpiens.Core.Session.OutpostSession.DefaultCrawlerCount, Simpiens.Simulation.Economy.EconomyTuning.Default.WithStallTreasury(1000)));
+            });
+            sim.Respawn(Simpiens.Core.Session.OutpostSession.SessionId);
+            var map = sim.Host.Current.Map;
+            var workshops = sim.Simulation.Workshops;
+            int forgeIdx = workshops.IndexOf(Simpiens.Simulation.Items.StationKind.Forge);
+            Assert.True(forgeIdx >= 0, "Floor 1 should include a Forge station slot.");
+
+            var commands = (Simpiens.Intervention.IPlayerInterventionService)sim.Services.GetService(typeof(Simpiens.Intervention.IPlayerInterventionService));
+            commands.QueueInfluence(Simpiens.Intervention.InfluenceEvent.CreateBuildStation("test", (byte)forgeIdx));
+            sim.Step(1);
+            Assert.True(workshops[forgeIdx].Built);
+
+            var forgeArtId = IsometricArtTable.Catalog.Id(ArtKeys.PropForge);
+            Assert.Equal(64f, IsometricArtTable.Catalog[forgeArtId].Width);
+            Assert.Equal(56f, IsometricArtTable.Catalog[forgeArtId].Height);
+            Assert.Equal(3, IsometricArtTable.Catalog[forgeArtId].FrameCount);
+            Assert.StartsWith("Baked_pilot_forge_", SpriteSheets.World[IsometricArtTable.Catalog.Sprite(forgeArtId, 0)].Name);
+
+            var forgeAsset = BakedSprites.Pack.Get(BakedArtManifest.PilotForge);
+            int expectedShadow = SpriteSheets.World.IndexOf(forgeAsset.Layer("shadow").Frames[0]);
+            int expectedBody = SpriteSheets.World.IndexOf(forgeAsset.Layer("body").Frames[0]);
+
+            var scene = new WorldScene { Mode = ViewMode.Isometric };
+            var frames = TestFrames.Of(sim);
+            scene.Build(map, frames, 0f);
+            bool sawShadow = false, sawBody = false;
+            for (int i = 0; i < scene.Items.Count; i++)
+            {
+                ref readonly var item = ref scene.Items[i];
+                if (item.Sheet != DrawSheet.World) continue;
+                var role = DrawSortKey.Role(item.SortKey);
+                if (role == DrawRole.Shadow && item.SpriteIndex == expectedShadow && item.SnapToPixel) sawShadow = true;
+                if (role == DrawRole.Prop && item.SpriteIndex == expectedBody && item.Width == 64f && item.Height == 56f && item.SnapToPixel) sawBody = true;
+            }
+            Assert.True(sawShadow, "Generic BakedArtOverlays should emit the baked Forge contact shadow.");
+            Assert.True(sawBody, "Generic BakedArtOverlays should emit the baked 64x56 Forge prop with SnapToPixel=true.");
+        }
+
         private static void FillRect(ReviewCanvas canvas, int x, int y, int w, int h, Rgba32 c)
         {
             var rgba = canvas.Rgba;

@@ -48,10 +48,10 @@ namespace Simpiens.Client.Tests.People
             for (int i = 0; i < scene.Items.Count; i++)
             {
                 ref readonly var item = ref scene.Items[i];
-                if (item.Sheet != DrawSheet.World) continue;
-                var sprite = SpriteSheets.World[item.SpriteIndex];
+                if (item.Sheet != DrawSheet.World && item.Sheet != DrawSheet.Bodies) continue;
+                var sprite = SpriteSheets.Contents(item.Sheet)[item.SpriteIndex];
                 Assert.False(sprite.Name.StartsWith("Agent_", StringComparison.Ordinal), $"A crawler is drawn as today's {sprite.Name}.");
-                if (BodySlots.IsSlot(sprite) || ModularCrawlerArt.IsModularBodySprite(item.SpriteIndex)) bodies++;
+                if ((item.Sheet == DrawSheet.Bodies && BodySlots.IsSlot(sprite)) || (item.Sheet == DrawSheet.World && ModularCrawlerArt.IsModularBodySprite(item.SpriteIndex))) bodies++;
             }
             Assert.True(bodies > 0, "No body is drawn.");
         }
