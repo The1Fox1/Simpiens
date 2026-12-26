@@ -1,0 +1,55 @@
+# Simpiens Agentic Asset Studio — ART-2 Vertical Pilot Briefs (Tactics Ogre 64x32 / 32x48 Spec)
+palette: art-src/palettes/hearthlight.gpl
+lighting: top-left warm Hearthlight key, cool slate shadow bounce, warm umber 1px outline (#1E1916)
+
+assets:
+  - id: pilot_forge
+    lane: lane_a
+    category: prop
+    width: 64
+    height: 56
+    pivot: [32, 46]
+    rd_style: rd_pro__fantasy
+    num_images: 2
+    remove_bg: true
+    seed: 424242
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art medieval stone blacksmith forge,
+      weathered slate masonry hearth with recessed glowing amber firebox arch,
+      bed of hot orange coals on top, heavy dark iron anvil on side stone ledge,
+      warm top-left torchlight, cool slate shadow on right face, crisp 1px dark warm umber outline,
+      grounded 64x32 isometric diamond base, clean pixel clusters, no text, no background.
+
+  - id: pilot_stone_wall
+    lane: lane_a
+    category: terrain
+    width: 64
+    height: 68
+    pivot: [32, 52]
+    rd_style: rd_pro__fantasy
+    num_images: 2
+    remove_bg: true
+    seed: 424243
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art dungeon stone wall block on 64x32 base,
+      staggered weathered warm grey stone masonry courses, bevelled stone cap on top,
+      warm top-left light on left face, cool slate blue shadow on right face,
+      subtle moss tufts and hairline cracks, seamless modular edges, crisp pixel art, no background.
+
+  - id: pilot_crawler_rig
+    lane: lane_b
+    category: crawler
+    width: 32
+    height: 48
+    pivot: [16, 44]
+    blender_script: art-src/blender/render_iso_rig.py
+    angles: [se, ne]
+    animations:
+      idle: { frames: 2, duration_ms: 420 }
+      walk: { frames: 4, duration_ms: 150 }
+      harvest: { frames: 4, duration_ms: 140 }
+    layers:
+      - pilot_crawler_body
+      - pilot_crawler_tunic
+      - pilot_iron_helm
+      - pilot_pickaxe
