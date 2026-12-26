@@ -58,8 +58,18 @@ namespace Simpiens.Client.Tests
 
         private static List<DrawItem> Items(WorldScene scene) => Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).ToList();
 
-        private static int IndexOfPick(WorldScene scene, EntityId id)
-            => Enumerable.Range(0, scene.Items.Count).Single(i => scene.Items[i].Pick >= 0 && scene.Items.PickedEntity(scene.Items[i].Pick) == id);
+        private static (int First, int Last) RangeOfPick(WorldScene scene, EntityId id)
+        {
+            int first = -1, last = -1;
+            for (int i = 0; i < scene.Items.Count; i++)
+            {
+                if (scene.Items[i].Pick < 0 || scene.Items.PickedEntity(scene.Items[i].Pick) != id) continue;
+                if (first < 0) first = i;
+                last = i;
+            }
+            Assert.True(first >= 0, $"Entity {id} was not drawn.");
+            return (first, last);
+        }
 
         private static int IndexOfSprite(WorldScene scene, PixelSprite sprite, Vec2 at)
             => Enumerable.Range(0, scene.Items.Count).Single(i => scene.Items[i].Sheet == DrawSheet.World && scene.Items[i].SpriteIndex == SpriteSheets.World.IndexOf(sprite)
@@ -77,9 +87,9 @@ namespace Simpiens.Client.Tests
             }
 
             int wall = IndexOfSprite(scene, ProceduralSprites.WallSprite, Vec2.Zero);
-            Assert.True(IndexOfPick(scene, Behind) < wall, "a crawler on the far side of a wall is drawn before it (hidden behind it)");
-            Assert.True(IndexOfPick(scene, Front) > wall, "a crawler on the near side is drawn after it");
-            Assert.True(IndexOfSprite(scene, ProceduralSprites.BunkSprite, new Vec2(2f, -2f)) < IndexOfPick(scene, Sleeper), "a sleeper lies on its bunk");
+            Assert.True(RangeOfPick(scene, Behind).Last < wall, "every layer of a crawler on the far side of a wall is drawn before it (hidden behind it)");
+            Assert.True(RangeOfPick(scene, Front).First > wall, "every layer of a crawler on the near side is drawn after it");
+            Assert.True(IndexOfSprite(scene, ProceduralSprites.BunkSprite, new Vec2(2f, -2f)) < RangeOfPick(scene, Sleeper).First, "every layer of a sleeper lies on its bunk");
         }
 
         [Fact]

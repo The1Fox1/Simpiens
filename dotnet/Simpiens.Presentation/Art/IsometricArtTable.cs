@@ -14,8 +14,9 @@ namespace Simpiens.Presentation.Art
         /// <summary>A shot's pivot: centred so trajectory rotation spins around the bolt/spit itself (elevation is carried by <see cref="DrawItem.Z"/>).</summary>
         public const float ShotPivot = 0.5f;
 
-        /// <summary>A 16x16 sprite standing, in art pixels.</summary>
-        private const float Standing = 16f;
+        /// <summary>A legacy 16x16 sprite standing in the Tactics Ogre 64x32 world, scaled crisply at integer 2x until ART-4 replaces it.</summary>
+        private const float Standing = 32f;
+        private const float LegacyScale = 2f;
         private const DrawSheet Sheet = DrawSheet.World;
 
         public static ArtCatalog Catalog { get; } = Build();
@@ -25,13 +26,13 @@ namespace Simpiens.Presentation.Art
             const int tileW = IsometricSprites.TileWidth, tileH = IsometricSprites.TileHeight;
             var art = new ArtCatalog.Builder("isometric")
             {
-                NameOffset = Vec2.Zero, NameHeight = 1.125f, // over the head: a 16-pixel sprite is one unit tall
-                CarryOffset = Vec2.Zero, CarryHeight = 1.25f, // centred over the head
-                BadgeOffset = new Vec2(-0.3f, 0.3f), BadgeHeight = 1f, // a role badge beside the head, to its left on screen (Epic 11, S5.8)
-                ThoughtOffset = new Vec2(0.3f, -0.3f), ThoughtHeight = 1f, // what it is doing, beside the head to its right on screen (Epic LIFE-1 plan 3, V.4)
-                RideOffset = Vec2.Zero, RideHeight = 0.55f, // a carried crawler across the shoulders (Epic 10 Part 3, K5.8a)
-                // Along the counter's front edge, neatly spaced with proportional 8x8 wares (ART-1)
-                DisplaySlots = new[] { (new Vec2(-0.46f, 0.46f), 0.44f), (new Vec2(-0.15f, 0.15f), 0.44f), (new Vec2(0.15f, -0.15f), 0.44f), (new Vec2(0.46f, -0.46f), 0.44f) },
+                NameOffset = Vec2.Zero, NameHeight = 1.55f, // over the head of a 32x48 Tactics Ogre crawler (ART-3)
+                CarryOffset = Vec2.Zero, CarryHeight = 1.65f, // centred over the head
+                BadgeOffset = new Vec2(-0.36f, 0.36f), BadgeHeight = 1.32f, // a role badge beside the head, to its left on screen (Epic 11, S5.8)
+                ThoughtOffset = new Vec2(0.36f, -0.36f), ThoughtHeight = 1.32f, // what it is doing, beside the head to its right on screen (Epic LIFE-1 plan 3, V.4)
+                RideOffset = Vec2.Zero, RideHeight = 0.72f, // a carried crawler across the shoulders (Epic 10 Part 3, K5.8a)
+                // Along the counter's front edge, neatly spaced with crisp wares (ART-3)
+                DisplaySlots = new[] { (new Vec2(-0.46f, 0.46f), 0.46f), (new Vec2(-0.15f, 0.15f), 0.46f), (new Vec2(0.15f, -0.15f), 0.46f), (new Vec2(0.46f, -0.46f), 0.46f) },
                 DisplayPicture = ItemPicture.Carried,
             };
             foreach (var kind in GroundSprites.Kinds) // the grounds' tiles, by variant (Epic PLACES plan 4, L.1)
@@ -45,27 +46,27 @@ namespace Simpiens.Presentation.Art
                     art.Add(ArtKeys.WallDressed(kind, low: false, v), Sheet, new[] { WallSprites.Name(kind, WallShape.Full, v) }, tileW, tileH + IsometricSprites.WallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.WallRise));
                     art.Add(ArtKeys.WallDressed(kind, low: true, v), Sheet, new[] { WallSprites.Name(kind, WallShape.Low, v) }, tileW, tileH + IsometricSprites.LowWallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.LowWallRise));
                 }
-            for (int size = 0; size < AmbientSprites.SmokeSizes; size++) // ambient life's smoke and motes (L.6), a pixel a pixel, hung at their height
+            for (int size = 0; size < AmbientSprites.SmokeSizes; size++) // ambient life's smoke and motes (L.6), scaled crisply to 64x32
             {
                 var sprite = SpriteFor(AmbientSprites.SmokeName(size));
-                art.Add(ArtKeys.Smoke(size), Sheet, new[] { sprite.Name }, sprite.Width, sprite.Height);
+                art.Add(ArtKeys.Smoke(size), Sheet, new[] { sprite.Name }, sprite.Width * LegacyScale, sprite.Height * LegacyScale);
             }
             foreach (var kind in GroundSprites.Kinds)
                 for (int v = 0; v < AmbientSprites.MoteVariants; v++)
                 {
                     var sprite = SpriteFor(AmbientSprites.MoteName(kind, v));
-                    art.Add(ArtKeys.Mote(kind, v), Sheet, new[] { sprite.Name }, sprite.Width, sprite.Height);
+                    art.Add(ArtKeys.Mote(kind, v), Sheet, new[] { sprite.Name }, sprite.Width * LegacyScale, sprite.Height * LegacyScale);
                 }
             // Presentation-only 3-species ambient fauna (Epic LIFE-3, L8.4, A4)
-            art.Add(ArtKeys.FaunaFirefly, Sheet, AmbientFaunaSprites.FireflyFrames, 3f, 3f, framesPerSecond: 2f)
-               .Add(ArtKeys.FaunaMoth, Sheet, AmbientFaunaSprites.MothFrames, 3f, 2f, framesPerSecond: 8f)
-               .Add(ArtKeys.FaunaMouse, Sheet, AmbientFaunaSprites.MouseFrames, 4f, 2f, pivotY: 0.85f, framesPerSecond: 10f);
-            foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), a pixel a pixel: what stands on its bottom row, what lies on its middle
+            art.Add(ArtKeys.FaunaFirefly, Sheet, AmbientFaunaSprites.FireflyFrames, 3f * LegacyScale, 3f * LegacyScale, framesPerSecond: 2f)
+               .Add(ArtKeys.FaunaMoth, Sheet, AmbientFaunaSprites.MothFrames, 3f * LegacyScale, 2f * LegacyScale, framesPerSecond: 8f)
+               .Add(ArtKeys.FaunaMouse, Sheet, AmbientFaunaSprites.MouseFrames, 4f * LegacyScale, 2f * LegacyScale, pivotY: 0.85f, framesPerSecond: 10f);
+            foreach (var kind in GroundSprites.Kinds) // the scatter (L.4), scaled cleanly 2x to 64x32 until ART-4 native scatter
                 foreach (var look in ScatterSprites.LooksOf(kind))
                     for (int v = 0; v < look.Variants; v++)
                     {
                         var sprite = ScatterSprites.Get(kind, look.Class, v);
-                        art.Add(ArtKeys.Scatter(kind, look.Class, v), Sheet, ScatterSprites.FramesOf(kind, look, v), sprite.Width, sprite.Height, pivotY: look.Stands ? (sprite.Height - 0.5f) / sprite.Height : 0.5f,
+                        art.Add(ArtKeys.Scatter(kind, look.Class, v), Sheet, ScatterSprites.FramesOf(kind, look, v), sprite.Width * LegacyScale, sprite.Height * LegacyScale, pivotY: look.Stands ? (sprite.Height - 0.5f) / sprite.Height : 0.5f,
                             framesPerSecond: look.Sways ? AmbientLife.SwayFramesPerSecond : 0f); // a plant sways in the wind (L.6)
                     }
             art.Add(ArtKeys.TileFloor, Sheet, new[] { "Iso_Floor" }, tileW, tileH)
@@ -94,8 +95,8 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.Decor("rug"), Sheet, new[] { DecorSprites.IsoRug }, DecorSprites.IsoRugWidth, DecorSprites.IsoRugHeight) // native 2:1 iso rug (ART-1, zero affine shear)
                .Add(ArtKeys.Decor("plant"), Sheet, new[] { DecorSprites.Plant }, Standing, Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Decor("trophy"), Sheet, new[] { DecorSprites.Trophy }, Standing, Standing, pivotY: FeetPivot)
-               .Add(ArtKeys.PropHearth, Sheet, new[] { "Anchor_Campfire_0", "Anchor_Campfire_1" }, Standing, Standing, pivotY: FeetPivot,
-                   framesPerSecond: TopDownArtTable.HearthFramesPerSecond) // crisp flame frames without fractional scale pulse (ART-1)
+               .Add(ArtKeys.PropHearth, Sheet, new[] { "Anchor_Campfire_0", "Anchor_Campfire_1" }, 36f, 36f, pivotY: FeetPivot,
+                   framesPerSecond: TopDownArtTable.HearthFramesPerSecond) // crisp flame frames proportional to 32x48 crawlers (ART-3)
                .Add(ArtKeys.PropBunk, Sheet, new[] { "Iso_Bunk" }, IsometricSprites.BunkWidth, IsometricSprites.BunkHeight + IsometricSprites.BunkRise,
                    pivotY: IsometricSprites.BlockPivotY(IsometricSprites.BunkHeight, IsometricSprites.BunkRise))
                .Add(ArtKeys.PropStall, Sheet, new[] { "Iso_Stall" }, IsometricSprites.StallWidth, IsometricSprites.StallHeight + IsometricSprites.StallRise,
@@ -115,29 +116,29 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.PropCairn, Sheet, new[] { "Prop_Cairn" }, Standing, Standing, pivotY: FeetPivot) // a body (Epic 10 Part 3, K5.8b), standing as the hearth does
                .Add(ArtKeys.CrawlerShadow, Sheet, new[] { "Iso_Shadow" }, IsometricSprites.Shadow.Width, IsometricSprites.Shadow.Height)
                .Add(ArtKeys.SelectionRing, Sheet, new[] { "Iso_Selection_Ring" }, IsometricSprites.SelectionRing.Width, IsometricSprites.SelectionRing.Height)
-               .Add(ArtKeys.PropCaravan, Sheet, HazardSprites.Names(CaravanSprites.Name, CaravanSprites.Frames), Standing, Standing, pivotY: FeetPivot, framesPerSecond: TopDownArtTable.CaravanFramesPerSecond)
+               .Add(ArtKeys.PropCaravan, Sheet, HazardSprites.Names(CaravanSprites.Name, CaravanSprites.Frames), 48f, 48f, pivotY: FeetPivot, framesPerSecond: TopDownArtTable.CaravanFramesPerSecond)
                // The hazards' animations (Epic 10 Part 2, the stretch, D69): puffs and pebbles stand, ripples lie on the floor
-               .Add(ArtKeys.FxFoulAir, Sheet, HazardSprites.Names(HazardSprites.PuffName, HazardSprites.PuffFrames), HazardSprites.Size, HazardSprites.Size, pivotY: 1f, framesPerSecond: HazardEffects.PuffFramesPerSecond)
+               .Add(ArtKeys.FxFoulAir, Sheet, HazardSprites.Names(HazardSprites.PuffName, HazardSprites.PuffFrames), HazardSprites.Size * LegacyScale, HazardSprites.Size * LegacyScale, pivotY: 1f, framesPerSecond: HazardEffects.PuffFramesPerSecond)
                .Add(ArtKeys.FxFallingRock, Sheet, HazardSprites.Names(HazardSprites.RockName, HazardSprites.RockFrames), Standing, Standing, pivotY: FeetPivot, framesPerSecond: HazardEffects.RockFramesPerSecond)
-               .Add(ArtKeys.FxFlood, Sheet, HazardSprites.Names(HazardSprites.IsoRippleName, HazardSprites.RippleFrames), HazardSprites.IsoRippleWidth, HazardSprites.IsoRippleHeight, framesPerSecond: HazardEffects.RippleFramesPerSecond)
+               .Add(ArtKeys.FxFlood, Sheet, HazardSprites.Names(HazardSprites.IsoRippleName, HazardSprites.RippleFrames), HazardSprites.IsoRippleWidth * LegacyScale, HazardSprites.IsoRippleHeight * LegacyScale, framesPerSecond: HazardEffects.RippleFramesPerSecond)
                // Shots in flight (Epic 10 Part 3, K8.4a): raised to a body's chest above the line they fly along
-               .Add(ArtKeys.FxShot, Sheet, new[] { ShotSprites.ShotName }, ShotSprites.Size, ShotSprites.Size, pivotY: ShotPivot)
-               .Add(ArtKeys.FxSpit, Sheet, new[] { ShotSprites.SpitName }, ShotSprites.Size, ShotSprites.Size, pivotY: ShotPivot)
-               .Add(ArtKeys.FxBar, Sheet, new[] { BarSprites.Name }, 12f, 1.5f) // a boss's health bar (K10.5b), as top-down's
-               .Add(ArtKeys.BadgeFront, Sheet, new[] { BadgeSprites.Front }, BadgeSprites.Size, BadgeSprites.Size) // a role badge (Epic 11, S5.8), as top-down's
-               .Add(ArtKeys.BadgeBack, Sheet, new[] { BadgeSprites.Back }, BadgeSprites.Size, BadgeSprites.Size)
-               .Add(ArtKeys.BadgeCarrier, Sheet, new[] { BadgeSprites.Carrier }, BadgeSprites.Size, BadgeSprites.Size)
-               .Add(ArtKeys.BadgeLeader, Sheet, new[] { BadgeSprites.Leader }, BadgeSprites.Size, BadgeSprites.Size)
-               .Add(ArtKeys.BadgeNamed, Sheet, new[] { BadgeSprites.Named }, BadgeSprites.Size, BadgeSprites.Size) // a named creature's mark (Epic 11, S7.7)
+               .Add(ArtKeys.FxShot, Sheet, new[] { ShotSprites.ShotName }, ShotSprites.Size * LegacyScale, ShotSprites.Size * LegacyScale, pivotY: ShotPivot)
+               .Add(ArtKeys.FxSpit, Sheet, new[] { ShotSprites.SpitName }, ShotSprites.Size * LegacyScale, ShotSprites.Size * LegacyScale, pivotY: ShotPivot)
+               .Add(ArtKeys.FxBar, Sheet, new[] { BarSprites.Name }, 12f * LegacyScale, 1.5f * LegacyScale) // a boss's health bar (K10.5b)
+               .Add(ArtKeys.BadgeFront, Sheet, new[] { BadgeSprites.Front }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale) // a role badge (Epic 11, S5.8)
+               .Add(ArtKeys.BadgeBack, Sheet, new[] { BadgeSprites.Back }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale)
+               .Add(ArtKeys.BadgeCarrier, Sheet, new[] { BadgeSprites.Carrier }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale)
+               .Add(ArtKeys.BadgeLeader, Sheet, new[] { BadgeSprites.Leader }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale)
+               .Add(ArtKeys.BadgeNamed, Sheet, new[] { BadgeSprites.Named }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale) // a named creature's mark (Epic 11, S7.7)
                .Add(ArtKeys.PropGate, Sheet, new[] { GateSprites.Sealed }, 2f * Standing, 2f * Standing, pivotY: FeetPivot) // the descent gate (K10.5c), standing
                .Add(ArtKeys.PropGateOpen, Sheet, new[] { GateSprites.Open }, 2f * Standing, 2f * Standing, pivotY: FeetPivot)
                .Add(ArtKeys.Missing, Sheet, new[] { MissingArt.Name }, Standing, Standing, pivotY: FeetPivot);
             foreach (var (key, sprite) in TopDownArtTable.Nodes) art.Add(key, Sheet, new[] { sprite }, Standing, Standing, pivotY: FeetPivot);
             foreach (var (state, sprites) in TopDownArtTable.Crawlers) art.Add(ArtKeys.Crawler(state), Sheet, sprites, Standing, Standing, pivotY: FeetPivot);
-            // What a crawler is doing with its free time (Epic LIFE-1 plan 3, V.4), as top-down's
+            // What a crawler is doing with its free time (Epic LIFE-1 plan 3, V.4)
             foreach (Simpiens.Simulation.Life.Activity activity in System.Enum.GetValues(typeof(Simpiens.Simulation.Life.Activity)))
                 if (activity != Simpiens.Simulation.Life.Activity.None)
-                    art.Add(ArtKeys.Activity(activity), Sheet, new[] { ActivitySprites.Name(activity) }, ActivitySprites.Size, ActivitySprites.Size);
+                    art.Add(ArtKeys.Activity(activity), Sheet, new[] { ActivitySprites.Name(activity) }, ActivitySprites.Size * LegacyScale, ActivitySprites.Size * LegacyScale);
             foreach (var (key, framesPerSecond) in TopDownArtTable.Creatures)
             {
                 float size = Standing * CreatureSprites.SizeOf(key) / CreatureSprites.Size; // a boss on its bigger canvas (K10.5a)
@@ -149,14 +150,14 @@ namespace Simpiens.Presentation.Art
             // Items stand at the bottom of their canvas; the carried marker hangs centred
             foreach (var key in ItemSprites.Keys)
             {
-                art.Add(ArtKeys.Item(key, ItemPicture.Map), Sheet, new[] { ItemSprites.MapName(key) }, ItemSprites.MapSize, ItemSprites.MapSize, pivotY: 1f);
-                art.Add(ArtKeys.Item(key, ItemPicture.Carried), Sheet, new[] { ItemSprites.CarriedName(key) }, ItemSprites.CarriedSize, ItemSprites.CarriedSize);
+                art.Add(ArtKeys.Item(key, ItemPicture.Map), Sheet, new[] { ItemSprites.MapName(key) }, ItemSprites.MapSize * LegacyScale, ItemSprites.MapSize * LegacyScale, pivotY: 1f);
+                art.Add(ArtKeys.Item(key, ItemPicture.Carried), Sheet, new[] { ItemSprites.CarriedName(key) }, ItemSprites.CarriedSize * LegacyScale, ItemSprites.CarriedSize * LegacyScale);
             }
-            // Set pieces (Epic PLACES plan 4, L.7): a pixel a pixel; standing ones on their base, flat ones centred
+            // Set pieces (Epic PLACES plan 4, L.7): scaled cleanly 2x to 64x32 until ART-4 native landmarks
             foreach (var row in Simpiens.Simulation.World.LandmarkTable.All)
             {
                 var sprite = LandmarkSprites.Named(LandmarkSpriteName(row.Kind));
-                art.Add(ArtKeys.Landmark(row.ArtKey), Sheet, new[] { sprite.Name }, sprite.Width, sprite.Height,
+                art.Add(ArtKeys.Landmark(row.ArtKey), Sheet, new[] { sprite.Name }, sprite.Width * LegacyScale, sprite.Height * LegacyScale,
                     pivotY: row.Stands ? (sprite.Height - 1.5f) / sprite.Height : 0.5f);
             }
             return art.Build();

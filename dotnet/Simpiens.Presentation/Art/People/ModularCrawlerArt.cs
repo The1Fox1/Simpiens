@@ -179,6 +179,28 @@ namespace Simpiens.Presentation.Art.People
             return indices;
         }
 
+        /// <summary>True when <paramref name="spriteIndex"/> is a native prone collapsed crawler body sprite (SE or NE).</summary>
+        public static bool IsCollapsedBodySprite(int spriteIndex)
+            => IsReady && spriteIndex >= 0 && (spriteIndex == _body[_poses[5].From] || spriteIndex == _body[_poses[11].From]);
+
+        /// <summary>True when <paramref name="spriteIndex"/> belongs to the baked 32x48 modular crawler body layer.</summary>
+        public static bool IsModularBodySprite(int spriteIndex)
+        {
+            if (!IsReady || spriteIndex < 0) return false;
+            for (int i = 0; i < _body.Length; i++)
+                if (_body[i] == spriteIndex) return true;
+            return false;
+        }
+
+        /// <summary>True when <paramref name="spriteIndex"/> belongs to the baked 32x48 modular armour/coat layer.</summary>
+        public static bool IsModularArmourSprite(int spriteIndex)
+        {
+            if (!IsReady || spriteIndex < 0) return false;
+            for (int i = 0; i < _armour.Length; i++)
+                if (_armour[i] == spriteIndex) return true;
+            return false;
+        }
+
         /// <summary>Resolves the baked 64x56 Forge frame indices (<c>unlit=0</c>, animated <c>lit=1..2</c>) with zero allocations.</summary>
         public static void ResolveForge(bool lit, float viewSeconds, out int shadowSprite, out int bodySprite, out int emissiveSprite)
         {

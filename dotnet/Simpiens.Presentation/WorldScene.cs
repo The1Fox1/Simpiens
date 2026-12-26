@@ -265,6 +265,7 @@ namespace Simpiens.Presentation
                 crawlers++;
             }
             Appearance.ForgetAbsent(frame.Tick, crawlers);
+            Appearance.AdvanceFacing(frames, Projection);
             Creatures.Advance(frames, Projection, viewSeconds);
             Effects.Advance(frame, frames, Projection, viewSeconds);
         }
@@ -385,13 +386,14 @@ namespace Simpiens.Presentation
                         : BondFriendColor;
                 var tinted = Shown(colour, SimMath.Min(shown, peerShown));
 
+                float beadSize = 3f * (Projection.ArtPixelsPerUnit / 16f);
                 for (int k = 0; k < 9; k++)
                 {
                     float t = (k + 1) / 10f;
                     float x = at.X + (peerPos.X - at.X) * t;
                     float y = at.Y + (peerPos.Y - at.Y) * t;
                     float z = 0.25f + 0.55f * 4f * t * (1f - t);
-                    ref var item = ref _pen.AddSprite(DrawRole.Selection, baseDepth + 0.001f, piece.Sprite, x, y, 3f, 3f, tinted, DrawSheet.World);
+                    ref var item = ref _pen.AddSprite(DrawRole.Selection, baseDepth + 0.001f, piece.Sprite, x, y, beadSize, beadSize, tinted, DrawSheet.World);
                     item.Z = z;
                     item.SnapToPixel = false;
                 }
@@ -458,23 +460,10 @@ namespace Simpiens.Presentation
             bool ridden = (entity.Flags & CrawlerFlags.Carried) != 0;
             bool lying = ridden || (entity.Flags & CrawlerFlags.Collapsed) != 0;
             bool crispIso = Projection is IsometricProjection;
-            // ART-1: keep isometric standing sprites crisp 1:1 with zero fractional rotation/scale mixels; use integer 1px pixel-bob instead
-            float tilt = lying ? LyingDegrees : crispIso ? 0f : pose.TiltDegrees;
-            float scaleX = crispIso ? 1f : pose.ScaleX;
-            float scaleY = crispIso ? 1f : pose.ScaleY;
-            float bobZ = crispIso && !lying && pose.Frame == 1 && (pose.State is AgentVisualState.Walking or AgentVisualState.Harvesting or AgentVisualState.Panicking or AgentVisualState.Rallying)
-                ? 1f / 16f : 0f;
-            if (!_shadow.IsNone && !ridden) Add(DrawRole.Shadow, 0f, _catalog.Piece(_shadow, viewSeconds), position, Shown(White, shown));
-            // Wearing its gear (graphics V5): a helmet is the crawler's own variant. Its own body, when it has one (UI-Beta B2)
-            var art = _catalog.Piece(Visuals.Crawler(pose.State, entity.Worn.Topmost), pose.Frame, scaleX, scaleY);
-            if (Bodies != null && Bodies.TryCell(entity, pose.State, pose.Frame, out int body)) art = art.WithSprite(body);
             float depth = Projection.Depth(position);
             int pick = Items.Pickable(entity.Id);
             var drawnAt = ridden ? position + _catalog.RideOffset : position;
-            ref var figure = ref Add(DrawRole.Crawler, depth, art, drawnAt, Shown(White, shown), tilt * DegreesToRadians);
-            figure.Pick = pick;
-            if (ridden) figure.Z = _catalog.RideHeight;
-            else if (bobZ > 0f) figure.Z = bobZ;
+
             // Hurt (S3, D71): its red coat, the same sprite as a silhouette right over it; fresh hits always flash at peak for 250ms, then sync to the 2 Hz blink
             float coat = 0f;
             if ((entity.Flags & CrawlerFlags.Hurt) != 0)
@@ -488,14 +477,77 @@ namespace Simpiens.Presentation
                 }
                 coat = strength * shown;
             }
-            if (coat > 0f)
+
+            if (crispIso && ModularCrawlerArt.IsReady)
             {
-                var colour = HurtCoat.Colour;
-                ref var silhouette = ref Add(DrawRole.Crawler, depth, art, drawnAt, new Rgba32(colour.R, colour.G, colour.B, (byte)(colour.A * coat)), tilt * DegreesToRadians);
-                silhouette.Silhouette = true;
-                silhouette.Pick = pick;
-                if (ridden) silhouette.Z = _catalog.RideHeight;
-                else if (bobZ > 0f) silhouette.Z = bobZ;
+                // Epic ART Plan 3 (ART-3B): live 4-way 32x48 Tactics Ogre modular paper-doll stack (0 allocs, pixel-snapped, native prone collapsed pose)
+                ModularCrawlerArt.Resolve(entity, pose.State, Appearance.FacingOf(entity.Id), viewSeconds, out var mod);
+                float z = ridden ? _catalog.RideHeight : 0f;
+                if (mod.ShadowSprite >= 0)
+                {
+                    ref var shad = ref _pen.AddSprite(DrawRole.Shadow, 0f, mod.ShadowSprite, position.X, position.Y, mod.Width, mod.Height, Shown(White, shown), DrawSheet.World);
+                    shad.PivotX = mod.PivotX;
+                    shad.PivotY = mod.PivotY;
+                    shad.FlipX = mod.FlipX;
+                    shad.SnapToPixel = true;
+                }
+
+                var coatColour = coat > 0f
+                    ? new Rgba32(HurtCoat.Colour.R, HurtCoat.Colour.G, HurtCoat.Colour.B, (byte)(HurtCoat.Colour.A * coat))
+                    : default;
+
+                void EmitLayer(int spriteIndex, Rgba32 layerTint, bool flashOnHurt)
+                {
+                    if (spriteIndex < 0) return;
+                    ref var layer = ref _pen.AddSprite(DrawRole.Crawler, depth, spriteIndex, drawnAt.X, drawnAt.Y, mod.Width, mod.Height, Shown(layerTint, shown), DrawSheet.World);
+                    layer.PivotX = mod.PivotX;
+                    layer.PivotY = mod.PivotY;
+                    layer.FlipX = mod.FlipX;
+                    layer.SnapToPixel = true;
+                    layer.Pick = pick;
+                    layer.Z = z;
+                    if (flashOnHurt && coat > 0f)
+                    {
+                        ref var sil = ref _pen.AddSprite(DrawRole.Crawler, depth, spriteIndex, drawnAt.X, drawnAt.Y, mod.Width, mod.Height, coatColour, DrawSheet.World);
+                        sil.PivotX = mod.PivotX;
+                        sil.PivotY = mod.PivotY;
+                        sil.FlipX = mod.FlipX;
+                        sil.SnapToPixel = true;
+                        sil.Silhouette = true;
+                        sil.Pick = pick;
+                        sil.Z = z;
+                    }
+                }
+
+                EmitLayer(mod.BodySprite, mod.SkinTint, flashOnHurt: true);
+                EmitLayer(mod.TrousersSprite, mod.TrousersTint, flashOnHurt: true);
+                EmitLayer(mod.TunicSprite, mod.TunicTint, flashOnHurt: true);
+                EmitLayer(mod.ArmourSprite, mod.ArmourTint, flashOnHurt: true);
+                EmitLayer(mod.TabardSprite, White, flashOnHurt: true);
+                EmitLayer(mod.HairSprite, mod.HairTint, flashOnHurt: true);
+                EmitLayer(mod.HelmSprite, mod.HelmTint, flashOnHurt: true);
+                EmitLayer(mod.HandSprite, mod.HandTint, flashOnHurt: false);
+            }
+            else
+            {
+                // Top-down view (unchanged): 16x16 BodyKit / procedural figure
+                float tilt = lying ? LyingDegrees : pose.TiltDegrees;
+                float scaleX = pose.ScaleX;
+                float scaleY = pose.ScaleY;
+                if (!_shadow.IsNone && !ridden) Add(DrawRole.Shadow, 0f, _catalog.Piece(_shadow, viewSeconds), position, Shown(White, shown));
+                var art = _catalog.Piece(Visuals.Crawler(pose.State, entity.Worn.Topmost), pose.Frame, scaleX, scaleY);
+                if (Bodies != null && Bodies.TryCell(entity, pose.State, pose.Frame, out int body)) art = art.WithSprite(body);
+                ref var figure = ref Add(DrawRole.Crawler, depth, art, drawnAt, Shown(White, shown), tilt * DegreesToRadians);
+                figure.Pick = pick;
+                if (ridden) figure.Z = _catalog.RideHeight;
+                if (coat > 0f)
+                {
+                    var colour = HurtCoat.Colour;
+                    ref var silhouette = ref Add(DrawRole.Crawler, depth, art, drawnAt, new Rgba32(colour.R, colour.G, colour.B, (byte)(colour.A * coat)), tilt * DegreesToRadians);
+                    silhouette.Silhouette = true;
+                    silhouette.Pick = pick;
+                    if (ridden) silhouette.Z = _catalog.RideHeight;
+                }
             }
             // A guild member's role badge (Epic 11, S5.8, D24), where the catalogue hangs it; not on the fallen
             int role = (int)entity.Role;
@@ -793,6 +845,25 @@ namespace Simpiens.Presentation
             for (int i = 0; i < frame.StationCount; i++)
             {
                 ref readonly var station = ref frame.Station(i);
+                if (Projection is IsometricProjection && station.Kind == StationKind.Forge && station.Built && station.Lit && ModularCrawlerArt.HasBakedForge)
+                {
+                    float shown = Fog.Visibility(station.Position, viewSeconds);
+                    if (shown > 0f)
+                    {
+                        ModularCrawlerArt.ResolveForge(lit: true, viewSeconds, out _, out _, out int emissiveIdx);
+                        byte alpha = (byte)SimMath.RoundToInt(darkness * shown * 255f);
+                        if (emissiveIdx >= 0 && alpha > 0)
+                        {
+                            ref var em = ref _pen.AddSprite(DrawRole.Emissive, Projection.Depth(station.Position), emissiveIdx,
+                                station.Position.X, station.Position.Y, ModularCrawlerArt.ForgeWidth, ModularCrawlerArt.ForgeHeight,
+                                new Rgba32(255, 255, 255, alpha), DrawSheet.World);
+                            em.PivotX = ModularCrawlerArt.ForgePivotX;
+                            em.PivotY = ModularCrawlerArt.ForgePivotY;
+                            em.SnapToPixel = true;
+                        }
+                    }
+                    continue;
+                }
                 if (NightLights.TryOfStation(station.Kind, station.Built, station.Lit, out _, out var colour, out bool flickers))
                 {
                     float size = flickers ? 9f * NightLights.Flicker(station.Position, viewSeconds) : 9f;
@@ -824,7 +895,8 @@ namespace Simpiens.Presentation
             if (shown <= 0f) return;
             byte alpha = (byte)SimMath.RoundToInt(darkness * shown * strength * 255f);
             if (alpha == 0) return;
-            ref var item = ref _pen.AddSprite(DrawRole.Emissive, Projection.Depth(at), GlowSprite, at.X, at.Y, sizePixels, sizePixels,
+            float scaled = sizePixels * (Projection.ArtPixelsPerUnit / 16f);
+            ref var item = ref _pen.AddSprite(DrawRole.Emissive, Projection.Depth(at), GlowSprite, at.X, at.Y, scaled, scaled,
                 new Rgba32(colour.R, colour.G, colour.B, alpha), DrawSheet.Night);
             item.Z = z;
         }
@@ -880,17 +952,18 @@ namespace Simpiens.Presentation
             var piece = _catalog.Piece(_bar, viewSeconds);
             var at = position + _catalog.NameOffset * scale;
             float depth = Projection.Depth(position);
+            float barZ = MathF.Min(_catalog.NameHeight, 1.15f) * scale;
             ref var back = ref Add(DrawRole.Crawler, depth, piece, at, Shown(BarBack, shown));
             back.Width = piece.Width * scale;
             back.Height = piece.Height * scale;
-            back.Z = _catalog.NameHeight * scale;
+            back.Z = barZ;
             back.SnapToPixel = false;
             float share = SimMath.Clamp01(health);
             if (share <= 0f) return;
             ref var fill = ref Add(DrawRole.Crawler, depth, piece, at, Shown(kind.InFury(share * kind.MaxHealth) ? BarFury : BarFill, shown));
             fill.Width = piece.Width * scale * share;
             fill.Height = piece.Height * scale;
-            fill.Z = _catalog.NameHeight * scale;
+            fill.Z = barZ;
             fill.PivotX = 0.5f / share; // its left edge on the bar's
             fill.SnapToPixel = false;
         }
@@ -933,11 +1006,32 @@ namespace Simpiens.Presentation
         /// </summary>
         private void AddStation(in StationView station, float viewSeconds)
         {
-            var art = Visuals.Station(station.Kind, station.Built);
-            if (art.IsNone) return;
             var position = station.Position;
             float shown = Fog.Visibility(position, viewSeconds);
             if (shown <= 0f) return;
+            if (Projection is IsometricProjection && station.Kind == StationKind.Forge && station.Built && ModularCrawlerArt.HasBakedForge)
+            {
+                // Epic ART Plan 3 (ART-3B): baked 64x56 Tactics Ogre Forge with contact shadow & animated unlit/lit states
+                ModularCrawlerArt.ResolveForge(station.Lit, viewSeconds, out int shadowIdx, out int bodyIdx, out _);
+                var tint = Shown(White, shown);
+                if (shadowIdx >= 0)
+                {
+                    ref var shad = ref _pen.AddSprite(DrawRole.Shadow, 0f, shadowIdx, position.X, position.Y,
+                        ModularCrawlerArt.ForgeWidth, ModularCrawlerArt.ForgeHeight, tint, DrawSheet.World);
+                    shad.PivotX = ModularCrawlerArt.ForgePivotX;
+                    shad.PivotY = ModularCrawlerArt.ForgePivotY;
+                    shad.SnapToPixel = true;
+                }
+                ref var forge = ref _pen.AddSprite(DrawRole.Prop, Projection.Depth(position), bodyIdx, position.X, position.Y,
+                    ModularCrawlerArt.ForgeWidth, ModularCrawlerArt.ForgeHeight, tint, DrawSheet.World);
+                forge.PivotX = ModularCrawlerArt.ForgePivotX;
+                forge.PivotY = ModularCrawlerArt.ForgePivotY;
+                forge.SnapToPixel = true;
+                forge.Pick = Items.Pickable(StationPick.Of(station.Index));
+                return;
+            }
+            var art = Visuals.Station(station.Kind, station.Built);
+            if (art.IsNone) return;
             var role = station.Built ? DrawRole.Prop : DrawRole.FloorMark;
             Add(role, station.Built ? Projection.Depth(position) : 0f, _catalog.Piece(art, viewSeconds), position, Shown(White, shown)).Pick = Items.Pickable(StationPick.Of(station.Index));
         }
@@ -1018,7 +1112,8 @@ namespace Simpiens.Presentation
                     float tailShown = Fog.Visibility(tailAt, viewSeconds);
                     if (tailShown <= 0f) continue;
                     byte alpha = (byte)SimMath.RoundToInt((k == 1 ? 165f : 85f) * tailShown);
-                    ref var sparkItem = ref _pen.AddSprite(DrawRole.Crawler, Projection.Depth(tailAt) + 0.01f, TrailSparkSprite, tailAt.X, tailAt.Y, 3f, 3f,
+                    float sparkSize = 3f * (Projection.ArtPixelsPerUnit / 16f);
+                    ref var sparkItem = ref _pen.AddSprite(DrawRole.Crawler, Projection.Depth(tailAt) + 0.01f, TrailSparkSprite, tailAt.X, tailAt.Y, sparkSize, sparkSize,
                         new Rgba32(trailColour.R, trailColour.G, trailColour.B, alpha), DrawSheet.World);
                     sparkItem.Z = shotHeight;
                 }

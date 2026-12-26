@@ -106,7 +106,10 @@ namespace Simpiens.Client.Tests
             var view = mode == "isometric" ? ViewMode.Isometric : ViewMode.TopDown;
             var game = Offscreen.Start(new ClientOptions { View = view, TicksPerUpdate = 1 }, frames: 1);
             var crawler = game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
-            game.World.Rig.ZoomAt(game.World.Rig.Frame.Center, 0.2f); // close enough that following has room to move
+            // Frame near the crawler (offset so following visibly pans toward it) and redraw so the view includes it at 1:1 tactical zoom
+            game.World.Rig.Pan(crawler.Position + new Vec2(-2f, -1.5f) - game.World.Rig.Position);
+            game.World.Rig.ZoomAt(crawler.Position + new Vec2(-2f, -1.5f), 0.35f);
+            game.RunOneFrame();
             game.World.ClickMap(game.World.View.WorldToScreen(crawler.Position));
             Assert.True(game.Session.Selection.Following);
 

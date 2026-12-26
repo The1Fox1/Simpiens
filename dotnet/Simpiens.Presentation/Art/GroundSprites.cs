@@ -167,12 +167,13 @@ namespace Simpiens.Presentation.Art
             var dice = new DressingKit.Dice(salt);
             var pixels = new Rgba32[width * height];
 
-            // The base, mottled at two scales: patches of its lighter and darker tones, and specks
+            // The base, mottled at two scales: patches of its lighter and darker tones, and specks (scaled lattice for 64x32 iso)
+            int mottleScale = isometric ? MottleScale * 2 : MottleScale;
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
                 {
                     if (!Inside(x, y, width, height, isometric)) continue;
-                    int n = DressingKit.Noise(x, y, MottleScale, salt);
+                    int n = DressingKit.Noise(x, y, mottleScale, salt);
                     uint h = DressingKit.Hash(x, y, salt ^ 0x5EEDu) % 100;
                     var tone = ramp.Base;
                     if (n < 128 - look.Mottle * 2) tone = ramp.Shade;
@@ -216,8 +217,8 @@ namespace Simpiens.Presentation.Art
 
         private static void Patch(Rgba32[] pixels, int width, int height, bool isometric, in Ramp accent, ref DressingKit.Dice dice)
         {
-            var (cx, cy) = SomewhereInside(width, height, isometric, isometric ? 6 : 4, ref dice);
-            int rx = isometric ? dice.Between(4, 8) : dice.Between(3, 5), ry = isometric ? rx / 2 + 1 : rx;
+            var (cx, cy) = SomewhereInside(width, height, isometric, isometric ? 12 : 4, ref dice);
+            int rx = isometric ? dice.Between(8, 16) : dice.Between(3, 5), ry = isometric ? rx / 2 + 1 : rx;
             for (int y = cy - ry; y <= cy + ry; y++)
                 for (int x = cx - rx; x <= cx + rx; x++)
                 {
@@ -237,9 +238,9 @@ namespace Simpiens.Presentation.Art
                 {
                     if (!Inside(x, y, width, height, isometric)) continue;
                     int along = isometric ? x + 2 * y : y; // a floor axis: a 2:1 line in isometric
-                    int row = (along + phase) % (isometric ? 8 : 4);
-                    if (row == 0) pixels[y * width + x] = ramp.Deep;
-                    else if (row == 1 && pixels[y * width + x] != ramp.Shade) pixels[y * width + x] = ramp.Highlight;
+                    int row = (along + phase * (isometric ? 2 : 1)) % (isometric ? 16 : 4);
+                    if (row == 0 || (isometric && row == 1)) pixels[y * width + x] = ramp.Deep;
+                    else if ((isometric ? row == 2 : row == 1) && pixels[y * width + x] != ramp.Shade) pixels[y * width + x] = ramp.Highlight;
                 }
         }
 
@@ -250,10 +251,18 @@ namespace Simpiens.Presentation.Art
                 for (int x = 0; x < width; x++)
                 {
                     if (!Inside(x, y, width, height, isometric)) continue;
-                    int across = isometric ? x - 2 * y + offset * 2 : x + offset; // across the road
-                    int period = isometric ? 16 : 8;
+                    int across = isometric ? x - 2 * y + offset * 4 : x + offset; // across the road
+                    int period = isometric ? 32 : 8;
                     int m = ((across % period) + period) % period;
-                    if (m == 2 || m == 3 || m == period - 3 || m == period - 2) pixels[y * width + x] = m == 2 || m == period - 3 ? ramp.Deep : ramp.Shade;
+                    if (isometric)
+                    {
+                        if (m == 4 || m == 5 || m == 6 || m == period - 6 || m == period - 5 || m == period - 4)
+                            pixels[y * width + x] = m == 4 || m == period - 6 ? ramp.Deep : ramp.Shade;
+                    }
+                    else if (m == 2 || m == 3 || m == period - 3 || m == period - 2)
+                    {
+                        pixels[y * width + x] = m == 2 || m == period - 3 ? ramp.Deep : ramp.Shade;
+                    }
                 }
         }
 
@@ -272,7 +281,7 @@ namespace Simpiens.Presentation.Art
                     bool edge = isometric ? y < height / 2 && !Inside(x, y - 1, width, height, isometric) && (x < width / 2) == left : left ? x == 0 : y == 0;
                     if (edge) pixels[y * width + x] = ramp.Shade;
                 }
-            int at = isometric ? dice.Between(-6, 5) : dice.Between(5, 10); // through the tile's middle
+            int at = isometric ? dice.Between(-12, 10) : dice.Between(5, 10); // through the tile's middle
             int start = dice.Between(0, height / 3), end = start + dice.Between(height / 3, height / 2);
             for (int y = start; y <= end && y < height; y++)
                 for (int x = 0; x < width; x++)
@@ -287,9 +296,9 @@ namespace Simpiens.Presentation.Art
         {
             for (int i = 0; i < count; i++)
             {
-                var (x, y) = SomewhereInside(width, height, isometric, 2, ref dice);
+                var (x, y) = SomewhereInside(width, height, isometric, isometric ? 4 : 2, ref dice);
                 Set(pixels, width, height, isometric, x, y, ramp.Highlight);
-                if (dice.Chance(50)) Set(pixels, width, height, isometric, x + 1, y, ramp.Highlight);
+                if (isometric || dice.Chance(50)) Set(pixels, width, height, isometric, x + 1, y, ramp.Highlight);
                 Set(pixels, width, height, isometric, x, y + 1, ramp.Deep);
                 Set(pixels, width, height, isometric, x + 1, y + 1, ramp.Deep);
             }
@@ -297,8 +306,8 @@ namespace Simpiens.Presentation.Art
 
         private static void Stone(Rgba32[] pixels, int width, int height, bool isometric, in Ramp ramp, ref DressingKit.Dice dice)
         {
-            var (cx, cy) = SomewhereInside(width, height, isometric, 5, ref dice);
-            int rx = isometric ? 3 : 2, ry = 2;
+            var (cx, cy) = SomewhereInside(width, height, isometric, isometric ? 10 : 5, ref dice);
+            int rx = isometric ? 6 : 2, ry = isometric ? 4 : 2;
             for (int y = cy - ry; y <= cy + ry; y++)
                 for (int x = cx - rx; x <= cx + rx; x++)
                 {
@@ -312,12 +321,13 @@ namespace Simpiens.Presentation.Art
         /// <summary>A glowing vein: a long meandering line across the tile in the accent's shade, lit here and there in its base.</summary>
         private static void Vein(Rgba32[] pixels, int width, int height, bool isometric, in Ramp glow, ref DressingKit.Dice dice)
         {
-            var (x, y) = SomewhereInside(width, height, isometric, 2, ref dice);
-            int steps = isometric ? dice.Between(16, 26) : dice.Between(10, 16);
+            var (x, y) = SomewhereInside(width, height, isometric, isometric ? 4 : 2, ref dice);
+            int steps = isometric ? dice.Between(28, 44) : dice.Between(10, 16);
             int dx = dice.Chance(50) ? 1 : -1, dy = dice.Chance(50) ? 1 : -1;
             for (int i = 0; i < steps; i++)
             {
                 Set(pixels, width, height, isometric, x, y, dice.Chance(25) ? glow.Base : glow.Shade);
+                if (isometric) Set(pixels, width, height, isometric, x + 1, y, glow.Shade);
                 if (dice.Chance(isometric ? 60 : 50)) x += dx;
                 else y += dy;
                 if (dice.Chance(20)) dy = -dy;
@@ -327,8 +337,8 @@ namespace Simpiens.Presentation.Art
 
         private static void Crack(Rgba32[] pixels, int width, int height, bool isometric, Rgba32 colour, ref DressingKit.Dice dice)
         {
-            var (x, y) = SomewhereInside(width, height, isometric, 3, ref dice);
-            int steps = isometric ? dice.Between(8, 14) : dice.Between(5, 9);
+            var (x, y) = SomewhereInside(width, height, isometric, isometric ? 6 : 3, ref dice);
+            int steps = isometric ? dice.Between(14, 24) : dice.Between(5, 9);
             int dx = dice.Chance(50) ? 1 : -1;
             for (int i = 0; i < steps; i++)
             {

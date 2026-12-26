@@ -57,12 +57,13 @@ namespace Simpiens.Client.Tests
             var layout = new MapLabelLayout();
             var glyphs = new List<ScreenGlyph>(64);
 
-            var farView = new View(ViewMode.Isometric.Projection, new ViewCamera(Vec2.Zero, 16f, 1280, 720));
+            float basePpu = ViewMode.Isometric.Projection.ArtPixelsPerUnit;
+            var farView = new View(ViewMode.Isometric.Projection, new ViewCamera(Vec2.Zero, basePpu, 1280, 720));
             layout.Layout(labels, farView, game.Graphics.Fonts, glyphs);
             byte farRoomAlpha = glyphs.First(g => g.Color.R == 255 && g.Color.G == 255).Color.A;
             Assert.Equal(255, farRoomAlpha);
 
-            var closeView = new View(ViewMode.Isometric.Projection, new ViewCamera(Vec2.Zero, 48f, 1280, 720)); // 3x art zoom
+            var closeView = new View(ViewMode.Isometric.Projection, new ViewCamera(Vec2.Zero, basePpu * 3f, 1280, 720)); // 3x art zoom
             layout.Layout(labels, closeView, game.Graphics.Fonts, glyphs);
             byte closeRoomAlpha = glyphs.First(g => g.Color.R == 255 && g.Color.G == 255).Color.A;
             byte hazardAlpha = glyphs.First(g => g.Color.R == 255 && g.Color.G == 110).Color.A;

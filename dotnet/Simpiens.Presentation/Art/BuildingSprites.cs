@@ -14,7 +14,7 @@ namespace Simpiens.Presentation.Art
         public const int Cell = 16;
 
         /// <summary>A lot's foundations in isometric: a low course of stone, as a cut-away wall's stub.</summary>
-        public const int FoundationsRise = 4;
+        public const int FoundationsRise = 10;
 
         public const string TimberWall = "Map_Wall_Timber", Foundations = "Map_Wall_Foundations", PlankFloor = "Map_Floor_Planks", BareFloor = "Map_Floor_Bare";
         public const string Sign = "Prop_Sign";
@@ -224,11 +224,11 @@ namespace Simpiens.Presentation.Art
                         float topEdge = footprint * 0.5f + footprint * 0.5f * (1f - dx);
                         int down = Math.Max(0, (int)(y + 0.5f - topEdge));
                         int along = x < width / 2 ? x : x - width / 2;
-                        bool vertSeam = (along % 4 == 0) && x > 0 && x < width - 1 && x != width / 2;
-                        bool rail = down % 9 == 8 && !isLow;
+                        bool vertSeam = (along % 8 == 0) && x > 0 && x < width - 1 && x != width / 2;
+                        bool rail = down % 14 == 13 && !isLow;
                         if (vertSeam || rail) c = WoodDark;
-                        else if (x < width / 2) c = (along / 4 & 1) == 0 ? WoodLight : Wood;
-                        else c = (along / 4 & 1) == 0 ? Wood : WoodDark;
+                        else if (x < width / 2) c = (along / 8 & 1) == 0 ? WoodLight : Wood;
+                        else c = (along / 8 & 1) == 0 ? Wood : WoodDark;
                     }
                     pixels[y * width + x] = c;
                 }
@@ -236,7 +236,7 @@ namespace Simpiens.Presentation.Art
             return pixels;
         }
 
-        /// <summary>A seamless low block of pale foundation stone over one cell (ART-1).</summary>
+        /// <summary>A seamless low block of pale foundation stone over one cell (ART-3; 64x32).</summary>
         private static Rgba32[] StoneBlock(int rise)
         {
             int width = IsometricSprites.TileWidth, footprint = IsometricSprites.TileHeight, height = footprint + rise;
@@ -252,8 +252,8 @@ namespace Simpiens.Presentation.Art
                     if (bottom) c = Mortar;
                     else if (topFace)
                     {
-                        int row = y / 3;
-                        c = y % 3 == 2 || (x + (row & 1) * 4) % 8 == 7 ? Mortar : Stone;
+                        int row = y / 6;
+                        c = y % 6 == 5 || (x + (row & 1) * 8) % 16 == 15 ? Mortar : Stone;
                     }
                     else c = x < width / 2 ? Stone : StoneShade;
                     pixels[y * width + x] = c;
@@ -279,9 +279,9 @@ namespace Simpiens.Presentation.Art
                     float across = (t + 0.5f) * 4f;
                     int board = Math.Clamp((int)across, 0, 3);
                     float along = (s + 0.5f) + board * 0.37f + variant * 0.25f;
-                    bool seam = across - MathF.Floor(across) > 0.86f || along - MathF.Floor(along) > 0.94f;
+                    bool seam = across - MathF.Floor(across) > 0.90f || along - MathF.Floor(along) > 0.96f;
                     Rgba32 tone = IsometricSprites.Hash(board + variant * 5, variant, salt) % 3 == 0 ? BoardWarm : (board & 1) == 0 ? Board : BoardAlt;
-                    pixels[y * width + x] = seam ? PlankSeam : IsometricSprites.Hash(x, y, salt) % 37 == 0 ? Knot : tone;
+                    pixels[y * width + x] = seam ? PlankSeam : IsometricSprites.Hash(x, y, salt) % 53 == 0 ? Knot : tone;
                 }
             }
             return pixels;

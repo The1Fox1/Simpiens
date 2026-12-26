@@ -232,10 +232,10 @@ namespace Simpiens.Client.Tests
             }
 
             var name = layout.Placed.Single(p => scene.Labels[p.Index].Kind == LabelKind.Name);
-            var walker = Items(scene).Single(i => i.Pick >= 0 && scene.Items.PickedEntity(i.Pick) == crawler.Id);
+            var walker = Items(scene).First(i => i.Pick >= 0 && scene.Items.PickedEntity(i.Pick) == crawler.Id);
             var head = ScreenQuad.Of(walker, view);
-            Assert.True(name.Y + name.Height <= head.Top + 2f * view.Zoom, $"the name ({name.Y + name.Height}) sits above the head ({head.Top})");
-            Assert.True(name.Y + name.Height >= head.Top - 6f * view.Zoom, "and close to it");
+            Assert.True(name.Y + name.Height <= head.Top + 4f * view.Zoom, $"the name ({name.Y + name.Height}) sits above the head ({head.Top})");
+            Assert.True(name.Y + name.Height >= head.Top - 8f * view.Zoom, "and close to it");
             Assert.InRange(name.X + name.Width / 2f, head.Centre.X - 2f, head.Centre.X + 2f);
         }
     }

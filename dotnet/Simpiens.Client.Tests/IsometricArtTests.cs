@@ -22,10 +22,11 @@ namespace Simpiens.Client.Tests
             // A 5x5 patch of floor placed by the projection at zoom 1: each pixel is covered at most once, and around
             // the middle cell (whose neighbours fill its corners) every pixel is covered
             var projection = ViewMode.Isometric.Projection;
-            var view = new View(projection, new ViewCamera(new Vec2(2f, 2f), projection.ArtPixelsPerUnit, 160, 96)).SnappedToPixels();
+            int canvasW = IsometricSprites.TileWidth * 5, canvasH = IsometricSprites.TileHeight * 6;
+            var view = new View(projection, new ViewCamera(new Vec2(2f, 2f), projection.ArtPixelsPerUnit, canvasW, canvasH)).SnappedToPixels();
             var floor = Art.Tile(TileKind.Floor);
             var sprite = IsometricSprites.Floor;
-            var coverage = new int[160 * 96];
+            var coverage = new int[canvasW * canvasH];
             for (int cy = 0; cy < 5; cy++)
             {
                 for (int cx = 0; cx < 5; cx++)
@@ -36,14 +37,15 @@ namespace Simpiens.Client.Tests
                     Assert.Equal(quad.Top, top, 3);
                     for (int y = 0; y < sprite.Height; y++)
                         for (int x = 0; x < sprite.Width; x++)
-                            if (sprite.Pixels[y * sprite.Width + x].A > 0) coverage[(top + y) * 160 + left + x]++;
+                            if (sprite.Pixels[y * sprite.Width + x].A > 0) coverage[(top + y) * canvasW + left + x]++;
                 }
             }
             Assert.True(coverage.Max() == 1, "two floor tiles share a pixel");
             var centre = view.WorldToScreen(new Vec2(2f, 2f));
-            for (int y = (int)centre.Y - 8; y < (int)centre.Y + 8; y++)
-                for (int x = (int)centre.X - 16; x < (int)centre.X + 16; x++)
-                    Assert.True(coverage[y * 160 + x] == 1, $"a gap at {x}, {y}");
+            int halfW = IsometricSprites.TileWidth / 2, halfH = IsometricSprites.TileHeight / 2;
+            for (int y = (int)centre.Y - halfH; y < (int)centre.Y + halfH; y++)
+                for (int x = (int)centre.X - halfW; x < (int)centre.X + halfW; x++)
+                    Assert.True(coverage[y * canvasW + x] == 1, $"a gap at {x}, {y}");
         }
 
         [Fact]

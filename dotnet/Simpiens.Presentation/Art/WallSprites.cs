@@ -161,8 +161,9 @@ namespace Simpiens.Presentation.Art
             /// </summary>
             public void Timber(ref DressingKit.Dice dice, in Ramp wood)
             {
-                int x = dice.Chance(50) ? dice.Between(4, _width / 2 - 6) : dice.Between(_width / 2 + 4, _width - 7);
-                for (int w = 0; w < 2; w++)
+                int scale = _shape == WallShape.Flat ? 1 : 2;
+                int x = dice.Chance(50) ? dice.Between(4 * scale, _width / 2 - 6 * scale) : dice.Between(_width / 2 + 4 * scale, _width - 7 * scale);
+                for (int w = 0; w < 2 * scale; w++)
                 {
                     int column = x + w;
                     int y = 0;
@@ -170,7 +171,7 @@ namespace Simpiens.Presentation.Art
                     bool first = true;
                     for (; y < _height && OnFace(column, y); y++)
                     {
-                        Put(column, y, first ? wood.Deep : w == 0 ? wood.Highlight : wood.Shade);
+                        Put(column, y, first ? wood.Deep : w < scale ? wood.Highlight : wood.Shade);
                         first = false;
                     }
                 }
@@ -179,8 +180,9 @@ namespace Simpiens.Presentation.Art
             /// <summary>A jagged crack down a face.</summary>
             public void Crack(ref DressingKit.Dice dice, Rgba32 colour)
             {
+                int scale = _shape == WallShape.Flat ? 1 : 2;
                 var (x, y) = SomeFace(ref dice);
-                int steps = _shape == WallShape.Low ? 3 : dice.Between(7, 13);
+                int steps = _shape == WallShape.Low ? 3 * scale : dice.Between(7 * scale, 13 * scale);
                 for (int i = 0; i < steps; i++)
                 {
                     if (OnFace(x, y)) Put(x, y, colour);
@@ -192,24 +194,26 @@ namespace Simpiens.Presentation.Art
             /// <summary>Short pale chisel marks across a face.</summary>
             public void Scratches(ref DressingKit.Dice dice, int count)
             {
+                int len = _shape == WallShape.Flat ? 3 : 5;
                 for (int s = 0; s < count; s++)
                 {
                     var (x, y) = SomeFace(ref dice);
                     var lit = DressingKit.Scale(_pixels[y * _width + x], 122);
-                    for (int i = 0; i < 3; i++) if (OnFace(x + i, y - i / 2)) Put(x + i, y - i / 2, lit);
+                    for (int i = 0; i < len; i++) if (OnFace(x + i, y - i / 2)) Put(x + i, y - i / 2, lit);
                 }
             }
 
             /// <summary>Dark streaks of damp run down the faces from their top.</summary>
             public void Streaks(ref DressingKit.Dice dice, int count)
             {
+                int width = _shape == WallShape.Flat ? 2 : 3;
                 for (int s = 0; s < count; s++)
                 {
                     int x = dice.Below(_width), length = dice.Between(_height / 4, _height * 2 / 3);
                     int y = 0;
                     while (y < _height && !OnFace(x, y)) y++; // the face's top edge in this column
                     for (int i = 0; i < length && y + i < _height; i++)
-                        for (int w = 0; w < 2; w++) // two pixels wide, darkest near the top
+                        for (int w = 0; w < width; w++)
                             if (OnFace(x + w, y + i)) Put(x + w, y + i, DressingKit.Scale(_pixels[(y + i) * _width + x + w], i < length / 2 ? 62 : 76));
                 }
             }
@@ -221,16 +225,18 @@ namespace Simpiens.Presentation.Art
                 {
                     var (x, y) = SomeFace(ref dice);
                     Put(x, y, colour);
+                    if (_shape != WallShape.Flat) Put(x + 1, y, colour);
                 }
             }
 
             /// <summary>Moss on the top and where the faces meet it: patches of a green, ragged.</summary>
             public void Moss(ref DressingKit.Dice dice, in Ramp moss, int patches)
             {
+                int scale = _shape == WallShape.Flat ? 1 : 2;
                 for (int p = 0; p < patches; p++)
                 {
-                    int cx = dice.Below(_width), cy = _shape == WallShape.Flat ? dice.Below(_height) : dice.Between(0, Math.Min(_height - 1, IsometricSprites.TileHeight + 4));
-                    int r = dice.Between(1, 3);
+                    int cx = dice.Below(_width), cy = _shape == WallShape.Flat ? dice.Below(_height) : dice.Between(0, Math.Min(_height - 1, IsometricSprites.TileHeight + 6));
+                    int r = dice.Between(1 * scale, 3 * scale);
                     for (int dy = -r; dy <= r; dy++)
                         for (int dx = -r * 2; dx <= r * 2; dx++)
                         {
@@ -253,7 +259,8 @@ namespace Simpiens.Presentation.Art
                     {
                         if (!OnFace(x, y + i)) break;
                         Put(x, y + i, i % 3 == 0 ? vine.Shade : vine.Base);
-                        if (i % 3 == 1) Put(x + (dice.Chance(50) ? 1 : -1), y + i, vine.Highlight);
+                        if (_shape != WallShape.Flat) Put(x + 1, y + i, i % 3 == 0 ? vine.Shade : vine.Base);
+                        if (i % 3 == 1) Put(x + (dice.Chance(50) ? (_shape == WallShape.Flat ? 1 : 2) : -1), y + i, vine.Highlight);
                         if (dice.Chance(20)) x += dice.Chance(50) ? 1 : -1;
                     }
                 }
@@ -262,8 +269,9 @@ namespace Simpiens.Presentation.Art
             /// <summary>A glowing seam along a face, lit here and there.</summary>
             public void Seam(ref DressingKit.Dice dice, in Ramp glow)
             {
+                int scale = _shape == WallShape.Flat ? 1 : 2;
                 var (x, y) = SomeFace(ref dice);
-                int steps = _shape == WallShape.Low ? 4 : dice.Between(8, 14), dx = dice.Chance(50) ? 1 : -1;
+                int steps = _shape == WallShape.Low ? 4 * scale : dice.Between(8 * scale, 14 * scale), dx = dice.Chance(50) ? 1 : -1;
                 for (int i = 0; i < steps; i++)
                 {
                     if (OnFace(x, y)) Put(x, y, dice.Chance(30) ? glow.Highlight : glow.Base);
@@ -276,21 +284,25 @@ namespace Simpiens.Presentation.Art
             public void Hole(ref DressingKit.Dice dice, Rgba32 dark)
             {
                 if (_shape == WallShape.Low) return;
+                int scale = _shape == WallShape.Flat ? 1 : 2;
                 var (x, y) = SomeFace(ref dice);
-                for (int dy = 0; dy < 3; dy++)
-                    for (int dx = 0; dx < 4; dx++)
-                        if (OnFace(x + dx, y + dy)) Put(x + dx, y + dy, dy == 2 ? DressingKit.Scale(_pixels[(y + dy) * _width + x + dx], 115) : DressingKit.Scale(dark, 70));
+                int hh = 3 * scale, ww = 4 * scale;
+                for (int dy = 0; dy < hh; dy++)
+                    for (int dx = 0; dx < ww; dx++)
+                        if (OnFace(x + dx, y + dy)) Put(x + dx, y + dy, dy == hh - 1 ? DressingKit.Scale(_pixels[(y + dy) * _width + x + dx], 115) : DressingKit.Scale(dark, 70));
             }
 
             /// <summary>Bricks worn a shade lighter or darker, here and there.</summary>
             public void Wear(ref DressingKit.Dice dice, int count)
             {
+                int scale = _shape == WallShape.Flat ? 1 : 2;
                 for (int s = 0; s < count; s++)
                 {
                     var (x, y) = SomeFace(ref dice);
                     int percent = dice.Chance(50) ? 112 : 88;
-                    for (int dx = 0; dx < 3; dx++)
-                        if (OnFace(x + dx, y)) Put(x + dx, y, DressingKit.Scale(_pixels[y * _width + x + dx], percent));
+                    for (int dy = 0; dy < scale; dy++)
+                        for (int dx = 0; dx < 3 * scale; dx++)
+                            if (OnFace(x + dx, y + dy)) Put(x + dx, y + dy, DressingKit.Scale(_pixels[(y + dy) * _width + x + dx], percent));
                 }
             }
         }

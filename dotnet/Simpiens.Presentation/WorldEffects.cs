@@ -334,6 +334,7 @@ namespace Simpiens.Presentation
         public void Present(List<WorldLabel> labels, FogOfWar fog, ScenePen pen, IViewProjection projection, float viewSeconds)
         {
             if (pen == null || projection == null) return;
+            float pxScale = projection.ArtPixelsPerUnit / 16f;
 
             for (int i = 0; i < _particleCount; i++)
             {
@@ -346,7 +347,8 @@ namespace Simpiens.Presentation
                 if (shown <= 0f) continue;
                 byte alpha = (byte)SimMath.RoundToInt(p.Colour.A * (1f - t) * shown);
                 if (alpha == 0) continue;
-                ref var item = ref pen.AddSprite(DrawRole.Crawler, projection.Depth(at) + 0.01f, p.Sprite, at.X, at.Y, p.Size, p.Size,
+                float size = p.Size * pxScale;
+                ref var item = ref pen.AddSprite(DrawRole.Crawler, projection.Depth(at) + 0.01f, p.Sprite, at.X, at.Y, size, size,
                     new Rgba32(p.Colour.R, p.Colour.G, p.Colour.B, alpha), DrawSheet.World);
                 item.Z = MathF.Max(0f, p.Z + p.Vz * age);
             }
@@ -362,7 +364,8 @@ namespace Simpiens.Presentation
                 if (shown <= 0f) continue;
                 byte alpha = (byte)SimMath.RoundToInt(s.Colour.A * (1f - t * t) * shown);
                 if (alpha == 0) continue;
-                ref var item = ref pen.AddSprite(DrawRole.Crawler, projection.Depth(at) + 0.02f, SlashSprite, at.X, at.Y, 12f, 12f,
+                float slashSize = 12f * pxScale;
+                ref var item = ref pen.AddSprite(DrawRole.Crawler, projection.Depth(at) + 0.02f, SlashSprite, at.X, at.Y, slashSize, slashSize,
                     new Rgba32(s.Colour.R, s.Colour.G, s.Colour.B, alpha), DrawSheet.World);
                 item.Z = s.Z;
                 item.Rotation = s.Angle + (t - 0.5f) * 0.55f;

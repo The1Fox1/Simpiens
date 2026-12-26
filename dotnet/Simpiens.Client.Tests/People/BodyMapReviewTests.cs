@@ -41,7 +41,7 @@ namespace Simpiens.Client.Tests.People
             AssertEveryCrawlerIsABody(scene);
         }
 
-        // No crawler is drawn as today's figure: each is a cell of the body region
+        // No crawler is drawn as today's legacy Agent_* figure: TopDown uses BodySlots; Isometric uses ART-3 baked modular 32x48 crawlers
         private static void AssertEveryCrawlerIsABody(WorldScene scene)
         {
             int bodies = 0;
@@ -51,7 +51,7 @@ namespace Simpiens.Client.Tests.People
                 if (item.Sheet != DrawSheet.World) continue;
                 var sprite = SpriteSheets.World[item.SpriteIndex];
                 Assert.False(sprite.Name.StartsWith("Agent_", StringComparison.Ordinal), $"A crawler is drawn as today's {sprite.Name}.");
-                if (BodySlots.IsSlot(sprite)) bodies++;
+                if (BodySlots.IsSlot(sprite) || ModularCrawlerArt.IsModularBodySprite(item.SpriteIndex)) bodies++;
             }
             Assert.True(bodies > 0, "No body is drawn.");
         }

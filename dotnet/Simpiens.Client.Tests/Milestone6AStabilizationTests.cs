@@ -267,7 +267,10 @@ namespace Simpiens.Client.Tests
             scene.Advance(map, frames, 0.40f);
             scene.Present(map, frames, 0.40f);
             int silhouettes = Enumerable.Range(0, scene.Items.Count).Count(i => scene.Items[i].Silhouette);
-            Assert.Equal(1, silhouettes);
+            Assert.True(silhouettes >= 1, "Freshly hurt crawler must flash its red silhouette coat at peak even on off-phase.");
+            for (int i = 0; i < scene.Items.Count; i++)
+                if (scene.Items[i].Silhouette)
+                    Assert.Equal(crawler.AgentId, scene.Items.PickedEntity(scene.Items[i].Pick));
         }
 
         [Fact]

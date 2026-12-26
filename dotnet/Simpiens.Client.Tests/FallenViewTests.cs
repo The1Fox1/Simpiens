@@ -46,11 +46,22 @@ namespace Simpiens.Client.Tests
             scene.Build(sim.Host.Current.Map, frames, 0f);
             var items = Enumerable.Range(0, scene.Items.Count).Select(k => scene.Items[k]).ToList();
             var lying = items.Where(d => d.Pick >= 0 && scene.Items.PickedEntity(d.Pick) == collapsed.AgentId && !d.Silhouette).ToList();
-            Assert.Contains(lying, d => System.MathF.Abs(d.Rotation - System.MathF.PI / 2f) < 0.001f && d.Z == 0f);
             var riding = items.Where(d => d.Pick >= 0 && scene.Items.PickedEntity(d.Pick) == carried.AgentId && !d.Silhouette).ToList();
-            Assert.Contains(riding, d => System.MathF.Abs(d.Rotation - System.MathF.PI / 2f) < 0.001f
-                && d.Z == scene.Catalog.RideHeight && d.X == carried.Position.X + scene.Catalog.RideOffset.X && d.Y == carried.Position.Y + scene.Catalog.RideOffset.Y
-                && (d.Z > 0f || scene.Catalog.RideOffset != Vec2.Zero));
+            if (mode == "top-down")
+            {
+                Assert.Contains(lying, d => System.MathF.Abs(d.Rotation - System.MathF.PI / 2f) < 0.001f && d.Z == 0f);
+                Assert.Contains(riding, d => System.MathF.Abs(d.Rotation - System.MathF.PI / 2f) < 0.001f
+                    && d.Z == scene.Catalog.RideHeight && d.X == carried.Position.X + scene.Catalog.RideOffset.X && d.Y == carried.Position.Y + scene.Catalog.RideOffset.Y
+                    && (d.Z > 0f || scene.Catalog.RideOffset != Vec2.Zero));
+            }
+            else
+            {
+                // ART-3B: isometric uses native 32x48 prone collapsed pose at 0 deg rotation (no rotated mixels)
+                Assert.Contains(lying, d => d.Rotation == 0f && d.Z == 0f && Simpiens.Presentation.Art.People.ModularCrawlerArt.IsCollapsedBodySprite(d.SpriteIndex));
+                Assert.Contains(riding, d => d.Rotation == 0f && Simpiens.Presentation.Art.People.ModularCrawlerArt.IsCollapsedBodySprite(d.SpriteIndex)
+                    && d.Z == scene.Catalog.RideHeight && d.X == carried.Position.X + scene.Catalog.RideOffset.X && d.Y == carried.Position.Y + scene.Catalog.RideOffset.Y
+                    && d.Z > 0f);
+            }
             var cairn = scene.Catalog.Piece(scene.Visuals.Cairn, 0f);
             Assert.Contains(items, d => d.Sheet == DrawSheet.World && d.SpriteIndex == cairn.Sprite && d.X == 1f && d.Y == 1f);
         }

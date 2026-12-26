@@ -67,9 +67,13 @@ namespace Simpiens.Client.Tests
                     if (body.Pick < 0 || body.Width == 0f) continue; // not drawn: under the fog
                     if (wornAt < 0 && !crawler.Worn.IsEmpty)
                     {
-                        // A scene with no bodies baked draws today's figures, each with its topmost piece (Epic 10 Part 3, K1.5)
+                        // ART-3B: isometric draws modular 32x48 equipment layers (armour coat, iron helm, held weapon) directly from ModularCrawlerArt
                         var pose = scene.Appearance.Pose(crawler.Id, crawler.VisualState, crawler.Flags, t * 0.1f);
-                        Assert.Equal(catalog.Sprite(catalog.Id(ArtKeys.CrawlerWearing(pose.State, ItemCatalog.Get(crawler.Worn.Topmost).ArtKey)), pose.Frame), body.SpriteIndex);
+                        var facing = scene.Appearance.FacingOf(crawler.Id);
+                        Simpiens.Presentation.Art.People.ModularCrawlerArt.Resolve(crawler, pose.State, facing, t * 0.1f, out var mod);
+                        int expectedGear = mod.ArmourSprite >= 0 ? mod.ArmourSprite : mod.HelmSprite >= 0 ? mod.HelmSprite : mod.HandSprite;
+                        Assert.True(expectedGear >= 0, "Wearing equipment must resolve a visible modular gear layer.");
+                        Assert.Contains(drawn, d => d.Pick == body.Pick && d.SpriteIndex == expectedGear);
                         wornAt = t;
                     }
                     if (carriedAt < 0 && crawler.Carried != ItemType.None)
