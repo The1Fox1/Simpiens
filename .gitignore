@@ -20,6 +20,12 @@ mono_crash.*
 # Generated Simulation Atlas snapshot (regenerated on `simpiens atlas serve|export`)
 /tools/atlas/atlas-data.json
 
+# Agentic Aseprite Asset Studio secrets & temporary generation scratch (Epic ART)
+.env.studio
+/art-src/scratch/
+/tools/studio/__pycache__/
+*.blend1
+
 # Left on developers' disks by the Unity project, removed in Epic CLIENT M2.9; delete them by hand
 /[Ll]ibrary/
 /[Tt]emp/

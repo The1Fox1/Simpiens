@@ -1,20 +1,27 @@
 # Epic ART: Asset Pipeline, Tactics Ogre Pixel Budget & Visual Craft
 
-- **Status**: `ACTIVE` (2026-12-25 on `feat/art-demess` — **Plan 1 `ART-1` De-Mess Pass DONE** [`c0774517`..`7073c1c6`], ready for producer review/PR; Plans 2–4 `QUEUED`).
+- **Status**: `ACTIVE` (2026-12-25 — **Plan 1 `ART-1` DONE & merged PR #42 `26d1188e`**; **Plan 2 `ART-2` DONE** on `feat/art-studio` [`4276921`..`343af811`], ready for producer review/PR; Plans 3–4 `QUEUED`).
 - **Track**: Independent (Milestone 6B: Pre-Alpha Productization & Visual Craft, resuming `Epic CLIENT M7`).
-- **Source**: Producer directive (2026-12-25): immediate code-only De-Mess Pass, expansion to *Tactics Ogre*-scale pixel budgets, and an Agentic Aseprite Asset Studio blueprint.
+- **Source**: Producer directives (2026-12-25): immediate code-only De-Mess Pass, expansion to *Tactics Ogre*-scale pixel budgets, and a Two-Lane Agentic Aseprite Asset Studio.
 - **Builds on**: `Epic CLIENT` (ArtCatalog, SpriteSheets, AtlasLayout, IsometricProjection), `Epic PLACES` (DressingLayer, Landmarks, Buildings), `Epic ATMOSPHERE` (2D multiplicative night lighting, combat juice, crisp zoom).
 - **Complexity** ([rubric](../../.agents/rules/complexity-grading.md)): **Very Complex** as an epic (split into `Possibly Complex` plans below).
 
 ---
 
-## 0. Producer Intent & Invariants
+## 0. Producer Intent, Decisions & Invariants
 
+### Binding Producer Decisions (2026-12-25)
+- **D1 — Lane A Static/Tile/Prop/Portrait Generator:** **Retro Diffusion API v2** (`/v2/inferences`, pay-as-you-go, strict `input_palette` lock, native isometric & tileset styles).
+- **D2 — Local Aseprite Headless CLI & CI Baker Split:** Local authoring uses the installed DRM-free Steam Linux Aseprite binary directly headless (`~/.local/share/Steam/steamapps/common/Aseprite/aseprite -b --script`, verified **`Aseprite 1.3.18.7-x64`**, zero Steam harness required). CI and runtime builds never require Aseprite: committed `art-src/**/*.aseprite` files are baked offline into `Simpiens.Presentation` by pure-C# **`Simpiens.ArtBaker`** using **`AsepriteDotNet 1.9.1`** (MIT).
+- **D3 — *Tactics Ogre* Pixel Budget (`ART-3`):** **`64×32` isometric ground tiles** (matching `IsometricProjection`'s built-in `(64, 32)` default), **`64×68` full / `64×42` cutaway walls**, **`32×48` standing crawlers** (2 drawn angles SE/NE + horizontal flip = 4-way facing, 4-frame walk/work/attack loops), **`32×32`–`64×64` props & stations**, **`64×64`–`96×80` bosses & gate**, **`64×64` portraits**, strict `1 art pixel = 1 world pixel` texel density. Replaces per-crawler `BodySlots` pre-baking with **shared modular paper-doll draw layers** to stay inside the `2048×2048` atlas ceiling.
+- **D4 — Lane B Animated Modular Character Engine:** **Headless Blender (`bpy`)** (verified **`Blender 5.2.4 LTS`** at `/usr/bin/blender`, all 3 headless render engines `CYCLES` / `BLENDER_WORKBENCH` / `BLENDER_EEVEE` confirmed working) rendering pixel-aligned orthographic `26.565°` (2:1 isometric) modular body/armour/helm/tool passes directly into Aseprite post-processing.
+
+### Engineering Invariants
 1. **Views read, never write:** Zero core simulation behaviour changes; `simpiens golden check` stays **3/3 unchanged**; `SessionSaveHeader.CurrentFormatVersion` stays **18**.
-2. **Engine-free Presentation & MonoGame parity:** `Simpiens.Presentation` holds no XNA reference; `dotnet build dotnet/Simpiens.Desktop -p:XnaFramework=MonoGame` builds with **0 warnings**; `FrameAllocationTests` stays **0 bytes/frame**; `AtlasLayout` respects the mobile-safe texture budget.
+2. **Engine-free Presentation & MonoGame parity:** `Simpiens.Presentation` holds no XNA reference; `dotnet build dotnet/Simpiens.Desktop -p:XnaFramework=MonoGame` builds with **0 warnings**; `FrameAllocationTests` stays **0 bytes/frame**; `AtlasLayout` respects the mobile-safe `2048×2048` texture budget.
 3. **Visual Direction (2026-12-25):**
-   - **Immediate (`ART-1`):** Eliminate the "cheap and messy" prototype tells purely in C# — unified Hearthlight & Deep Stone palette, seamless wall runs, distinct resource nodes, detailed grounded isometric props, shaded crawlers, and mixel-free isometric motion.
-   - **Long-term (`ART-2`–`ART-4`):** Expand pixel budget to *Tactics Ogre*-class tactical isometric fidelity (`64×32` ground tiles or high-density standing sprites, `32×48` 4-way directional modular paper-doll crawlers with 4-frame animations, `48×48`–`96×96` hero props/bosses) backed by an `.aseprite` pipeline (`AsepriteDotNet`) and an Agentic Asset Studio workflow.
+   - **Immediate (`ART-1`, merged PR #42):** Eliminated prototype tells purely in C# — unified Hearthlight & Deep Stone palette, seamless wall runs, distinct resource nodes, detailed grounded isometric props, shaded crawlers, and mixel-free isometric motion.
+   - **Long-term (`ART-2`–`ART-4`):** Two-Lane Agentic Aseprite Asset Studio (`ART-2`), *Tactics Ogre* `64×32` / `32×48` modular paper-doll rig (`ART-3`), and full hero asset replacement (`ART-4`).
 
 ---
 
@@ -37,7 +44,11 @@
 - [x] **Shaded Crawlers & Mixel-Free Isometric Motion (`BodyKit`, `WorldScene`, `IsometricArtTable`):** Added zero-alloc top-left 3-tone directional `BodyKit` shading across skin/hair/clothes (preserving sleeping blanket and helm crown invariants), removed fractional isometric crawler tilt/squash and hearth scale pulse in favor of crisp `1:1` pixels with integer `1px` vertical pixel-bob.
 - [x] **Verification & Visual Inspection (`c0774517`, `cd10f218`, `7073c1c6`):** `DeMessPassTests` (`5/5`), `Simpiens.Core.Tests` **437/437** (`0` Core edits), `simpiens golden check` **3/3 exact** (format `18` unchanged), clean container `scripts/test-client-in-container.sh` **735/735** (`38` visually inspected Mesa baselines + `art-pins.txt`, `0` alloc bytes/frame, `AtlasIndependenceTests` exact), KNI & MonoGame `0` warnings. Working plan deleted.
 
-### Deferred to Plans 2–4
-- **`ART-2`:** `Simpiens.ArtBaker` (`AsepriteDotNet`) and Agentic Aseprite Asset Studio scripts (`tools/studio/`, `art-src/`).
-- **`ART-3`:** *Tactics Ogre* pixel-budget expansion (`64×32` ground tiles, `32×48` 4-way 4-frame modular paper-doll crawlers replacing `BodySlots` pre-baking).
+### Plan 2 (`ART-2`) — Agentic Aseprite Asset Studio & `Simpiens.ArtBaker` (DONE 2026-12-25, `feat/art-studio`)
+- [x] **Master Palette & Offline `Simpiens.ArtBaker` (`art-src/palettes/hearthlight.gpl`, `dotnet/Simpiens.ArtBaker/`, `Simpiens.Presentation/Art/Baked/`):** 56-color Hearthlight & Deep Stone master palette (incl. 6-stop neutral paper-doll tint ramp); pure-C# `Simpiens.ArtBaker` CLI using `AsepriteDotNet 1.9.1` (MIT, zero Aseprite binary in CI) with `--check` byte-identity verification; deterministic ZLib-compressed `SART` v1 binary codec (`BakedArtPackCodec`), embedded `BakedArtPack.bin` (`17,289` B, 6 assets / 111 frames, hash `9333199836727808731UL`), generated `BakedArtManifest.g.cs`, and engine-free `BakedSprites` loader + `TryGetOverride` hook.
+- [x] **Two-Lane Agentic Aseprite Studio (`tools/studio/`, `art-src/blender/`, `art-src/briefs/`):** `studio_config.py` (tool auto-discovery & `doctor`), headless Steam Aseprite `1.3.18.7-x64` Lua post-processor (`studio_postprocess.lua`: Hearthlight palette snap, hard alpha threshold, orphan cleanup, warm umber outlines, tags & pivot slices), `studio_lint.py` (100% palette & alpha quality gate), `studio_review.py` (`1×/2×/4×` floor-contrast strips), Lane A Retro Diffusion API v2 client (`studio_generate.py` with `X-RD-Token`, `Idempotency-Key`, base64 `input_palette` swatch, and `--dry-run`), and Lane B headless Blender `5.2.4 LTS` `bpy` scripts (`render_iso_rig.py` saving `crawler_pilot.blend` + rendering Holdout-occluded `32×48` 4-way modular layers; `render_iso_props.py` rendering `64×56` Forge with emissive layer and `64×68` seamless ashlar Stone Wall) orchestrated by `build_pilot.py`.
+- [x] **3-Asset *Tactics Ogre* Vertical Pilot & Verification (`StudioArtTests`):** 6 linted `.aseprite` files (`0` errors, `0` warnings across all 7 checks), visually inspected `studio-pilot-sheet.png` across 3 tinted palettes × 4-way facing (`SE`/`SW`/`NE`/`NW`) × 4-frame `walk`/`harvest` loops + `64×56` Forge (`unlit`/`lit`/night `emissive`) + seamless `64×68` full/cutaway Stone Walls; `Simpiens.ArtBaker --check` exact; `AtlasLayout` packs existing `World` + pilot inside `2048×2048`; `ModularFourLayerCrawlerDrawAllocatesZeroBytes` = `0` bytes; `Simpiens.Core.Tests` **437/437** (`0` Core edits); `simpiens golden check` **3/3 exact**; clean container `scripts/test-client-in-container.sh` **740/740** (`0` changed legacy baselines, `0` alloc bytes); KNI & MonoGame **0 warnings**. Working plan deleted.
+
+### Deferred to Plans 3–4
+- **`ART-3`:** *Tactics Ogre* pixel-budget expansion (`64×32` ground tiles, `32×48` 4-way 4-frame modular paper-doll crawlers replacing `BodySlots` pre-baking in live `WorldScene` / `IsometricArtTable`).
 - **`ART-4`:** Full studio hero asset replacement, auto-tiled doorways/arches, `64×64` creature portraits, and in-engine staged cutscenes.

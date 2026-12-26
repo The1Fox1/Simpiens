@@ -1,0 +1,72 @@
+GIMP Palette
+Name: Simpiens Hearthlight & Deep Stone
+Columns: 8
+# Master 56-color palette for Simpiens Agentic Aseprite Asset Studio (Epic ART)
+# Warm top-left Hearthlight key, cool slate shadows, warm umber outlines (never pure #000000).
+# Group 1: Outlines & Deep Bedrock (4)
+ 30  25  22	Umber Outline Deep
+ 40  34  29	Umber Outline Soft
+ 18  19  25	Bedrock Void
+ 24  25  32	Bedrock Shadow
+# Group 2: Deep Stone & Masonry (6)
+ 52  54  62	Stone Deep Shade
+ 70  72  80	Stone Cool Shade
+ 90  89  88	Stone Mid Warm
+116 112 104	Stone Lit Warm
+144 136 122	Stone Cap Highlight
+172 162 144	Stone Rim Specular
+# Group 3: Weathered Oak Timber & Leather (6)
+ 54  36  22	Timber Deep Shadow
+ 82  54  32	Timber Shaded Plank
+114  76  44	Timber Base Oak
+146 102  60	Timber Warm Lit
+178 134  86	Timber Highlight Bevel
+208 168 118	Parchment Wood
+# Group 4: Hearthlight Fire, Ember & Brass (6)
+138  42  22	Ember Deep Red
+194  74  28	Ember Orange
+232 128  38	Flame Amber
+248 184  62	Torchlight Gold
+254 228 132	Fire Core Cream
+176 132  46	Burnished Brass
+# Group 5: Forged Iron & Steel (5)
+ 48  54  64	Iron Deep
+ 76  84  98	Iron Mid
+112 122 138	Steel Base
+156 168 184	Steel Lit
+204 214 226	Steel Specular
+# Group 6: Moss, Herb & Garden Foliage (5)
+ 42  62  38	Foliage Deep
+ 64  90  50	Moss Mid
+ 92 122  64	Leaf Base
+128 156  84	Leaf Lit
+168 188 112	Sprout Highlight
+# Group 7: Crimson Tapestry & Berry (4)
+ 96  30  34	Crimson Deep
+144  46  46	Crimson Base
+186  72  64	Crimson Lit
+218 112  96	Rose Highlight
+# Group 8: Cobalt, Water & Glowstone Crystal (5)
+ 36  52  76	Indigo Deep
+ 54  80 112	Cobalt Mid
+ 76 116 148	Slate Blue
+ 96 172 196	Crystal Cyan
+164 228 240	Crystal Core
+# Group 9: Linen, Cloth & Bone (4)
+136 124 106	Linen Shade
+174 160 138	Linen Mid
+212 198 172	Linen Light
+236 226 204	Bone Highlight
+# Group 10: Loam, Dirt & Chitin (5)
+ 64  48  36	Loam Deep
+ 92  70  50	Loam Base
+122  96  70	Dirt Lit
+ 84  64  82	Chitin Plum Shade
+122  92 114	Chitin Plum Lit
+# Group 11: Neutral Paper-Doll Tint Ramp (6)
+128 126 124	Tint Deep Shadow
+160 158 156	Tint Shade
+194 192 190	Tint Mid
+222 220 218	Tint Base
+242 240 238	Tint Lit
+255 255 255	Tint Pure Highlight

@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Simpiens.ArtBaker/Simpiens.ArtBaker.csproj" />
   <Project Path="Simpiens.Client.Tests/Simpiens.Client.Tests.csproj" />
   <Project Path="Simpiens.Client/Simpiens.Client.csproj" />
   <Project Path="Simpiens.Core.Tests/Simpiens.Core.Tests.csproj" />

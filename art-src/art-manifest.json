@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "palette": "palettes/hearthlight.gpl",
+  "assets": [
+    {
+      "id": "pilot_crawler_body",
+      "source": "crawlers/pilot_crawler_body.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["shadow", "body"],
+      "requiredTags": ["idle_se", "walk_se", "harvest_se", "idle_ne", "walk_ne", "harvest_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
+      "id": "pilot_crawler_tunic",
+      "source": "crawlers/pilot_crawler_tunic.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["body"],
+      "requiredTags": ["idle_se", "walk_se", "harvest_se", "idle_ne", "walk_ne", "harvest_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
+      "id": "pilot_iron_helm",
+      "source": "crawlers/pilot_iron_helm.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["body"],
+      "requiredTags": ["idle_se", "walk_se", "harvest_se", "idle_ne", "walk_ne", "harvest_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
+      "id": "pilot_pickaxe",
+      "source": "crawlers/pilot_pickaxe.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["body"],
+      "requiredTags": ["idle_se", "walk_se", "harvest_se", "idle_ne", "walk_ne", "harvest_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
+      "id": "pilot_forge",
+      "source": "props/pilot_forge.aseprite",
+      "artKey": "",
+      "category": "prop",
+      "layers": ["shadow", "body", "emissive"],
+      "requiredTags": ["unlit", "lit"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 64,
+      "expectedHeight": 56
+    },
+    {
+      "id": "pilot_stone_wall",
+      "source": "terrain/pilot_stone_wall.aseprite",
+      "artKey": "",
+      "category": "terrain",
+      "layers": ["body"],
+      "requiredTags": ["full", "cutaway"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 64,
+      "expectedHeight": 68
+    }
+  ]
+}
