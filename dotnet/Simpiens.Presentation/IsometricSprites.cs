@@ -13,23 +13,24 @@ namespace Simpiens.Presentation
     /// </summary>
     public static class IsometricSprites
     {
-        public const int TileWidth = 32;
-        public const int TileHeight = 16;
-        /// <summary>A full wall's height in art pixels: one and a half world units at <see cref="TileHeight"/> pixels a unit.</summary>
-        public const int WallRise = 24;
-        /// <summary>A cut-away wall's stub (M3 design D7).</summary>
-        public const int LowWallRise = 4;
-        public const int BunkWidth = 24, BunkHeight = 12, BunkRise = 5;
+        // Epic ART Plan 3 (ART-3, D3): Tactics Ogre 64x32 isometric pixel budget
+        public const int TileWidth = 64;
+        public const int TileHeight = 32;
+        /// <summary>A full wall's height in art pixels (64x68 total): clean Tactics Ogre architectural framing over 32x48 crawlers.</summary>
+        public const int WallRise = 36;
+        /// <summary>A cut-away wall's stub (64x42 total; M3 design D7).</summary>
+        public const int LowWallRise = 10;
+        public const int BunkWidth = 48, BunkHeight = 24, BunkRise = 10;
         /// <summary>The trade stall's counter (graphics V5): a block a tile and a half across, with a striped cloth on top.</summary>
-        public const int StallWidth = 48, StallHeight = 24, StallRise = 8;
+        public const int StallWidth = 96, StallHeight = 48, StallRise = 16;
         /// <summary>The workshop row's stations (Epic 10 Part 2, W1.6a): the forge's hearth, the still's copper, a plot's roped square.</summary>
-        public const int ForgeWidth = 32, ForgeHeight = 16, ForgeRise = 10;
-        public const int StillWidth = 24, StillHeight = 12, StillRise = 16;
-        public const int PlotWidth = 32, PlotHeight = 16;
+        public const int ForgeWidth = 64, ForgeHeight = 32, ForgeRise = 20;
+        public const int StillWidth = 48, StillHeight = 24, StillRise = 32;
+        public const int PlotWidth = 64, PlotHeight = 32;
         /// <summary>The drill yard (Epic 11, S3.4): a post standing on a sanded footprint.</summary>
-        public const int DrillYardWidth = 24, DrillYardHeight = 12, DrillYardRise = 18;
+        public const int DrillYardWidth = 48, DrillYardHeight = 24, DrillYardRise = 36;
         /// <summary>The tavern (Epic LIFE-1 plan 2, T.3): its counter standing on a planked footprint.</summary>
-        public const int BarWidth = 32, BarHeight = 16, BarRise = 10;
+        public const int BarWidth = 64, BarHeight = 32, BarRise = 20;
 
         private static readonly List<PixelSprite> _all = new List<PixelSprite>(8);
 
@@ -72,8 +73,8 @@ namespace Simpiens.Presentation
             Wall = Add("Iso_Wall", WallPixels(WallRise), TileWidth, TileHeight + WallRise);
             LowWall = Add("Iso_Wall_Low", WallPixels(LowWallRise), TileWidth, TileHeight + LowWallRise);
             Bunk = Add("Iso_Bunk", BunkPixels(), BunkWidth, BunkHeight + BunkRise);
-            SelectionRing = Add("Iso_Selection_Ring", EllipsePixels(22, 12, 11f, 6f, ring: true, Gold), 22, 12);
-            Shadow = Add("Iso_Shadow", SoftShadowPixels(12, 6), 12, 6);
+            SelectionRing = Add("Iso_Selection_Ring", EllipsePixels(44, 24, 22f, 12f, ring: true, Gold), 44, 24);
+            Shadow = Add("Iso_Shadow", SoftShadowPixels(24, 12), 24, 12);
             Stall = Add("Iso_Stall", StallPixels(), StallWidth, StallHeight + StallRise);
             Forge = Add("Iso_Forge", ForgePixels(), ForgeWidth, ForgeHeight + ForgeRise);
             Still = Add("Iso_Still", StillPixels(), StillWidth, StillHeight + StillRise);
@@ -172,15 +173,15 @@ namespace Simpiens.Presentation
                     }
                     else
                     {
-                        // Staggered courses of 6 pixels below the top lip, bricks 8 long; seamless across x=0..31 (no dark border at x==0/31)
+                        // Staggered Tactics Ogre masonry courses (9px tall, 16px wide on 64x68 block); seamless across tile seams
                         float dx = MathF.Abs(x + 0.5f - width * 0.5f) / (width * 0.5f);
                         float topEdge = TileHeight * 0.5f + TileHeight * 0.5f * (1f - dx);
                         int down = Math.Max(0, (int)(y + 0.5f - topEdge));
-                        int course = down / 6;
-                        int along = (x < width / 2 ? x : x - width / 2) + (course & 1) * 4;
-                        int brickId = along / 8;
-                        bool horizJoint = down % 6 == 5;
-                        bool vertJoint = (along % 8 == 0) && x > 0 && x < width - 1 && !(x == width / 2 - 1 || x == width / 2);
+                        int course = down / 9;
+                        int along = (x < width / 2 ? x : x - width / 2) + (course & 1) * 8;
+                        int brickId = along / 16;
+                        bool horizJoint = down % 9 == 8;
+                        bool vertJoint = (along % 16 == 0) && x > 0 && x < width - 1 && !(x == width / 2 - 1 || x == width / 2);
                         if (horizJoint || vertJoint)
                         {
                             colour = Mortar;
@@ -188,7 +189,7 @@ namespace Simpiens.Presentation
                         else if (x < width / 2)
                         {
                             uint h = Hash(brickId + 3, course + 11, 0xA1u) % 5;
-                            colour = down % 6 == 0 && h == 0 ? BrickLitHi : h == 1 ? BrickLitAlt : BrickLit;
+                            colour = down % 9 == 0 && h == 0 ? BrickLitHi : h == 1 ? BrickLitAlt : BrickLit;
                         }
                         else
                         {
@@ -230,7 +231,7 @@ namespace Simpiens.Presentation
                     bool bottom = !InBlock(x, y + 1, width, StallHeight, StallRise);
                     bool outerSide = !InBlock(x - 1, y, width, StallHeight, StallRise) || !InBlock(x + 1, y, width, StallHeight, StallRise);
                     bool topFace = InDiamond(x, y, width * 0.5f, StallHeight * 0.5f, width, StallHeight);
-                    bool stripe = ((x + 2 * y) / 6 & 1) == 0;
+                    bool stripe = ((x + 2 * y) / 10 & 1) == 0;
                     Rgba32 colour;
                     if (topFace)
                     {
@@ -247,10 +248,10 @@ namespace Simpiens.Presentation
                         float dx = MathF.Abs(x + 0.5f - width * 0.5f) / (width * 0.5f);
                         float topEdge = StallHeight * 0.5f + StallHeight * 0.5f * (1f - dx);
                         int down = Math.Max(0, (int)(y + 0.5f - topEdge));
-                        if (down <= 1)
+                        if (down <= 3)
                         {
                             // Draped cloth overhang lip with scalloped fringe feel
-                            bool drape = down == 0 || ((x / 2) & 1) == 0;
+                            bool drape = down <= 1 || ((x / 3) & 1) == 0;
                             if (drape) colour = stripe ? burgundyShade : linenShade;
                             else colour = WoodDeep;
                         }
@@ -260,8 +261,8 @@ namespace Simpiens.Presentation
                         }
                         else
                         {
-                            bool plankSeam = x % 4 == 0 || down == 2;
-                            colour = plankSeam ? WoodDeep : x < width / 2 ? (x % 8 < 4 ? WoodLit : Wood) : WoodShadow;
+                            bool plankSeam = x % 8 == 0 || down == 4;
+                            colour = plankSeam ? WoodDeep : x < width / 2 ? (x % 16 < 8 ? WoodLit : Wood) : WoodShadow;
                         }
                     }
                     pixels[y * width + x] = colour;
@@ -305,42 +306,43 @@ namespace Simpiens.Presentation
                         float dx = MathF.Abs(x + 0.5f - width * 0.5f) / (width * 0.5f);
                         float topEdge = ForgeHeight * 0.5f + ForgeHeight * 0.5f * (1f - dx);
                         int down = Math.Max(0, (int)(y + 0.5f - topEdge));
-                        bool joint = down % 5 == 4 || (x + (down / 5) * 3) % 6 == 0;
+                        bool joint = down % 8 == 7 || (x + (down / 8) * 6) % 12 == 0;
                         colour = joint ? Mortar : x < width / 2 ? BrickLit : BrickShade;
                     }
                     pixels[y * width + x] = colour;
                 }
             }
-            // Recessed firebox arch on front-left face glowing with embers
-            for (int y = 16; y <= 20; y++)
+            // Recessed firebox arch on front-left face glowing with embers (64x52 fallback; live uses baked 64x56 Forge)
+            for (int y = 32; y <= 40; y++)
             {
-                for (int x = 6; x <= 11; x++)
+                for (int x = 12; x <= 22; x++)
                 {
                     if (!InBlock(x, y, width, ForgeHeight, ForgeRise)) continue;
-                    bool archRim = y == 16 || x == 6 || x == 11;
+                    bool archRim = y == 32 || x == 12 || x == 22;
                     if (archRim) pixels[y * width + x] = BaseEdge;
-                    else pixels[y * width + x] = (x + y) % 3 == 0 ? hot : y == 17 ? coalDark : coal;
+                    else pixels[y * width + x] = (x + y) % 3 == 0 ? hot : y <= 34 ? coalDark : coal;
                 }
             }
             // Wrought-iron anvil perched on the right stone ledge
-            for (int x = 21; x <= 28; x++)
+            for (int x = 42; x <= 56; x++)
             {
-                if (x >= 22 && x <= 27) pixels[7 * width + x] = ironLit;
-                pixels[8 * width + x] = x == 21 || x == 28 ? ironDark : iron;
+                if (x >= 44 && x <= 54) { pixels[14 * width + x] = ironLit; pixels[15 * width + x] = ironLit; }
+                pixels[16 * width + x] = x == 42 || x == 56 ? ironDark : iron;
+                pixels[17 * width + x] = x == 42 || x == 56 ? ironDark : iron;
             }
-            for (int x = 23; x <= 26; x++) pixels[9 * width + x] = ironDark;
-            for (int x = 22; x <= 27; x++) pixels[10 * width + x] = x == 22 || x == 27 ? ironDark : iron;
+            for (int x = 46; x <= 52; x++) { pixels[18 * width + x] = ironDark; pixels[19 * width + x] = ironDark; }
+            for (int x = 44; x <= 54; x++) pixels[20 * width + x] = x == 44 || x == 54 ? ironDark : iron;
             return pixels;
         }
 
         /// <summary>
-        /// The still: a squat stone firebox, its fire showing in the front, with a round copper pot on it; a pipe leaves the
-        /// pot's neck and comes down at its side, a drop of draught at its end.
+        /// The still (64x32 budget): a squat stone firebox with glowing fire mouth, round copper alembic pot, neck,
+        /// condenser pipe down its right side, and a luminous cyan drop of draught.
         /// </summary>
         private static Rgba32[] StillPixels()
         {
             int width = StillWidth, height = StillHeight + StillRise;
-            const int boxRise = 6, boxTop = StillRise - boxRise; // the firebox stands on the station's footprint
+            const int boxRise = 12, boxTop = StillRise - boxRise; // the firebox stands on the station's footprint
             var stone = new Rgba32(96, 110, 131);
             var stoneDark = new Rgba32(71, 85, 105);
             var fire = new Rgba32(234, 88, 12);
@@ -363,11 +365,11 @@ namespace Simpiens.Presentation
                 }
             }
             // The fire's mouth, in the firebox's lit face
-            for (int y = 20; y <= 22; y++)
-                for (int x = 4; x <= 7; x++) pixels[y * width + x] = y == 20 ? rim : (x + y) % 3 == 0 ? hot : fire;
+            for (int y = 40; y <= 45; y++)
+                for (int x = 8; x <= 15; x++) pixels[y * width + x] = y == 40 ? rim : (x + y) % 3 == 0 ? hot : fire;
 
             // The pot: round, lit from the top left
-            const float cx = 11f, cy = 11f, rx = 7f, ry = 6.5f;
+            const float cx = 22f, cy = 22f, rx = 14f, ry = 13f;
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
@@ -376,20 +378,32 @@ namespace Simpiens.Presentation
                     float d = nx * nx + ny * ny;
                     if (d > 1f) continue;
                     float light = nx + ny;
-                    pixels[y * width + x] = d > 0.75f ? rim : light < -0.6f ? lit : light > 0.5f ? shade : copper;
+                    pixels[y * width + x] = d > 0.80f ? rim : light < -0.6f ? lit : light > 0.5f ? shade : copper;
                 }
             }
             // Its neck, and the pipe from it, over and down the right side
-            for (int y = 2; y <= 5; y++) { pixels[y * width + 10] = copper; pixels[y * width + 11] = shade; }
-            for (int x = 10; x <= 20; x++) { pixels[1 * width + x] = pipe; pixels[2 * width + x] = x <= 11 ? copper : pipeDark; }
-            for (int y = 1; y <= 13; y++) { pixels[y * width + 20] = pipe; pixels[y * width + 21] = pipeDark; }
-            pixels[14 * width + 20] = draught;
+            for (int y = 4; y <= 10; y++)
+                for (int x = 20; x <= 23; x++) pixels[y * width + x] = x < 22 ? copper : shade;
+            for (int x = 20; x <= 40; x++)
+            {
+                pixels[2 * width + x] = pipe;
+                pixels[3 * width + x] = pipe;
+                pixels[4 * width + x] = x <= 23 ? copper : pipeDark;
+            }
+            for (int y = 2; y <= 26; y++)
+            {
+                pixels[y * width + 39] = pipe;
+                pixels[y * width + 40] = pipe;
+                pixels[y * width + 41] = pipeDark;
+            }
+            pixels[27 * width + 39] = draught; pixels[27 * width + 40] = draught;
+            pixels[28 * width + 39] = draught; pixels[28 * width + 40] = draught;
             return pixels;
         }
 
         /// <summary>
-        /// The drill yard (Epic 11, S3.4): a sanded footprint, and on it a wooden post with a straw body bound with rope and
-        /// its arms out, lit from the top left.
+        /// The drill yard (Epic 11, S3.4; 64x32 budget): a sanded footprint, and on it a wooden post with a straw body
+        /// bound with rope and its arms out, lit from the top left.
         /// </summary>
         private static Rgba32[] DrillYardPixels()
         {
@@ -409,24 +423,32 @@ namespace Simpiens.Presentation
                         pixels[(y + DrillYardRise) * width + x] = Hash(x, y, 7u) % 5 == 0 ? sandDark : sand;
             // The post, from the footprint's centre up
             int cx = width / 2, foot = DrillYardRise + DrillYardHeight / 2;
-            for (int y = 6; y <= foot; y++) { pixels[y * width + cx - 1] = wood; pixels[y * width + cx] = woodDark; }
-            // Its arms
-            for (int x = cx - 7; x <= cx + 6; x++) { pixels[9 * width + x] = wood; pixels[10 * width + x] = woodDark; }
-            // The straw body, round, bound twice with rope
-            for (int y = 2; y <= 16; y++)
+            for (int y = 12; y <= foot; y++)
             {
-                for (int x = cx - 4; x <= cx + 3; x++)
+                pixels[y * width + cx - 2] = wood; pixels[y * width + cx - 1] = wood;
+                pixels[y * width + cx] = woodDark; pixels[y * width + cx + 1] = woodDark;
+            }
+            // Its arms
+            for (int x = cx - 14; x <= cx + 12; x++)
+            {
+                pixels[18 * width + x] = wood; pixels[19 * width + x] = wood;
+                pixels[20 * width + x] = woodDark; pixels[21 * width + x] = woodDark;
+            }
+            // The straw body, round, bound twice with rope
+            for (int y = 4; y <= 32; y++)
+            {
+                for (int x = cx - 8; x <= cx + 7; x++)
                 {
-                    float nx = (x + 0.5f - cx) / 4f, ny = (y + 0.5f - 9f) / 7.5f;
+                    float nx = (x + 0.5f - cx) / 8f, ny = (y + 0.5f - 18f) / 15f;
                     if (nx * nx + ny * ny > 1f) continue;
-                    pixels[y * width + x] = y == 6 || y == 13 ? rope : nx + ny * 0.5f > 0.2f ? strawDark : straw;
+                    pixels[y * width + x] = (y == 12 || y == 13 || y == 25 || y == 26) ? rope : nx + ny * 0.5f > 0.2f ? strawDark : straw;
                 }
             }
             return pixels;
         }
 
         /// <summary>
-        /// The tavern bar (ART-1): a grounded panelled oak counter with overhanging polished lip, brass footrail,
+        /// The tavern bar (ART-3; 64x32 budget): a grounded panelled oak counter with overhanging polished lip, brass footrail,
         /// squat pewter tankards with handles and creamy foam, and an amber tavern bottle.
         /// </summary>
         private static Rgba32[] BarPixels()
@@ -446,59 +468,60 @@ namespace Simpiens.Presentation
             // Soft contact shadow around the bar footprint
             for (int y = 0; y < BarHeight; y++)
                 for (int x = 0; x < width; x++)
-                    if (InDiamond(x, y, width * 0.5f, BarHeight * 0.5f, width - 2, BarHeight))
-                        pixels[(y + BarRise) * width + x] = InDiamond(x, y, width * 0.5f, BarHeight * 0.5f, width - 8, BarHeight - 3) ? ContactCore : ContactRim;
+                    if (InDiamond(x, y, width * 0.5f, BarHeight * 0.5f, width - 4, BarHeight))
+                        pixels[(y + BarRise) * width + x] = InDiamond(x, y, width * 0.5f, BarHeight * 0.5f, width - 16, BarHeight - 6) ? ContactCore : ContactRim;
             // Panelled oak counter
-            int counterWidth = 24, counterHeight = 12;
-            float cx = width * 0.5f, cy = BarRise + BarHeight * 0.5f - 1f;
+            int counterWidth = 48, counterHeight = 24;
+            float cx = width * 0.5f, cy = BarRise + BarHeight * 0.5f - 2f;
             for (int x = 0; x < width; x++)
             {
                 int lowest = -1;
                 for (int y = 0; y < height; y++)
                 {
-                    if (!InDiamond(x, y, cx, cy - BarRise + 2f, counterWidth, counterHeight)) continue;
-                    bool rim = !InDiamond(x, y - 1, cx, cy - BarRise + 2f, counterWidth, counterHeight);
+                    if (!InDiamond(x, y, cx, cy - BarRise + 4f, counterWidth, counterHeight)) continue;
+                    bool rim = !InDiamond(x, y - 1, cx, cy - BarRise + 4f, counterWidth, counterHeight);
                     pixels[y * width + x] = rim ? WoodDeep : x < cx ? topLit : top;
                     lowest = y;
                 }
                 if (lowest < 0) continue;
-                int bodyEnd = Math.Min(height - 1, lowest + BarRise - 2);
+                int bodyEnd = Math.Min(height - 1, lowest + BarRise - 4);
                 for (int y = lowest + 1; y <= bodyEnd; y++)
                 {
                     int down = y - lowest;
                     if (y == bodyEnd) pixels[y * width + x] = WoodDeep;
-                    else if (down == 1) pixels[y * width + x] = WoodDeep; // overhang shadow under bar lip
-                    else if (down == BarRise - 3 && MathF.Abs(x - cx) < counterWidth * 0.4f) pixels[y * width + x] = brass; // brass footrail
-                    else if ((x % 4 == 0) || x == (int)cx) pixels[y * width + x] = WoodDeep;
+                    else if (down <= 2) pixels[y * width + x] = WoodDeep; // overhang shadow under bar lip
+                    else if ((down == BarRise - 6 || down == BarRise - 5) && MathF.Abs(x - cx) < counterWidth * 0.4f) pixels[y * width + x] = brass; // brass footrail
+                    else if ((x % 8 == 0) || x == (int)cx) pixels[y * width + x] = WoodDeep;
                     else pixels[y * width + x] = x < cx ? face : faceDark;
                 }
             }
             // Two squat tankards with dark outline, handle, and foam cap
-            foreach (int mx in new[] { (int)cx - 6, (int)cx + 3 })
+            foreach (int mx in new[] { (int)cx - 12, (int)cx + 6 })
             {
-                int my = (int)(cy - BarRise + 2f);
-                pixels[(my - 3) * width + mx] = foam;
-                pixels[(my - 3) * width + mx + 1] = foam;
-                pixels[(my - 2) * width + mx] = pewter;
-                pixels[(my - 2) * width + mx + 1] = pewterDark;
-                pixels[(my - 2) * width + mx + 2] = pewterDark; // handle
-                pixels[(my - 1) * width + mx] = pewter;
-                pixels[(my - 1) * width + mx + 1] = pewterDark;
-                pixels[my * width + mx] = WoodDeep;
-                pixels[my * width + mx + 1] = WoodDeep;
+                int my = (int)(cy - BarRise + 4f);
+                for (int dx = 0; dx < 4; dx++)
+                {
+                    pixels[(my - 6) * width + mx + dx] = foam;
+                    pixels[(my - 5) * width + mx + dx] = foam;
+                    pixels[(my - 4) * width + mx + dx] = dx < 2 ? pewter : pewterDark;
+                    pixels[(my - 3) * width + mx + dx] = dx < 2 ? pewter : pewterDark;
+                    pixels[(my - 2) * width + mx + dx] = dx < 2 ? pewter : pewterDark;
+                    pixels[(my - 1) * width + mx + dx] = WoodDeep;
+                }
+                pixels[(my - 4) * width + mx + 4] = pewterDark;
+                pixels[(my - 3) * width + mx + 4] = pewterDark;
             }
-            // Small amber tavern bottle in the middle
-            int bx = (int)cx - 1, by = (int)(cy - BarRise + 1f);
-            pixels[(by - 3) * width + bx] = bottleHi;
-            pixels[(by - 2) * width + bx] = bottleHi;
-            pixels[(by - 1) * width + bx] = bottle;
-            pixels[(by - 1) * width + bx + 1] = bottle;
-            pixels[by * width + bx] = WoodDeep;
-            pixels[by * width + bx + 1] = WoodDeep;
+            // Amber tavern bottle in the middle
+            int bx = (int)cx - 2, by = (int)(cy - BarRise + 2f);
+            pixels[(by - 6) * width + bx + 1] = bottleHi;
+            pixels[(by - 5) * width + bx + 1] = bottleHi;
+            for (int dy = 4; dy >= 2; dy--)
+                for (int dx = 0; dx < 3; dx++) pixels[(by - dy) * width + bx + dx] = dx == 0 ? bottleHi : bottle;
+            for (int dx = 0; dx < 3; dx++) pixels[(by - 1) * width + bx + dx] = WoodDeep;
             return pixels;
         }
 
-        /// <summary>A station's empty plot (ART-1): weathered oak corner stakes casting shadows, coiled hemp rope perimeter, and dusted chalk bounds.</summary>
+        /// <summary>A station's empty plot (ART-3; 64x32): weathered oak corner stakes, coiled hemp rope perimeter, and dusted bounds.</summary>
         private static Rgba32[] PlotPixels()
         {
             int width = PlotWidth, height = PlotHeight;
@@ -511,18 +534,18 @@ namespace Simpiens.Presentation
             {
                 for (int x = 0; x < width; x++)
                 {
-                    bool outer = InDiamond(x, y, width * 0.5f, height * 0.5f, width - 2, height - 1);
-                    bool inner = InDiamond(x, y, width * 0.5f, height * 0.5f, width - 6, height - 3);
+                    bool outer = InDiamond(x, y, width * 0.5f, height * 0.5f, width - 4, height - 2);
+                    bool inner = InDiamond(x, y, width * 0.5f, height * 0.5f, width - 12, height - 6);
                     if (!outer || inner) continue;
-                    bool corner = x < 4 || x >= width - 4 || y < 2 || y >= height - 2;
+                    bool corner = x < 8 || x >= width - 8 || y < 4 || y >= height - 4;
                     if (corner) pixels[y * width + x] = y < height / 2 ? stakeLit : stakeShade;
-                    else if (((x + y) / 2 & 1) == 0) pixels[y * width + x] = (x & 1) == 0 ? rope : ropeShade;
+                    else if (((x + y) / 3 & 1) == 0) pixels[y * width + x] = ((x / 2) & 1) == 0 ? rope : ropeShade;
                 }
             }
             return pixels;
         }
 
-        /// <summary>A warm oak bunk (ART-1): headboard posts, shaded linen pillow, muted woven wool quilt with folds, and grounded base.</summary>
+        /// <summary>A warm oak bunk (ART-3; 48x34): headboard posts, shaded linen pillow, muted woven wool quilt with folds, and grounded base.</summary>
         private static Rgba32[] BunkPixels()
         {
             int width = BunkWidth, height = BunkHeight + BunkRise;
@@ -540,9 +563,9 @@ namespace Simpiens.Presentation
                     {
                         bool farEdge = y < BunkHeight / 2 && !InDiamond(x, y - 1, width * 0.5f, BunkHeight * 0.5f, width, BunkHeight);
                         if (farEdge) colour = WoodDeep; // timber headboard rim
-                        else if (y < 4) colour = y == 3 || x > width / 2 + 2 ? PillowShade : Pillow;
-                        else if (y == 4) colour = PillowShade; // folded sheet turn-down
-                        else colour = (x + y) % 5 == 0 ? BlanketFold : x < width / 2 ? BlanketLit : Blanket;
+                        else if (y < 8) colour = y >= 6 || x > width / 2 + 4 ? PillowShade : Pillow;
+                        else if (y <= 9) colour = PillowShade; // folded sheet turn-down
+                        else colour = (x + y) % 8 == 0 ? BlanketFold : x < width / 2 ? BlanketLit : Blanket;
                     }
                     else if (bottom || sideEdge)
                     {

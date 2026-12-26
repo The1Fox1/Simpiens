@@ -220,8 +220,8 @@ namespace Simpiens.Client.Tests
         // Epic UI-Beta B1: the selected crawler's label shows its given name; labels re-pinned, items unchanged.
         private static readonly (ulong, ulong) PinnedSelectedZoomed = (15637502974415601899UL, 4951539275079158163UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
-        // Epic ART Plan 1 (ART-1, 2026-12-25): mixel-free 1:1 isometric crawler bob, compact carried stall wares, native 2:1 pixel-snapped IsoRug, and steady hearth scale move isometric items only; all TopDown pins and all labels unchanged.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (631762761077834203UL, 89285924013721537UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (17724082716637156239UL, 6463166138564836601UL);
+        // Epic ART Plan 3 (ART-3B, 2026-12-26): Tactics Ogre 64x32 tile budget, native 64x68/64x42 walls, live 4-way 32x48 modular paper-doll crawlers, and baked 64x56 Forge move isometric items & labels; all TopDown pins unchanged.
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (15033769359881160640UL, 2852460292728958305UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (4591139286654008776UL, 7858813879130063189UL);
     }
 }

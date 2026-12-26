@@ -37,6 +37,9 @@ namespace Simpiens.Client.Tests
         {
             var ui = UiDriver.Start();
             var crawler = ui.Game.Session.Simulation.Registry.ActiveEntities.First(e => e.Type == EntityType.Pawn);
+            // Frame the crawler in the centre of the viewport so 1:1 tactical zoom never culls it off-screen at tick 0
+            ui.Game.World.Rig.Pan(crawler.Position - ui.Game.World.Rig.Position);
+            ui.Frame();
             var screen = ui.Game.World.View.WorldToScreen(crawler.Position);
 
             AddButton(ui.Game, "OVER A CRAWLER", screen.X - 80f, screen.Y - 20f);

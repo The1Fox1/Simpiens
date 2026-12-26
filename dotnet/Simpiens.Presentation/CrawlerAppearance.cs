@@ -6,6 +6,18 @@ using Simpiens.Entities;
 namespace Simpiens.Presentation
 {
     /// <summary>
+    /// 4-way isometric facing for modular Tactics Ogre crawlers (Epic ART Plan 3, ART-3A):
+    /// SE and NE are drawn natively; SW mirrors SE and NW mirrors NE via <see cref="DrawItem.FlipX"/>.
+    /// </summary>
+    public enum CrawlerFacing : byte
+    {
+        SouthEast = 0,
+        SouthWest = 1,
+        NorthEast = 2,
+        NorthWest = 3,
+    }
+
+    /// <summary>
     /// How a crawler looks this frame: its state, its animation frame, and the tilt and squash of its micro-animation.
     /// Which pixels that is, is the view mode's art (graphics V2): the pose decides no sprite.
     /// </summary>
@@ -54,13 +66,97 @@ namespace Simpiens.Presentation
         }
 
         private readonly Dictionary<EntityId, Shown> _shown = new Dictionary<EntityId, Shown>(64);
+        private readonly Dictionary<EntityId, CrawlerFacing> _facing = new Dictionary<EntityId, CrawlerFacing>(64);
+        private readonly Dictionary<EntityId, long> _facingSeen = new Dictionary<EntityId, long>(64);
         private readonly List<EntityId> _gone = new List<EntityId>(8);
+
+        /// <summary>Less than this many world units over a tick is standing still when updating 4-way facing.</summary>
+        public const float StillDistance = 0.01f;
 
         /// <summary>Crawlers whose shown state is kept.</summary>
         public int Remembered => _shown.Count;
 
-        /// <summary>Forgets every crawler's displayed state: a new world (entity ids repeat per seed). The scene calls it on a new epoch.</summary>
-        public void Reset() => _shown.Clear();
+        /// <summary>Forgets every crawler's displayed state and facing: a new world (entity ids repeat per seed). The scene calls it on a new epoch.</summary>
+        public void Reset()
+        {
+            _shown.Clear();
+            _facing.Clear();
+            _facingSeen.Clear();
+        }
+
+        /// <summary>True when <paramref name="facing"/> faces away from the camera (NE or NW back-3/4 sprites).</summary>
+        public static bool IsBack(CrawlerFacing facing) => facing == CrawlerFacing.NorthEast || facing == CrawlerFacing.NorthWest;
+
+        /// <summary>True when <paramref name="facing"/> mirrors the right-facing sprite horizontally (SW or NW).</summary>
+        public static bool FlipX(CrawlerFacing facing) => facing == CrawlerFacing.SouthWest || facing == CrawlerFacing.NorthWest;
+
+        /// <summary>
+        /// Updates every crawler's 4-way isometric facing from its screen-space motion between the previous and current
+        /// frames (Epic ART Plan 3, ART-3A). Zero allocation once warm; preserves last facing when stationary.
+        /// </summary>
+        public void AdvanceFacing(WorldViewFrames frames, IViewProjection projection)
+        {
+            var now = frames?.Current;
+            if (now == null || projection == null) return;
+            var before = frames.Previous;
+            bool sameWorld = before != null && before.Epoch == now.Epoch;
+            int present = 0;
+            for (int i = 0; i < now.Count; i++)
+            {
+                ref readonly var entity = ref now[i];
+                if (!entity.IsCrawler) continue;
+                present++;
+                _facingSeen[entity.Id] = now.Tick;
+                if (!_facing.TryGetValue(entity.Id, out var facing))
+                    facing = DefaultFacing(entity.Id);
+
+                if (sameWorld && before.TryGetIndex(entity.Id, out int j))
+                {
+                    var from = before[j].Position;
+                    if ((entity.Position - from).SqrMagnitude > StillDistance * StillDistance)
+                    {
+                        var delta = projection.ToView(entity.Position) - projection.ToView(from);
+                        // In View space, +X is screen right and +Y is screen up (-Y is down toward viewer).
+                        bool back = delta.Y > 0.0005f;
+                        bool left = delta.X < -0.0005f ? true : delta.X > 0.0005f ? false : FlipX(facing);
+                        facing = back
+                            ? (left ? CrawlerFacing.NorthWest : CrawlerFacing.NorthEast)
+                            : (left ? CrawlerFacing.SouthWest : CrawlerFacing.SouthEast);
+                    }
+                }
+                _facing[entity.Id] = facing;
+            }
+            if (_facing.Count > present)
+            {
+                _gone.Clear();
+                foreach (var pair in _facingSeen)
+                    if (pair.Value != now.Tick) _gone.Add(pair.Key);
+                for (int i = 0; i < _gone.Count; i++)
+                {
+                    _facing.Remove(_gone[i]);
+                    _facingSeen.Remove(_gone[i]);
+                }
+            }
+        }
+
+        /// <summary>Current 4-way facing for <paramref name="id"/>, or a deterministic front facing if not yet seen moving.</summary>
+        public CrawlerFacing FacingOf(EntityId id) => _facing.TryGetValue(id, out var f) ? f : DefaultFacing(id);
+
+        /// <summary>Deterministic initial front facing (SE or SW) so idle groups at tick 0 face naturally varied directions.</summary>
+        public static CrawlerFacing DefaultFacing(EntityId id) => ((uint)id.GetHashCode() & 1u) == 0u ? CrawlerFacing.SouthEast : CrawlerFacing.SouthWest;
+
+        /// <summary>
+        /// Frame index inside an animation tag [<paramref name="fromFrame"/> .. <paramref name="fromFrame"/> + <paramref name="frameCount"/> - 1]
+        /// with a deterministic per-crawler phase offset so groups walking together do not step in lockstep.
+        /// </summary>
+        public static int ModularFrame(int fromFrame, int frameCount, float fps, float viewSeconds, EntityId id)
+        {
+            if (frameCount <= 1 || fps <= 0f) return fromFrame;
+            float phase = (((uint)id.GetHashCode() * 2654435761u) & 0xFFFFu) / 65536f;
+            int step = (int)MathF.Floor(viewSeconds * fps + phase * frameCount);
+            int mod = ((step % frameCount) + frameCount) % frameCount;
+            return fromFrame + mod;
+        }
 
         /// <summary>
         /// Moves the crawler's shown state on to <paramref name="tick"/> (the dwell), from its simulated

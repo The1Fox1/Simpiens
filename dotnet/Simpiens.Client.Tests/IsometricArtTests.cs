@@ -22,10 +22,11 @@ namespace Simpiens.Client.Tests
             // A 5x5 patch of floor placed by the projection at zoom 1: each pixel is covered at most once, and around
             // the middle cell (whose neighbours fill its corners) every pixel is covered
             var projection = ViewMode.Isometric.Projection;
-            var view = new View(projection, new ViewCamera(new Vec2(2f, 2f), projection.ArtPixelsPerUnit, 160, 96)).SnappedToPixels();
+            int canvasW = IsometricSprites.TileWidth * 5, canvasH = IsometricSprites.TileHeight * 6;
+            var view = new View(projection, new ViewCamera(new Vec2(2f, 2f), projection.ArtPixelsPerUnit, canvasW, canvasH)).SnappedToPixels();
             var floor = Art.Tile(TileKind.Floor);
             var sprite = IsometricSprites.Floor;
-            var coverage = new int[160 * 96];
+            var coverage = new int[canvasW * canvasH];
             for (int cy = 0; cy < 5; cy++)
             {
                 for (int cx = 0; cx < 5; cx++)
@@ -36,14 +37,15 @@ namespace Simpiens.Client.Tests
                     Assert.Equal(quad.Top, top, 3);
                     for (int y = 0; y < sprite.Height; y++)
                         for (int x = 0; x < sprite.Width; x++)
-                            if (sprite.Pixels[y * sprite.Width + x].A > 0) coverage[(top + y) * 160 + left + x]++;
+                            if (sprite.Pixels[y * sprite.Width + x].A > 0) coverage[(top + y) * canvasW + left + x]++;
                 }
             }
             Assert.True(coverage.Max() == 1, "two floor tiles share a pixel");
             var centre = view.WorldToScreen(new Vec2(2f, 2f));
-            for (int y = (int)centre.Y - 8; y < (int)centre.Y + 8; y++)
-                for (int x = (int)centre.X - 16; x < (int)centre.X + 16; x++)
-                    Assert.True(coverage[y * 160 + x] == 1, $"a gap at {x}, {y}");
+            int halfW = IsometricSprites.TileWidth / 2, halfH = IsometricSprites.TileHeight / 2;
+            for (int y = (int)centre.Y - halfH; y < (int)centre.Y + halfH; y++)
+                for (int x = (int)centre.X - halfW; x < (int)centre.X + halfW; x++)
+                    Assert.True(coverage[y * canvasW + x] == 1, $"a gap at {x}, {y}");
         }
 
         [Fact]
@@ -121,6 +123,7 @@ namespace Simpiens.Client.Tests
             int landmarks = ambient + AmbientSprites.All.Count; // ambient life's motes and smoke (L.6)
             int fauna = landmarks + LandmarkSprites.All.Count; // set pieces (L.7)
             int bodies = fauna + AmbientFaunaSprites.All.Count; // ambient fauna (Epic LIFE-3, L8.4)
+            int baked = bodies + Simpiens.Presentation.Art.People.BodySlots.All.Count;
             for (int i = 0; i < AmbientFaunaSprites.All.Count; i++) Assert.Same(AmbientFaunaSprites.All[i], world[fauna + i]);
             for (int i = 0; i < LandmarkSprites.All.Count; i++) Assert.Same(LandmarkSprites.All[i], world[landmarks + i]);
             for (int i = 0; i < AmbientSprites.All.Count; i++) Assert.Same(AmbientSprites.All[i], world[ambient + i]);
@@ -141,11 +144,12 @@ namespace Simpiens.Client.Tests
             for (int i = 0; i < HazardSprites.All.Count; i++) Assert.Same(HazardSprites.All[i], world[hazards + i]);
             for (int i = 0; i < CaravanSprites.All.Count; i++) Assert.Same(CaravanSprites.All[i], world[caravan + i]);
             for (int i = 0; i < CreatureSprites.All.Count; i++) Assert.Same(CreatureSprites.All[i], world[creatures + i]);
-            Assert.Equal(bodies + Simpiens.Presentation.Art.People.BodySlots.All.Count, world.Count);
+            Assert.Equal(baked + Simpiens.Presentation.Art.Baked.BakedSprites.Pack.AllSprites.Count, world.Count);
             Assert.Same(MissingArt.Sprite, world[missing]);
             for (int i = 0; i < ItemSprites.World.Count; i++) Assert.Same(ItemSprites.World[i], world[missing + 1 + i]);
             for (int i = 0; i < WornSprites.All.Count; i++) Assert.Same(WornSprites.All[i], world[missing + 1 + ItemSprites.World.Count + i]);
             for (int i = 0; i < Simpiens.Presentation.Art.People.BodySlots.All.Count; i++) Assert.Same(Simpiens.Presentation.Art.People.BodySlots.All[i], world[bodies + i]);
+            for (int i = 0; i < Simpiens.Presentation.Art.Baked.BakedSprites.Pack.AllSprites.Count; i++) Assert.Same(Simpiens.Presentation.Art.Baked.BakedSprites.Pack.AllSprites[i], world[baked + i]);
             for (int i = 0; i < ProceduralSprites.All.Count; i++) Assert.Same(ProceduralSprites.All[i], world[i]);
             for (int i = 0; i < IsometricSprites.All.Count; i++) Assert.Same(IsometricSprites.All[i], world[ProceduralSprites.All.Count + i]);
         }

@@ -62,7 +62,15 @@ namespace Simpiens.Client.Tests
             scene.Build(map, frames, 0f);
             var built = StationItem(scene, forge);
             Assert.Equal(DrawRole.Prop, DrawSortKey.Role(built.SortKey));
-            Assert.Equal(scene.Catalog.Piece(scene.Visuals.Station(StationKind.Forge, built: true), 0f).Sprite, built.SpriteIndex);
+            if (mode == "isometric" && Simpiens.Presentation.Art.People.ModularCrawlerArt.HasBakedForge)
+            {
+                Simpiens.Presentation.Art.People.ModularCrawlerArt.ResolveForge(lit: false, 0f, out _, out int bakedForgeBody, out _);
+                Assert.Equal(bakedForgeBody, built.SpriteIndex);
+            }
+            else
+            {
+                Assert.Equal(scene.Catalog.Piece(scene.Visuals.Station(StationKind.Forge, built: true), 0f).Sprite, built.SpriteIndex);
+            }
             AssertClickPicks(scene, map.Stations[forge].Position, forge, frames.Current);
         }
 

@@ -12,8 +12,8 @@ namespace Simpiens.Presentation.Art
     {
         public const string Lantern = "Decor_Lantern", Torch = "Decor_Torch", Banner = "Decor_Banner", Rug = "Decor_Rug", IsoRug = "Decor_Iso_Rug", Plant = "Decor_Plant", Trophy = "Decor_Trophy";
 
-        /// <summary>Native 2:1 isometric woven rug canvas (2×2 floor cells, pixel-snapped with zero affine shear; ART-1).</summary>
-        public const int IsoRugWidth = 64, IsoRugHeight = 32;
+        /// <summary>Native 2:1 isometric woven rug canvas (2×2 floor cells on 64×32 tiles, pixel-snapped with zero affine shear; ART-3).</summary>
+        public const int IsoRugWidth = 128, IsoRugHeight = 64;
 
         private static readonly List<PixelSprite> _all = new List<PixelSprite>(7);
 

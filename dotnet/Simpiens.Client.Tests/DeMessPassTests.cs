@@ -90,12 +90,13 @@ namespace Simpiens.Client.Tests
                 {
                     ref readonly var item = ref scene.Items[i];
                     if (DrawSortKey.Role(item.SortKey) != DrawRole.Crawler || item.Pick < 0) continue;
-                    // Only standing crawler body sprites (16x16), excluding carried bundles/badges/pips
+                    // Standing modular Tactics Ogre crawler layers (32x48), excluding carried bundles/badges/pips
                     var sprite = SpriteSheets.World[item.SpriteIndex];
-                    if (sprite.Width != 16 || sprite.Height != 16) continue;
+                    if (sprite.Width != 32 || sprite.Height != 48) continue;
                     Assert.Equal(0f, item.Rotation);
-                    Assert.Equal(16f, item.Width);
-                    Assert.Equal(16f, item.Height);
+                    Assert.Equal(32f, item.Width);
+                    Assert.Equal(48f, item.Height);
+                    Assert.True(item.SnapToPixel);
                 }
             }
         }

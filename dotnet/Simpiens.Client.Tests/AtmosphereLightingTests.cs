@@ -85,7 +85,8 @@ namespace Simpiens.Client.Tests
             for (int i = 0; i < frame.Count; i++)
                 if (frame[i].Type == Simpiens.Simulation.Spatial.EntityType.Anchor) { hearthPos = frame[i].Position; break; }
             var hearthAt = view.WorldToScreen(hearthPos + new Vec2(0.8f, 0f));
-            var darkCornerAt = view.WorldToScreen(map.Labels.First(l => l.Text == "Workshop Row").Position + new Vec2(2f, -2f));
+            // Unlit charted floor well away from the hearth and lantern pools, inside the 1:1 tactical viewport
+            var darkCornerAt = view.WorldToScreen(map.Labels.First(l => l.Text == "The Sump").Position + new Vec2(-2f, -1f));
 
             (int r, int g, int b) SampleRegion(Vec2 pt)
             {

@@ -78,11 +78,23 @@ namespace Simpiens.Client.Tests
             var pose = scene.Appearance.Pose(crawler.AgentId, crawler.VisualState, CrawlerFlags.None, 0f);
             int bundleSprite = Sprite(mode, catalog.Picture("iron-ore", ItemPicture.Carried));
             var bundle = items.Single(i => i.SpriteIndex == bundleSprite && i.Pick >= 0); // top-down's stall shows its ore with the same marker, not pickable
-            var body = items.Single(i => i.Pick >= 0 && scene.Items.PickedEntity(i.Pick) == crawler.AgentId && DrawSortKey.Role(i.SortKey) == DrawRole.Crawler && i.SpriteIndex != bundleSprite);
-            Assert.Equal(Sprite(mode, catalog.Id(ArtKeys.CrawlerWearing(pose.State, "hazard-gear")), pose.Frame), body.SpriteIndex);
+            var crawlerItems = items.Where(i => i.Pick >= 0 && scene.Items.PickedEntity(i.Pick) == crawler.AgentId && DrawSortKey.Role(i.SortKey) == DrawRole.Crawler && i.SpriteIndex != bundleSprite).ToList();
+            Assert.NotEmpty(crawlerItems);
+            var body = crawlerItems[0];
+            if (name == "top-down")
+            {
+                Assert.Single(crawlerItems);
+                Assert.Equal(Sprite(mode, catalog.Id(ArtKeys.CrawlerWearing(pose.State, "hazard-gear")), pose.Frame), body.SpriteIndex);
+            }
+            else
+            {
+                // ART-3B: isometric draws modular 32x48 layers including the armour/coat overlay for HazardGear
+                Assert.Contains(crawlerItems, i => Simpiens.Presentation.Art.People.ModularCrawlerArt.IsModularBodySprite(i.SpriteIndex));
+                Assert.Contains(crawlerItems, i => Simpiens.Presentation.Art.People.ModularCrawlerArt.IsModularArmourSprite(i.SpriteIndex));
+            }
 
             Assert.Equal(body.Pick, bundle.Pick); // a click on it picks the carrier
-            Assert.True(bundle.SortKey > body.SortKey, "the bundle is drawn over its carrier");
+            Assert.True(bundle.SortKey > crawlerItems[^1].SortKey, "the bundle is drawn over its carrier");
             Assert.Equal((body.X + catalog.CarryOffset.X, body.Y + catalog.CarryOffset.Y, catalog.CarryHeight), (bundle.X, bundle.Y, bundle.Z));
 
             // Without them, the plain crawler and nothing over it
@@ -90,7 +102,13 @@ namespace Simpiens.Client.Tests
             crawler.Inventory.TryRemoveItem(ItemType.IronOre, 1);
             var plain = Draw(mode, TestFrames.Of(sim), sim);
             Assert.DoesNotContain(plain, i => i.SpriteIndex == bundle.SpriteIndex && i.Pick >= 0);
-            Assert.Contains(plain, i => i.SpriteIndex == Sprite(mode, catalog.Id(ArtKeys.Crawler(pose.State)), pose.Frame));
+            if (name == "top-down")
+                Assert.Contains(plain, i => i.SpriteIndex == Sprite(mode, catalog.Id(ArtKeys.Crawler(pose.State)), pose.Frame));
+            else
+            {
+                Assert.Contains(plain, i => Simpiens.Presentation.Art.People.ModularCrawlerArt.IsModularBodySprite(i.SpriteIndex));
+                Assert.DoesNotContain(plain, i => Simpiens.Presentation.Art.People.ModularCrawlerArt.IsModularArmourSprite(i.SpriteIndex));
+            }
         }
     }
 }

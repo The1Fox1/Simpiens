@@ -7,14 +7,21 @@ namespace Simpiens.Presentation.Art.Baked
 {
     public static class BakedArtManifest
     {
-        public const ulong PackHash = 9333199836727808731UL;
-        public const int AssetCount = 6;
+        public const ulong PackHash = 17959970361127860449UL;
+        public const int AssetCount = 13;
 
-        public const string PilotCrawlerBody = "pilot_crawler_body";
-        public const string PilotCrawlerTunic = "pilot_crawler_tunic";
+        public const string CrawlerArmourCoat = "crawler_armour_coat";
+        public const string CrawlerBody = "crawler_body";
+        public const string CrawlerHairLong = "crawler_hair_long";
+        public const string CrawlerHairShort = "crawler_hair_short";
+        public const string CrawlerHelmIron = "crawler_helm_iron";
+        public const string CrawlerTabard = "crawler_tabard";
+        public const string CrawlerToolPickaxe = "crawler_tool_pickaxe";
+        public const string CrawlerTrousers = "crawler_trousers";
+        public const string CrawlerTunic = "crawler_tunic";
+        public const string CrawlerWeaponBlade = "crawler_weapon_blade";
+        public const string CrawlerWeaponBow = "crawler_weapon_bow";
         public const string PilotForge = "pilot_forge";
-        public const string PilotIronHelm = "pilot_iron_helm";
-        public const string PilotPickaxe = "pilot_pickaxe";
         public const string PilotStoneWall = "pilot_stone_wall";
     }
 }

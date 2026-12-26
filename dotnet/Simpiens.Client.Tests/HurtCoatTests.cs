@@ -80,7 +80,8 @@ namespace Simpiens.Client.Tests
                     if (wearer == hurt.AgentId) hurtCoats++;
                 }
                 TestContext.Current.TestOutputHelper?.WriteLine($"{mode.Name}: {coats} coats, {sim.Host.CrawlerStates.Count(c => c.HurtThisTick > 0f)} crawlers hurt");
-                Assert.Equal(1, hurtCoats);
+                if (mode == ViewMode.TopDown) Assert.Equal(1, hurtCoats);
+                else Assert.True(hurtCoats >= 1, "Modular isometric crawler flashes silhouette coats over its body/equipment layers.");
 
                 scene.Build(map, TestFrames.Of(sim), 0.4f); // between blinks
                 for (int i = 0; i < scene.Items.Count; i++) Assert.False(scene.Items[i].Silhouette, $"{mode.Name}: between blinks no coat shows.");
