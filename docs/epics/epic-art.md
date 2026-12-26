@@ -1,6 +1,6 @@
 # Epic ART: Asset Pipeline, Tactics Ogre Pixel Budget & Visual Craft
 
-- **Status**: `ACTIVE` (2026-12-25 — **Plan 1 `ART-1` DONE & merged PR #42 `26d1188e`**; **Plan 2 `ART-2` DONE** on `feat/art-studio` [`4276921`..`343af811`], ready for producer review/PR; Plans 3–4 `QUEUED`).
+- **Status**: `ACTIVE` (2026-12-25 — **Plan 1 `ART-1` DONE & merged PR #42 `26d1188e`**; **Plan 2 `ART-2` DONE & merged PR #43 `3f1d2a86`**; **Plan 3 `ART-3` under way** on `feat/art3-tactics-ogre` split into `Possibly Complex` sub-plans `ART-3A` + `ART-3B`; Plan 4 `QUEUED`).
 - **Track**: Independent (Milestone 6B: Pre-Alpha Productization & Visual Craft, resuming `Epic CLIENT M7`).
 - **Source**: Producer directives (2026-12-25): immediate code-only De-Mess Pass, expansion to *Tactics Ogre*-scale pixel budgets, and a Two-Lane Agentic Aseprite Asset Studio.
 - **Builds on**: `Epic CLIENT` (ArtCatalog, SpriteSheets, AtlasLayout, IsometricProjection), `Epic PLACES` (DressingLayer, Landmarks, Buildings), `Epic ATMOSPHERE` (2D multiplicative night lighting, combat juice, crisp zoom).
