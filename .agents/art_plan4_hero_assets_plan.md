@@ -29,12 +29,13 @@
 
 ---
 
-## Sub-Plan `ART-4B` — Hero Asset Replacement, Auto-Tiled Architecture & Cutscenes *(queued after `ART-4A`)*
+## Sub-Plan `ART-4B` — Hero Asset Replacement, Auto-Tiled Architecture & Cutscenes *(Wave 1 & 2 DONE 2026-12-26; Wave 3 pending `RD_API_KEY`)*
 **Complexity:** Possibly Complex
 
-- [ ] **Wave 1 — Creatures, Bosses & Descent Gate** `[Possibly Complex]`
-  - Studio `.aseprite` hero replacements for Rat, Beetle, Spider, Spinner, Matriarch, Gatekeeper, and angled Descent Gate (Sealed & Open).
-- [ ] **Wave 2 — Outpost Props, Stations, Nodes, Furniture, Decor, Caravan & Landmarks** `[Possibly Complex]`
-  - Studio `.aseprite` hero replacements for Hearth, 4 Resource Nodes, Still, Bar, Stall, Bunk, Drill Yard, Brew Barrel, Kitchen, Training Dummy, Caravan, Furniture/Decor, and Landmarks.
-- [ ] **Wave 3 — Auto-Tiled Walls/Doorways/Arches, `64×64` Portraits & Cutscenes** `[Possibly Complex]`
-  - Wire `pilot_stone_wall` plus corners/doorways/arches, upgrade portraits to `64×64`, and replace blown-up hard cutscenes with in-engine staged scenes or unified-scale key art.
+- [x] **Wave 1 — Creatures, Bosses & Descent Gate** `[Possibly Complex]` *(DONE 2026-12-26)*
+  - 7 Lane B studio `.aseprite` hero replacements (`art4_wave1_creatures_gate`): Burrow Rat (`32×32`), Stone Beetle (`36×32`), Cave Spinner (`40×36`), Matriarch (`48×48`), Gatekeeper (`72×80`), and angled Descent Gate Sealed & Open (`96×96`, `pivot=[48,74]`, unclipped bottom threshold).
+- [x] **Wave 2 — Outpost Props, Stations, Nodes, Furniture, Decor & Caravan** `[Possibly Complex]` *(DONE 2026-12-26)*
+  - 25 Lane B studio `.aseprite` hero replacements: Wave 2A (`art4_wave2_outpost_props`, 14 assets: Hearth, 4 Resource Nodes, Stall, Bunk, Still, Bar, Brew Barrel, Kitchen, Drill Yard, Training Dummy, Caravan) and Wave 2B (`art4_wave2b_furnishings`, 11 assets: Sign, Table, Stool, Chair, Bench, Lantern, Torch, Banner, Plant, Trophy, Cairn).
+  - Exact integer pivot normalization in `ArtBakeEngine.cs`; `TryAddBakedEmissive` hooks in `WorldScene.cs` for `EntityType.Resource` and `Caravan`; `61/61` lint PASS; `BakedArtPack.bin` `45` assets / `513` frames (`72,484` B, hash `17565500947807577388UL`); `748/748` clean container Client (**0** changed TopDown baselines), `437/437` Core, `3/3` golden, KNI & MonoGame `0` warnings.
+- [ ] **Wave 3 — Auto-Tiled Walls/Doorways/Arches, 12 Landmarks, `64×64` Portraits & Cutscenes** `[Possibly Complex]` *(pending `RD_API_KEY`)*
+  - Wire `pilot_stone_wall` plus corners/doorways/arches, replace 12 floor landmarks, upgrade portraits to `64×64`, and replace blown-up hard cutscenes with in-engine staged scenes or unified-scale key art.
