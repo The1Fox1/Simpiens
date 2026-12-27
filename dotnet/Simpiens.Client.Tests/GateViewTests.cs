@@ -19,8 +19,6 @@ namespace Simpiens.Client.Tests
     {
         private const int Width = 800, Height = 600;
 
-        private static readonly int SealedGate = SpriteSheets.World.IndexOf(GateSprites.Sealed);
-        private static readonly int OpenGate = SpriteSheets.World.IndexOf(GateSprites.Open);
         private static readonly int Bar = SpriteSheets.World.IndexOf(BarSprites.Name);
 
         [Theory]
@@ -28,19 +26,22 @@ namespace Simpiens.Client.Tests
         [InlineData("isometric")]
         public void TheGateStandsSealedUntilItsKeeperFalls(string mode)
         {
-            var game = AtTheGate(mode == "top-down" ? ViewMode.TopDown : ViewMode.Isometric);
+            var viewMode = mode == "top-down" ? ViewMode.TopDown : ViewMode.Isometric;
+            var game = AtTheGate(viewMode);
+            int expectedSealed = viewMode.Catalog.Piece(viewMode.Catalog.Id(ArtKeys.PropGate), 0f).Sprite;
+            int expectedOpen = viewMode.Catalog.Piece(viewMode.Catalog.Id(ArtKeys.PropGateOpen), 0f).Sprite;
             FrameCapture.CaptureMap(game, Width, Height);
             var items = Drawn(game);
-            Assert.Contains(items, d => d.SpriteIndex == SealedGate);
-            Assert.DoesNotContain(items, d => d.SpriteIndex == OpenGate);
+            Assert.Contains(items, d => d.SpriteIndex == expectedSealed);
+            Assert.DoesNotContain(items, d => d.SpriteIndex == expectedOpen);
 
             SlayTheKeeper(game.Session.Simulation);
             game.RunOneFrame();
             Assert.True(game.Session.Frames.Current.GateBreached, "The frames carry the breach.");
             FrameCapture.CaptureMap(game, Width, Height);
             items = Drawn(game);
-            Assert.Contains(items, d => d.SpriteIndex == OpenGate);
-            Assert.DoesNotContain(items, d => d.SpriteIndex == SealedGate);
+            Assert.Contains(items, d => d.SpriteIndex == expectedOpen);
+            Assert.DoesNotContain(items, d => d.SpriteIndex == expectedSealed);
         }
 
         [Fact]

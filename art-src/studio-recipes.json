@@ -210,6 +210,492 @@
           ]
         }
       ]
+    },
+    {
+      "group": "art4_wave1_creatures_gate",
+      "lane": "blender",
+      "inputs": [
+        "art-src/blender/iso_studio_common.py",
+        "art-src/blender/render_iso_creatures_and_gate.py"
+      ],
+      "script": "art-src/blender/render_iso_creatures_and_gate.py",
+      "outDir": "art-src/scratch/art4_wave1",
+      "assets": [
+        {
+          "id": "creature_burrow_rat",
+          "output": "art-src/creatures/creature_burrow_rat.aseprite",
+          "width": 32, "height": 32, "pivot": [16, 28], "frameCount": 4,
+          "durationsMs": [125, 125, 125, 125],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "creature_burrow_rat/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "creature_burrow_rat/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "creature_burrow_rat/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "creature_stone_beetle",
+          "output": "art-src/creatures/creature_stone_beetle.aseprite",
+          "width": 36, "height": 32, "pivot": [18, 28], "frameCount": 4,
+          "durationsMs": [220, 220, 220, 220],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "creature_stone_beetle/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "creature_stone_beetle/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "creature_stone_beetle/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "creature_cave_spinner",
+          "output": "art-src/creatures/creature_cave_spinner.aseprite",
+          "width": 40, "height": 36, "pivot": [20, 31], "frameCount": 4,
+          "durationsMs": [165, 165, 165, 165],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "creature_cave_spinner/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "creature_cave_spinner/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "creature_cave_spinner/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "boss_matriarch",
+          "output": "art-src/creatures/boss_matriarch.aseprite",
+          "width": 48, "height": 48, "pivot": [24, 42], "frameCount": 4,
+          "durationsMs": [135, 135, 135, 135],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "boss_matriarch/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "boss_matriarch/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "boss_matriarch/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "boss_gatekeeper",
+          "output": "art-src/creatures/boss_gatekeeper.aseprite",
+          "width": 72, "height": 80, "pivot": [36, 70], "frameCount": 4,
+          "durationsMs": [380, 380, 380, 380],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "boss_gatekeeper/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "boss_gatekeeper/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "boss_gatekeeper/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "prop_gate_sealed",
+          "output": "art-src/props/prop_gate_sealed.aseprite",
+          "width": 96, "height": 96, "pivot": [48, 74], "frameCount": 2,
+          "durationsMs": [500, 500],
+          "tags": [{ "name": "idle", "from": 0, "to": 1, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "prop_gate_sealed/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "prop_gate_sealed/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "prop_gate_sealed/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "prop_gate_open",
+          "output": "art-src/props/prop_gate_open.aseprite",
+          "width": 96, "height": 96, "pivot": [48, 74], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "prop_gate_open/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "prop_gate_open/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "prop_gate_open/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "art4_wave2_outpost_props",
+      "lane": "blender",
+      "inputs": [
+        "art-src/blender/iso_studio_common.py",
+        "art-src/blender/render_iso_outpost_props.py"
+      ],
+      "script": "art-src/blender/render_iso_outpost_props.py",
+      "outDir": "art-src/scratch/art4_wave2",
+      "assets": [
+        {
+          "id": "prop_hearth",
+          "output": "art-src/props/prop_hearth.aseprite",
+          "width": 48, "height": 44, "pivot": [24, 34], "frameCount": 4,
+          "durationsMs": [150, 150, 150, 150],
+          "tags": [{ "name": "idle", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "prop_hearth/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "prop_hearth/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "prop_hearth/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "node_berry_bush",
+          "output": "art-src/props/node_berry_bush.aseprite",
+          "width": 40, "height": 36, "pivot": [20, 30], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "node_berry_bush/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "node_berry_bush/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "node_ore_vein",
+          "output": "art-src/props/node_ore_vein.aseprite",
+          "width": 44, "height": 38, "pivot": [22, 31], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "node_ore_vein/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "node_ore_vein/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "node_herb_patch",
+          "output": "art-src/props/node_herb_patch.aseprite",
+          "width": 40, "height": 34, "pivot": [20, 28], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "node_herb_patch/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "node_herb_patch/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "node_glowstone",
+          "output": "art-src/props/node_glowstone.aseprite",
+          "width": 44, "height": 44, "pivot": [22, 35], "frameCount": 2,
+          "durationsMs": [550, 550],
+          "tags": [{ "name": "idle", "from": 0, "to": 1, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "node_glowstone/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "node_glowstone/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "node_glowstone/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "prop_stall",
+          "output": "art-src/props/prop_stall.aseprite",
+          "width": 96, "height": 64, "pivot": [48, 40], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "prop_stall/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "prop_stall/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "prop_bunk",
+          "output": "art-src/props/prop_bunk.aseprite",
+          "width": 48, "height": 38, "pivot": [24, 26], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "prop_bunk/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "prop_bunk/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "prop_still",
+          "output": "art-src/props/prop_still.aseprite",
+          "width": 64, "height": 56, "pivot": [32, 42], "frameCount": 3,
+          "durationsMs": [500, 220, 220],
+          "tags": [
+            { "name": "unlit", "from": 0, "to": 0, "direction": "forward" },
+            { "name": "lit",   "from": 1, "to": 2, "direction": "forward" }
+          ],
+          "layers": [
+            { "name": "shadow",   "src": "prop_still/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "prop_still/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "prop_still/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "prop_bar",
+          "output": "art-src/props/prop_bar.aseprite",
+          "width": 64, "height": 54, "pivot": [32, 38], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "prop_bar/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "prop_bar/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "prop_bar/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "prop_brew_barrel",
+          "output": "art-src/props/prop_brew_barrel.aseprite",
+          "width": 40, "height": 42, "pivot": [20, 33], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "prop_brew_barrel/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "prop_brew_barrel/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "prop_kitchen",
+          "output": "art-src/props/prop_kitchen.aseprite",
+          "width": 52, "height": 50, "pivot": [26, 37], "frameCount": 3,
+          "durationsMs": [500, 220, 220],
+          "tags": [
+            { "name": "unlit", "from": 0, "to": 0, "direction": "forward" },
+            { "name": "lit",   "from": 1, "to": 2, "direction": "forward" }
+          ],
+          "layers": [
+            { "name": "shadow",   "src": "prop_kitchen/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "prop_kitchen/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "prop_kitchen/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "prop_drill_yard",
+          "output": "art-src/props/prop_drill_yard.aseprite",
+          "width": 64, "height": 58, "pivot": [32, 43], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "prop_drill_yard/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "prop_drill_yard/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "prop_training_dummy",
+          "output": "art-src/props/prop_training_dummy.aseprite",
+          "width": 36, "height": 44, "pivot": [18, 38], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "prop_training_dummy/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "prop_training_dummy/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "prop_caravan",
+          "output": "art-src/props/prop_caravan.aseprite",
+          "width": 64, "height": 52, "pivot": [32, 42], "frameCount": 4,
+          "durationsMs": [220, 220, 220, 220],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "prop_caravan/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "prop_caravan/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "prop_caravan/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "art4_wave2b_furnishings",
+      "lane": "blender",
+      "inputs": [
+        "art-src/blender/iso_studio_common.py",
+        "art-src/blender/render_iso_furnishings.py"
+      ],
+      "script": "art-src/blender/render_iso_furnishings.py",
+      "outDir": "art-src/scratch/art4_wave2b",
+      "assets": [
+        {
+          "id": "decor_sign",
+          "output": "art-src/props/decor_sign.aseprite",
+          "width": 32, "height": 40, "pivot": [16, 35], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "decor_sign/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "decor_sign/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "furniture_table",
+          "output": "art-src/props/furniture_table.aseprite",
+          "width": 44, "height": 36, "pivot": [22, 26], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "furniture_table/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "furniture_table/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "furniture_stool",
+          "output": "art-src/props/furniture_stool.aseprite",
+          "width": 24, "height": 24, "pivot": [12, 18], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "furniture_stool/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "furniture_stool/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "furniture_chair",
+          "output": "art-src/props/furniture_chair.aseprite",
+          "width": 28, "height": 32, "pivot": [14, 24], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "furniture_chair/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "furniture_chair/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "furniture_bench",
+          "output": "art-src/props/furniture_bench.aseprite",
+          "width": 64, "height": 36, "pivot": [32, 26], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "furniture_bench/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "furniture_bench/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "decor_lantern",
+          "output": "art-src/props/decor_lantern.aseprite",
+          "width": 28, "height": 36, "pivot": [14, 31], "frameCount": 2,
+          "durationsMs": [350, 350],
+          "tags": [{ "name": "idle", "from": 0, "to": 1, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "decor_lantern/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "decor_lantern/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "decor_lantern/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "decor_torch",
+          "output": "art-src/props/decor_torch.aseprite",
+          "width": 24, "height": 38, "pivot": [12, 33], "frameCount": 2,
+          "durationsMs": [200, 200],
+          "tags": [{ "name": "idle", "from": 0, "to": 1, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "decor_torch/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "decor_torch/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "decor_torch/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "decor_banner",
+          "output": "art-src/props/decor_banner.aseprite",
+          "width": 32, "height": 44, "pivot": [16, 38], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "decor_banner/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "decor_banner/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "decor_plant",
+          "output": "art-src/props/decor_plant.aseprite",
+          "width": 30, "height": 34, "pivot": [15, 29], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "decor_plant/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "decor_plant/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "decor_trophy",
+          "output": "art-src/props/decor_trophy.aseprite",
+          "width": 32, "height": 36, "pivot": [16, 31], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "decor_trophy/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "decor_trophy/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "prop_cairn",
+          "output": "art-src/props/prop_cairn.aseprite",
+          "width": 36, "height": 32, "pivot": [18, 26], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow", "src": "prop_cairn/shadow", "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",   "src": "prop_cairn/body",   "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true }
+          ],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        }
+      ]
     }
   ]
 }

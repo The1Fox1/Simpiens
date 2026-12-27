@@ -7,9 +7,11 @@ namespace Simpiens.Presentation.Art.Baked
 {
     public static class BakedArtManifest
     {
-        public const ulong PackHash = 17959970361127860449UL;
-        public const int AssetCount = 13;
+        public const ulong PackHash = 17565500947807577388UL;
+        public const int AssetCount = 45;
 
+        public const string BossGatekeeper = "boss_gatekeeper";
+        public const string BossMatriarch = "boss_matriarch";
         public const string CrawlerArmourCoat = "crawler_armour_coat";
         public const string CrawlerBody = "crawler_body";
         public const string CrawlerHairLong = "crawler_hair_long";
@@ -21,7 +23,37 @@ namespace Simpiens.Presentation.Art.Baked
         public const string CrawlerTunic = "crawler_tunic";
         public const string CrawlerWeaponBlade = "crawler_weapon_blade";
         public const string CrawlerWeaponBow = "crawler_weapon_bow";
+        public const string CreatureBurrowRat = "creature_burrow_rat";
+        public const string CreatureCaveSpinner = "creature_cave_spinner";
+        public const string CreatureStoneBeetle = "creature_stone_beetle";
+        public const string DecorBanner = "decor_banner";
+        public const string DecorLantern = "decor_lantern";
+        public const string DecorPlant = "decor_plant";
+        public const string DecorSign = "decor_sign";
+        public const string DecorTorch = "decor_torch";
+        public const string DecorTrophy = "decor_trophy";
+        public const string FurnitureBench = "furniture_bench";
+        public const string FurnitureChair = "furniture_chair";
+        public const string FurnitureStool = "furniture_stool";
+        public const string FurnitureTable = "furniture_table";
+        public const string NodeBerryBush = "node_berry_bush";
+        public const string NodeGlowstone = "node_glowstone";
+        public const string NodeHerbPatch = "node_herb_patch";
+        public const string NodeOreVein = "node_ore_vein";
         public const string PilotForge = "pilot_forge";
         public const string PilotStoneWall = "pilot_stone_wall";
+        public const string PropBar = "prop_bar";
+        public const string PropBrewBarrel = "prop_brew_barrel";
+        public const string PropBunk = "prop_bunk";
+        public const string PropCairn = "prop_cairn";
+        public const string PropCaravan = "prop_caravan";
+        public const string PropDrillYard = "prop_drill_yard";
+        public const string PropGateOpen = "prop_gate_open";
+        public const string PropGateSealed = "prop_gate_sealed";
+        public const string PropHearth = "prop_hearth";
+        public const string PropKitchen = "prop_kitchen";
+        public const string PropStall = "prop_stall";
+        public const string PropStill = "prop_still";
+        public const string PropTrainingDummy = "prop_training_dummy";
     }
 }

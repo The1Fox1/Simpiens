@@ -870,6 +870,10 @@ namespace Simpiens.Presentation
                     if (kind != null && kind.IsBoss)
                         AddEmissiveCore(bossAt, 0.55f, 8f, NightLights.Ember, darkness, 0.7f, viewSeconds);
                 }
+                else if (entity.Type == EntityType.Resource && Visuals.TryProp(entity, out var nodeArt))
+                {
+                    TryAddBakedEmissive(nodeArt, entity.Position, active: true, darkness, viewSeconds);
+                }
             }
             for (int i = 0; i < frame.StationCount; i++)
             {
@@ -898,6 +902,12 @@ namespace Simpiens.Presentation
                     continue;
                 if (landmarks[i].Row is { Lights: true } row)
                     AddEmissiveCore(landmarks[i].Position, 0.45f, 10f, Rgba32.From(row.LightColour), darkness, 0.75f, viewSeconds);
+            }
+            if (frame.Caravan.IsOnTheMap && !_caravan.IsNone)
+            {
+                var caravanAt = frames != null ? frames.DrawnCaravanPosition() : frame.Caravan.Position;
+                float walking = frame.Caravan.Stage == CaravanStage.Trading ? 0f : viewSeconds;
+                TryAddBakedEmissive(_caravan, caravanAt, active: true, darkness, walking);
             }
             if (_dressing != null)
             {

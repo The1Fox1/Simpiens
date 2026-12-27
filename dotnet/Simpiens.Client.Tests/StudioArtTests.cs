@@ -25,7 +25,7 @@ namespace Simpiens.Client.Tests
             Assert.Equal(BakedArtPackCodec.CurrentVersion, pack.FormatVersion);
             Assert.Equal(BakedArtManifest.AssetCount, pack.Assets.Length);
             Assert.Equal(BakedArtManifest.PackHash, pack.PackHash);
-            Assert.Equal(13, pack.Assets.Length);
+            Assert.Equal(45, pack.Assets.Length);
 
             string[] crawlerIds =
             {
@@ -81,6 +81,43 @@ namespace Simpiens.Client.Tests
             Assert.Equal(68, wall.Height);
             Assert.True(wall.TryGetTag("full", out _));
             Assert.True(wall.TryGetTag("cutaway", out _));
+
+            // ART-4B Wave 1: creatures, bosses & Descent Gate
+            string[] emissiveProps =
+            {
+                "creature_burrow_rat", "creature_stone_beetle", "creature_cave_spinner",
+                "boss_matriarch", "boss_gatekeeper", "prop_gate_sealed", "prop_gate_open",
+                "prop_hearth", "node_glowstone", "prop_still", "prop_bar", "prop_kitchen",
+                "prop_caravan", "decor_lantern", "decor_torch",
+            };
+            foreach (string id in emissiveProps)
+            {
+                Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked ART-4B emissive asset '{id}'.");
+                Assert.True(a.TryGetLayer("shadow", out _), $"{id}: missing shadow layer");
+                Assert.True(a.TryGetLayer("body", out var bodyLayer) && bodyLayer.HasVisiblePixels, $"{id}: missing visible body layer");
+                Assert.True(a.TryGetLayer("emissive", out var emLayer) && emLayer.HasVisiblePixels, $"{id}: missing visible emissive layer");
+            }
+
+            foreach (string id in new[] { "prop_still", "prop_kitchen" })
+            {
+                var a = pack.Get(id);
+                Assert.True(a.TryGetTag("unlit", out _), $"{id}: missing unlit tag");
+                Assert.True(a.TryGetTag("lit", out _), $"{id}: missing lit tag");
+            }
+
+            string[] solidProps =
+            {
+                "node_berry_bush", "node_ore_vein", "node_herb_patch",
+                "prop_stall", "prop_bunk", "prop_brew_barrel", "prop_drill_yard", "prop_training_dummy",
+                "decor_sign", "furniture_table", "furniture_stool", "furniture_chair", "furniture_bench",
+                "decor_banner", "decor_plant", "decor_trophy", "prop_cairn",
+            };
+            foreach (string id in solidProps)
+            {
+                Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked ART-4B asset '{id}'.");
+                Assert.True(a.TryGetLayer("shadow", out _), $"{id}: missing shadow layer");
+                Assert.True(a.TryGetLayer("body", out var bodyLayer) && bodyLayer.HasVisiblePixels, $"{id}: missing visible body layer");
+            }
         }
 
         [Fact]
@@ -366,9 +403,89 @@ namespace Simpiens.Client.Tests
                     $"World ({order}) packed to {world.Width}x{world.Height}.");
                 Assert.True(bodies.Width <= AtlasLayout.MaxTextureSize && bodies.Height <= AtlasLayout.MaxTextureSize,
                     $"Bodies ({order}) packed to {bodies.Width}x{bodies.Height}.");
-                Assert.True(pct < 60.0,
-                    $"World ({order}) packed to {world.Width}x{world.Height} ({pct:F1}% of 2048x2048); expected < 60% after moving BodySlots to DrawSheet.Bodies.");
+                Assert.True(pct < 80.0,
+                    $"World ({order}) packed to {world.Width}x{world.Height} ({pct:F1}% of 2048x2048); expected < 80% after ART-4B Wave 1+2.");
             }
+        }
+
+        [Fact]
+        public void WriteArt4HeroShowcaseSheet()
+        {
+            var fonts = FontLibrary.LoadFrom(AppContext.BaseDirectory);
+            var titleFont = fonts[FontSet.Bold(14)];
+            var labelFont = fonts[FontSet.Regular(10)];
+            var pack = BakedSprites.Pack;
+
+            string[] wave1 =
+            {
+                "creature_burrow_rat", "creature_stone_beetle", "creature_cave_spinner",
+                "boss_matriarch", "boss_gatekeeper", "prop_gate_sealed", "prop_gate_open",
+            };
+            string[] wave2a =
+            {
+                "prop_hearth", "node_berry_bush", "node_ore_vein", "node_herb_patch", "node_glowstone",
+                "prop_stall", "prop_bunk", "prop_still", "prop_bar", "prop_brew_barrel",
+                "prop_kitchen", "prop_drill_yard", "prop_training_dummy", "prop_caravan",
+            };
+            string[] wave2b =
+            {
+                "decor_sign", "furniture_table", "furniture_stool", "furniture_chair", "furniture_bench",
+                "decor_lantern", "decor_torch", "decor_banner", "decor_plant", "decor_trophy", "prop_cairn",
+            };
+
+            const int cw = 1380, ch = 980;
+            var canvas = new ReviewCanvas(cw, ch, new Rgba32(22, 24, 31));
+            var dayFloor = new Rgba32(96, 90, 80);
+            var nightFloor = new Rgba32(24, 24, 36);
+            var gold = new Rgba32(248, 184, 62);
+            var textCol = new Rgba32(226, 224, 214);
+            var white = new Rgba32(255, 255, 255);
+
+            canvas.Write(titleFont, "Simpiens ART-4B Hero Assets Showcase (32 Studio Assets: Wave 1 + Wave 2, 1x / 2x / Night Emissive)", 18, 12, gold);
+
+            void DrawBand(string title, string[] ids, int topY, int cellH, bool nightTint)
+            {
+                canvas.Write(titleFont, title, 18, topY, textCol);
+                int y = topY + 22;
+                int x = 18;
+                foreach (string id in ids)
+                {
+                    if (!pack.TryGet(id, out var asset)) continue;
+                    int scale = Math.Max(1, Math.Min(2, Math.Min(116 / asset.Width, (cellH - 30) / asset.Height)));
+                    int drawW = asset.Width * scale;
+                    int drawH = asset.Height * scale;
+                    int cellW = Math.Max(108, drawW + 20);
+                    if (x + cellW > cw - 18)
+                    {
+                        x = 18;
+                        y += cellH + 10;
+                    }
+                    FillRect(canvas, x, y, cellW, cellH, nightTint ? nightFloor : dayFloor);
+                    int frame = asset.TryGetTag("lit", out var lit) ? lit.FromFrame : 0;
+                    int bx = x + (cellW - drawW) / 2;
+                    int by = y + cellH - 20 - drawH;
+                    if (asset.TryGetLayer("shadow", out var sh) && frame < sh.FrameCount)
+                        BlitSprite(canvas, sh.Frames[frame], bx, by, scale, false, white);
+                    if (asset.TryGetLayer("body", out var bd) && frame < bd.FrameCount)
+                        BlitSprite(canvas, bd.Frames[frame], bx, by, scale, false, nightTint ? new Rgba32(150, 155, 190) : white);
+                    if (asset.TryGetLayer("emissive", out var em) && frame < em.FrameCount)
+                        BlitSprite(canvas, em.Frames[frame], bx, by, scale, false, white);
+                    string shortName = id.Replace("creature_", "").Replace("boss_", "").Replace("prop_", "").Replace("furniture_", "").Replace("decor_", "").Replace("node_", "");
+                    canvas.Write(labelFont, $"{shortName} ({asset.Width}x{asset.Height})", x + 4, y + cellH - 15, textCol);
+                    x += cellW + 8;
+                }
+            }
+
+            DrawBand("1. Wave 1: Creatures, Bosses & Monumental Descent Gate (day)", wave1, 42, 165, nightTint: false);
+            DrawBand("2. Wave 2A: Outpost Hearth, Resource Nodes, Stations, Stall, Bunk & Caravan (day)", wave2a, 240, 138, nightTint: false);
+            DrawBand("3. Wave 2B: Furnishings, Decor, Sign & Memorial Cairn (day)", wave2b, 558, 114, nightTint: false);
+            DrawBand("4. Night Emissive Check (Hearth, Glowstone, Gate, Gatekeeper, Still, Kitchen, Bar, Caravan, Lantern, Torch)",
+                new[] { "prop_hearth", "node_glowstone", "prop_gate_sealed", "boss_gatekeeper", "prop_still", "prop_kitchen", "prop_bar", "prop_caravan", "decor_lantern", "decor_torch" },
+                708, 160, nightTint: true);
+
+            string outDir = Path.Combine(AppContext.BaseDirectory, "render-output");
+            Directory.CreateDirectory(outDir);
+            Png.Write(Path.Combine(outDir, "art4-hero-sheet.png"), cw, ch, canvas.Rgba);
         }
 
         [Fact]

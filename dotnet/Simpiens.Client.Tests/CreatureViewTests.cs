@@ -29,7 +29,20 @@ namespace Simpiens.Client.Tests
             return sim;
         }
 
-        private static readonly HashSet<int> CreatureSpriteIndices = CreatureSprites.All.Select(s => SpriteSheets.World.IndexOf(s.Name)).ToHashSet();
+        private static readonly HashSet<int> CreatureSpriteIndices = BuildCreatureSpriteIndices();
+
+        private static HashSet<int> BuildCreatureSpriteIndices()
+        {
+            var set = CreatureSprites.All.Select(s => SpriteSheets.World.IndexOf(s.Name)).ToHashSet();
+            foreach (var (key, _) in TopDownArtTable.Creatures)
+            {
+                var id = IsometricArtTable.Catalog.Id(ArtKeys.Creature(key));
+                ref readonly var def = ref IsometricArtTable.Catalog[id];
+                for (int f = 0; f < def.FrameCount; f++)
+                    set.Add(IsometricArtTable.Catalog.Sprite(id, f));
+            }
+            return set;
+        }
 
         private static List<DrawItem> CreaturesDrawn(WorldScene scene)
         {
@@ -94,8 +107,8 @@ namespace Simpiens.Client.Tests
                 Assert.Contains(drawn, d => d.SpriteIndex == art.Sprite && d.X == creature.Position.X && d.Y == creature.Position.Y && d.Tint.A == 255
                     && d.Pick >= 0 && scene.Items.PickedEntity(d.Pick) == creature.Id); // a click picks it (K2.5)
             }
-            Assert.Contains(drawn, d => d.SpriteIndex == SpriteSheets.World.IndexOf(CreatureSprites.Name("burrow-rat", 0)));
-            Assert.Contains(drawn, d => d.SpriteIndex == SpriteSheets.World.IndexOf(CreatureSprites.Name("stone-beetle", 0)));
+            Assert.Contains(drawn, d => d.SpriteIndex == scene.Catalog.Piece(scene.Catalog.Id(ArtKeys.Creature("burrow-rat")), 0f).Sprite);
+            Assert.Contains(drawn, d => d.SpriteIndex == scene.Catalog.Piece(scene.Catalog.Id(ArtKeys.Creature("stone-beetle")), 0f).Sprite);
         }
 
         [Fact]

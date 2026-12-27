@@ -155,8 +155,8 @@ namespace Simpiens.ArtBaker
                 var key = slice.Keys[0];
                 float px = key.Bounds.X + key.Pivot.X;
                 float py = key.Bounds.Y + key.Pivot.Y;
-                pivotX = (px + 0.5f) / width;
-                pivotY = (py + 0.5f) / height;
+                pivotX = px / width;
+                pivotY = py / height;
             }
 
             // Validate required tags and copy all Aseprite tags in order.
