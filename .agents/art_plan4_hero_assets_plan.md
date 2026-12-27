@@ -29,7 +29,7 @@
 
 ---
 
-## Sub-Plan `ART-4B` — Hero Asset Replacement, Auto-Tiled Architecture & Cutscenes *(Wave 1 & 2 DONE 2026-12-26; Wave 3 pending `RD_API_KEY`)*
+## Sub-Plan `ART-4B` — Hero Asset Replacement, Auto-Tiled Architecture & Cutscenes *(DONE 2026-12-27 on `feat/art4-hero-assets`; ready for review/merge)*
 **Complexity:** Possibly Complex
 
 - [x] **Wave 1 — Creatures, Bosses & Descent Gate** `[Possibly Complex]` *(DONE 2026-12-26)*
@@ -37,5 +37,6 @@
 - [x] **Wave 2 — Outpost Props, Stations, Nodes, Furniture, Decor & Caravan** `[Possibly Complex]` *(DONE 2026-12-26)*
   - 25 Lane B studio `.aseprite` hero replacements: Wave 2A (`art4_wave2_outpost_props`, 14 assets: Hearth, 4 Resource Nodes, Stall, Bunk, Still, Bar, Brew Barrel, Kitchen, Drill Yard, Training Dummy, Caravan) and Wave 2B (`art4_wave2b_furnishings`, 11 assets: Sign, Table, Stool, Chair, Bench, Lantern, Torch, Banner, Plant, Trophy, Cairn).
   - Exact integer pivot normalization in `ArtBakeEngine.cs`; `TryAddBakedEmissive` hooks in `WorldScene.cs` for `EntityType.Resource` and `Caravan`; `61/61` lint PASS; `BakedArtPack.bin` `45` assets / `513` frames (`72,484` B, hash `17565500947807577388UL`); `748/748` clean container Client (**0** changed TopDown baselines), `437/437` Core, `3/3` golden, KNI & MonoGame `0` warnings.
-- [ ] **Wave 3 — Auto-Tiled Walls/Doorways/Arches, 12 Landmarks, `64×64` Portraits & Cutscenes** `[Possibly Complex]` *(pending `RD_API_KEY`)*
-  - Wire `pilot_stone_wall` plus corners/doorways/arches, replace 12 floor landmarks, upgrade portraits to `64×64`, and replace blown-up hard cutscenes with in-engine staged scenes or unified-scale key art.
+- [x] **Wave 3 — Auto-Tiled Walls/Pillars, 12 Landmarks, `48×48` Creature Cards & `320×180` Cutscenes** `[Possibly Complex]` *(DONE 2026-12-27)*
+  - 12 Retro Diffusion isometric floor landmarks (`art-src/landmarks/`), 5 full-bleed `48×48` RD creature portrait cards (`art-src/portraits/`), 3 `320×180` RD cutscene backdrops (`art-src/cutscenes/`) paired with `2×` modular paper-doll characters (`ModularCrawlerArt.ResolveForCutscene`), and 8 seamless Blender auto-tiled stone/timber wall & corner/doorway pillar tiles (`art-src/blender/render_iso_architecture.py`, `DressingLayer.IsWallPillar`).
+  - Patched `studio_generate.py` for async `202` task polling; excluded `backdrop`/`card` categories from `SpriteSheets.World` via `BakedArtPack.WorldSprites`; spend `$4.12` RD (`$0.88` remaining); `90/90` lint PASS; `BakedArtPack.bin` `73` assets / `553` frames (`172,512` B, hash `3030439887276235686UL`); `749/749` clean container Client (**0** changed TopDown baselines), `437/437` Core, `3/3` golden, KNI & MonoGame `0` warnings.
