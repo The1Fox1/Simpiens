@@ -25,15 +25,20 @@ namespace Simpiens.Client.Tests
             Assert.Equal(BakedArtPackCodec.CurrentVersion, pack.FormatVersion);
             Assert.Equal(BakedArtManifest.AssetCount, pack.Assets.Length);
             Assert.Equal(BakedArtManifest.PackHash, pack.PackHash);
-            Assert.Equal(73, pack.Assets.Length);
+            Assert.Equal(78, pack.Assets.Length);
 
             string[] crawlerIds =
             {
                 BakedArtManifest.CrawlerBody,
+                BakedArtManifest.CrawlerFace,
+                BakedArtManifest.CrawlerBeard,
                 BakedArtManifest.CrawlerTrousers,
                 BakedArtManifest.CrawlerTunic,
                 BakedArtManifest.CrawlerHairShort,
                 BakedArtManifest.CrawlerHairLong,
+                BakedArtManifest.CrawlerHairPonytail,
+                BakedArtManifest.CrawlerHairCurls,
+                BakedArtManifest.CrawlerHairMohawk,
                 BakedArtManifest.CrawlerTabard,
                 BakedArtManifest.CrawlerArmourCoat,
                 BakedArtManifest.CrawlerHelmIron,
@@ -249,10 +254,15 @@ namespace Simpiens.Client.Tests
             var pack = BakedSprites.Pack;
 
             var body = pack.Get(BakedArtManifest.CrawlerBody);
+            var face = pack.Get(BakedArtManifest.CrawlerFace);
+            var beard = pack.Get(BakedArtManifest.CrawlerBeard);
             var trousers = pack.Get(BakedArtManifest.CrawlerTrousers);
             var tunic = pack.Get(BakedArtManifest.CrawlerTunic);
             var hairShort = pack.Get(BakedArtManifest.CrawlerHairShort);
             var hairLong = pack.Get(BakedArtManifest.CrawlerHairLong);
+            var hairPonytail = pack.Get(BakedArtManifest.CrawlerHairPonytail);
+            var hairCurls = pack.Get(BakedArtManifest.CrawlerHairCurls);
+            var hairMohawk = pack.Get(BakedArtManifest.CrawlerHairMohawk);
             var tabard = pack.Get(BakedArtManifest.CrawlerTabard);
             var armour = pack.Get(BakedArtManifest.CrawlerArmourCoat);
             var helm = pack.Get(BakedArtManifest.CrawlerHelmIron);
@@ -269,11 +279,11 @@ namespace Simpiens.Client.Tests
             var textCol = new Rgba32(226, 224, 214);
             var white = new Rgba32(255, 255, 255);
 
-            var canvas = new ReviewCanvas(1120, 760, bg);
-            canvas.Write(titleFont, "Simpiens ART-3 Modular Crawler Showcase - 11 Layers, 4-Way Facing, 6 Poses & 64x32 Props", 18, 14, gold);
+            var canvas = new ReviewCanvas(1120, 960, bg);
+            canvas.Write(titleFont, "Simpiens Rounded Crawler Polish - Organic Bodies, Pixel-Sharp Faces, Beard & 5 Hairstyles", 18, 14, gold);
 
             // Section 1: 3 archetypes (Guild Knight w/ Armour+Tabard+Blade, Archer w/ Long Hair+Bow, Miner w/ Short Hair+Pickaxe) x 4 facings
-            canvas.Write(titleFont, "1. Modular Archetypes (32x48 @ 2x) - Knight (Armour+Tabard+Blade), Archer (LongHair+Bow), Miner (ShortHair+Pick)", 18, 44, textCol);
+            canvas.Write(titleFont, "1. Modular Archetypes (32x48 @ 2x) - Knight (Armour+Tabard+Helm+Face), Archer (LongHair+Bow), Miner (ShortHair+Beard+Pick)", 18, 44, textCol);
             var facings = new (string Label, int Frame, bool Flip)[]
             {
                 ("SE", body.Tag("idle_se").FromFrame, false),
@@ -298,6 +308,7 @@ namespace Simpiens.Client.Tests
                     if (a == 0)
                     {
                         BlitSprite(canvas, body.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(236, 198, 168));
+                        BlitSprite(canvas, face.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, white);
                         BlitSprite(canvas, trousers.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(74, 82, 96));
                         BlitSprite(canvas, tunic.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(178, 62, 56));
                         BlitSprite(canvas, armour.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(168, 178, 192));
@@ -308,6 +319,7 @@ namespace Simpiens.Client.Tests
                     else if (a == 1)
                     {
                         BlitSprite(canvas, body.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(204, 152, 118));
+                        BlitSprite(canvas, face.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, white);
                         BlitSprite(canvas, trousers.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(112, 82, 56));
                         BlitSprite(canvas, tunic.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(94, 128, 68));
                         BlitSprite(canvas, hairLong.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(188, 92, 46));
@@ -316,8 +328,10 @@ namespace Simpiens.Client.Tests
                     else
                     {
                         BlitSprite(canvas, body.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(182, 130, 96));
+                        BlitSprite(canvas, face.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, white);
                         BlitSprite(canvas, trousers.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(84, 90, 102));
                         BlitSprite(canvas, tunic.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(218, 166, 68));
+                        BlitSprite(canvas, beard.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(84, 62, 52));
                         BlitSprite(canvas, hairShort.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, new Rgba32(84, 62, 52));
                         BlitSprite(canvas, pick.Layer("body").Frames[f.Frame], cx, cy, 2, f.Flip, white);
                     }
@@ -331,13 +345,13 @@ namespace Simpiens.Client.Tests
             canvas.Write(labelFont, "walk_se (4f)", 26, 252, bg);
             var walkTag = body.Tag("walk_se");
             for (int k = 0; k < walkTag.FrameCount; k++)
-                DrawMiner(canvas, body, trousers, tunic, hairShort, pick, walkTag.FromFrame + k, 30 + k * 84, 266, 2, false);
+                DrawMiner(canvas, body, face, trousers, tunic, hairShort, null, pick, walkTag.FromFrame + k, 30 + k * 84, 266, 2, false);
 
             FillRect(canvas, 390, 246, 354, 122, cardFloor);
             canvas.Write(labelFont, "work_se (4f)", 398, 252, bg);
             var workTag = body.Tag("work_se");
             for (int k = 0; k < workTag.FrameCount; k++)
-                DrawMiner(canvas, body, trousers, tunic, hairShort, pick, workTag.FromFrame + k, 402 + k * 84, 266, 2, false);
+                DrawMiner(canvas, body, face, trousers, tunic, hairShort, null, pick, workTag.FromFrame + k, 402 + k * 84, 266, 2, false);
 
             FillRect(canvas, 18, 380, 726, 122, cardFloor);
             canvas.Write(labelFont, "seated_se / seated_ne / sleep_se / collapsed_se", 26, 386, bg);
@@ -349,7 +363,7 @@ namespace Simpiens.Client.Tests
                 body.Tag("collapsed_se").FromFrame,
             };
             for (int k = 0; k < poseFrames.Length; k++)
-                DrawMiner(canvas, body, trousers, tunic, hairShort, null, poseFrames[k], 40 + k * 170, 400, 2, false);
+                DrawMiner(canvas, body, face, trousers, tunic, hairShort, null, null, poseFrames[k], 40 + k * 170, 400, 2, false);
 
             // Native 1x scene preview
             FillRect(canvas, 766, 246, 336, 256, cardFloor);
@@ -361,9 +375,9 @@ namespace Simpiens.Client.Tests
             BlitSprite(canvas, wallFull, 894, 318, 1, false, white);
             BlitSprite(canvas, forge.Layer("shadow").Frames[1], 784, 360, 1, false, white);
             BlitSprite(canvas, forge.Layer("body").Frames[1], 784, 360, 1, false, white);
-            DrawMiner(canvas, body, trousers, tunic, hairShort, pick, 0, 860, 394, 1, false);
-            DrawMiner(canvas, body, trousers, tunic, hairLong, bow, 2, 910, 412, 1, true);
-            DrawMiner(canvas, body, trousers, tunic, hairShort, blade, 14, 956, 396, 1, false);
+            DrawMiner(canvas, body, face, trousers, tunic, hairShort, beard, pick, 0, 860, 394, 1, false);
+            DrawMiner(canvas, body, face, trousers, tunic, hairLong, null, bow, 2, 910, 412, 1, true);
+            DrawMiner(canvas, body, face, trousers, tunic, hairPonytail, null, blade, 14, 956, 396, 1, false);
             BlitSprite(canvas, wallCut, 996, 378, 1, false, white);
 
             // Section 3: Forge & Wall
@@ -390,18 +404,51 @@ namespace Simpiens.Client.Tests
             canvas.Write(labelFont, "full wall (seamless 2x)", 616, 720, textCol);
             canvas.Write(labelFont, "cutaway wall (seamless 2x)", 840, 720, textCol);
 
+            // Section 4: Close-up 4x lineup of ALL 5 hairstyles + shaved + beard + helm (SE + NE)
+            canvas.Write(titleFont, "4. Face & Hairstyle Lineup @ 3x Zoom (Shaved, Short, Long, Ponytail, Curls, Mohawk, Beard, Helm+Face)", 18, 756, gold);
+            FillRect(canvas, 18, 782, 1084, 166, cardFloor);
+            var lineup = new (string Label, BakedAsset Hair, BakedAsset BeardAsset, BakedAsset HelmAsset, Rgba32 HairTint, Rgba32 TunicTint, int Frame)[]
+            {
+                ("shaved", null, null, null, white, new Rgba32(168, 92, 62), 0),
+                ("short", hairShort, null, null, new Rgba32(96, 62, 38), new Rgba32(76, 128, 168), 0),
+                ("long", hairLong, null, null, new Rgba32(188, 92, 46), new Rgba32(94, 128, 68), 0),
+                ("ponytail SE", hairPonytail, null, null, new Rgba32(62, 52, 68), new Rgba32(178, 62, 56), 0),
+                ("ponytail NE", hairPonytail, null, null, new Rgba32(62, 52, 68), new Rgba32(178, 62, 56), 14),
+                ("curls", hairCurls, null, null, new Rgba32(128, 64, 168), new Rgba32(218, 166, 68), 0),
+                ("mohawk", hairMohawk, null, null, new Rgba32(198, 74, 48), new Rgba32(84, 96, 124), 0),
+                ("beard+short", hairShort, beard, null, new Rgba32(84, 58, 36), new Rgba32(158, 86, 52), 0),
+                ("helm+beard", null, beard, helm, new Rgba32(114, 78, 44), new Rgba32(178, 62, 56), 0),
+            };
+            for (int i = 0; i < lineup.Length; i++)
+            {
+                var item = lineup[i];
+                int lx = 26 + i * 119;
+                int ly = 788;
+                BlitSprite(canvas, body.Layer("shadow").Frames[item.Frame], lx, ly, 3, false, white);
+                BlitSprite(canvas, body.Layer("body").Frames[item.Frame], lx, ly, 3, false, new Rgba32(236, 198, 168));
+                if (item.Frame < 14) BlitSprite(canvas, face.Layer("body").Frames[item.Frame], lx, ly, 3, false, white);
+                BlitSprite(canvas, trousers.Layer("body").Frames[item.Frame], lx, ly, 3, false, new Rgba32(74, 82, 96));
+                BlitSprite(canvas, tunic.Layer("body").Frames[item.Frame], lx, ly, 3, false, item.TunicTint);
+                if (item.BeardAsset != null) BlitSprite(canvas, item.BeardAsset.Layer("body").Frames[item.Frame], lx, ly, 3, false, item.HairTint);
+                if (item.Hair != null) BlitSprite(canvas, item.Hair.Layer("body").Frames[item.Frame], lx, ly, 3, false, item.HairTint);
+                if (item.HelmAsset != null) BlitSprite(canvas, item.HelmAsset.Layer("body").Frames[item.Frame], lx, ly, 3, false, new Rgba32(178, 188, 200));
+                canvas.Write(labelFont, item.Label, lx + 12, ly + 144, bg);
+            }
+
             canvas.Save("studio-pilot-sheet.png");
             string outPath = Path.Combine(AppContext.BaseDirectory, "render-output", "studio-pilot-sheet.png");
             Assert.True(File.Exists(outPath) && new FileInfo(outPath).Length > 1024);
         }
 
-        private static void DrawMiner(ReviewCanvas canvas, BakedAsset body, BakedAsset trousers, BakedAsset tunic, BakedAsset hair, BakedAsset hand, int frame, int x, int y, int scale, bool flipX)
+        private static void DrawMiner(ReviewCanvas canvas, BakedAsset body, BakedAsset face, BakedAsset trousers, BakedAsset tunic, BakedAsset hair, BakedAsset beard, BakedAsset hand, int frame, int x, int y, int scale, bool flipX)
         {
             var white = new Rgba32(255, 255, 255);
             BlitSprite(canvas, body.Layer("shadow").Frames[frame], x, y, scale, flipX, white);
             BlitSprite(canvas, body.Layer("body").Frames[frame], x, y, scale, flipX, new Rgba32(236, 198, 168));
+            if (frame < 14) BlitSprite(canvas, face.Layer("body").Frames[frame], x, y, scale, flipX, white);
             BlitSprite(canvas, trousers.Layer("body").Frames[frame], x, y, scale, flipX, new Rgba32(84, 78, 70));
             BlitSprite(canvas, tunic.Layer("body").Frames[frame], x, y, scale, flipX, new Rgba32(178, 62, 56));
+            if (beard != null && frame < 14) BlitSprite(canvas, beard.Layer("body").Frames[frame], x, y, scale, flipX, new Rgba32(94, 58, 36));
             BlitSprite(canvas, hair.Layer("body").Frames[frame], x, y, scale, flipX, new Rgba32(94, 58, 36));
             if (hand != null) BlitSprite(canvas, hand.Layer("body").Frames[frame], x, y, scale, flipX, white);
         }

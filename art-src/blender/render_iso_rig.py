@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Headless Blender 5.2 LTS Lane B Rig Renderer — Full Tactics Ogre 32x48 11-Layer Modular Crawler (Epic ART Plan 3, ART-3A).
+"""Headless Blender 5.2 LTS Lane B Rig Renderer — Full Tactics Ogre 32x48 16-Layer Modular Crawler (Epic ART Plan 4 Polish).
 
-Builds a deterministic parametric low-poly Tactics Ogre-proportioned adventurer rig with 11 Holdout-occluded
-modular paper-doll layers and saves art-src/blender/crawler_rig.blend:
+Builds a deterministic parametric subtly-rounded Tactics Ogre-proportioned adventurer rig with Holdout-occluded
+modular paper-doll layers and saves art-src/blender/crawler_pilot.blend:
   - shadow         (ground contact shadow)
-  - body           (neutral skin head/neck/hands + dark leather boots; tinted by LookPalettes.SkinOf)
-  - trousers       (neutral leg trousers; tinted by LookPalettes.SecondaryOf)
-  - tunic          (flared Tactics Ogre surcoat + shoulder mantle + belt; tinted by LookPalettes.PrimaryOf)
-  - hair_short     (cropped adventurer hair; tinted by LookPalettes.HairOf)
-  - hair_long      (longer tousled hair; tinted by LookPalettes.HairOf)
+  - body           (neutral skin rounded head/neck/arms + leather boots; tinted by LookPalettes.SkinOf)
+  - face           (pixel-exact 1x2 dark eyes on SE awake, closed eyelids on sleep/collapsed, empty on NE)
+  - trousers       (neutral capsule trousers; tinted by LookPalettes.SecondaryOf)
+  - tunic          (rounded Tactics Ogre surcoat + sloping shoulder mantle + belt; tinted by LookPalettes.PrimaryOf)
+  - hair_short     (rounded cropped dome + side-swept fringe; tinted by LookPalettes.HairOf)
+  - hair_long      (rounded crown + flowing locks framing cheeks; tinted by LookPalettes.HairOf)
+  - hair_ponytail  (sleek crown + brass tie + curved trailing ponytail; tinted by LookPalettes.HairOf)
+  - hair_curls     (sculpted cluster of soft rounded curls; tinted by LookPalettes.HairOf)
+  - hair_mohawk    (bold central ridge over rounded crown; tinted by LookPalettes.HairOf)
+  - beard          (rounded jaw beard & moustache for SE front views; tinted by LookPalettes.HairOf)
   - tabard         (guild surcoat tabard & gold emblem over tunic)
-  - helm_iron      (neutral-steel bevelled kettle-helm + brass band + nasal guard; tinted by Worn.Head)
-  - armour_coat    (neutral pauldrons & breastplate cuirass/coat; tinted by Worn.Body)
+  - helm_iron      (neutral-steel kettle-helm dome + brass band + nasal guard; tinted by Worn.Head)
+  - armour_coat    (neutral dome pauldrons & curved breastplate; tinted by Worn.Body)
   - tool_pickaxe   (oak + steel delver pickaxe)
   - weapon_blade   (neutral-steel sword + buckler; tinted by Worn.Hand melee)
   - weapon_bow     (oak recurve shortbow + arrow; for Worn.Hand ranged)
@@ -24,19 +29,23 @@ from __future__ import annotations
 
 import argparse
 import math
+import struct
 import sys
+import zlib
 from pathlib import Path
 from typing import Dict, List, Tuple
 
 import bmesh
 import bpy
-from mathutils import Euler, Vector
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Euler, Matrix, Vector
 
 PX_WORLD = math.sqrt(2.0) / 64.0
 CANVAS_W = 32
 CANVAS_H = 48
 PIVOT_X = 16
 PIVOT_Y = 44
+EYE_RGB = (30, 25, 22)  # Hearthlight Umber Outline Deep
 
 
 def parse_args() -> argparse.Namespace:
@@ -152,6 +161,7 @@ def create_cylinder(
     segments: int = 8,
     offset: Tuple[float, float, float] = (0.0, 0.0, 0.0),
     material: bpy.types.Material | None = None,
+    smooth: bool = True,
 ) -> bpy.types.Object:
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
@@ -166,11 +176,262 @@ def create_cylinder(
         v.co.z += oz
     bm.to_mesh(mesh)
     bm.free()
+    if smooth:
+        for p in mesh.polygons:
+            p.use_smooth = True
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     if material:
         obj.data.materials.append(material)
     return obj
+
+
+def create_ellipsoid(
+    name: str,
+    radii: Tuple[float, float, float],
+    offset: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+    rot_euler: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+    segments: int = 14,
+    rings: int = 10,
+    taper_bottom: float = 1.0,
+    taper_top: float = 1.0,
+    material: bpy.types.Material | None = None,
+) -> bpy.types.Object:
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=1.0)
+    rx, ry, rz = radii
+    ox, oy, oz = offset
+    rot_mat = Euler((math.radians(rot_euler[0]), math.radians(rot_euler[1]), math.radians(rot_euler[2])), "XYZ").to_matrix()
+    for v in bm.verts:
+        z_norm = v.co.z
+        scale_xy = 1.0
+        if z_norm < 0.0:
+            scale_xy = 1.0 + (taper_bottom - 1.0) * (-z_norm)
+        elif z_norm > 0.0:
+            scale_xy = 1.0 + (taper_top - 1.0) * z_norm
+        p = Vector((v.co.x * rx * scale_xy, v.co.y * ry * scale_xy, v.co.z * rz))
+        p = rot_mat @ p
+        v.co = Vector((p.x + ox, p.y + oy, p.z + oz))
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    if material:
+        obj.data.materials.append(material)
+    return obj
+
+
+def create_capsule(
+    name: str,
+    r_top: float,
+    r_bot: float,
+    depth: float,
+    offset: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+    rot_euler: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+    segments: int = 12,
+    cap_scale: float = 0.55,
+    material: bpy.types.Material | None = None,
+) -> bpy.types.Object:
+    """Tapered rounded capsule with ellipsoid caps for smooth organic limbs, sleeves, boots, and hair locks."""
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=8, radius=1.0)
+    half_d = max(0.001, depth * 0.5)
+    ox, oy, oz = offset
+    rot_mat = Euler((math.radians(rot_euler[0]), math.radians(rot_euler[1]), math.radians(rot_euler[2])), "XYZ").to_matrix()
+    for v in bm.verts:
+        z_raw = v.co.z
+        # Stretch middle band to cylindrical body, compress poles to soft rounded caps
+        if abs(z_raw) < 0.72:
+            t = (z_raw + 0.72) / 1.44
+            r = r_bot + (r_top - r_bot) * t
+            z = (t - 0.5) * depth
+            xy_scale = 1.0
+        else:
+            pole_t = (abs(z_raw) - 0.72) / 0.28
+            sign = 1.0 if z_raw > 0.0 else -1.0
+            r = r_top if sign > 0.0 else r_bot
+            # Round radial profile softly toward cap tip
+            xy_scale = math.sqrt(max(0.0, 1.0 - pole_t * pole_t * 0.92))
+            z = sign * (half_d + r * cap_scale * math.sin(pole_t * math.pi * 0.5))
+        # Normalize UV sphere horizontal ring radius out
+        horiz = math.hypot(v.co.x, v.co.y)
+        if horiz > 1e-6:
+            nx, ny = v.co.x / horiz, v.co.y / horiz
+        else:
+            nx, ny = 0.0, 0.0
+        p = Vector((nx * r * xy_scale, ny * r * xy_scale, z))
+        p = rot_mat @ p
+        v.co = Vector((p.x + ox, p.y + oy, p.z + oz))
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    if material:
+        obj.data.materials.append(material)
+    return obj
+
+
+def _png_chunk(tag: bytes, data: bytes) -> bytes:
+    return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+
+def write_rgba_png(path: Path, width: int, height: int, pixels: List[Tuple[int, int, int, int]]) -> None:
+    raw = bytearray()
+    for y in range(height):
+        raw.append(0)
+        row_start = y * width
+        for x in range(width):
+            r, g, b, a = pixels[row_start + x]
+            raw.extend((r, g, b, a))
+    ihdr = struct.pack("!IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    idat = zlib.compress(bytes(raw), level=9)
+    png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", idat) + _png_chunk(b"IEND", b"")
+    path.write_bytes(png)
+
+
+def load_body_alpha_mask(body_png_path: Path) -> List[bool]:
+    img = bpy.data.images.load(str(body_png_path), check_existing=False)
+    try:
+        w, h = img.size[0], img.size[1]
+        raw = list(img.pixels[:])
+        # Blender image pixels are bottom-to-top; convert to top-to-bottom row index
+        mask = [False] * (w * h)
+        for y in range(h):
+            src_y = h - 1 - y
+            for x in range(w):
+                a = raw[(src_y * w + x) * 4 + 3]
+                mask[y * w + x] = a >= 0.5
+        return mask
+    finally:
+        bpy.data.images.remove(img)
+
+
+def project_head_point(
+    scene: bpy.types.Scene,
+    cam: bpy.types.Object,
+    head_mat: Matrix,
+    local_pt: Tuple[float, float, float],
+) -> Tuple[int, int, float, float]:
+    world_pt = head_mat @ Vector(local_pt)
+    co = world_to_camera_view(scene, cam, world_pt)
+    fx = co.x * (CANVAS_W - 1)
+    fy = (1.0 - co.y) * (CANVAS_H - 1)
+    return int(round(fx)), int(round(fy)), fx, fy
+
+
+def stamp_face_png(
+    out_path: Path,
+    scene: bpy.types.Scene,
+    cam: bpy.types.Object,
+    head_joint: bpy.types.Object,
+    body_png_path: Path,
+    is_back: bool,
+    is_closed_eyes: bool,
+    frame_label: str,
+) -> None:
+    pixels: List[Tuple[int, int, int, int]] = [(0, 0, 0, 0)] * (CANVAS_W * CANVAS_H)
+    if is_back:
+        write_rgba_png(out_path, CANVAS_W, CANVAS_H, pixels)
+        return
+
+    mask = load_body_alpha_mask(body_png_path)
+
+    def inside_body(x: int, y: int) -> bool:
+        return 0 <= x < CANVAS_W and 0 <= y < CANVAS_H and mask[y * CANVAS_W + x]
+
+    def set_px(x: int, y: int, rgb: Tuple[int, int, int]) -> bool:
+        if inside_body(x, y):
+            pixels[y * CANVAS_W + x] = (rgb[0], rgb[1], rgb[2], 255)
+            return True
+        return False
+
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    head_mat = head_joint.evaluated_get(depsgraph).matrix_world.copy()
+
+    # Anchor points on the front center of the rounded HeadJoint oval (local +Y = face forward)
+    # Slightly below brow (z=0.088) so hair fringes and kettle-helm brims never overlap the eyes.
+    p1x, p1y, f1x, f1y = project_head_point(scene, cam, head_mat, (-0.038, 0.100, 0.088))
+    p2x, p2y, f2x, f2y = project_head_point(scene, cam, head_mat, (0.036, 0.100, 0.088))
+    cx, cy, _, _ = project_head_point(scene, cam, head_mat, (0.0, 0.104, 0.088))
+
+    # Sort viewer-left eye first
+    if (f1x, f1y) <= (f2x, f2y):
+        lx, ly, rx, ry = p1x, p1y, p2x, p2y
+    else:
+        lx, ly, rx, ry = p2x, p2y, p1x, p1y
+
+    # Pull eyes inside opaque body alpha if a grazing angle clipped one
+    def snap_inside(x: int, y: int) -> Tuple[int, int]:
+        if inside_body(x, y):
+            return x, y
+        for step in (1, 2):
+            for dx, dy in ((0, 0), (-1 if x > cx else 1, 0), (0, -1 if y > cy else 1), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx * step, y + dy * step
+                if inside_body(nx, ny):
+                    return nx, ny
+        return cx, cy
+
+    lx, ly = snap_inside(lx, ly)
+    rx, ry = snap_inside(rx, ry)
+
+    # Gently calm the isometric vertical eye tilt so both eyes sit on a natural 0-1 px slope (never a steep 2 px slant)
+    if not is_closed_eyes and abs(ry - ly) > 1:
+        mid_y = (ly + ry) // 2
+        if inside_body(lx, mid_y) and inside_body(rx, mid_y):
+            ly = mid_y
+            ry = mid_y
+        elif ry < ly and inside_body(rx, ly - 1):
+            ry = ly - 1
+        elif ly < ry and inside_body(lx, ry - 1):
+            ly = ry - 1
+
+    # Guarantee crisp visual separation between the two eyes in 3/4 view (at least 1 skin px gap)
+    if rx - lx < 2:
+        if inside_body(lx - 1, ly) and (rx - (lx - 1)) >= 2:
+            lx -= 1
+        elif inside_body(rx + 1, ry) and ((rx + 1) - lx) >= 2:
+            rx += 1
+        elif inside_body(lx - 1, ly) and inside_body(rx + 1, ry):
+            lx -= 1
+            rx += 1
+
+    # Keep eyes away from the outer silhouette edge so warm skin surrounds them cleanly
+    if not inside_body(lx - 1, ly) and inside_body(lx + 1, ly) and (rx - (lx + 1)) >= 2:
+        lx += 1
+    if not inside_body(rx + 1, ry) and inside_body(rx - 1, ry) and ((rx - 1) - lx) >= 2:
+        rx -= 1
+
+    stamped: List[Tuple[int, int]] = []
+    if is_closed_eyes:
+        # Sleep / collapsed: calm closed horizontal eyelids (1-2 px each, non-touching)
+        for ex, ey in ((lx, ly), (rx, ry)):
+            if set_px(ex, ey, EYE_RGB):
+                stamped.append((ex, ey))
+        # Extend outer eyelid pixel if it doesn't touch the other eye or silhouette edge
+        if inside_body(lx - 1, ly) and abs((lx - 1) - rx) >= 2:
+            if set_px(lx - 1, ly, EYE_RGB):
+                stamped.append((lx - 1, ly))
+        if inside_body(rx + 1, ry) and abs((rx + 1) - lx) >= 2:
+            if set_px(rx + 1, ry, EYE_RGB):
+                stamped.append((rx + 1, ry))
+    else:
+        # Awake SE front-facing poses: crisp 1x2 px dark-umber expressive eyes
+        for ex, ey in ((lx, ly), (rx, ry)):
+            if set_px(ex, ey, EYE_RGB):
+                stamped.append((ex, ey))
+            if set_px(ex, ey + 1, EYE_RGB):
+                stamped.append((ex, ey + 1))
+            elif set_px(ex, ey - 1, EYE_RGB):
+                stamped.append((ex, ey - 1))
+
+    write_rgba_png(out_path, CANVAS_W, CANVAS_H, pixels)
+    print(f"  FACE {frame_label}: L=({lx},{ly}) R=({rx},{ry}) C=({cx},{cy}) px={len(stamped)} closed={is_closed_eyes}")
 
 
 def create_empty(name: str, location: Tuple[float, float, float], parent: bpy.types.Object | None = None) -> bpy.types.Object:
@@ -303,7 +564,8 @@ def build_rig() -> Tuple[Dict[str, bpy.types.Object], Dict[str, List[bpy.types.O
 
     layers: Dict[str, List[bpy.types.Object]] = {
         "shadow": [], "body": [], "trousers": [], "tunic": [],
-        "hair_short": [], "hair_long": [], "tabard": [],
+        "hair_short": [], "hair_long": [], "hair_ponytail": [], "hair_curls": [], "hair_mohawk": [],
+        "beard": [], "tabard": [],
         "helm_iron": [], "armour_coat": [],
         "tool_pickaxe": [], "weapon_blade": [], "weapon_bow": [],
     }
@@ -319,66 +581,103 @@ def build_rig() -> Tuple[Dict[str, bpy.types.Object], Dict[str, List[bpy.types.O
     shad.scale = (1.05, 0.92, 1.0)
     attach("shadow", shad, root, mat_shadow)
 
-    # --- LAYER 1: Base Body (skin head/neck/forearms + boots) ---
-    attach("body", create_box("Body_Head", (0.184, 0.186, 0.204), offset=(0.0, 0.0, 0.100), taper_top=(0.94, 0.94), taper_bot=(0.82, 0.86), bevel=0.036, material=mat_neutral_skin), head_j, mat_neutral_skin)
-    attach("body", create_box("Body_Nose", (0.034, 0.042, 0.042), offset=(0.0, 0.098, 0.094), bevel=0.008, material=mat_neutral_skin), head_j, mat_neutral_skin)
-    attach("body", create_cylinder("Body_Neck", 0.056, 0.068, 0.075, segments=8, offset=(0.0, 0.0, 0.005), material=mat_neutral_skin), head_j, mat_neutral_skin)
-    attach("body", create_box("Body_Core", (0.195, 0.14, 0.265), offset=(0.0, 0.0, 0.135), taper_top=(1.08, 1.05), taper_bot=(0.90, 0.92), bevel=0.02, material=mat_neutral_skin), torso, mat_neutral_skin)
+    # --- LAYER 1: Base Body (subtly rounded oval head/neck/limbs + rounded leather boots) ---
+    attach("body", create_ellipsoid("Body_Head", (0.104, 0.106, 0.114), offset=(0.0, 0.0, 0.108), segments=14, rings=10, taper_bottom=0.84, material=mat_neutral_skin), head_j, mat_neutral_skin)
+    attach("body", create_ellipsoid("Body_Nose", (0.017, 0.019, 0.021), offset=(0.0, 0.100, 0.096), segments=8, rings=6, material=mat_neutral_skin), head_j, mat_neutral_skin)
+    attach("body", create_ellipsoid("Body_EarL", (0.018, 0.015, 0.025), offset=(-0.098, 0.004, 0.104), segments=8, rings=6, material=mat_neutral_skin), head_j, mat_neutral_skin)
+    attach("body", create_ellipsoid("Body_EarR", (0.018, 0.015, 0.025), offset=(0.098, 0.004, 0.104), segments=8, rings=6, material=mat_neutral_skin), head_j, mat_neutral_skin)
+    attach("body", create_cylinder("Body_Neck", 0.044, 0.056, 0.078, segments=10, offset=(0.0, 0.0, 0.008), material=mat_neutral_skin), head_j, mat_neutral_skin)
+    attach("body", create_ellipsoid("Body_Core", (0.108, 0.078, 0.145), offset=(0.0, 0.0, 0.135), segments=12, rings=8, taper_bottom=0.88, material=mat_neutral_skin), torso, mat_neutral_skin)
     for side, knee in [("L", knee_l), ("R", knee_r)]:
-        attach("body", create_box(f"Body_BootCalf{side}", (0.092, 0.098, 0.155), offset=(0.0, 0.0, -0.072), taper_top=(1.08, 1.08), taper_bot=(0.92, 0.92), bevel=0.014, material=mat_boots), knee, mat_boots)
-        attach("body", create_box(f"Body_BootFoot{side}", (0.098, 0.152, 0.058), offset=(0.0, 0.034, -0.142), taper_top=(0.90, 0.86), bevel=0.012, material=mat_boots), knee, mat_boots)
+        attach("body", create_capsule(f"Body_BootCalf{side}", 0.052, 0.046, 0.145, offset=(0.0, 0.0, -0.072), segments=10, material=mat_boots), knee, mat_boots)
+        attach("body", create_ellipsoid(f"Body_BootFoot{side}", (0.052, 0.080, 0.033), offset=(0.0, 0.032, -0.140), segments=10, rings=8, material=mat_boots), knee, mat_boots)
     for side, sh, elb in [("L", sh_l, elb_l), ("R", sh_r, elb_r)]:
-        attach("body", create_box(f"Body_UpperArm{side}", (0.082, 0.084, 0.148), offset=(0.0, 0.0, -0.065), taper_top=(1.08, 1.08), taper_bot=(0.92, 0.92), bevel=0.014, material=mat_neutral_skin), sh, mat_neutral_skin)
-        attach("body", create_box(f"Body_Forearm{side}", (0.074, 0.078, 0.128), offset=(0.0, 0.0, -0.055), taper_top=(1.0, 1.0), taper_bot=(0.88, 0.88), bevel=0.012, material=mat_neutral_skin), elb, mat_neutral_skin)
-        attach("body", create_box(f"Body_Hand{side}", (0.078, 0.082, 0.068), offset=(0.0, 0.012, -0.115), bevel=0.014, material=mat_boots), elb, mat_boots)
+        attach("body", create_capsule(f"Body_UpperArm{side}", 0.046, 0.040, 0.128, offset=(0.0, 0.0, -0.064), segments=10, material=mat_neutral_skin), sh, mat_neutral_skin)
+        attach("body", create_capsule(f"Body_Forearm{side}", 0.040, 0.036, 0.112, offset=(0.0, 0.0, -0.054), segments=10, material=mat_neutral_skin), elb, mat_neutral_skin)
+        attach("body", create_ellipsoid(f"Body_Hand{side}", (0.042, 0.044, 0.038), offset=(0.0, 0.012, -0.115), segments=10, rings=8, material=mat_boots), elb, mat_boots)
 
-    # --- LAYER 2: Trousers (tinted by LookPalettes.SecondaryOf) ---
-    attach("trousers", create_box("Trousers_Pelvis", (0.215, 0.155, 0.105), offset=(0.0, 0.0, 0.0), taper_top=(0.96, 0.96), taper_bot=(0.92, 0.92), bevel=0.02, material=mat_neutral_cloth), pelvis, mat_neutral_cloth)
+    # --- LAYER 2: Trousers (rounded capsule legs, tinted by LookPalettes.SecondaryOf) ---
+    attach("trousers", create_ellipsoid("Trousers_Pelvis", (0.116, 0.084, 0.068), offset=(0.0, 0.0, 0.002), segments=12, rings=8, material=mat_neutral_cloth), pelvis, mat_neutral_cloth)
     for side, hip in [("L", hip_l), ("R", hip_r)]:
-        attach("trousers", create_box(f"Trousers_Thigh{side}", (0.102, 0.108, 0.188), offset=(0.0, 0.0, -0.065), taper_top=(1.06, 1.06), taper_bot=(0.92, 0.92), bevel=0.016, material=mat_neutral_cloth), hip, mat_neutral_cloth)
+        attach("trousers", create_capsule(f"Trousers_Thigh{side}", 0.056, 0.048, 0.165, offset=(0.0, 0.0, -0.065), segments=10, material=mat_neutral_cloth), hip, mat_neutral_cloth)
 
-    # --- LAYER 3: Tactics Ogre Tunic, Shoulder Mantle & Waist Belt (tinted by LookPalettes.PrimaryOf) ---
-    attach("tunic", create_box("Tunic_Chest", (0.245, 0.175, 0.255), offset=(0.0, 0.0, 0.14), taper_top=(1.12, 1.05), taper_bot=(0.86, 0.90), bevel=0.02, material=mat_neutral_cloth), torso, mat_neutral_cloth)
-    attach("tunic", create_box("Tunic_Skirt", (0.242, 0.186, 0.155), offset=(0.0, 0.0, -0.03), taper_top=(0.88, 0.86), taper_bot=(1.18, 1.16), bevel=0.015, material=mat_neutral_cloth), pelvis, mat_neutral_cloth)
-    attach("tunic", create_box("Tunic_Mantle", (0.345, 0.222, 0.102), offset=(0.0, -0.018, 0.238), taper_top=(0.86, 0.85), taper_bot=(1.08, 1.08), bevel=0.024, material=mat_neutral_cloth), torso, mat_neutral_cloth)
-    cape_back = create_box("Tunic_CapeBack", (0.255, 0.06, 0.235), offset=(0.0, -0.105, 0.12), taper_top=(0.90, 0.85), taper_bot=(1.18, 1.0), bevel=0.012, material=mat_neutral_cloth)
-    cape_back.rotation_euler = Euler((math.radians(10.0), 0.0, 0.0), "XYZ")
-    attach("tunic", cape_back, torso, mat_neutral_cloth)
+    # --- LAYER 3: Rounded Tactics Ogre Tunic, Sloping Mantle & Waist Belt (tinted by LookPalettes.PrimaryOf) ---
+    attach("tunic", create_ellipsoid("Tunic_Chest", (0.138, 0.098, 0.148), offset=(0.0, 0.0, 0.142), segments=14, rings=10, taper_bottom=0.86, material=mat_neutral_cloth), torso, mat_neutral_cloth)
+    attach("tunic", create_cylinder("Tunic_Skirt", 0.114, 0.148, 0.155, segments=14, offset=(0.0, 0.0, -0.030), material=mat_neutral_cloth), pelvis, mat_neutral_cloth)
+    # Rounded sloping shoulder mantle eliminates boxy 90-degree brick shoulders
+    attach("tunic", create_ellipsoid("Tunic_Mantle", (0.184, 0.120, 0.062), offset=(0.0, -0.014, 0.238), segments=14, rings=10, taper_top=0.92, material=mat_neutral_cloth), torso, mat_neutral_cloth)
+    attach("tunic", create_ellipsoid("Tunic_CapeBack", (0.136, 0.038, 0.138), offset=(0.0, -0.102, 0.116), rot_euler=(10.0, 0.0, 0.0), segments=12, rings=8, taper_top=0.84, taper_bottom=1.10, material=mat_neutral_cloth), torso, mat_neutral_cloth)
     for side, sh in [("L", sh_l), ("R", sh_r)]:
-        attach("tunic", create_box(f"Tunic_Sleeve{side}", (0.098, 0.10, 0.125), offset=(0.0, 0.0, -0.045), taper_top=(1.15, 1.12), taper_bot=(0.94, 0.94), bevel=0.014, material=mat_neutral_cloth), sh, mat_neutral_cloth)
-    attach("tunic", create_box("Tunic_Belt", (0.250, 0.188, 0.046), offset=(0.0, 0.0, 0.042), bevel=0.008, material=mat_belt), pelvis, mat_belt)
-    attach("tunic", create_box("Tunic_Buckle", (0.065, 0.034, 0.052), offset=(0.0, 0.096, 0.042), bevel=0.005, material=mat_brass), pelvis, mat_brass)
+        attach("tunic", create_capsule(f"Tunic_Sleeve{side}", 0.056, 0.048, 0.108, offset=(0.0, 0.0, -0.042), segments=10, material=mat_neutral_cloth), sh, mat_neutral_cloth)
+    attach("tunic", create_cylinder("Tunic_Belt", 0.128, 0.130, 0.044, segments=14, offset=(0.0, 0.0, 0.042), material=mat_belt), pelvis, mat_belt)
+    attach("tunic", create_box("Tunic_Buckle", (0.062, 0.034, 0.048), offset=(0.0, 0.114, 0.042), bevel=0.006, material=mat_brass), pelvis, mat_brass)
 
-    # --- LAYER 4A: Short Adventurer Hair (leaves 3/4 face & eyes crisp and clear) ---
-    attach("hair_short", create_box("HairShort_Crown", (0.196, 0.200, 0.088), offset=(0.0, -0.010, 0.178), taper_top=(0.88, 0.88), taper_bot=(1.02, 1.02), bevel=0.026, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
-    attach("hair_short", create_box("HairShort_Back", (0.194, 0.092, 0.140), offset=(0.0, -0.072, 0.108), taper_top=(0.96, 1.0), taper_bot=(0.88, 0.92), bevel=0.02, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
-    attach("hair_short", create_box("HairShort_Fringe", (0.145, 0.036, 0.032), offset=(0.0, 0.086, 0.172), bevel=0.008, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    # --- LAYER 4A: Short Adventurer Hair (crop / side-part: rounded dome + side-swept fringe cleanly above eye line) ---
+    attach("hair_short", create_ellipsoid("HairShort_Crown", (0.112, 0.114, 0.066), offset=(0.0, -0.010, 0.180), segments=14, rings=8, taper_top=0.90, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    attach("hair_short", create_ellipsoid("HairShort_Back", (0.108, 0.072, 0.094), offset=(0.0, -0.056, 0.108), segments=12, rings=8, taper_bottom=0.88, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    attach("hair_short", create_ellipsoid("HairShort_Fringe", (0.086, 0.032, 0.024), offset=(-0.012, 0.076, 0.174), rot_euler=(0.0, 6.0, 0.0), segments=10, rings=6, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
 
-    # --- LAYER 4B: Long Flowing Adventurer Hair (swept behind cheeks so face reads cleanly) ---
-    attach("hair_long", create_box("HairLong_Crown", (0.206, 0.210, 0.096), offset=(0.0, 0.002, 0.180), taper_top=(0.88, 0.88), taper_bot=(1.04, 1.04), bevel=0.026, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
-    attach("hair_long", create_box("HairLong_LocksBack", (0.222, 0.105, 0.235), offset=(0.0, -0.078, 0.062), taper_top=(0.92, 0.95), taper_bot=(1.15, 1.0), bevel=0.022, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
-    attach("hair_long", create_box("HairLong_SideL", (0.052, 0.080, 0.165), offset=(-0.096, -0.028, 0.088), bevel=0.012, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
-    attach("hair_long", create_box("HairLong_SideR", (0.052, 0.080, 0.165), offset=(0.096, -0.028, 0.088), bevel=0.012, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    # --- LAYER 4B: Long Flowing Hair (long / braids: rounded crown + flowing back mass + outer cheek locks) ---
+    attach("hair_long", create_ellipsoid("HairLong_Crown", (0.115, 0.116, 0.070), offset=(0.0, -0.008, 0.182), segments=14, rings=8, taper_top=0.90, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    attach("hair_long", create_ellipsoid("HairLong_LocksBack", (0.122, 0.078, 0.145), offset=(0.0, -0.066, 0.054), segments=12, rings=10, taper_top=0.88, taper_bottom=1.08, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    attach("hair_long", create_capsule("HairLong_SideL", 0.029, 0.024, 0.155, offset=(-0.104, -0.020, 0.068), rot_euler=(6.0, 4.0, 0.0), segments=8, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    attach("hair_long", create_capsule("HairLong_SideR", 0.029, 0.024, 0.155, offset=(0.104, -0.020, 0.068), rot_euler=(6.0, -4.0, 0.0), segments=8, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
 
-    # --- LAYER 5: Guild Tabard (navy surcoat front/back sash draping cleanly over tunic & cuirass) ---
-    attach("tabard", create_box("Tabard_Front", (0.150, 0.040, 0.35), offset=(0.0, 0.114, 0.11), taper_top=(0.94, 1.0), taper_bot=(1.08, 1.0), bevel=0.008, material=mat_guild_navy), torso, mat_guild_navy)
-    attach("tabard", create_box("Tabard_Back", (0.160, 0.040, 0.35), offset=(0.0, -0.120, 0.11), taper_top=(0.94, 1.0), taper_bot=(1.08, 1.0), bevel=0.008, material=mat_guild_navy), torso, mat_guild_navy)
-    attach("tabard", create_box("Tabard_CrestF", (0.072, 0.024, 0.084), offset=(0.0, 0.132, 0.165), bevel=0.006, material=mat_brass), torso, mat_brass)
-    attach("tabard", create_box("Tabard_CrestB", (0.072, 0.024, 0.084), offset=(0.0, -0.138, 0.165), bevel=0.006, material=mat_brass), torso, mat_brass)
+    # --- LAYER 4C: Ponytail / Bun (sleek rounded crown + brass hair tie + arching tapered ponytail) ---
+    attach("hair_ponytail", create_ellipsoid("HairPony_Crown", (0.111, 0.112, 0.066), offset=(0.0, -0.008, 0.180), segments=14, rings=8, taper_top=0.90, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    attach("hair_ponytail", create_ellipsoid("HairPony_Back", (0.104, 0.066, 0.088), offset=(0.0, -0.056, 0.116), segments=12, rings=8, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    attach("hair_ponytail", create_ellipsoid("HairPony_Band", (0.036, 0.028, 0.032), offset=(0.0, -0.118, 0.132), segments=8, rings=6, material=mat_brass), head_j, mat_brass)
+    attach("hair_ponytail", create_capsule("HairPony_Tail", 0.042, 0.022, 0.185, offset=(0.0, -0.168, 0.052), rot_euler=(28.0, 0.0, 0.0), segments=10, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
 
-    # --- LAYER 6: Modular Armour / Coat Overlay (neutral pauldrons & breastplate tinted by Worn.Body) ---
-    attach("armour_coat", create_box("Armour_Cuirass", (0.275, 0.200, 0.235), offset=(0.0, 0.0, 0.155), taper_top=(1.10, 1.05), taper_bot=(0.88, 0.90), bevel=0.024, material=mat_neutral_metal), torso, mat_neutral_metal)
-    attach("armour_coat", create_box("Armour_PauldronL", (0.135, 0.150, 0.118), offset=(-0.032, 0.0, 0.022), taper_top=(0.86, 0.88), taper_bot=(1.12, 1.12), bevel=0.022, material=mat_neutral_metal), sh_l, mat_neutral_metal)
-    attach("armour_coat", create_box("Armour_PauldronR", (0.135, 0.150, 0.118), offset=(0.032, 0.0, 0.022), taper_top=(0.86, 0.88), taper_bot=(1.12, 1.12), bevel=0.022, material=mat_neutral_metal), sh_r, mat_neutral_metal)
-    attach("armour_coat", create_box("Armour_Trim", (0.260, 0.195, 0.042), offset=(0.0, 0.0, 0.048), bevel=0.006, material=mat_brass), pelvis, mat_brass)
+    # --- LAYER 4D: Curls / Coils (cluster of soft rounded puffs framing crown & temples, face open) ---
+    attach("hair_curls", create_ellipsoid("HairCurls_Top", (0.112, 0.114, 0.068), offset=(0.0, -0.008, 0.186), segments=12, rings=8, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    curl_specs = [
+        ("C1", (0.054, 0.052, 0.048), (-0.070, 0.028, 0.190)),
+        ("C2", (0.056, 0.054, 0.050), (0.062, 0.030, 0.192)),
+        ("C3", (0.060, 0.058, 0.056), (0.0, -0.012, 0.218)),
+        ("C4", (0.052, 0.054, 0.052), (-0.098, -0.014, 0.156)),
+        ("C5", (0.052, 0.054, 0.052), (0.098, -0.014, 0.156)),
+        ("C6", (0.056, 0.058, 0.056), (-0.068, -0.078, 0.132)),
+        ("C7", (0.056, 0.058, 0.056), (0.068, -0.078, 0.132)),
+        ("C8", (0.064, 0.056, 0.062), (0.0, -0.092, 0.096)),
+    ]
+    for cname, radii, off in curl_specs:
+        attach("hair_curls", create_ellipsoid(f"HairCurls_{cname}", radii, offset=off, segments=10, rings=7, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
 
-    # --- LAYER 7: Modular Iron Kettle-Helm (neutral steel dome + brass band so Worn.Head tints cleanly) ---
-    attach("helm_iron", create_cylinder("Helm_Dome", 0.076, 0.114, 0.130, segments=10, offset=(0.0, 0.0, 0.190), material=mat_neutral_metal), head_j, mat_neutral_metal)
-    attach("helm_iron", create_cylinder("Helm_Crown", 0.026, 0.076, 0.042, segments=10, offset=(0.0, 0.0, 0.264), material=mat_neutral_metal), head_j, mat_neutral_metal)
-    attach("helm_iron", create_cylinder("Helm_Brim", 0.118, 0.140, 0.036, segments=12, offset=(0.0, 0.0, 0.140), material=mat_neutral_metal), head_j, mat_neutral_metal)
-    attach("helm_iron", create_cylinder("Helm_BrassBand", 0.118, 0.122, 0.026, segments=10, offset=(0.0, 0.0, 0.158), material=mat_brass), head_j, mat_brass)
-    attach("helm_iron", create_box("Helm_Nasal", (0.028, 0.034, 0.078), offset=(0.0, 0.110, 0.116), bevel=0.004, material=mat_neutral_metal), head_j, mat_neutral_metal)
-    attach("helm_iron", create_box("Helm_NeckGuard", (0.172, 0.055, 0.072), offset=(0.0, -0.088, 0.098), taper_top=(0.9, 1.0), taper_bot=(1.08, 1.0), bevel=0.008, material=mat_neutral_metal), head_j, mat_neutral_metal)
+    # --- LAYER 4E: Mohawk (sculpted tapered central crest over shaved crown sides) ---
+    mohawk_specs = [
+        ("M1", (0.030, 0.044, 0.054), (0.0, 0.052, 0.228), (-18.0, 0.0, 0.0)),
+        ("M2", (0.034, 0.052, 0.066), (0.0, 0.008, 0.246), (-6.0, 0.0, 0.0)),
+        ("M3", (0.032, 0.052, 0.060), (0.0, -0.046, 0.228), (18.0, 0.0, 0.0)),
+        ("M4", (0.028, 0.046, 0.050), (0.0, -0.088, 0.178), (48.0, 0.0, 0.0)),
+        ("M5", (0.024, 0.040, 0.046), (0.0, -0.104, 0.120), (74.0, 0.0, 0.0)),
+    ]
+    for mname, radii, off, reul in mohawk_specs:
+        attach("hair_mohawk", create_ellipsoid(f"HairMohawk_{mname}", radii, offset=off, rot_euler=reul, segments=10, rings=7, taper_top=0.65, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+
+    # --- LAYER 4F: Beard & Moustache (snug lower jaw beard & moustache leaving crisp cheek skin under eyes) ---
+    attach("beard", create_ellipsoid("Beard_Jaw", (0.082, 0.062, 0.056), offset=(0.0, 0.046, 0.020), segments=12, rings=8, taper_bottom=0.68, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+    attach("beard", create_ellipsoid("Beard_Moustache", (0.054, 0.024, 0.016), offset=(0.0, 0.094, 0.048), segments=10, rings=6, material=mat_neutral_cloth), head_j, mat_neutral_cloth)
+
+    # --- LAYER 5: Guild Tabard (navy surcoat front/back sash draping cleanly over rounded tunic & cuirass) ---
+    attach("tabard", create_box("Tabard_Front", (0.148, 0.042, 0.34), offset=(0.0, 0.118, 0.112), taper_top=(0.92, 1.0), taper_bot=(1.08, 1.0), bevel=0.012, material=mat_guild_navy), torso, mat_guild_navy)
+    attach("tabard", create_box("Tabard_Back", (0.156, 0.042, 0.34), offset=(0.0, -0.122, 0.112), taper_top=(0.92, 1.0), taper_bot=(1.08, 1.0), bevel=0.012, material=mat_guild_navy), torso, mat_guild_navy)
+    attach("tabard", create_box("Tabard_CrestF", (0.072, 0.024, 0.082), offset=(0.0, 0.136, 0.165), bevel=0.008, material=mat_brass), torso, mat_brass)
+    attach("tabard", create_box("Tabard_CrestB", (0.072, 0.024, 0.082), offset=(0.0, -0.140, 0.165), bevel=0.008, material=mat_brass), torso, mat_brass)
+
+    # --- LAYER 6: Modular Armour / Coat Overlay (curved breastplate + dome-rounded pauldrons tinted by Worn.Body) ---
+    attach("armour_coat", create_ellipsoid("Armour_Cuirass", (0.152, 0.110, 0.136), offset=(0.0, 0.0, 0.154), segments=14, rings=10, taper_bottom=0.88, material=mat_neutral_metal), torso, mat_neutral_metal)
+    attach("armour_coat", create_ellipsoid("Armour_PauldronL", (0.078, 0.084, 0.068), offset=(-0.032, 0.0, 0.024), rot_euler=(0.0, 14.0, 0.0), segments=12, rings=8, material=mat_neutral_metal), sh_l, mat_neutral_metal)
+    attach("armour_coat", create_ellipsoid("Armour_PauldronR", (0.078, 0.084, 0.068), offset=(0.032, 0.0, 0.024), rot_euler=(0.0, -14.0, 0.0), segments=12, rings=8, material=mat_neutral_metal), sh_r, mat_neutral_metal)
+    attach("armour_coat", create_cylinder("Armour_Trim", 0.136, 0.140, 0.042, segments=14, offset=(0.0, 0.0, 0.048), material=mat_brass), pelvis, mat_brass)
+
+    # --- LAYER 7: Modular Iron Kettle-Helm (rounded dome raised cleanly so SE eyes pop beneath brim) ---
+    attach("helm_iron", create_ellipsoid("Helm_Dome", (0.118, 0.120, 0.086), offset=(0.0, -0.004, 0.210), segments=14, rings=10, taper_top=0.82, material=mat_neutral_metal), head_j, mat_neutral_metal)
+    attach("helm_iron", create_ellipsoid("Helm_Crown", (0.036, 0.036, 0.028), offset=(0.0, 0.0, 0.286), segments=10, rings=6, material=mat_neutral_metal), head_j, mat_neutral_metal)
+    attach("helm_iron", create_cylinder("Helm_Brim", 0.128, 0.152, 0.032, segments=14, offset=(0.0, -0.002, 0.172), material=mat_neutral_metal), head_j, mat_neutral_metal)
+    attach("helm_iron", create_cylinder("Helm_BrassBand", 0.126, 0.130, 0.024, segments=14, offset=(0.0, -0.002, 0.186), material=mat_brass), head_j, mat_brass)
+    attach("helm_iron", create_box("Helm_Nasal", (0.020, 0.026, 0.038), offset=(0.0, 0.112, 0.146), bevel=0.004, material=mat_neutral_metal), head_j, mat_neutral_metal)
+    attach("helm_iron", create_ellipsoid("Helm_NeckGuard", (0.098, 0.038, 0.046), offset=(0.0, -0.092, 0.106), segments=10, rings=6, material=mat_neutral_metal), head_j, mat_neutral_metal)
 
     # --- LAYER 8A: Delver's Pickaxe (HandR, angled cleanly outside torso silhouette) ---
     pick_piv = create_empty("PickPivot", (0.082, 0.055, 0.005), parent=hand_r)
@@ -573,6 +872,10 @@ def main() -> int:
         ("tunic", ["body", "trousers"]),
         ("hair_short", ["body", "trousers", "tunic"]),
         ("hair_long", ["body", "trousers", "tunic"]),
+        ("hair_ponytail", ["body", "trousers", "tunic"]),
+        ("hair_curls", ["body", "trousers", "tunic"]),
+        ("hair_mohawk", ["body", "trousers", "tunic"]),
+        ("beard", ["body", "trousers", "tunic"]),
         ("tabard", ["body", "trousers", "tunic"]),
         ("armour_coat", ["body", "trousers", "tunic"]),
         ("helm_iron", ["body", "trousers", "tunic", "armour_coat"]),
@@ -582,21 +885,42 @@ def main() -> int:
     ]
 
     scene = bpy.context.scene
+    cam = scene.camera
+    face_dir = out_dir / "face"
+    face_dir.mkdir(parents=True, exist_ok=True)
     frame_global = 0
     for angle_name, facing_deg in angle_specs:
+        is_back = angle_name == "ne"
         for anim_name, frame_count in anim_specs:
+            is_closed_eyes = anim_name in ("sleep", "collapsed")
             for f_idx in range(frame_count):
                 apply_pose(joints, anim_name, f_idx, facing_deg)
                 bpy.context.view_layer.update()
+                body_png = None
                 for layer_name, holdouts in pass_specs:
                     set_layer_pass(layer_name, holdouts, layers, orig_mats, mat_holdout)
                     layer_dir = out_dir / layer_name
                     layer_dir.mkdir(parents=True, exist_ok=True)
-                    scene.render.filepath = str(layer_dir / f"f{frame_global:02d}_{angle_name}_{anim_name}_{f_idx}.png")
+                    frame_path = layer_dir / f"f{frame_global:02d}_{angle_name}_{anim_name}_{f_idx}.png"
+                    scene.render.filepath = str(frame_path)
                     bpy.ops.render.render(write_still=True)
+                    if layer_name == "body":
+                        body_png = frame_path
+                face_path = face_dir / f"f{frame_global:02d}_{angle_name}_{anim_name}_{f_idx}.png"
+                assert body_png is not None
+                stamp_face_png(
+                    face_path,
+                    scene,
+                    cam,
+                    joints["head"],
+                    body_png,
+                    is_back=is_back,
+                    is_closed_eyes=is_closed_eyes,
+                    frame_label=f"f{frame_global:02d}_{angle_name}_{anim_name}_{f_idx}",
+                )
                 frame_global += 1
 
-    print(f"BLENDER_RIG_OK: rendered {frame_global} frames x {len(pass_specs)} passes -> {out_dir}")
+    print(f"BLENDER_RIG_OK: rendered {frame_global} frames x {len(pass_specs) + 1} passes -> {out_dir}")
     return 0
 
 

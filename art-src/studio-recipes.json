@@ -92,6 +92,66 @@
           ]
         },
         {
+          "id": "crawler_hair_ponytail",
+          "output": "art-src/crawlers/crawler_hair_ponytail.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "hair_ponytail", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_hair_curls",
+          "output": "art-src/crawlers/crawler_hair_curls.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "hair_curls", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_hair_mohawk",
+          "output": "art-src/crawlers/crawler_hair_mohawk.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "hair_mohawk", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }
+          ]
+        },
+        {
+          "id": "crawler_beard",
+          "output": "art-src/crawlers/crawler_beard.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "beard", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": true, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "crawler_face",
+          "output": "art-src/crawlers/crawler_face.aseprite",
+          "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,
+          "durationsMs": "@crawlerDurationsMs", "tags": "@crawlerTags",
+          "layers": [
+            { "name": "body", "src": "face", "quantize": false, "alphaThreshold": 128, "stripOrphans": false, "outline": false, "visible": true }
+          ],
+          "lint": [
+            { "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
           "id": "crawler_tabard",
           "output": "art-src/crawlers/crawler_tabard.aseprite",
           "width": 32, "height": 48, "pivot": [16, 44], "frameCount": 28,

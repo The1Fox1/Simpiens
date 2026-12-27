@@ -3,21 +3,24 @@ using Simpiens.Entities;
 using Simpiens.Presentation.Art.Baked;
 using Simpiens.Simulation.Economy;
 using Simpiens.Simulation.Items;
+using Simpiens.Simulation.People;
 
 namespace Simpiens.Presentation.Art.People
 {
     /// <summary>
-    /// Resolved zero-allocation draw payload for one 32x48 modular Tactics Ogre isometric crawler (Epic ART Plan 3, ART-3A).
+    /// Resolved zero-allocation draw payload for one 32x48 modular Tactics Ogre isometric crawler (Epic ART Plan 4 polish).
     /// Sprite indices refer to <see cref="DrawSheet.World"/>; <c>-1</c> omits a layer.
     /// </summary>
     public struct ModularCrawlerDraw
     {
         public int ShadowSprite;
         public int BodySprite;
+        public int FaceSprite;
         public int TrousersSprite;
         public int TunicSprite;
         public int ArmourSprite;
         public int TabardSprite;
+        public int BeardSprite;
         public int HairSprite;
         public int HelmSprite;
         public int HandSprite;
@@ -79,10 +82,15 @@ namespace Simpiens.Presentation.Art.People
         // World sheet sprite indices per frame [0..27]
         private static readonly int[] _shadow;
         private static readonly int[] _body;
+        private static readonly int[] _face;
+        private static readonly int[] _beard;
         private static readonly int[] _trousers;
         private static readonly int[] _tunic;
         private static readonly int[] _hairShort;
         private static readonly int[] _hairLong;
+        private static readonly int[] _hairPonytail;
+        private static readonly int[] _hairCurls;
+        private static readonly int[] _hairMohawk;
         private static readonly int[] _tabard;
         private static readonly int[] _armour;
         private static readonly int[] _helm;
@@ -103,10 +111,15 @@ namespace Simpiens.Presentation.Art.People
         {
             var pack = BakedSprites.Pack;
             if (pack.TryGet(BakedArtManifest.CrawlerBody, out var bodyAsset)
+                && pack.TryGet(BakedArtManifest.CrawlerFace, out var faceAsset)
+                && pack.TryGet(BakedArtManifest.CrawlerBeard, out var beardAsset)
                 && pack.TryGet(BakedArtManifest.CrawlerTrousers, out var trousersAsset)
                 && pack.TryGet(BakedArtManifest.CrawlerTunic, out var tunicAsset)
                 && pack.TryGet(BakedArtManifest.CrawlerHairShort, out var hairShortAsset)
                 && pack.TryGet(BakedArtManifest.CrawlerHairLong, out var hairLongAsset)
+                && pack.TryGet(BakedArtManifest.CrawlerHairPonytail, out var hairPonytailAsset)
+                && pack.TryGet(BakedArtManifest.CrawlerHairCurls, out var hairCurlsAsset)
+                && pack.TryGet(BakedArtManifest.CrawlerHairMohawk, out var hairMohawkAsset)
                 && pack.TryGet(BakedArtManifest.CrawlerTabard, out var tabardAsset)
                 && pack.TryGet(BakedArtManifest.CrawlerArmourCoat, out var armourAsset)
                 && pack.TryGet(BakedArtManifest.CrawlerHelmIron, out var helmAsset)
@@ -116,10 +129,15 @@ namespace Simpiens.Presentation.Art.People
             {
                 _shadow = IndicesOf(bodyAsset.Layer("shadow"));
                 _body = IndicesOf(bodyAsset.Layer("body"));
+                _face = IndicesOf(faceAsset.Layer("body"));
+                _beard = IndicesOf(beardAsset.Layer("body"));
                 _trousers = IndicesOf(trousersAsset.Layer("body"));
                 _tunic = IndicesOf(tunicAsset.Layer("body"));
                 _hairShort = IndicesOf(hairShortAsset.Layer("body"));
                 _hairLong = IndicesOf(hairLongAsset.Layer("body"));
+                _hairPonytail = IndicesOf(hairPonytailAsset.Layer("body"));
+                _hairCurls = IndicesOf(hairCurlsAsset.Layer("body"));
+                _hairMohawk = IndicesOf(hairMohawkAsset.Layer("body"));
                 _tabard = IndicesOf(tabardAsset.Layer("body"));
                 _armour = IndicesOf(armourAsset.Layer("body"));
                 _helm = IndicesOf(helmAsset.Layer("body"));
@@ -207,14 +225,26 @@ namespace Simpiens.Presentation.Art.People
 
             // Look colours (with deterministic Hearthlight fallbacks when a test entity has no CrawlerLook)
             Rgba32 skin, primary, secondary, hair;
-            bool longHair;
+            int selectedHair;
+            bool hasBeard;
             if (entity.Look.IsComplete)
             {
                 skin = LiftTint(LookPalettes.SkinOf(entity.Look), 1.07f);
                 primary = LiftTint(LookPalettes.PrimaryOf(entity.Look), 1.12f, 36);
                 secondary = LiftTint(LookPalettes.SecondaryOf(entity.Look), 1.12f, 36);
                 hair = LiftTint(LookPalettes.HairOf(entity.Look), 1.14f, 44);
-                longHair = (entity.Look.HairStyle & 1) == 1;
+                string hairKey = LookCatalog.Option(LookGene.HairStyle, entity.Look.HairStyle)?.Key;
+                selectedHair = hairKey switch
+                {
+                    "shaved" => -1,
+                    "long" or "braids" => _hairLong[frame],
+                    "ponytail" or "bun" => _hairPonytail[frame],
+                    "curls" or "coils" => _hairCurls[frame],
+                    "mohawk" => _hairMohawk[frame],
+                    _ => _hairShort[frame],
+                };
+                string facialKey = LookCatalog.Option(LookGene.FacialHair, entity.Look.FacialHair)?.Key;
+                hasBeard = facialKey is "beard" or "moustache";
             }
             else
             {
@@ -223,7 +253,14 @@ namespace Simpiens.Presentation.Art.People
                 primary = FallbackTunics[(h / 3u) % (uint)FallbackTunics.Length];
                 secondary = FallbackTrousers[(h / 5u) % (uint)FallbackTrousers.Length];
                 hair = FallbackHair[(h / 7u) % (uint)FallbackHair.Length];
-                longHair = (h & 1u) == 1u;
+                selectedHair = (h & 5u) switch
+                {
+                    0 => _hairShort[frame],
+                    1 => _hairLong[frame],
+                    4 => _hairPonytail[frame],
+                    _ => _hairCurls[frame],
+                };
+                hasBeard = (h & 7u) == 3u;
             }
 
             // Worn gear resolution (table-driven via WornLook.On + ItemArt; zero hardcoded item ids)
@@ -241,8 +278,10 @@ namespace Simpiens.Presentation.Art.People
             }
             else
             {
-                hairSprite = longHair ? _hairLong[frame] : _hairShort[frame];
+                hairSprite = selectedHair;
             }
+            int faceSprite = back ? -1 : _face[frame];
+            int beardSprite = (hasBeard && !back) ? _beard[frame] : -1;
 
             int armourSprite = -1;
             Rgba32 armourTint = White;
@@ -282,10 +321,12 @@ namespace Simpiens.Presentation.Art.People
             {
                 ShadowSprite = ridden ? -1 : _shadow[frame],
                 BodySprite = _body[frame],
+                FaceSprite = faceSprite,
                 TrousersSprite = _trousers[frame],
                 TunicSprite = _tunic[frame],
                 ArmourSprite = armourSprite,
                 TabardSprite = tabardSprite,
+                BeardSprite = beardSprite,
                 HairSprite = hairSprite,
                 HelmSprite = helmSprite,
                 HandSprite = handSprite,
@@ -322,6 +363,8 @@ namespace Simpiens.Presentation.Art.People
 
             bool isGuild = string.Equals(characterId, "guild", StringComparison.OrdinalIgnoreCase);
             bool isTara = string.Equals(characterId, "tara", StringComparison.OrdinalIgnoreCase);
+            bool isBob = string.Equals(characterId, "bob", StringComparison.OrdinalIgnoreCase);
+            bool isScout = string.Equals(characterId, "scout", StringComparison.OrdinalIgnoreCase);
             uint h = 2166136261u;
             if (!string.IsNullOrEmpty(characterId))
                 for (int i = 0; i < characterId.Length; i++) h = (h ^ characterId[i]) * 16777619u;
@@ -334,16 +377,23 @@ namespace Simpiens.Presentation.Art.People
             bool armoured = isGuild || pose == AgentVisualState.Defiant;
             bool hasHelm = isGuild;
             int handSprite = isGuild ? _blade[frame] : (pose == AgentVisualState.Harvesting ? _pickaxe[frame] : -1);
+            int hairSprite = hasHelm ? -1
+                : isTara ? _hairLong[frame]
+                : isScout ? _hairPonytail[frame]
+                : isBob ? _hairShort[frame]
+                : (h % 3u) switch { 0 => _hairShort[frame], 1 => _hairCurls[frame], _ => _hairPonytail[frame] };
 
             draw = new ModularCrawlerDraw
             {
                 ShadowSprite = _shadow[frame],
                 BodySprite = _body[frame],
+                FaceSprite = _face[frame],
                 TrousersSprite = _trousers[frame],
                 TunicSprite = _tunic[frame],
                 ArmourSprite = armoured ? _armour[frame] : -1,
                 TabardSprite = isGuild ? _tabard[frame] : -1,
-                HairSprite = hasHelm ? -1 : (isTara ? _hairLong[frame] : _hairShort[frame]),
+                BeardSprite = isBob ? _beard[frame] : -1,
+                HairSprite = hairSprite,
                 HelmSprite = hasHelm ? _helm[frame] : -1,
                 HandSprite = handSprite,
                 SkinTint = skin,

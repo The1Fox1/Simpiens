@@ -58,6 +58,61 @@
       "expectedHeight": 48
     },
     {
+      "id": "crawler_hair_ponytail",
+      "source": "crawlers/crawler_hair_ponytail.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["body"],
+      "requiredTags": ["idle_se", "walk_se", "work_se", "seated_se", "sleep_se", "collapsed_se", "idle_ne", "walk_ne", "work_ne", "seated_ne", "sleep_ne", "collapsed_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
+      "id": "crawler_hair_curls",
+      "source": "crawlers/crawler_hair_curls.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["body"],
+      "requiredTags": ["idle_se", "walk_se", "work_se", "seated_se", "sleep_se", "collapsed_se", "idle_ne", "walk_ne", "work_ne", "seated_ne", "sleep_ne", "collapsed_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
+      "id": "crawler_hair_mohawk",
+      "source": "crawlers/crawler_hair_mohawk.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["body"],
+      "requiredTags": ["idle_se", "walk_se", "work_se", "seated_se", "sleep_se", "collapsed_se", "idle_ne", "walk_ne", "work_ne", "seated_ne", "sleep_ne", "collapsed_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
+      "id": "crawler_beard",
+      "source": "crawlers/crawler_beard.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["body"],
+      "requiredTags": ["idle_se", "walk_se", "work_se", "seated_se", "sleep_se", "collapsed_se", "idle_ne", "walk_ne", "work_ne", "seated_ne", "sleep_ne", "collapsed_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
+      "id": "crawler_face",
+      "source": "crawlers/crawler_face.aseprite",
+      "artKey": "",
+      "category": "crawler",
+      "layers": ["body"],
+      "requiredTags": ["idle_se", "walk_se", "work_se", "seated_se", "sleep_se", "collapsed_se", "idle_ne", "walk_ne", "work_ne", "seated_ne", "sleep_ne", "collapsed_ne"],
+      "pivotSlice": "pivot",
+      "expectedWidth": 32,
+      "expectedHeight": 48
+    },
+    {
       "id": "crawler_tabard",
       "source": "crawlers/crawler_tabard.aseprite",
       "artKey": "",

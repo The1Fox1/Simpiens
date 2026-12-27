@@ -283,10 +283,12 @@ namespace Simpiens.Presentation.Cutscenes
                     }
                     Emit(mod.ShadowSprite, White, DrawRole.Shadow);
                     Emit(mod.BodySprite, mod.SkinTint, DrawRole.Crawler);
+                    Emit(mod.FaceSprite, White, DrawRole.Crawler);
                     Emit(mod.TrousersSprite, mod.TrousersTint, DrawRole.Crawler);
                     Emit(mod.TunicSprite, mod.TunicTint, DrawRole.Crawler);
                     Emit(mod.ArmourSprite, mod.ArmourTint, DrawRole.Crawler);
                     Emit(mod.TabardSprite, White, DrawRole.Crawler);
+                    Emit(mod.BeardSprite, mod.HairTint, DrawRole.Crawler);
                     Emit(mod.HairSprite, mod.HairTint, DrawRole.Crawler);
                     Emit(mod.HelmSprite, mod.HelmTint, DrawRole.Crawler);
                     Emit(mod.HandSprite, mod.HandTint, DrawRole.Crawler);

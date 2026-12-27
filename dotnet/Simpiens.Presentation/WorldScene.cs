@@ -527,10 +527,12 @@ namespace Simpiens.Presentation
                 }
 
                 EmitLayer(mod.BodySprite, mod.SkinTint, flashOnHurt: true);
+                EmitLayer(mod.FaceSprite, White, flashOnHurt: false);
                 EmitLayer(mod.TrousersSprite, mod.TrousersTint, flashOnHurt: true);
                 EmitLayer(mod.TunicSprite, mod.TunicTint, flashOnHurt: true);
                 EmitLayer(mod.ArmourSprite, mod.ArmourTint, flashOnHurt: true);
                 EmitLayer(mod.TabardSprite, White, flashOnHurt: true);
+                EmitLayer(mod.BeardSprite, mod.HairTint, flashOnHurt: true);
                 EmitLayer(mod.HairSprite, mod.HairTint, flashOnHurt: true);
                 EmitLayer(mod.HelmSprite, mod.HelmTint, flashOnHurt: true);
                 EmitLayer(mod.HandSprite, mod.HandTint, flashOnHurt: false);

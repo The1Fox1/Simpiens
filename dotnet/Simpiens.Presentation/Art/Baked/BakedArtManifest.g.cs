@@ -7,8 +7,8 @@ namespace Simpiens.Presentation.Art.Baked
 {
     public static class BakedArtManifest
     {
-        public const ulong PackHash = 3030439887276235686UL;
-        public const int AssetCount = 73;
+        public const ulong PackHash = 12297859789330641484UL;
+        public const int AssetCount = 78;
 
         public const string BackdropDeepSeam = "backdrop_deep_seam";
         public const string BackdropOldStair = "backdrop_old_stair";
@@ -21,8 +21,13 @@ namespace Simpiens.Presentation.Art.Baked
         public const string CardMatriarch = "card_matriarch";
         public const string CardStoneBeetle = "card_stone_beetle";
         public const string CrawlerArmourCoat = "crawler_armour_coat";
+        public const string CrawlerBeard = "crawler_beard";
         public const string CrawlerBody = "crawler_body";
+        public const string CrawlerFace = "crawler_face";
+        public const string CrawlerHairCurls = "crawler_hair_curls";
         public const string CrawlerHairLong = "crawler_hair_long";
+        public const string CrawlerHairMohawk = "crawler_hair_mohawk";
+        public const string CrawlerHairPonytail = "crawler_hair_ponytail";
         public const string CrawlerHairShort = "crawler_hair_short";
         public const string CrawlerHelmIron = "crawler_helm_iron";
         public const string CrawlerTabard = "crawler_tabard";
