@@ -221,7 +221,8 @@ namespace Simpiens.Client.Tests
         private static readonly (ulong, ulong) PinnedSelectedZoomed = (15637502974415601899UL, 4951539275079158163UL);
         // Isometric's (M3 step 2.3), pinned with its render references after a look at them.
         // Epic ART Plan 3 (ART-3B, 2026-12-26): Tactics Ogre 64x32 tile budget, native 64x68/64x42 walls, live 4-way 32x48 modular paper-doll crawlers, and baked 64x56 Forge move isometric items & labels; all TopDown pins unchanged.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (15033769359881160640UL, 2852460292728958305UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (4591139286654008776UL, 7858813879130063189UL);
+        // Epic ART Plan 4 (ART-4B Wave 1 & Wave 2, 2026-12-26): 32 baked Tactics Ogre hero assets — creatures, bosses, descent gate, outpost props, resource nodes, crafting stations, caravan & furnishings — move isometric item hashes; labels and all TopDown pins unchanged.
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (2573837824278186773UL, 2852460292728958305UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (951541391959915734UL, 7858813879130063189UL);
     }
 }
