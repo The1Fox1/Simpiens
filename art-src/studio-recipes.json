@@ -696,6 +696,116 @@
           "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
         }
       ]
+    },
+    {
+      "group": "art4_wave3_architecture",
+      "lane": "blender",
+      "inputs": [
+        "art-src/blender/iso_studio_common.py",
+        "art-src/blender/render_iso_architecture.py"
+      ],
+      "script": "art-src/blender/render_iso_architecture.py",
+      "outDir": "art-src/scratch/art4_wave3_arch",
+      "assets": [
+        {
+          "id": "wall_stone",
+          "output": "art-src/terrain/wall_stone.aseprite",
+          "width": 64, "height": 68, "pivot": [32, 52], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "wall_stone/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "wall_stone_low",
+          "output": "art-src/terrain/wall_stone_low.aseprite",
+          "width": 64, "height": 42, "pivot": [32, 26], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "wall_stone_low/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "wall_stone_pillar",
+          "output": "art-src/terrain/wall_stone_pillar.aseprite",
+          "width": 64, "height": 68, "pivot": [32, 52], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "wall_stone_pillar/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "wall_stone_pillar_low",
+          "output": "art-src/terrain/wall_stone_pillar_low.aseprite",
+          "width": 64, "height": 42, "pivot": [32, 26], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "wall_stone_pillar_low/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "wall_timber",
+          "output": "art-src/terrain/wall_timber.aseprite",
+          "width": 64, "height": 68, "pivot": [32, 52], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "wall_timber/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "wall_timber_low",
+          "output": "art-src/terrain/wall_timber_low.aseprite",
+          "width": 64, "height": 42, "pivot": [32, 26], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "wall_timber_low/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "wall_timber_pillar",
+          "output": "art-src/terrain/wall_timber_pillar.aseprite",
+          "width": 64, "height": 68, "pivot": [32, 52], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "wall_timber_pillar/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "wall_timber_pillar_low",
+          "output": "art-src/terrain/wall_timber_pillar_low.aseprite",
+          "width": 64, "height": 42, "pivot": [32, 26], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "wall_timber_pillar_low/body", "quantize": true, "alphaThreshold": 128, "stripOrphans": true, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": true, "allowEmptyFrames": false }]
+        }
+      ]
+    },
+    {
+      "group": "art4_wave3_retro_diffusion",
+      "lane": "manual",
+      "assets": [
+        { "id": "landmark_well", "output": "art-src/landmarks/landmark_well.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_wheelbarrow", "output": "art-src/landmarks/landmark_wheelbarrow.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_mine_cart", "output": "art-src/landmarks/landmark_mine_cart.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_collapsed_timber", "output": "art-src/landmarks/landmark_collapsed_timber.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_mossy_stump", "output": "art-src/landmarks/landmark_mossy_stump.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_ruin_pillar", "output": "art-src/landmarks/landmark_ruin_pillar.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_waystone", "output": "art-src/landmarks/landmark_waystone.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_drain_grate", "output": "art-src/landmarks/landmark_drain_grate.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_crystal_spire", "output": "art-src/landmarks/landmark_crystal_spire.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }, { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }] },
+        { "id": "landmark_timber_stack", "output": "art-src/landmarks/landmark_timber_stack.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_weapon_rack", "output": "art-src/landmarks/landmark_weapon_rack.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "landmark_fallen_statue", "output": "art-src/landmarks/landmark_fallen_statue.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "card_burrow_rat", "output": "art-src/portraits/card_burrow_rat.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "card_stone_beetle", "output": "art-src/portraits/card_stone_beetle.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "card_cave_spinner", "output": "art-src/portraits/card_cave_spinner.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "card_matriarch", "output": "art-src/portraits/card_matriarch.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "card_gatekeeper", "output": "art-src/portraits/card_gatekeeper.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "backdrop_outpost", "output": "art-src/cutscenes/backdrop_outpost.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "backdrop_deep_seam", "output": "art-src/cutscenes/backdrop_deep_seam.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "backdrop_old_stair", "output": "art-src/cutscenes/backdrop_old_stair.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] }
+      ]
     }
   ]
 }

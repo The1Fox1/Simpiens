@@ -22,7 +22,7 @@ namespace Simpiens.Presentation.Art
         /// </summary>
         public static SpriteSheet World { get; } = new SpriteSheet(DrawSheet.World, ProceduralSprites.All.Concat(IsometricSprites.All).Append(MissingArt.Sprite)
             .Concat(ItemSprites.World).Concat(WornSprites.All).Concat(HazardSprites.All).Concat(CaravanSprites.All).Concat(CreatureSprites.All).Concat(ShotSprites.All).Concat(EffectSprites.All)
-            .Concat(BarSprites.All).Concat(GateSprites.All).Concat(BadgeSprites.All).Concat(ActivitySprites.All).Concat(BuildingSprites.All).Concat(FurnitureSprites.All).Concat(HallSprites.All).Concat(DecorSprites.All).Concat(GroundSprites.All).Concat(ShadowSprites.All).Concat(ScatterSprites.All).Concat(WallSprites.All).Concat(AmbientSprites.All).Concat(LandmarkSprites.All).Concat(AmbientFaunaSprites.All).Concat(Baked.BakedSprites.Pack.AllSprites));
+            .Concat(BarSprites.All).Concat(GateSprites.All).Concat(BadgeSprites.All).Concat(ActivitySprites.All).Concat(BuildingSprites.All).Concat(FurnitureSprites.All).Concat(HallSprites.All).Concat(DecorSprites.All).Concat(GroundSprites.All).Concat(ShadowSprites.All).Concat(ScatterSprites.All).Concat(WallSprites.All).Concat(AmbientSprites.All).Concat(LandmarkSprites.All).Concat(AmbientFaunaSprites.All).Concat(Baked.BakedSprites.Pack.WorldSprites));
 
         /// <summary>Top-down dynamic crawler body bake slots (<see cref="People.BodySlots"/>), kept separate from <see cref="World"/> for atlas headroom (ART-4A).</summary>
         public static SpriteSheet Bodies { get; } = new SpriteSheet(DrawSheet.Bodies, People.BodySlots.All);

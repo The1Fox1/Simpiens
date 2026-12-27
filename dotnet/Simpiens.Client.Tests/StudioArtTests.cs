@@ -25,7 +25,7 @@ namespace Simpiens.Client.Tests
             Assert.Equal(BakedArtPackCodec.CurrentVersion, pack.FormatVersion);
             Assert.Equal(BakedArtManifest.AssetCount, pack.Assets.Length);
             Assert.Equal(BakedArtManifest.PackHash, pack.PackHash);
-            Assert.Equal(45, pack.Assets.Length);
+            Assert.Equal(73, pack.Assets.Length);
 
             string[] crawlerIds =
             {
@@ -117,6 +117,59 @@ namespace Simpiens.Client.Tests
                 Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked ART-4B asset '{id}'.");
                 Assert.True(a.TryGetLayer("shadow", out _), $"{id}: missing shadow layer");
                 Assert.True(a.TryGetLayer("body", out var bodyLayer) && bodyLayer.HasVisiblePixels, $"{id}: missing visible body layer");
+            }
+
+            // ART-4B Wave 3: 12 landmarks, 5 creature cards, 3 cutscene backdrops, 8 walls & pillars
+            string[] wave3Landmarks =
+            {
+                "landmark_well", "landmark_wheelbarrow", "landmark_mine_cart", "landmark_collapsed_timber",
+                "landmark_mossy_stump", "landmark_ruin_pillar", "landmark_waystone", "landmark_drain_grate",
+                "landmark_crystal_spire", "landmark_timber_stack", "landmark_weapon_rack", "landmark_fallen_statue",
+            };
+            foreach (string id in wave3Landmarks)
+            {
+                Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked Wave 3 landmark '{id}'.");
+                Assert.True(a.TryGetLayer("body", out var bd) && bd.HasVisiblePixels, $"{id}: missing visible body layer");
+                if (id != "landmark_drain_grate") Assert.True(a.TryGetLayer("shadow", out _), $"{id}: missing shadow layer");
+                if (id == "landmark_crystal_spire") Assert.True(a.TryGetLayer("emissive", out var em) && em.HasVisiblePixels, $"{id}: missing emissive layer");
+            }
+
+            string[] wave3Cards = { "card_burrow_rat", "card_stone_beetle", "card_cave_spinner", "card_matriarch", "card_gatekeeper" };
+            foreach (string id in wave3Cards)
+            {
+                Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked Wave 3 card '{id}'.");
+                Assert.Equal(48, a.Width);
+                Assert.Equal(48, a.Height);
+                Assert.Equal("card", a.Category);
+            }
+
+            string[] wave3Backdrops = { "backdrop_outpost", "backdrop_deep_seam", "backdrop_old_stair" };
+            foreach (string id in wave3Backdrops)
+            {
+                Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked Wave 3 backdrop '{id}'.");
+                Assert.Equal(320, a.Width);
+                Assert.Equal(180, a.Height);
+                Assert.Equal("backdrop", a.Category);
+            }
+
+            string[] wave3Walls =
+            {
+                "wall_stone", "wall_stone_low", "wall_stone_pillar", "wall_stone_pillar_low",
+                "wall_timber", "wall_timber_low", "wall_timber_pillar", "wall_timber_pillar_low",
+            };
+            foreach (string id in wave3Walls)
+            {
+                Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked Wave 3 wall '{id}'.");
+                Assert.Equal(64, a.Width);
+                Assert.True(a.TryGetLayer("body", out var bd) && bd.HasVisiblePixels, $"{id}: missing visible body layer");
+            }
+
+            // Ensure non-world backdrops & cards are excluded from SpriteSheets.World
+            for (int i = 0; i < SpriteSheets.World.Count; i++)
+            {
+                string name = SpriteSheets.World[i].Name;
+                Assert.DoesNotContain("Baked_backdrop_", name);
+                Assert.DoesNotContain("Baked_card_", name);
             }
         }
 
@@ -403,8 +456,8 @@ namespace Simpiens.Client.Tests
                     $"World ({order}) packed to {world.Width}x{world.Height}.");
                 Assert.True(bodies.Width <= AtlasLayout.MaxTextureSize && bodies.Height <= AtlasLayout.MaxTextureSize,
                     $"Bodies ({order}) packed to {bodies.Width}x{bodies.Height}.");
-                Assert.True(pct < 80.0,
-                    $"World ({order}) packed to {world.Width}x{world.Height} ({pct:F1}% of 2048x2048); expected < 80% after ART-4B Wave 1+2.");
+                Assert.True(pct < 85.0,
+                    $"World ({order}) packed to {world.Width}x{world.Height} ({pct:F1}% of 2048x2048); expected < 85% after ART-4B Wave 3.");
             }
         }
 
@@ -486,6 +539,110 @@ namespace Simpiens.Client.Tests
             string outDir = Path.Combine(AppContext.BaseDirectory, "render-output");
             Directory.CreateDirectory(outDir);
             Png.Write(Path.Combine(outDir, "art4-hero-sheet.png"), cw, ch, canvas.Rgba);
+        }
+
+        [Fact]
+        public void WriteArt4Wave3ShowcaseSheet()
+        {
+            var fonts = FontLibrary.LoadFrom(AppContext.BaseDirectory);
+            var titleFont = fonts[FontSet.Bold(14)];
+            var labelFont = fonts[FontSet.Regular(10)];
+            var pack = BakedSprites.Pack;
+
+            const int cw = 1380, ch = 980;
+            var canvas = new ReviewCanvas(cw, ch, new Rgba32(22, 24, 31));
+            var dayFloor = new Rgba32(96, 90, 80);
+            var nightFloor = new Rgba32(24, 24, 36);
+            var gold = new Rgba32(248, 184, 62);
+            var textCol = new Rgba32(226, 224, 214);
+            var white = new Rgba32(255, 255, 255);
+
+            canvas.Write(titleFont, "Simpiens ART-4B Wave 3 Showcase (28 Assets: 12 RD Landmarks, 5 RD Creature Cards, 3 320x180 Backdrops, 8 Auto-Tiled Walls)", 18, 12, gold);
+
+            string[] landmarks =
+            {
+                "landmark_well", "landmark_wheelbarrow", "landmark_mine_cart", "landmark_collapsed_timber",
+                "landmark_mossy_stump", "landmark_ruin_pillar", "landmark_waystone", "landmark_drain_grate",
+                "landmark_crystal_spire", "landmark_timber_stack", "landmark_weapon_rack", "landmark_fallen_statue",
+            };
+            canvas.Write(titleFont, "1. 12 Retro Diffusion Isometric Landmarks (+ Crystal Spire Night Emissive)", 18, 42, textCol);
+            int x = 18, y = 66;
+            foreach (string id in landmarks)
+            {
+                if (!pack.TryGet(id, out var a)) continue;
+                int scale = Math.Max(1, Math.Min(2, Math.Min(86 / a.Width, 94 / a.Height)));
+                int dw = a.Width * scale, dh = a.Height * scale;
+                int cellW = 100, cellH = 122;
+                FillRect(canvas, x, y, cellW, cellH, dayFloor);
+                int bx = x + (cellW - dw) / 2, by = y + cellH - 22 - dh;
+                if (a.TryGetLayer("shadow", out var sh)) BlitSprite(canvas, sh.Frames[0], bx, by, scale, false, white);
+                if (a.TryGetLayer("body", out var bd)) BlitSprite(canvas, bd.Frames[0], bx, by, scale, false, white);
+                canvas.Write(labelFont, id.Replace("landmark_", ""), x + 4, y + cellH - 16, textCol);
+                x += cellW + 6;
+            }
+            if (pack.TryGet("landmark_crystal_spire", out var cs))
+            {
+                FillRect(canvas, x, y, 88, 122, nightFloor);
+                int bx = x + (88 - cs.Width) / 2, by = y + 100 - cs.Height;
+                if (cs.TryGetLayer("body", out var bd)) BlitSprite(canvas, bd.Frames[0], bx, by, 1, false, new Rgba32(150, 155, 190));
+                if (cs.TryGetLayer("emissive", out var em)) BlitSprite(canvas, em.Frames[0], bx, by, 1, false, white);
+                canvas.Write(labelFont, "crystal (night)", x + 4, y + 106, textCol);
+            }
+
+            canvas.Write(titleFont, "2. 5 Retro Diffusion 48x48 Creature Portrait Cards (framed @ 2x)", 18, 210, textCol);
+            Simpiens.Simulation.Creatures.CreatureKind[] kinds =
+            {
+                Simpiens.Simulation.Creatures.CreatureKind.BurrowRat,
+                Simpiens.Simulation.Creatures.CreatureKind.StoneBeetle,
+                Simpiens.Simulation.Creatures.CreatureKind.CaveSpinner,
+                Simpiens.Simulation.Creatures.CreatureKind.Matriarch,
+                Simpiens.Simulation.Creatures.CreatureKind.Gatekeeper,
+            };
+            string[] cardLabels = { "Burrow Rat", "Stone Beetle", "Cave Spinner", "Matriarch", "Gatekeeper" };
+            var framedBuf = new Rgba32[CreatureCards.FramedSize * CreatureCards.FramedSize];
+            x = 18; y = 234;
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                CreatureCards.BakeFramed(kinds[i], framedBuf);
+                var cardSprite = new PixelSprite("card_preview", CreatureCards.FramedSize, CreatureCards.FramedSize, framedBuf);
+                BlitSprite(canvas, cardSprite, x, y, 2, false, white);
+                canvas.Write(labelFont, cardLabels[i], x, y + CreatureCards.FramedSize * 2 + 4, textCol);
+                x += CreatureCards.FramedSize * 2 + 24;
+            }
+
+            canvas.Write(titleFont, "3. 8 Auto-Tiled Isometric Walls & Corner/Doorway Pillars (Blender 64x68 / 64x42)", 18, 376, textCol);
+            string[] walls =
+            {
+                "wall_stone", "wall_stone_low", "wall_stone_pillar", "wall_stone_pillar_low",
+                "wall_timber", "wall_timber_low", "wall_timber_pillar", "wall_timber_pillar_low",
+            };
+            x = 18; y = 400;
+            foreach (string id in walls)
+            {
+                if (!pack.TryGet(id, out var a)) continue;
+                int scale = 2;
+                int cellW = 148, cellH = 160;
+                FillRect(canvas, x, y, cellW, cellH, dayFloor);
+                int dw = a.Width * scale, dh = a.Height * scale;
+                BlitSprite(canvas, a.Layer("body").Frames[0], x + (cellW - dw) / 2, y + cellH - 22 - dh, scale, false, white);
+                canvas.Write(labelFont, id.Replace("wall_", ""), x + 6, y + cellH - 16, textCol);
+                x += cellW + 10;
+            }
+
+            canvas.Write(titleFont, "4. 3 Retro Diffusion 320x180 Cutscene Backdrops (Outpost, Deep Seam, Old Stair @ 1x)", 18, 586, textCol);
+            string[] backdrops = { "backdrop_outpost", "backdrop_deep_seam", "backdrop_old_stair" };
+            x = 18; y = 612;
+            foreach (string id in backdrops)
+            {
+                if (!pack.TryGet(id, out var a)) continue;
+                BlitSprite(canvas, a.Layer("body").Frames[0], x, y, 1, false, white);
+                canvas.Write(labelFont, id.Replace("backdrop_", ""), x, y + 186, textCol);
+                x += 348;
+            }
+
+            string outDir = Path.Combine(AppContext.BaseDirectory, "render-output");
+            Directory.CreateDirectory(outDir);
+            Png.Write(Path.Combine(outDir, "art4-wave3-sheet.png"), cw, ch, canvas.Rgba);
         }
 
         [Fact]

@@ -305,7 +305,7 @@ namespace Simpiens.Presentation
                 AddBuildings(map, viewSeconds);
                 AddFurniture(map, viewSeconds);
                 AddDecor(map, frame, viewSeconds);
-                _dressing.Draw(_pen, Fog, viewSeconds, frame?.Tick ?? 0); // the layers laid over the floor (phase L + L8.4 fauna)
+                _dressing.Draw(_pen, Fog, viewSeconds, frame?.Tick ?? 0, _bakedOverlays); // the layers laid over the floor (phase L + L8.4 fauna)
             }
 
             if (frame != null)

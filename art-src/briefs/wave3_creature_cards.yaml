@@ -1,0 +1,99 @@
+# Simpiens Agentic Asset Studio — ART-4B Wave 3B: 5 Creature Portrait Cards (48x48, Lane A, Retro Diffusion API v2)
+palette: art-src/palettes/hearthlight.gpl
+lighting: top-left warm Hearthlight key, cool slate shadow bounce, dark stone dungeon vignette
+
+assets:
+  - id: card_burrow_rat
+    lane: lane_a
+    art_key: card/burrow-rat
+    category: card
+    output: art-src/portraits/card_burrow_rat.aseprite
+    rd_style: rd_core__fantasy
+    width: 48
+    height: 48
+    target_w: 48
+    target_h: 48
+    pivot: [24, 24]
+    num_images: 2
+    remove_bg: false
+    seed: 430201
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art monster portrait bust of a fierce giant dungeon burrow rat,
+      scruffy warm brown fur, notched ears, glowing amber eyes, snarling whiskers and teeth,
+      dark moody subterranean slate stone background, warm top-left torchlight rim, crisp pixel clusters, no text, no border frame.
+
+  - id: card_stone_beetle
+    lane: lane_a
+    art_key: card/stone-beetle
+    category: card
+    output: art-src/portraits/card_stone_beetle.aseprite
+    rd_style: rd_core__fantasy
+    width: 48
+    height: 48
+    target_w: 48
+    target_h: 48
+    pivot: [24, 24]
+    num_images: 2
+    remove_bg: false
+    seed: 430202
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art monster portrait bust of an armored subterranean stone beetle,
+      heavy faceted blue-slate stone carapace with weathered cracks, serrated bronze mandibles, dim glowing amber eyes,
+      dark moody dungeon cavern background, warm top-left torchlight rim, crisp pixel clusters, no text, no border frame.
+
+  - id: card_cave_spinner
+    lane: lane_a
+    art_key: card/cave-spinner
+    category: card
+    output: art-src/portraits/card_cave_spinner.aseprite
+    rd_style: rd_core__fantasy
+    width: 48
+    height: 48
+    target_w: 48
+    target_h: 48
+    pivot: [24, 24]
+    num_images: 2
+    remove_bg: false
+    seed: 430203
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art monster portrait bust of a menacing cave spinner spider,
+      dark slate-violet chitin carapace with pale lavender venom spots, clustered glowing crimson-violet eyes, glossy fangs,
+      dark shadowy cavern web background, warm top-left rim light, crisp pixel clusters, no text, no border frame.
+
+  - id: card_matriarch
+    lane: lane_a
+    art_key: card/matriarch
+    category: card
+    output: art-src/portraits/card_matriarch.aseprite
+    rd_style: rd_core__fantasy
+    width: 48
+    height: 48
+    target_w: 48
+    target_h: 48
+    pivot: [24, 24]
+    num_images: 2
+    remove_bg: false
+    seed: 430204
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art boss monster portrait bust of the ancient Rat Matriarch,
+      battle-scarred crowned grey-brown monstrous rat head, ragged pale ruff, fierce blazing amber eyes, jagged fangs,
+      deep ominous charcoal-slate dungeon background, dramatic warm top-left torchlight, crisp pixel clusters, no text, no border frame.
+
+  - id: card_gatekeeper
+    lane: lane_a
+    art_key: card/gatekeeper
+    category: card
+    output: art-src/portraits/card_gatekeeper.aseprite
+    rd_style: rd_core__fantasy
+    width: 48
+    height: 48
+    target_w: 48
+    target_h: 48
+    pivot: [24, 24]
+    num_images: 2
+    remove_bg: false
+    seed: 430205
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art boss monster portrait bust of the ancient Gatekeeper stone golem,
+      towering cracked dark slate stone helm and horned pauldrons flecked with olive moss, glowing molten amber eye slit and rune chest,
+      deep ominous dungeon darkness background, dramatic warm orange underglow and top-left rim, crisp pixel clusters, no text, no border frame.

@@ -27,6 +27,11 @@ namespace Simpiens.Presentation.Art
         /// <summary>A building's walls and floors by their material (Epic PLACES plan 1, B.3, D9): a zone's are stone and flagstone, the keys above.</summary>
         public const string TileWallTimber = "tile/wall/timber";
         public const string TileWallLowTimber = "tile/wall-low/timber";
+        /// <summary>Corner and doorway architectural piers (Epic ART Plan 4, ART-4B Wave 3D; isometric only).</summary>
+        public const string TileWallStonePillar = "tile/wall/stone-pillar";
+        public const string TileWallLowStonePillar = "tile/wall-low/stone-pillar";
+        public const string TileWallTimberPillar = "tile/wall/timber-pillar";
+        public const string TileWallLowTimberPillar = "tile/wall-low/timber-pillar";
         /// <summary>A lot's foundations: low whether walls stand or are cut away.</summary>
         public const string TileWallFoundations = "tile/wall/foundations";
         public const string TileFloorPlanks = "tile/floor/planks";

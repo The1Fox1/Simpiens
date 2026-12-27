@@ -64,8 +64,16 @@ namespace Simpiens.Client.Tests
             FrameCapture.Capture(game, 1280, 720);
             var items = Enumerable.Range(0, screen.Stage.Items.Count).Select(i => screen.Stage.Items[i]).ToList();
             Assert.Single(items, i => i.Sheet == DrawSheet.Backdrop);
-            Assert.Equal(2, items.Count(i => i.Sheet == DrawSheet.World));
-            Assert.Single(items, i => i.FlipX);
+            if (Simpiens.Presentation.Art.People.ModularCrawlerArt.IsReady)
+            {
+                Assert.Equal(2, items.Count(i => i.Sheet == DrawSheet.World && Simpiens.Presentation.Art.People.ModularCrawlerArt.IsModularBodySprite(i.SpriteIndex)));
+                Assert.Single(items, i => i.FlipX && Simpiens.Presentation.Art.People.ModularCrawlerArt.IsModularBodySprite(i.SpriteIndex));
+            }
+            else
+            {
+                Assert.Equal(2, items.Count(i => i.Sheet == DrawSheet.World));
+                Assert.Single(items, i => i.FlipX);
+            }
         }
 
         [Fact]

@@ -7,11 +7,19 @@ namespace Simpiens.Presentation.Art.Baked
 {
     public static class BakedArtManifest
     {
-        public const ulong PackHash = 17565500947807577388UL;
-        public const int AssetCount = 45;
+        public const ulong PackHash = 3030439887276235686UL;
+        public const int AssetCount = 73;
 
+        public const string BackdropDeepSeam = "backdrop_deep_seam";
+        public const string BackdropOldStair = "backdrop_old_stair";
+        public const string BackdropOutpost = "backdrop_outpost";
         public const string BossGatekeeper = "boss_gatekeeper";
         public const string BossMatriarch = "boss_matriarch";
+        public const string CardBurrowRat = "card_burrow_rat";
+        public const string CardCaveSpinner = "card_cave_spinner";
+        public const string CardGatekeeper = "card_gatekeeper";
+        public const string CardMatriarch = "card_matriarch";
+        public const string CardStoneBeetle = "card_stone_beetle";
         public const string CrawlerArmourCoat = "crawler_armour_coat";
         public const string CrawlerBody = "crawler_body";
         public const string CrawlerHairLong = "crawler_hair_long";
@@ -36,6 +44,18 @@ namespace Simpiens.Presentation.Art.Baked
         public const string FurnitureChair = "furniture_chair";
         public const string FurnitureStool = "furniture_stool";
         public const string FurnitureTable = "furniture_table";
+        public const string LandmarkCollapsedTimber = "landmark_collapsed_timber";
+        public const string LandmarkCrystalSpire = "landmark_crystal_spire";
+        public const string LandmarkDrainGrate = "landmark_drain_grate";
+        public const string LandmarkFallenStatue = "landmark_fallen_statue";
+        public const string LandmarkMineCart = "landmark_mine_cart";
+        public const string LandmarkMossyStump = "landmark_mossy_stump";
+        public const string LandmarkRuinPillar = "landmark_ruin_pillar";
+        public const string LandmarkTimberStack = "landmark_timber_stack";
+        public const string LandmarkWaystone = "landmark_waystone";
+        public const string LandmarkWeaponRack = "landmark_weapon_rack";
+        public const string LandmarkWell = "landmark_well";
+        public const string LandmarkWheelbarrow = "landmark_wheelbarrow";
         public const string NodeBerryBush = "node_berry_bush";
         public const string NodeGlowstone = "node_glowstone";
         public const string NodeHerbPatch = "node_herb_patch";
@@ -55,5 +75,13 @@ namespace Simpiens.Presentation.Art.Baked
         public const string PropStall = "prop_stall";
         public const string PropStill = "prop_still";
         public const string PropTrainingDummy = "prop_training_dummy";
+        public const string WallStone = "wall_stone";
+        public const string WallStoneLow = "wall_stone_low";
+        public const string WallStonePillar = "wall_stone_pillar";
+        public const string WallStonePillarLow = "wall_stone_pillar_low";
+        public const string WallTimber = "wall_timber";
+        public const string WallTimberLow = "wall_timber_low";
+        public const string WallTimberPillar = "wall_timber_pillar";
+        public const string WallTimberPillarLow = "wall_timber_pillar_low";
     }
 }

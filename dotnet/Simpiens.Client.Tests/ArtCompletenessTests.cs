@@ -114,6 +114,8 @@ namespace Simpiens.Client.Tests
                 catalog.Id(ArtKeys.PropHearth), catalog.Id(ArtKeys.PropBunk), catalog.Id(ArtKeys.SelectionRing), catalog.Missing,
             };
             if (catalog.TryId(ArtKeys.CrawlerShadow, out var shadow)) used.Add(shadow);
+            foreach (var pk in new[] { ArtKeys.TileWallStonePillar, ArtKeys.TileWallLowStonePillar, ArtKeys.TileWallTimberPillar, ArtKeys.TileWallLowTimberPillar })
+                if (catalog.TryId(pk, out var pid)) used.Add(pid);
             foreach (Simpiens.Simulation.Places.WallMaterial m in System.Enum.GetValues(typeof(Simpiens.Simulation.Places.WallMaterial)))
             {
                 used.Add(catalog.Id(ArtKeys.TileWallOf(m))); // buildings' walls and floors (Epic PLACES plan 1, B.3)

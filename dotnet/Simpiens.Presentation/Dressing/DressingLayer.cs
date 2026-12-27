@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Simpiens.Presentation.Art;
+using Simpiens.Presentation.Art.Baked;
 using Simpiens.Simulation.World;
 
 namespace Simpiens.Presentation.Dressing
@@ -27,6 +28,7 @@ namespace Simpiens.Presentation.Dressing
         private readonly bool[] _flip; // per tile: its sprite mirrored
         private readonly GroundKind[] _wallKind; // per tile: a stone wall's zone's ground, where it is dressed (L.5)
         private readonly byte[] _wallVariant; // per tile: a stone wall's dressed variant, 0 for plain
+        private readonly bool[] _wallPillar; // per tile: a wall corner, doorway jamb, or wall end (ART-4B Wave 3D)
         private readonly Dictionary<long, int> _byCell = new Dictionary<long, int>(); // each cell's tile
         private readonly List<Fringe> _fringes = new List<Fringe>(); // where a ground reaches over a weaker neighbour (L.2)
         private readonly List<WallFoot> _shadows = new List<WallFoot>(); // the walls' foot shadows, a band a floor cell's walled side (L.2)
@@ -56,6 +58,7 @@ namespace Simpiens.Presentation.Dressing
             _flip = new bool[list.Count];
             _wallKind = new GroundKind[list.Count];
             _wallVariant = new byte[list.Count];
+            _wallPillar = new bool[list.Count];
             for (int i = 0; i < list.Count; i++) _byCell[Key(list[i].X, list[i].Y)] = i;
             Clear = ClearMask.Build(tiles);
             bool hasGrounds = everyKind;
@@ -88,6 +91,7 @@ namespace Simpiens.Presentation.Dressing
                 _tint[i] = Worn(GroundTint(tile.X, tile.Y, map.Sectors[sector].Hazard.IsHazardous), Clear.Wear(tile.X, tile.Y));
             }
             DressWalls(everyKind);
+            FindWallPillars();
             FindFringes();
             FindShadows();
             _pieces = ScatterField.Place(tiles, Clear, Salt, everyKind);
@@ -157,6 +161,55 @@ namespace Simpiens.Presentation.Dressing
 
         /// <summary>A stone wall's dressed variant (L.5): 0 for plain.</summary>
         public int WallVariantOf(int tile) => _wallVariant[tile];
+
+        /// <summary>True when wall tile <paramref name="tile"/> is an architectural corner, wall end, or doorway jamb (ART-4B Wave 3D).</summary>
+        public bool IsWallPillar(int tile) => _wallPillar[tile];
+
+        /// <summary>Marks wall corners, wall ends, and doorway jambs for isometric architectural piers (ART-4B Wave 3D).</summary>
+        private void FindWallPillars()
+        {
+            var list = Tiles.Tiles;
+            var map = Map;
+            var doorCells = new HashSet<long>();
+            for (int d = 0; d < Clear.Doorways.Count; d++)
+            {
+                var cell = Clear.Doorways[d];
+                doorCells.Add(Key(cell.X, cell.Y));
+            }
+            for (int b = 0; b < map.Buildings.Count; b++)
+            {
+                var doors = map.Buildings[b].Doors;
+                for (int d = 0; d < doors.Count; d++)
+                {
+                    int dx = SimMath.RoundToInt(doors[d].X - Tiles.Origin.X);
+                    int dy = SimMath.RoundToInt(doors[d].Y - Tiles.Origin.Y);
+                    doorCells.Add(Key(dx, dy));
+                }
+            }
+            bool SameWall(int x, int y, byte material)
+            {
+                int idx = TileAt(x, y);
+                return idx >= 0 && list[idx].Kind == TileKind.Wall && list[idx].Material == material;
+            }
+            for (int i = 0; i < list.Count; i++)
+            {
+                var tile = list[i];
+                if (tile.Kind != TileKind.Wall) continue;
+                byte mat = tile.Material;
+                bool n = SameWall(tile.X, tile.Y + 1, mat);
+                bool s = SameWall(tile.X, tile.Y - 1, mat);
+                bool e = SameWall(tile.X + 1, tile.Y, mat);
+                bool w = SameWall(tile.X - 1, tile.Y, mat);
+                int count = (n ? 1 : 0) + (s ? 1 : 0) + (e ? 1 : 0) + (w ? 1 : 0);
+                bool corner = (n || s) && (e || w);
+                bool end = count <= 1;
+                bool jamb = doorCells.Contains(Key(tile.X + 1, tile.Y))
+                    || doorCells.Contains(Key(tile.X - 1, tile.Y))
+                    || doorCells.Contains(Key(tile.X, tile.Y + 1))
+                    || doorCells.Contains(Key(tile.X, tile.Y - 1));
+                _wallPillar[i] = corner || end || jamb;
+            }
+        }
 
         /// <summary>A ground reaching into a cell from one of its sides (L.2): the cell's tile, the side, and the ground that reaches in.</summary>
         public readonly struct Fringe
@@ -317,6 +370,9 @@ namespace Simpiens.Presentation.Dressing
                 wallBy[m] = catalog.Id(ArtKeys.TileWallOf((Simpiens.Simulation.Places.WallMaterial)m));
                 lowBy[m] = catalog.Id(ArtKeys.TileWallLowOf((Simpiens.Simulation.Places.WallMaterial)m));
             }
+            ArtId stonePillarLow = ArtId.None, timberPillarLow = ArtId.None;
+            bool hasStonePillar = catalog.TryId(ArtKeys.TileWallStonePillar, out var stonePillar) && catalog.TryId(ArtKeys.TileWallLowStonePillar, out stonePillarLow);
+            bool hasTimberPillar = catalog.TryId(ArtKeys.TileWallTimberPillar, out var timberPillar) && catalog.TryId(ArtKeys.TileWallLowTimberPillar, out timberPillarLow);
             var rock = catalog.Id(ArtKeys.TileRock);
             var grounds = new ArtId[byte.MaxValue + 1, GroundSprites.Variants]; // by GroundKind (a byte), then variant (L.1)
             foreach (var kind in GroundSprites.Kinds)
@@ -353,9 +409,22 @@ namespace Simpiens.Presentation.Dressing
                         break;
                     case TileKind.Rock: _art[i] = rock; break;
                     default:
-                        bool dressed = _wallVariant[i] > 0; // a stone wall dressed for its zone (L.5)
-                        _art[i] = dressed ? catalog.Id(ArtKeys.WallDressed(_wallKind[i], low: false, _wallVariant[i])) : wallBy[material];
-                        _low[i] = dressed ? catalog.Id(ArtKeys.WallDressed(_wallKind[i], low: true, _wallVariant[i])) : lowBy[material];
+                        if (_wallPillar[i] && material == (int)Simpiens.Simulation.Places.WallMaterial.Stone && hasStonePillar)
+                        {
+                            _art[i] = stonePillar;
+                            _low[i] = stonePillarLow;
+                        }
+                        else if (_wallPillar[i] && material == (int)Simpiens.Simulation.Places.WallMaterial.Timber && hasTimberPillar)
+                        {
+                            _art[i] = timberPillar;
+                            _low[i] = timberPillarLow;
+                        }
+                        else
+                        {
+                            bool dressed = _wallVariant[i] > 0; // a stone wall dressed for its zone (L.5)
+                            _art[i] = dressed ? catalog.Id(ArtKeys.WallDressed(_wallKind[i], low: false, _wallVariant[i])) : wallBy[material];
+                            _low[i] = dressed ? catalog.Id(ArtKeys.WallDressed(_wallKind[i], low: true, _wallVariant[i])) : lowBy[material];
+                        }
                         break;
                 }
             }
@@ -374,12 +443,12 @@ namespace Simpiens.Presentation.Dressing
         /// Adds the layers laid over the floor through <paramref name="pen"/>, each faded with the fog over its sector, from the scene's
         /// time <paramref name="viewSeconds"/>.
         /// </summary>
-        public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds, long tick = 0)
+        public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds, long tick = 0, BakedArtOverlays overlays = null)
         {
             int before = pen.Items.Count;
             AddEdges(pen);
             AddScatter(pen, fog, viewSeconds);
-            AddLandmarks(pen, fog, viewSeconds);
+            AddLandmarks(pen, fog, viewSeconds, overlays);
             Ambient.Draw(pen, fog, viewSeconds);
             Fauna.Draw(pen, fog, viewSeconds, tick);
             LastDrawn = pen.Items.Count - before;
@@ -389,7 +458,7 @@ namespace Simpiens.Presentation.Dressing
         /// The set pieces (L.7), hidden by the fog over an uncharted zone as all else is: what stands is sorted among the props by depth;
         /// what lies flat (a drain grate) is a floor mark under whoever walks over it.
         /// </summary>
-        private void AddLandmarks(ScenePen pen, FogOfWar fog, float viewSeconds)
+        private void AddLandmarks(ScenePen pen, FogOfWar fog, float viewSeconds, BakedArtOverlays overlays)
         {
             for (int i = 0; i < _landmarks.Count; i++)
             {
@@ -397,6 +466,24 @@ namespace Simpiens.Presentation.Dressing
                 float shown = fog.Visibility(landmark.Position, viewSeconds);
                 if (shown <= 0f) continue;
                 var tint = shown < 1f ? new Rgba32(255, 255, 255, (byte)(255 * shown)) : White;
+                if (overlays != null && overlays.TryResolve(_landmarkArt[i], viewSeconds, out var ov))
+                {
+                    bool stands = _landmarkStands[i];
+                    if (stands && ov.ShadowSprite >= 0)
+                    {
+                        ref var shad = ref pen.AddSprite(DrawRole.Shadow, 0f, ov.ShadowSprite, landmark.Position.X, landmark.Position.Y, ov.Width, ov.Height, tint, ov.Sheet);
+                        shad.PivotX = ov.PivotX;
+                        shad.PivotY = ov.PivotY;
+                        shad.FlipX = landmark.Flip;
+                        shad.SnapToPixel = true;
+                    }
+                    ref var body = ref pen.AddSprite(stands ? DrawRole.Prop : DrawRole.FloorMark, stands ? pen.Projection.Depth(landmark.Position) : 0f, ov.BodySprite, landmark.Position.X, landmark.Position.Y, ov.Width, ov.Height, tint, ov.Sheet);
+                    body.PivotX = ov.PivotX;
+                    body.PivotY = ov.PivotY;
+                    body.FlipX = landmark.Flip;
+                    body.SnapToPixel = true;
+                    continue;
+                }
                 var art = _catalog.Piece(_landmarkArt[i], viewSeconds);
                 ref var item = ref _landmarkStands[i]
                     ? ref pen.Add(DrawRole.Prop, pen.Projection.Depth(landmark.Position), art, landmark.Position, tint)

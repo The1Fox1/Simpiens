@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Simpiens.Entities;
+using Simpiens.Presentation.Art.Baked;
+using Simpiens.Presentation.Art.People;
 
 namespace Simpiens.Presentation.Cutscenes
 {
@@ -33,6 +35,18 @@ namespace Simpiens.Presentation.Cutscenes
 
         private static void Add(string name, Rgba32[] pixels)
         {
+            if (BakedSprites.TryGetOverride("backdrop/" + name, out var baked))
+            {
+                var layer = BakedArtOverlays.PrimaryLayerOf(baked);
+                if (layer != null && layer.FrameCount > 0)
+                {
+                    var f0 = layer.Frames[0];
+                    var bakedSprite = new PixelSprite("Backdrop_" + name, f0.Width, f0.Height, (Rgba32[])f0.Pixels.Clone());
+                    _backdrops.Add(bakedSprite);
+                    _byName[name] = bakedSprite;
+                    return;
+                }
+            }
             var sprite = new PixelSprite("Backdrop_" + name, BackdropWidth, BackdropHeight, pixels);
             _backdrops.Add(sprite);
             _byName[name] = sprite;
@@ -251,17 +265,48 @@ namespace Simpiens.Presentation.Cutscenes
                 float t = player.SlideIn(staged);
                 t = 1f - (1f - t) * (1f - t); // eases to a stop
                 float x = OffstageX(staged.Slot) + (SlotX(staged.Slot) - OffstageX(staged.Slot)) * t;
-                // Top-down's crawler art, magnified (its sprites at their own size)
-                var art = Crawlers[(int)staged.Pose];
-                int index = Characters.Sprite(art, CrawlerAppearance.AnimationFrame(staged.Pose, player.Time));
-                var sprite = Art.SpriteSheets.Contents(Characters[art].Sheet)[index];
                 var tint = player.Speaker == null || player.Speaker == staged.Character.Id ? White : Dimmed;
-                ref var item = ref Items.Add(projection.LayerOf(DrawRole.Crawler), DrawRole.Crawler, 0f, index, x, FeetY,
-                    sprite.Width * CharacterScale, sprite.Height * CharacterScale, tint, 0f, Characters[art].Sheet);
-                item.PivotY = Art.IsometricArtTable.FeetPivot;
-                item.FlipX = staged.FacingLeft;
+                if (ModularCrawlerArt.IsReady)
+                {
+                    // Unified 2x pixel density matching 320x180 -> 640x360 backdrops (ART-4B Wave 3C)
+                    const float ModularScale = 2f;
+                    ModularCrawlerArt.ResolveForCutscene(staged.Character.Id, staged.Pose, player.Time, staged.FacingLeft, out var mod);
+                    void Emit(int spriteIndex, Rgba32 layerTint, DrawRole role)
+                    {
+                        if (spriteIndex < 0) return;
+                        var col = Multiply(layerTint, tint);
+                        ref var part = ref Items.Add(projection.LayerOf(role), role, 0f, spriteIndex, x, FeetY,
+                            mod.Width * ModularScale, mod.Height * ModularScale, col, 0f, DrawSheet.World);
+                        part.PivotX = mod.PivotX;
+                        part.PivotY = mod.PivotY;
+                        part.FlipX = mod.FlipX;
+                    }
+                    Emit(mod.ShadowSprite, White, DrawRole.Shadow);
+                    Emit(mod.BodySprite, mod.SkinTint, DrawRole.Crawler);
+                    Emit(mod.TrousersSprite, mod.TrousersTint, DrawRole.Crawler);
+                    Emit(mod.TunicSprite, mod.TunicTint, DrawRole.Crawler);
+                    Emit(mod.ArmourSprite, mod.ArmourTint, DrawRole.Crawler);
+                    Emit(mod.TabardSprite, White, DrawRole.Crawler);
+                    Emit(mod.HairSprite, mod.HairTint, DrawRole.Crawler);
+                    Emit(mod.HelmSprite, mod.HelmTint, DrawRole.Crawler);
+                    Emit(mod.HandSprite, mod.HandTint, DrawRole.Crawler);
+                }
+                else
+                {
+                    // Fallback: top-down crawler art, magnified
+                    var art = Crawlers[(int)staged.Pose];
+                    int index = Characters.Sprite(art, CrawlerAppearance.AnimationFrame(staged.Pose, player.Time));
+                    var sprite = Art.SpriteSheets.Contents(Characters[art].Sheet)[index];
+                    ref var item = ref Items.Add(projection.LayerOf(DrawRole.Crawler), DrawRole.Crawler, 0f, index, x, FeetY,
+                        sprite.Width * CharacterScale, sprite.Height * CharacterScale, tint, 0f, Characters[art].Sheet);
+                    item.PivotY = Art.IsometricArtTable.FeetPivot;
+                    item.FlipX = staged.FacingLeft;
+                }
             }
             Items.Sort();
         }
+
+        private static Rgba32 Multiply(Rgba32 a, Rgba32 b)
+            => new Rgba32((byte)(a.R * b.R / 255), (byte)(a.G * b.G / 255), (byte)(a.B * b.B / 255), (byte)(a.A * b.A / 255));
     }
 }

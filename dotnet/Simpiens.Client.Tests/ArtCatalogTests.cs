@@ -133,7 +133,7 @@ namespace Simpiens.Client.Tests
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
             ["top-down"] = 3932200877087346453UL, // V3.3: nodes of items no node yields draw the missing art; V5.2: sprites hashed by name
-            ["isometric"] = 1226213512847604658UL, // Epic ART Plan 4 (ART-4B Wave 1+2): 32 studio hero assets, 96x92 unclipped gate, exact pixel pivots
+            ["isometric"] = 18435006136181788834UL, // Epic ART Plan 4 (ART-4B Wave 3): 12 RD landmarks, 5 cards, 3 backdrops & 8 auto-tiled walls/pillars
         };
 
         private const ulong Start = 14695981039346656037UL;

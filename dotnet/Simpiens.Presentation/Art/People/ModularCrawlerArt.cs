@@ -304,6 +304,63 @@ namespace Simpiens.Presentation.Art.People
             };
         }
 
+        /// <summary>Resolves a baked 32x48 Tactics Ogre modular paper-doll figure for hard cutscenes (2x unified pixel density).</summary>
+        public static void ResolveForCutscene(
+            string characterId,
+            AgentVisualState pose,
+            float timeSeconds,
+            bool facingLeft,
+            out ModularCrawlerDraw draw)
+        {
+            int poseSlot = pose == AgentVisualState.Sleeping ? 4
+                : pose == AgentVisualState.Seated ? 3
+                : pose == AgentVisualState.Harvesting ? 2
+                : (pose == AgentVisualState.Walking || pose == AgentVisualState.Panicking || pose == AgentVisualState.Rallying) ? 1
+                : 0;
+            var range = _poses[poseSlot]; // SE front-facing view for cutscene storytelling
+            int frame = range.From + (range.Count > 1 && range.Fps > 0f ? ((int)(timeSeconds * range.Fps) % range.Count + range.Count) % range.Count : 0);
+
+            bool isGuild = string.Equals(characterId, "guild", StringComparison.OrdinalIgnoreCase);
+            bool isTara = string.Equals(characterId, "tara", StringComparison.OrdinalIgnoreCase);
+            uint h = 2166136261u;
+            if (!string.IsNullOrEmpty(characterId))
+                for (int i = 0; i < characterId.Length; i++) h = (h ^ characterId[i]) * 16777619u;
+
+            Rgba32 skin = isGuild ? FallbackSkins[0] : FallbackSkins[h % (uint)FallbackSkins.Length];
+            Rgba32 tunic = isGuild ? new Rgba32(178, 62, 56) : isTara ? new Rgba32(76, 128, 168) : FallbackTunics[(h / 3u) % (uint)FallbackTunics.Length];
+            Rgba32 trousers = isGuild ? new Rgba32(66, 72, 86) : FallbackTrousers[(h / 5u) % (uint)FallbackTrousers.Length];
+            Rgba32 hair = isTara ? new Rgba32(146, 98, 56) : FallbackHair[(h / 7u) % (uint)FallbackHair.Length];
+
+            bool armoured = isGuild || pose == AgentVisualState.Defiant;
+            bool hasHelm = isGuild;
+            int handSprite = isGuild ? _blade[frame] : (pose == AgentVisualState.Harvesting ? _pickaxe[frame] : -1);
+
+            draw = new ModularCrawlerDraw
+            {
+                ShadowSprite = _shadow[frame],
+                BodySprite = _body[frame],
+                TrousersSprite = _trousers[frame],
+                TunicSprite = _tunic[frame],
+                ArmourSprite = armoured ? _armour[frame] : -1,
+                TabardSprite = isGuild ? _tabard[frame] : -1,
+                HairSprite = hasHelm ? -1 : (isTara ? _hairLong[frame] : _hairShort[frame]),
+                HelmSprite = hasHelm ? _helm[frame] : -1,
+                HandSprite = handSprite,
+                SkinTint = skin,
+                TrousersTint = trousers,
+                TunicTint = tunic,
+                ArmourTint = new Rgba32(172, 180, 194),
+                HairTint = hair,
+                HelmTint = new Rgba32(184, 192, 206),
+                HandTint = White,
+                Width = CrawlerWidth,
+                Height = CrawlerHeight,
+                PivotX = CrawlerPivotX,
+                PivotY = CrawlerPivotY,
+                FlipX = facingLeft,
+            };
+        }
+
         private static Rgba32 ItemTint(ItemType item, bool isMetal)
         {
             if (ItemArt.TryGet(ItemCatalog.Get(item)?.ArtKey, out var look))

@@ -1,0 +1,63 @@
+# Simpiens Agentic Asset Studio — ART-4B Wave 3C: 3 Cutscene Backdrops (320x180, Lane A, Retro Diffusion API v2)
+palette: art-src/palettes/hearthlight.gpl
+lighting: atmospheric Hearthlight dusk/subterranean torchlight, darker lower floor band for 2x sprites & dialogue box
+
+assets:
+  - id: backdrop_outpost
+    lane: lane_a
+    art_key: backdrop/outpost
+    category: backdrop
+    output: art-src/cutscenes/backdrop_outpost.aseprite
+    rd_style: rd_pro__fantasy
+    width: 320
+    height: 180
+    target_w: 320
+    target_h: 180
+    pivot: [160, 90]
+    num_images: 2
+    remove_bg: false
+    seed: 430301
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art cinematic wide establishing backdrop of a medieval underground frontier outpost settlement at dusk,
+      warm glowing lantern-lit timber tavern hall, stone blacksmith forge with ember glow, distant rugged indigo and ember-orange mountain ridge beneath twilight stars,
+      clean flat dark stone flagstone terrace along the bottom third for character standing space, rich hand-pixelated atmospheric shading, no characters, no text, no UI.
+
+  - id: backdrop_deep_seam
+    lane: lane_a
+    art_key: backdrop/deep-seam
+    category: backdrop
+    output: art-src/cutscenes/backdrop_deep_seam.aseprite
+    rd_style: rd_pro__fantasy
+    width: 320
+    height: 180
+    target_w: 320
+    target_h: 180
+    pivot: [160, 90]
+    num_images: 2
+    remove_bg: false
+    seed: 430302
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art cinematic wide subterranean cavern gallery backdrop,
+      tall vaulted slate cave ceiling with hanging stalactites, weathered oak mine shoring timber arches,
+      clusters of softly glowing cyan-teal and warm amber crystals illuminating carved rock walls,
+      clean flat dark stone floor terrace across the bottom third for character standing space, rich pixel art shading, no characters, no text, no UI.
+
+  - id: backdrop_old_stair
+    lane: lane_a
+    art_key: backdrop/old-stair
+    category: backdrop
+    output: art-src/cutscenes/backdrop_old_stair.aseprite
+    rd_style: rd_pro__fantasy
+    width: 320
+    height: 180
+    target_w: 320
+    target_h: 180
+    pivot: [160, 90]
+    num_images: 2
+    remove_bg: false
+    seed: 430303
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art cinematic wide backdrop of a breached ancient subterranean stone descent gate hall,
+      grand weathered ashlar masonry archway centered in wall, heavy iron double door with brass rivets wrenched open and leaning broken beside the arch,
+      broad worn stone stairs descending straight down into pitch black abyss behind the arch, faint molten orange-amber rune embers glowing along floor cracks,
+      olive moss creeping down stone pillars, clean dark flagstone terrace along bottom third, dramatic lighting, no characters, no text, no UI.

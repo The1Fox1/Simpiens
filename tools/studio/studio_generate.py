@@ -15,6 +15,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -82,7 +83,7 @@ def generate_from_brief(
 
     payload = build_payload(brief, pal_png, num_images=num_images, seed=seed)
     idem_hash = hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:32]
-    idem_key = f"simpiens-{asset_id}-{idem_hash}"
+    idem_key = f"simpiens-v2-{asset_id}-{idem_hash}"
 
     if dry_run:
         redacted = dict(payload)
@@ -106,17 +107,80 @@ def generate_from_brief(
     resp.raise_for_status()
     data = resp.json()
 
-    saved: List[Path] = []
-    b64_images = data.get("base64_images") or []
-    for idx, img_b64 in enumerate(b64_images):
-        out_path = scratch_dir / f"candidate_{idx:02d}.png"
-        out_path.write_bytes(base64.b64decode(img_b64))
-        saved.append(out_path)
+    task_id = data.get("task_id")
+    status_str = str(data.get("status", "")).lower()
+    if resp.status_code == 202 or (task_id and status_str in ("accepted", "queued", "pending", "processing", "running")):
+        if not task_id:
+            raise RuntimeError(f"Retro Diffusion returned 202 without task_id: {data}")
+        deadline = time.monotonic() + 180.0
+        while True:
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"Timed out polling Retro Diffusion task {task_id} for {asset_id}")
+            poll = requests.get(
+                f"{API_BASE}/v2/inferences/tasks/{task_id}",
+                headers={"X-RD-Token": token},
+                timeout=30,
+            )
+            poll.raise_for_status()
+            data = poll.json()
+            status_str = str(data.get("status", "")).lower()
+            if status_str in ("completed", "succeeded", "done", "success"):
+                break
+            if status_str in ("failed", "error", "cancelled", "canceled"):
+                raise RuntimeError(f"Retro Diffusion task {task_id} failed for {asset_id}: {data.get('error') or data}")
+            time.sleep(1.5)
 
+    sources: List[Dict[str, Any]] = [data]
+    for k in ("result", "output", "data"):
+        sub = data.get(k)
+        if isinstance(sub, dict):
+            sources.append(sub)
+
+    b64_images: List[str] = []
+    img_urls: List[str] = []
+    for src in sources:
+        for k in ("base64_images", "images"):
+            val = src.get(k)
+            if isinstance(val, list) and val and isinstance(val[0], str):
+                if val[0].startswith("http://") or val[0].startswith("https://"):
+                    img_urls.extend(val)
+                else:
+                    b64_images.extend(val)
+        for k in ("output_urls", "image_urls", "urls", "output_images"):
+            val = src.get(k)
+            if isinstance(val, list) and val and isinstance(val[0], str):
+                if val[0].startswith("http://") or val[0].startswith("https://"):
+                    img_urls.extend(val)
+                elif not b64_images:
+                    b64_images.extend(val)
+        if b64_images or img_urls:
+            break
+
+    saved: List[Path] = []
+    for idx, img_b64 in enumerate(b64_images):
+        raw_b64 = img_b64.split(",", 1)[1] if img_b64.startswith("data:") and "," in img_b64 else img_b64
+        out_path = scratch_dir / f"candidate_{idx:02d}.png"
+        out_path.write_bytes(base64.b64decode(raw_b64))
+        saved.append(out_path)
+    if not saved and img_urls:
+        for idx, url in enumerate(img_urls):
+            dl = requests.get(url, timeout=60)
+            dl.raise_for_status()
+            out_path = scratch_dir / f"candidate_{idx:02d}.png"
+            out_path.write_bytes(dl.content)
+            saved.append(out_path)
+
+    if not saved:
+        raise RuntimeError(f"Retro Diffusion returned 0 images for {asset_id} (task_id={task_id}): {json.dumps(data)[:1200]}")
+
+    cost_src = next((s for s in sources if any(c in s for c in ("balance_cost", "credit_cost", "remaining_balance", "remaining_credits"))), data)
     meta = {
         "id": asset_id,
-        "credit_cost": data.get("credit_cost"),
-        "remaining_credits": data.get("remaining_credits"),
+        "task_id": task_id,
+        "balance_cost": cost_src.get("balance_cost"),
+        "remaining_balance": cost_src.get("remaining_balance"),
+        "credit_cost": cost_src.get("credit_cost"),
+        "remaining_credits": cost_src.get("remaining_credits"),
         "candidates": [str(p) for p in saved],
     }
     (scratch_dir / "generation_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")

@@ -329,7 +329,7 @@ namespace Simpiens.Client.Tests
             RenderTests.CompareWithReference("render-iso-inspector-beetle-t300", FrameCapture.Capture(game, 1280, 720), 1280, 720);
         }
 
-        /// <summary>A creature's card (K2.5) is its sprite three to one inside a framed portrait's square: the same pixels every bake.</summary>
+        /// <summary>A creature's card (K2.5 / ART-4B Wave 3B) is deterministic inside a framed portrait's square, using the baked 48x48 portrait when present.</summary>
         [Fact]
         public void ACreaturesCardIsItsSpriteThreeToOneInItsFrame()
         {
@@ -340,9 +340,20 @@ namespace Simpiens.Client.Tests
             Assert.Equal(card, again);
             Assert.Equal(CreatureCards.FrameOuter, card[0]);
             Assert.Equal(CreatureCards.FrameInner, card[CreatureCards.FramedSize + 1]);
-            var sprite = CreatureSprites.All.First(s => s.Name == CreatureSprites.Name("burrow-rat", 0));
-            var eye = sprite.Pixels.First(p => p.R == 236 && p.G == 58 && p.B == 50); // the rat's red eye
-            Assert.Equal(CreatureCards.Scale * CreatureCards.Scale, card.Count(p => p.Equals(eye))); // one sprite pixel, three by three
+            if (Simpiens.Presentation.Art.Baked.BakedSprites.TryGetOverride("card/burrow-rat", out var baked))
+            {
+                var src = baked.Layer("body").Frames[0].Pixels;
+                Assert.Equal(src[0], card[2 * CreatureCards.FramedSize + 2]);
+                Assert.Equal(src[src.Length - 1], card[(CreatureCards.FramedSize - 3) * CreatureCards.FramedSize + (CreatureCards.FramedSize - 3)]);
+                Assert.Equal(src[(CreatureCards.Size / 2) * CreatureCards.Size + (CreatureCards.Size / 2)],
+                    card[(2 + CreatureCards.Size / 2) * CreatureCards.FramedSize + (2 + CreatureCards.Size / 2)]);
+            }
+            else
+            {
+                var sprite = CreatureSprites.All.First(s => s.Name == CreatureSprites.Name("burrow-rat", 0));
+                var eye = sprite.Pixels.First(p => p.R == 236 && p.G == 58 && p.B == 50); // the rat's red eye
+                Assert.Equal(CreatureCards.Scale * CreatureCards.Scale, card.Count(p => p.Equals(eye))); // one sprite pixel, three by three
+            }
         }
 
         /// <summary>

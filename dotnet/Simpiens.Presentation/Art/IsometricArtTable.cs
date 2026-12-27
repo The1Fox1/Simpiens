@@ -77,6 +77,10 @@ namespace Simpiens.Presentation.Art
             // Buildings' walls and floors (Epic PLACES plan 1, B.3): risen as the stone's, a lot's foundations low
             AddOrBaked(art, ArtKeys.TileWallTimber, new[] { BuildingSprites.IsoTimberWall }, tileW, tileH + IsometricSprites.WallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.WallRise));
             AddOrBaked(art, ArtKeys.TileWallLowTimber, new[] { BuildingSprites.IsoTimberWallLow }, tileW, tileH + IsometricSprites.LowWallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.LowWallRise));
+            AddOrBaked(art, ArtKeys.TileWallStonePillar, new[] { "Iso_Wall" }, tileW, tileH + IsometricSprites.WallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.WallRise));
+            AddOrBaked(art, ArtKeys.TileWallLowStonePillar, new[] { "Iso_Wall_Low" }, tileW, tileH + IsometricSprites.LowWallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.LowWallRise));
+            AddOrBaked(art, ArtKeys.TileWallTimberPillar, new[] { BuildingSprites.IsoTimberWall }, tileW, tileH + IsometricSprites.WallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.WallRise));
+            AddOrBaked(art, ArtKeys.TileWallLowTimberPillar, new[] { BuildingSprites.IsoTimberWallLow }, tileW, tileH + IsometricSprites.LowWallRise, pivotY: IsometricSprites.BlockPivotY(tileH, IsometricSprites.LowWallRise));
             art.Add(ArtKeys.TileWallFoundations, Sheet, new[] { BuildingSprites.IsoFoundations }, tileW, tileH + BuildingSprites.FoundationsRise, pivotY: IsometricSprites.BlockPivotY(tileH, BuildingSprites.FoundationsRise))
                .Add(ArtKeys.TileFloorPlanks, Sheet, new[] { BuildingSprites.IsoPlankFloor }, tileW, tileH)
                .Add(ArtKeys.TileFloorPlanksVariant(1), Sheet, new[] { BuildingSprites.PlankName(true, 1) }, tileW, tileH)
