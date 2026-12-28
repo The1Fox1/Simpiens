@@ -131,6 +131,7 @@ namespace Simpiens.Presentation.Art.Baked
         private readonly Dictionary<string, BakedAsset> _byId;
         private readonly Dictionary<string, BakedAsset> _byArtKey;
         private readonly PixelSprite[] _allSprites;
+        private readonly PixelSprite[] _worldSprites;
 
         public BakedArtPack(ushort formatVersion, ulong packHash, BakedAsset[] assets)
         {
@@ -140,30 +141,51 @@ namespace Simpiens.Presentation.Art.Baked
             _byId = new Dictionary<string, BakedAsset>(Assets.Length, StringComparer.Ordinal);
             _byArtKey = new Dictionary<string, BakedAsset>(StringComparer.Ordinal);
             int spriteTotal = 0;
+            int worldTotal = 0;
             for (int i = 0; i < Assets.Length; i++)
             {
                 var a = Assets[i];
                 _byId[a.Id] = a;
                 if (a.ArtKey.Length > 0) _byArtKey[a.ArtKey] = a;
-                for (int l = 0; l < a.Layers.Length; l++) spriteTotal += a.Layers[l].Frames.Length;
+                bool isWorld = !IsNonWorldCategory(a.Category);
+                for (int l = 0; l < a.Layers.Length; l++)
+                {
+                    int n = a.Layers[l].Frames.Length;
+                    spriteTotal += n;
+                    if (isWorld) worldTotal += n;
+                }
             }
             _allSprites = new PixelSprite[spriteTotal];
+            _worldSprites = new PixelSprite[worldTotal];
             int cursor = 0;
+            int worldCursor = 0;
             for (int i = 0; i < Assets.Length; i++)
             {
                 var a = Assets[i];
+                bool isWorld = !IsNonWorldCategory(a.Category);
                 for (int l = 0; l < a.Layers.Length; l++)
                 {
                     var frames = a.Layers[l].Frames;
-                    for (int f = 0; f < frames.Length; f++) _allSprites[cursor++] = frames[f];
+                    for (int f = 0; f < frames.Length; f++)
+                    {
+                        _allSprites[cursor++] = frames[f];
+                        if (isWorld) _worldSprites[worldCursor++] = frames[f];
+                    }
                 }
             }
         }
+
+        private static bool IsNonWorldCategory(string category)
+            => string.Equals(category, "backdrop", StringComparison.Ordinal)
+                || string.Equals(category, "card", StringComparison.Ordinal)
+                || string.Equals(category, "bust", StringComparison.Ordinal);
 
         public ushort FormatVersion { get; }
         public ulong PackHash { get; }
         public BakedAsset[] Assets { get; }
         public IReadOnlyList<PixelSprite> AllSprites => _allSprites;
+        /// <summary>Baked sprites mounted onto <c>SpriteSheets.World</c> (excludes cutscene backdrops, portrait cards, and story busts).</summary>
+        public IReadOnlyList<PixelSprite> WorldSprites => _worldSprites;
 
         public bool TryGet(string id, out BakedAsset asset) => _byId.TryGetValue(id, out asset);
         public BakedAsset Get(string id) => _byId[id];

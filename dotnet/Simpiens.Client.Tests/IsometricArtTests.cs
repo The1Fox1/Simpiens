@@ -93,7 +93,8 @@ namespace Simpiens.Client.Tests
             scene.Build(sim.Host.Current.Map, TestFrames.Of(sim), 0f);
             var items = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).ToList();
             Assert.All(items, i => Assert.Contains(i.Sheet, new[] { DrawSheet.World, DrawSheet.Fog }));
-            Assert.Contains(items, i => i.SpriteIndex == SpriteSheets.World.IndexOf(IsometricSprites.Wall));
+            int isoWallSprite = IsometricArtTable.Catalog.Piece(IsometricArtTable.Catalog.Id(ArtKeys.TileWall), 0f).Sprite;
+            Assert.Contains(items, i => i.SpriteIndex == isoWallSprite);
             Assert.All(items.Where(i => i.Sheet == DrawSheet.World), i => Assert.InRange(i.SpriteIndex, 0, SpriteSheets.World.Count - 1));
         }
 
@@ -122,8 +123,7 @@ namespace Simpiens.Client.Tests
             int ambient = walls + WallSprites.All.Count; // the walls dressed (L.5)
             int landmarks = ambient + AmbientSprites.All.Count; // ambient life's motes and smoke (L.6)
             int fauna = landmarks + LandmarkSprites.All.Count; // set pieces (L.7)
-            int bodies = fauna + AmbientFaunaSprites.All.Count; // ambient fauna (Epic LIFE-3, L8.4)
-            int baked = bodies + Simpiens.Presentation.Art.People.BodySlots.All.Count;
+            int baked = fauna + AmbientFaunaSprites.All.Count; // ambient fauna (Epic LIFE-3, L8.4); BodySlots moved to DrawSheet.Bodies (ART-4A)
             for (int i = 0; i < AmbientFaunaSprites.All.Count; i++) Assert.Same(AmbientFaunaSprites.All[i], world[fauna + i]);
             for (int i = 0; i < LandmarkSprites.All.Count; i++) Assert.Same(LandmarkSprites.All[i], world[landmarks + i]);
             for (int i = 0; i < AmbientSprites.All.Count; i++) Assert.Same(AmbientSprites.All[i], world[ambient + i]);
@@ -144,12 +144,13 @@ namespace Simpiens.Client.Tests
             for (int i = 0; i < HazardSprites.All.Count; i++) Assert.Same(HazardSprites.All[i], world[hazards + i]);
             for (int i = 0; i < CaravanSprites.All.Count; i++) Assert.Same(CaravanSprites.All[i], world[caravan + i]);
             for (int i = 0; i < CreatureSprites.All.Count; i++) Assert.Same(CreatureSprites.All[i], world[creatures + i]);
-            Assert.Equal(baked + Simpiens.Presentation.Art.Baked.BakedSprites.Pack.AllSprites.Count, world.Count);
+            Assert.Equal(baked + Simpiens.Presentation.Art.Baked.BakedSprites.Pack.WorldSprites.Count, world.Count);
             Assert.Same(MissingArt.Sprite, world[missing]);
             for (int i = 0; i < ItemSprites.World.Count; i++) Assert.Same(ItemSprites.World[i], world[missing + 1 + i]);
             for (int i = 0; i < WornSprites.All.Count; i++) Assert.Same(WornSprites.All[i], world[missing + 1 + ItemSprites.World.Count + i]);
-            for (int i = 0; i < Simpiens.Presentation.Art.People.BodySlots.All.Count; i++) Assert.Same(Simpiens.Presentation.Art.People.BodySlots.All[i], world[bodies + i]);
-            for (int i = 0; i < Simpiens.Presentation.Art.Baked.BakedSprites.Pack.AllSprites.Count; i++) Assert.Same(Simpiens.Presentation.Art.Baked.BakedSprites.Pack.AllSprites[i], world[baked + i]);
+            Assert.Equal(Simpiens.Presentation.Art.People.BodySlots.All.Count, SpriteSheets.Bodies.Count);
+            for (int i = 0; i < Simpiens.Presentation.Art.People.BodySlots.All.Count; i++) Assert.Same(Simpiens.Presentation.Art.People.BodySlots.All[i], SpriteSheets.Bodies[i]);
+            for (int i = 0; i < Simpiens.Presentation.Art.Baked.BakedSprites.Pack.WorldSprites.Count; i++) Assert.Same(Simpiens.Presentation.Art.Baked.BakedSprites.Pack.WorldSprites[i], world[baked + i]);
             for (int i = 0; i < ProceduralSprites.All.Count; i++) Assert.Same(ProceduralSprites.All[i], world[i]);
             for (int i = 0; i < IsometricSprites.All.Count; i++) Assert.Same(IsometricSprites.All[i], world[ProceduralSprites.All.Count + i]);
         }

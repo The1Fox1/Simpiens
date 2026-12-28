@@ -70,6 +70,7 @@ namespace Simpiens.Client.Tests
             for (int i = 0; i < dressing.Tiles.Tiles.Count; i++)
             {
                 if (dressing.WallVariantOf(i) == 0) continue;
+                if (mode == "isometric" && dressing.IsWallPillar(i)) continue; // architectural corners/doorway jambs draw stone piers (ART-4B Wave 3D)
                 var kind = dressing.WallKindOf(i);
                 Assert.Equal(catalog.Id(ArtKeys.WallDressed(kind, low: false, dressing.WallVariantOf(i))), dressing.Art(i));
                 Assert.Equal(catalog.Id(ArtKeys.WallDressed(kind, low: true, dressing.WallVariantOf(i))), dressing.Low(i));

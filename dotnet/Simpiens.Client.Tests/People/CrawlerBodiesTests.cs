@@ -38,7 +38,7 @@ namespace Simpiens.Client.Tests.People
                 bool drawn = bodies.TryCell(frame[i], AgentVisualState.Walking, 1, out int sprite);
                 Assert.Equal(frame[i].Look.IsComplete, drawn);
                 if (!drawn) continue;
-                Assert.True(BodySlots.IsSlot(SpriteSheets.World[sprite]), $"{SpriteSheets.World[sprite].Name} isn't in the body region.");
+                Assert.True(BodySlots.IsSlot(SpriteSheets.Bodies[sprite]), $"{SpriteSheets.Bodies[sprite].Name} isn't in the body region.");
                 slots.Add(sprite);
             }
             Assert.Equal(12, slots.Count);

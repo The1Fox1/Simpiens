@@ -53,12 +53,27 @@ namespace Simpiens.Presentation.Art
                     }
         }
 
-        private static PixelSprite Plain(WallShape shape) => shape switch
+        private static PixelSprite Plain(WallShape shape)
         {
-            WallShape.Full => IsometricSprites.Wall,
-            WallShape.Low => IsometricSprites.LowWall,
-            _ => ProceduralSprites.WallSprite,
-        };
+            if (shape == WallShape.Full && Baked.BakedSprites.TryGetOverride(ArtKeys.TileWall, out var fullBaked))
+            {
+                var layer = Baked.BakedArtOverlays.PrimaryLayerOf(fullBaked);
+                if (layer != null && layer.FrameCount > 0 && layer.Frames[0].Width == IsometricSprites.Wall.Width && layer.Frames[0].Height == IsometricSprites.Wall.Height)
+                    return layer.Frames[0];
+            }
+            if (shape == WallShape.Low && Baked.BakedSprites.TryGetOverride(ArtKeys.TileWallLow, out var lowBaked))
+            {
+                var layer = Baked.BakedArtOverlays.PrimaryLayerOf(lowBaked);
+                if (layer != null && layer.FrameCount > 0 && layer.Frames[0].Width == IsometricSprites.LowWall.Width && layer.Frames[0].Height == IsometricSprites.LowWall.Height)
+                    return layer.Frames[0];
+            }
+            return shape switch
+            {
+                WallShape.Full => IsometricSprites.Wall,
+                WallShape.Low => IsometricSprites.LowWall,
+                _ => ProceduralSprites.WallSprite,
+            };
+        }
 
         private static PixelSprite Dress(GroundKind kind, WallShape shape, int variant)
         {

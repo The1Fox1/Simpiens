@@ -1,0 +1,272 @@
+# Simpiens Agentic Asset Studio — ART-4B Wave 3A: 12 Floor Landmarks (Lane A, Retro Diffusion API v2)
+palette: art-src/palettes/hearthlight.gpl
+lighting: top-left warm Hearthlight key, cool slate shadow bounce, crisp 1px dark warm umber outline (#1E1916)
+
+assets:
+  - id: landmark_well
+    lane: lane_a
+    art_key: landmark/well
+    category: landmark
+    output: art-src/landmarks/landmark_well.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 48
+    target_h: 56
+    pivot: [24, 48]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430101
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art medieval stone dungeon well,
+      circular weathered warm grey ashlar masonry rim with dark blue water inside,
+      two dark oak timber posts supporting small sloped wooden shingle roof and iron bucket crank,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered object, no text, no background.
+
+  - id: landmark_wheelbarrow
+    lane: lane_a
+    art_key: landmark/wheelbarrow
+    category: landmark
+    output: art-src/landmarks/landmark_wheelbarrow.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 44
+    target_h: 38
+    pivot: [22, 32]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430102
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art medieval wooden wheelbarrow,
+      dark iron-rimmed front wheel, weathered oak plank trough heaped with rich brown soil and small green herb sprigs,
+      angled wooden handles, warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered object, no text, no background.
+
+  - id: landmark_mine_cart
+    lane: lane_a
+    art_key: landmark/mine-cart
+    category: landmark
+    output: art-src/landmarks/landmark_mine_cart.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 48
+    target_h: 42
+    pivot: [24, 35]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430103
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art riveted dark iron mine cart overflowing with grey stone and warm bronze iron ore chunks,
+      resting on a short wooden sleeper rail section, small flanged iron wheels,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered object, no text, no background.
+
+  - id: landmark_collapsed_timber
+    lane: lane_a
+    art_key: landmark/collapsed-timber
+    category: landmark
+    output: art-src/landmarks/landmark_collapsed_timber.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 52
+    target_h: 44
+    pivot: [26, 37]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430904
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art broken grey stone rubble pile with two thick flat brown oak wooden mine beams leaning across it,
+      dark muted brown timber planks and warm grey boulders, olive moss, earthy neutral tones,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark outline, no red, no fire,
+      single centered prop cluster, no text, no background.
+
+  - id: landmark_mossy_stump
+    lane: lane_a
+    art_key: landmark/mossy-stump
+    category: landmark
+    output: art-src/landmarks/landmark_mossy_stump.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 44
+    target_h: 40
+    pivot: [22, 34]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430105
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art ancient weathered tree stump,
+      visible pale wood growth rings on flat cut top, gnarled roots spreading out,
+      patches of rich muted olive-green moss and tiny tan shelf mushrooms on bark,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered object, no text, no background.
+
+  - id: landmark_ruin_pillar
+    lane: lane_a
+    art_key: landmark/ruin-pillar
+    category: landmark
+    output: art-src/landmarks/landmark_ruin_pillar.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 40
+    target_h: 60
+    pivot: [20, 52]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430106
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art broken ancient fluted stone ruin column,
+      weathered warm grey masonry shaft with jagged broken top and heavy square plinth base,
+      hanging olive moss tufts and cracks,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered upright pillar, no text, no background.
+
+  - id: landmark_waystone
+    lane: lane_a
+    art_key: landmark/waystone
+    category: landmark
+    output: art-src/landmarks/landmark_waystone.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 36
+    target_h: 54
+    pivot: [18, 47]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430107
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art upright carved ancient medieval stone waystone obelisk,
+      tapered warm grey stone slab with tarnished antique brass rune band wrapped around middle,
+      small moss patch at stepped stone base,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered monument, no text, no background.
+
+  - id: landmark_drain_grate
+    lane: lane_a
+    art_key: landmark/drain-grate
+    category: landmark
+    output: art-src/landmarks/landmark_drain_grate.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 56
+    target_h: 32
+    pivot: [28, 16]
+    has_shadow: false
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430108
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art flat recessed stone floor iron drain grate,
+      low profile diamond stone curb frame enclosing rusted dark iron bars over murky dark blue-slate sewer water,
+      strictly flat ground tile prop, crisp 1px dark warm umber outline,
+      single centered object, no text, no background.
+
+  - id: landmark_crystal_spire
+    lane: lane_a
+    art_key: landmark/crystal-spire
+    category: landmark
+    output: art-src/landmarks/landmark_crystal_spire.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 44
+    target_h: 58
+    pivot: [22, 50]
+    has_shadow: true
+    has_emissive: true
+    num_images: 2
+    remove_bg: true
+    seed: 430109
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art cluster of tall glowing cyan-teal crystal spires rising from dark slate cavern rock,
+      sharp faceted translucent mineral shards with bright pale-cyan luminous inner facets,
+      warm top-left key highlight, cool slate shadow base, crisp 1px dark outline,
+      single centered crystal formation, no text, no background.
+
+  - id: landmark_timber_stack
+    lane: lane_a
+    art_key: landmark/timber-stack
+    category: landmark
+    output: art-src/landmarks/landmark_timber_stack.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 48
+    target_h: 40
+    pivot: [24, 34]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430110
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art neatly stacked pile of cut oak timber logs and planks for mining,
+      bound with dark hemp rope or iron strap, visible pale circular cut log ends facing right,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered prop, no text, no background.
+
+  - id: landmark_weapon_rack
+    lane: lane_a
+    art_key: landmark/weapon-rack
+    category: landmark
+    output: art-src/landmarks/landmark_weapon_rack.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 44
+    target_h: 44
+    pivot: [22, 37]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430111
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art medieval wooden garrison weapon rack,
+      sturdy oak A-frame stand holding two iron spears, a broadsword, and a small iron-rimmed wooden buckler shield,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered prop, no text, no background.
+
+  - id: landmark_fallen_statue
+    lane: lane_a
+    art_key: landmark/fallen-statue
+    category: landmark
+    output: art-src/landmarks/landmark_fallen_statue.aseprite
+    rd_style: rd_plus__isometric_asset
+    width: 64
+    height: 64
+    target_w: 56
+    target_h: 44
+    pivot: [28, 37]
+    has_shadow: true
+    has_emissive: false
+    num_images: 2
+    remove_bg: true
+    seed: 430112
+    prompt: >-
+      Tactics Ogre SNES PSP isometric 2:1 pixel art toppled ancient medieval knight stone statue head and broken torso,
+      weathered warm grey carved masonry lying sideways on mossy stone rubble, cracked helmet visor and draped cloak stone folds,
+      warm top-left torchlight, cool slate shadow, crisp 1px dark warm umber outline,
+      single centered ruin prop, no text, no background.

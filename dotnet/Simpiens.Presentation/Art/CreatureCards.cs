@@ -26,6 +26,25 @@ namespace Simpiens.Presentation.Art
         /// <summary>The card of <paramref name="kind"/> into <paramref name="into"/> (<see cref="FramedSize"/> square); a kind with no sprite gets the empty card.</summary>
         public static void BakeFramed(CreatureKind kind, Span<Rgba32> into)
         {
+            var artKey = CreatureCatalog.Get(kind)?.ArtKey;
+            if (artKey != null && Baked.BakedSprites.TryGetOverride("card/" + artKey, out var baked)
+                && baked.Width == Size && baked.Height == Size)
+            {
+                var layer = Baked.BakedArtOverlays.PrimaryLayerOf(baked);
+                if (layer != null && layer.FrameCount > 0)
+                {
+                    var src = layer.Frames[0].Pixels;
+                    for (int y = 0; y < FramedSize; y++)
+                        for (int x = 0; x < FramedSize; x++)
+                        {
+                            int i = y * FramedSize + x;
+                            if (x == 0 || y == 0 || x == FramedSize - 1 || y == FramedSize - 1) { into[i] = FrameOuter; continue; }
+                            if (x == 1 || y == 1 || x == FramedSize - 2 || y == FramedSize - 2) { into[i] = FrameInner; continue; }
+                            into[i] = src[(y - 2) * Size + (x - 2)];
+                        }
+                    return;
+                }
+            }
             var sprite = SpriteOf(kind);
             int minX = CreatureSprites.Size, minY = CreatureSprites.Size, maxX = -1, maxY = -1;
             if (sprite != null)

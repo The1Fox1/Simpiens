@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Simpiens.Entities;
 using Simpiens.Presentation.Art;
+using Simpiens.Presentation.Art.Baked;
 using Simpiens.Presentation.Art.People;
 using Simpiens.Presentation.Dressing;
 using Simpiens.Simulation;
@@ -55,6 +56,10 @@ namespace Simpiens.Presentation
                 foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All) // furniture by kind (Epic PLACES plan 1, F.5); a bunk is drawn by its bed's entity
                     _furniture[(int)row.Kind] = row.Beds.Count > 0 ? ArtId.None : value.Id(ArtKeys.Furniture(row.ArtKey));
                 foreach (var row in Simpiens.Simulation.Places.DecorTable.All) _decor[(int)row.Kind] = value.Id(ArtKeys.Decor(row.ArtKey)); // decor by kind (Epic PLACES plan 4, E.2)
+                foreach (var row in LandmarkTable.All)
+                    if ((int)row.Kind < _landmarks.Length)
+                        _landmarks[(int)row.Kind] = value.TryId(ArtKeys.Landmark(row.ArtKey), out var lm) ? lm : ArtId.None;
+                _bakedOverlays = BakedArtOverlays.Build(value);
                 _ring = value.Id(ArtKeys.SelectionRing);
                 _shadow = value.TryId(ArtKeys.CrawlerShadow, out var shadow) ? shadow : ArtId.None;
                 _bar = value.TryId(ArtKeys.FxBar, out var bar) ? bar : ArtId.None;
@@ -93,9 +98,11 @@ namespace Simpiens.Presentation
         public CrawlerBodies Bodies { get; set; }
 
         private ArtCatalog _catalog;
+        private BakedArtOverlays _bakedOverlays;
         private ArtId _sign;
         private readonly ArtId[] _furniture = new ArtId[16]; // by FurnitureKind
         private readonly ArtId[] _decor = new ArtId[16]; // by DecorKind
+        private readonly ArtId[] _landmarks = new ArtId[16]; // by LandmarkKind
         private ArtId _ring, _shadow, _caravan, _bar, _gate, _gateOpen;
         private readonly ArtId[] _badges = new ArtId[5]; // by PartyRole (Epic 11, S5.8)
         private ArtId _namedBadge; // a named creature's mark (Epic 11, S7.7)
@@ -298,7 +305,7 @@ namespace Simpiens.Presentation
                 AddBuildings(map, viewSeconds);
                 AddFurniture(map, viewSeconds);
                 AddDecor(map, frame, viewSeconds);
-                _dressing.Draw(_pen, Fog, viewSeconds, frame?.Tick ?? 0); // the layers laid over the floor (phase L + L8.4 fauna)
+                _dressing.Draw(_pen, Fog, viewSeconds, frame?.Tick ?? 0, _bakedOverlays); // the layers laid over the floor (phase L + L8.4 fauna)
             }
 
             if (frame != null)
@@ -520,10 +527,12 @@ namespace Simpiens.Presentation
                 }
 
                 EmitLayer(mod.BodySprite, mod.SkinTint, flashOnHurt: true);
+                EmitLayer(mod.FaceSprite, White, flashOnHurt: false);
                 EmitLayer(mod.TrousersSprite, mod.TrousersTint, flashOnHurt: true);
                 EmitLayer(mod.TunicSprite, mod.TunicTint, flashOnHurt: true);
                 EmitLayer(mod.ArmourSprite, mod.ArmourTint, flashOnHurt: true);
                 EmitLayer(mod.TabardSprite, White, flashOnHurt: true);
+                EmitLayer(mod.BeardSprite, mod.HairTint, flashOnHurt: true);
                 EmitLayer(mod.HairSprite, mod.HairTint, flashOnHurt: true);
                 EmitLayer(mod.HelmSprite, mod.HelmTint, flashOnHurt: true);
                 EmitLayer(mod.HandSprite, mod.HandTint, flashOnHurt: false);
@@ -536,7 +545,7 @@ namespace Simpiens.Presentation
                 float scaleY = pose.ScaleY;
                 if (!_shadow.IsNone && !ridden) Add(DrawRole.Shadow, 0f, _catalog.Piece(_shadow, viewSeconds), position, Shown(White, shown));
                 var art = _catalog.Piece(Visuals.Crawler(pose.State, entity.Worn.Topmost), pose.Frame, scaleX, scaleY);
-                if (Bodies != null && Bodies.TryCell(entity, pose.State, pose.Frame, out int body)) art = art.WithSprite(body);
+                if (Bodies != null && Bodies.TryCell(entity, pose.State, pose.Frame, out int body)) art = art.WithSprite(body, DrawSheet.Bodies);
                 ref var figure = ref Add(DrawRole.Crawler, depth, art, drawnAt, Shown(White, shown), tilt * DegreesToRadians);
                 figure.Pick = pick;
                 if (ridden) figure.Z = _catalog.RideHeight;
@@ -591,7 +600,6 @@ namespace Simpiens.Presentation
             float shown = Fog.Visibility(position, viewSeconds);
             if (shown <= 0f) return;
             var tint = Shown(White, shown);
-            if (!_shadow.IsNone) Add(DrawRole.Shadow, 0f, _catalog.Piece(_shadow, viewSeconds), position, tint);
             bool facesLeft = Creatures.FacesLeft(entity.Id);
             var drawnAt = position;
             float lunge = Creatures.Lunge(entity.Id, viewSeconds);
@@ -612,9 +620,15 @@ namespace Simpiens.Presentation
                 && frames?.Current != null
                 && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, DayClock.HourOfDay(frames.Current.Tick));
             var bodyTint = dormant ? Shown(new Rgba32(210, 210, 224, 255), shown) : tint;
-            ref var item = ref Add(DrawRole.Crawler, Projection.Depth(position), _catalog.Piece(art, !dormant && Creatures.Moving(entity.Id) ? viewSeconds : 0f), drawnAt, bodyTint);
-            item.FlipX = facesLeft;
-            item.Pick = Items.Pickable(entity.Id); // a click selects it, and the inspector shows it
+            float animSeconds = !dormant && Creatures.Moving(entity.Id) ? viewSeconds : 0f;
+            int pick = Items.Pickable(entity.Id);
+            if (!TryAddBaked(DrawRole.Crawler, Projection.Depth(position), art, drawnAt, bodyTint, active: !dormant, animSeconds, pick: pick, flipX: facesLeft, drawShadow: true, shadowAt: position, shadowTint: tint))
+            {
+                if (!_shadow.IsNone) Add(DrawRole.Shadow, 0f, _catalog.Piece(_shadow, viewSeconds), position, tint);
+                ref var item = ref Add(DrawRole.Crawler, Projection.Depth(position), _catalog.Piece(art, animSeconds), drawnAt, bodyTint);
+                item.FlipX = facesLeft;
+                item.Pick = pick; // a click selects it, and the inspector shows it
+            }
             if (kind != null && kind.IsBoss) AddBossBar(kind, entity.CreatureHealth, position, shown, viewSeconds);
             else if (entity.CreatureHealth > 0f && entity.CreatureHealth < 0.995f) AddHealthPip(entity.CreatureHealth, drawnAt, shown, viewSeconds);
             if (entity.CreatureRank > 0) AddNamed(entity, position, shown, viewSeconds, selection);
@@ -654,7 +668,9 @@ namespace Simpiens.Presentation
                 if (art.IsNone) continue;
                 float shown = Fog.Visibility(pois[i].Position, viewSeconds);
                 if (shown <= 0f) continue;
-                Add(DrawRole.Prop, Projection.Depth(pois[i].Position), _catalog.Piece(art, viewSeconds), pois[i].Position, Shown(White, shown));
+                var gateTint = Shown(White, shown);
+                if (!TryAddBaked(DrawRole.Prop, Projection.Depth(pois[i].Position), art, pois[i].Position, gateTint, active: true, viewSeconds))
+                    Add(DrawRole.Prop, Projection.Depth(pois[i].Position), _catalog.Piece(art, viewSeconds), pois[i].Position, gateTint);
             }
         }
 
@@ -675,7 +691,10 @@ namespace Simpiens.Presentation
                 if (building.IsLot) continue;
                 float shown = Fog.Visibility(building.Sign, viewSeconds);
                 if (shown <= 0f) continue;
-                Add(DrawRole.Prop, Projection.Depth(building.Sign), _catalog.Piece(_sign, viewSeconds), building.Sign, Shown(White, shown)).Pick = Items.Pickable(BuildingPick.Of(i));
+                var signTint = Shown(White, shown);
+                int signPick = Items.Pickable(BuildingPick.Of(i));
+                if (!TryAddBaked(DrawRole.Prop, Projection.Depth(building.Sign), _sign, building.Sign, signTint, active: true, viewSeconds, pick: signPick))
+                    Add(DrawRole.Prop, Projection.Depth(building.Sign), _catalog.Piece(_sign, viewSeconds), building.Sign, signTint).Pick = signPick;
                 string title = building.Row.Title;
                 if (Fog.Covers(building.SectorId) || ZoneBears(map, building.SectorId, title)) continue;
                 Labels.Add(new WorldLabel(title, building.Sign + _catalog.NameOffset, LabelKind.Building, Shown(Rgba32.From(BuildingNameColor), shown), _catalog.NameHeight, building.SectorId));
@@ -697,7 +716,11 @@ namespace Simpiens.Presentation
                 float shown = Fog.Visibility(piece.Position, viewSeconds);
                 if (shown <= 0f) continue;
                 bool stands = piece.Row.Blocks;
-                Add(stands ? DrawRole.Prop : DrawRole.FloorMark, stands ? Projection.Depth(piece.Position) : 0f, _catalog.Piece(art, viewSeconds), piece.Position, Shown(White, shown));
+                var fRole = stands ? DrawRole.Prop : DrawRole.FloorMark;
+                float fDepth = stands ? Projection.Depth(piece.Position) : 0f;
+                var fTint = Shown(White, shown);
+                if (!TryAddBaked(fRole, fDepth, art, piece.Position, fTint, active: true, viewSeconds, drawShadow: stands))
+                    Add(fRole, fDepth, _catalog.Piece(art, viewSeconds), piece.Position, fTint);
             }
         }
 
@@ -721,7 +744,9 @@ namespace Simpiens.Presentation
                 if (shown <= 0f) continue;
                 if (!row.LiesFlat)
                 {
-                    Add(DrawRole.Prop, Projection.Depth(slot.Position), _catalog.Piece(art, viewSeconds), slot.Position, Shown(White, shown));
+                    var dTint = Shown(White, shown);
+                    if (!TryAddBaked(DrawRole.Prop, Projection.Depth(slot.Position), art, slot.Position, dTint, active: true, viewSeconds))
+                        Add(DrawRole.Prop, Projection.Depth(slot.Position), _catalog.Piece(art, viewSeconds), slot.Position, dTint);
                     continue;
                 }
                 // A rug lies on the floor at its footprint: native 2:1 pixel-snapped sprite in isometric (ART-1, zero affine shear), floor-transformed in top-down
@@ -822,59 +847,69 @@ namespace Simpiens.Presentation
             var slots = map.DecorSlots;
             for (int i = 0; i < slots.Count; i++)
             {
-                var row = Simpiens.Simulation.Places.DecorTable.Get(frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece);
-                if (row != null && row.Lights) AddEmissiveCore(slots[i].Position, 0.45f, 9f, Rgba32.From(row.LightColour), darkness, 0.65f, viewSeconds);
+                var piece = frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece;
+                var row = Simpiens.Simulation.Places.DecorTable.Get(piece);
+                if (row == null) continue;
+                if (TryAddBakedEmissive(_decor[(int)piece], slots[i].Position, active: true, darkness, viewSeconds))
+                    continue;
+                if (row.Lights) AddEmissiveCore(slots[i].Position, 0.45f, 9f, Rgba32.From(row.LightColour), darkness, 0.65f, viewSeconds);
             }
             for (int i = 0; i < frame.Count; i++)
             {
                 ref readonly var entity = ref frame[i];
                 if (entity.Type == EntityType.Anchor)
                 {
+                    if (Visuals.TryProp(entity, out var anchorArt) && TryAddBakedEmissive(anchorArt, entity.Position, active: true, darkness, viewSeconds))
+                        continue;
                     AddEmissiveCore(entity.Position, 0.25f, 11f * NightLights.Flicker(entity.Position, viewSeconds), NightLights.Fire, darkness, 0.85f, viewSeconds);
                 }
                 else if (entity.IsCreature)
                 {
+                    var bossAt = frames != null ? frames.DrawnPosition(i) : entity.Position;
+                    if (TryAddBakedEmissive(Visuals.Creature(entity.Creature), bossAt, active: true, darkness, viewSeconds, flipX: Creatures.FacesLeft(entity.Id)))
+                        continue;
                     var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
                     if (kind != null && kind.IsBoss)
-                    {
-                        var bossAt = frames != null ? frames.DrawnPosition(i) : entity.Position;
                         AddEmissiveCore(bossAt, 0.55f, 8f, NightLights.Ember, darkness, 0.7f, viewSeconds);
-                    }
+                }
+                else if (entity.Type == EntityType.Resource && Visuals.TryProp(entity, out var nodeArt))
+                {
+                    TryAddBakedEmissive(nodeArt, entity.Position, active: true, darkness, viewSeconds);
                 }
             }
             for (int i = 0; i < frame.StationCount; i++)
             {
                 ref readonly var station = ref frame.Station(i);
-                if (Projection is IsometricProjection && station.Kind == StationKind.Forge && station.Built && station.Lit && ModularCrawlerArt.HasBakedForge)
-                {
-                    float shown = Fog.Visibility(station.Position, viewSeconds);
-                    if (shown > 0f)
-                    {
-                        ModularCrawlerArt.ResolveForge(lit: true, viewSeconds, out _, out _, out int emissiveIdx);
-                        byte alpha = (byte)SimMath.RoundToInt(darkness * shown * 255f);
-                        if (emissiveIdx >= 0 && alpha > 0)
-                        {
-                            ref var em = ref _pen.AddSprite(DrawRole.Emissive, Projection.Depth(station.Position), emissiveIdx,
-                                station.Position.X, station.Position.Y, ModularCrawlerArt.ForgeWidth, ModularCrawlerArt.ForgeHeight,
-                                new Rgba32(255, 255, 255, alpha), DrawSheet.World);
-                            em.PivotX = ModularCrawlerArt.ForgePivotX;
-                            em.PivotY = ModularCrawlerArt.ForgePivotY;
-                            em.SnapToPixel = true;
-                        }
-                    }
+                var stationArt = Visuals.Station(station.Kind, station.Built);
+                if (TryAddBakedEmissive(stationArt, station.Position, station.Lit, darkness, viewSeconds))
                     continue;
-                }
                 if (NightLights.TryOfStation(station.Kind, station.Built, station.Lit, out _, out var colour, out bool flickers))
                 {
                     float size = flickers ? 9f * NightLights.Flicker(station.Position, viewSeconds) : 9f;
                     AddEmissiveCore(station.Position, 0.30f, size, colour, darkness, station.Kind == StationKind.Bar ? 0.65f : 0.8f, viewSeconds);
                 }
             }
+            var pois = map.Pois;
+            var gateArt = frame.GateBreached ? _gateOpen : _gate;
+            for (int i = 0; i < pois.Count; i++)
+            {
+                if (pois[i].Kind == PoiKind.DescentGate)
+                    TryAddBakedEmissive(gateArt, pois[i].Position, active: true, darkness, viewSeconds);
+            }
             var landmarks = map.Landmarks;
             for (int i = 0; i < landmarks.Count; i++)
             {
+                int lmKind = (int)landmarks[i].Kind;
+                if (lmKind >= 0 && lmKind < _landmarks.Length && TryAddBakedEmissive(_landmarks[lmKind], landmarks[i].Position, active: true, darkness, viewSeconds))
+                    continue;
                 if (landmarks[i].Row is { Lights: true } row)
                     AddEmissiveCore(landmarks[i].Position, 0.45f, 10f, Rgba32.From(row.LightColour), darkness, 0.75f, viewSeconds);
+            }
+            if (frame.Caravan.IsOnTheMap && !_caravan.IsNone)
+            {
+                var caravanAt = frames != null ? frames.DrawnCaravanPosition() : frame.Caravan.Position;
+                float walking = frame.Caravan.Stage == CaravanStage.Trading ? 0f : viewSeconds;
+                TryAddBakedEmissive(_caravan, caravanAt, active: true, darkness, walking);
             }
             if (_dressing != null)
             {
@@ -985,7 +1020,9 @@ namespace Simpiens.Presentation
             var tint = Shown(White, shown);
             float depth = Projection.Depth(position);
             // Pickable under the stall's own id (Epic UI-Beta B5): a click on it opens the merchant terminal
-            Add(DrawRole.Prop, depth, _catalog.Piece(Visuals.Stall, viewSeconds), position, tint).Pick = Items.Pickable(stall.StallEntityId);
+            int stallPick = Items.Pickable(stall.StallEntityId);
+            if (!TryAddBaked(DrawRole.Prop, depth, Visuals.Stall, position, tint, active: true, viewSeconds, pick: stallPick))
+                Add(DrawRole.Prop, depth, _catalog.Piece(Visuals.Stall, viewSeconds), position, tint).Pick = stallPick;
             var slots = _catalog.DisplaySlots;
             int slot = 0;
             for (int i = 0; i < TradeStallData.GoodsCapacity && slot < slots.Count; i++)
@@ -1009,31 +1046,14 @@ namespace Simpiens.Presentation
             var position = station.Position;
             float shown = Fog.Visibility(position, viewSeconds);
             if (shown <= 0f) return;
-            if (Projection is IsometricProjection && station.Kind == StationKind.Forge && station.Built && ModularCrawlerArt.HasBakedForge)
-            {
-                // Epic ART Plan 3 (ART-3B): baked 64x56 Tactics Ogre Forge with contact shadow & animated unlit/lit states
-                ModularCrawlerArt.ResolveForge(station.Lit, viewSeconds, out int shadowIdx, out int bodyIdx, out _);
-                var tint = Shown(White, shown);
-                if (shadowIdx >= 0)
-                {
-                    ref var shad = ref _pen.AddSprite(DrawRole.Shadow, 0f, shadowIdx, position.X, position.Y,
-                        ModularCrawlerArt.ForgeWidth, ModularCrawlerArt.ForgeHeight, tint, DrawSheet.World);
-                    shad.PivotX = ModularCrawlerArt.ForgePivotX;
-                    shad.PivotY = ModularCrawlerArt.ForgePivotY;
-                    shad.SnapToPixel = true;
-                }
-                ref var forge = ref _pen.AddSprite(DrawRole.Prop, Projection.Depth(position), bodyIdx, position.X, position.Y,
-                    ModularCrawlerArt.ForgeWidth, ModularCrawlerArt.ForgeHeight, tint, DrawSheet.World);
-                forge.PivotX = ModularCrawlerArt.ForgePivotX;
-                forge.PivotY = ModularCrawlerArt.ForgePivotY;
-                forge.SnapToPixel = true;
-                forge.Pick = Items.Pickable(StationPick.Of(station.Index));
-                return;
-            }
             var art = Visuals.Station(station.Kind, station.Built);
             if (art.IsNone) return;
             var role = station.Built ? DrawRole.Prop : DrawRole.FloorMark;
-            Add(role, station.Built ? Projection.Depth(position) : 0f, _catalog.Piece(art, viewSeconds), position, Shown(White, shown)).Pick = Items.Pickable(StationPick.Of(station.Index));
+            float depth = station.Built ? Projection.Depth(position) : 0f;
+            var tint = Shown(White, shown);
+            int pick = Items.Pickable(StationPick.Of(station.Index));
+            if (!TryAddBaked(role, depth, art, position, tint, active: station.Lit, viewSeconds, pick: pick, drawShadow: station.Built))
+                Add(role, depth, _catalog.Piece(art, viewSeconds), position, tint).Pick = pick;
         }
 
         /// <summary>The share of its route over which the caravan fades in from the road, and out again (D70).</summary>
@@ -1130,7 +1150,10 @@ namespace Simpiens.Presentation
             float shown = Fog.Visibility(position, viewSeconds) * MathF.Min(1f, caravan.Progress / CaravanFade);
             if (shown <= 0f) return;
             float walking = caravan.Stage == CaravanStage.Trading ? 0f : viewSeconds; // it stands while it trades
-            Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(_caravan, walking), position, Shown(White, shown)).Pick = Items.Pickable(CaravanPick.Id);
+            var caravanTint = Shown(White, shown);
+            int pick = Items.Pickable(CaravanPick.Id);
+            if (!TryAddBaked(DrawRole.Prop, Projection.Depth(position), _caravan, position, caravanTint, active: true, walking, pick: pick))
+                Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(_caravan, walking), position, caravanTint).Pick = pick;
         }
 
         /// <summary>The props (resource nodes, the hearth, bunks), each as its visual says; other kinds have no picture.</summary>
@@ -1139,7 +1162,9 @@ namespace Simpiens.Presentation
             var position = entity.Position;
             float shown = Fog.Visibility(position, viewSeconds);
             if (shown <= 0f || !Visuals.TryProp(entity, out var art)) return;
-            Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(art, viewSeconds), position, Shown(White, shown));
+            var propTint = Shown(White, shown);
+            if (!TryAddBaked(DrawRole.Prop, Projection.Depth(position), art, position, propTint, active: true, viewSeconds))
+                Add(DrawRole.Prop, Projection.Depth(position), _catalog.Piece(art, viewSeconds), position, propTint);
         }
 
         /// <summary>The map's tiles, each drawn as its dressing says (Epic PLACES plan 4, phase L): floors and rock lying, walls standing or cut away.</summary>
@@ -1345,6 +1370,60 @@ namespace Simpiens.Presentation
 
         /// <summary>Adds <paramref name="piece"/> standing at <paramref name="at"/> as an item of <paramref name="role"/>, through the scene's pen (<see cref="ScenePen.Add"/>).</summary>
         private ref DrawItem Add(DrawRole role, float depth, in ArtPiece piece, Vec2 at, Rgba32 tint, float rotation = 0f) => ref _pen.Add(role, depth, piece, at, tint, rotation);
+
+        /// <summary>Emits a baked Aseprite override (with optional contact shadow) when <paramref name="art"/> has one in <see cref="_bakedOverlays"/>.</summary>
+        private bool TryAddBaked(
+            DrawRole role,
+            float depth,
+            ArtId art,
+            Vec2 at,
+            Rgba32 tint,
+            bool active,
+            float viewSeconds,
+            int pick = -1,
+            bool flipX = false,
+            bool drawShadow = true,
+            Vec2? shadowAt = null,
+            Rgba32? shadowTint = null)
+        {
+            if (_bakedOverlays == null || !_bakedOverlays.TryResolveState(art, active, viewSeconds, out var ov))
+                return false;
+            if (drawShadow && ov.ShadowSprite >= 0)
+            {
+                var shPos = shadowAt ?? at;
+                ref var shad = ref _pen.AddSprite(DrawRole.Shadow, 0f, ov.ShadowSprite, shPos.X, shPos.Y,
+                    ov.Width, ov.Height, shadowTint ?? tint, ov.Sheet);
+                shad.PivotX = ov.PivotX;
+                shad.PivotY = ov.PivotY;
+                shad.FlipX = flipX;
+                shad.SnapToPixel = true;
+            }
+            ref var body = ref _pen.AddSprite(role, depth, ov.BodySprite, at.X, at.Y,
+                ov.Width, ov.Height, tint, ov.Sheet);
+            body.PivotX = ov.PivotX;
+            body.PivotY = ov.PivotY;
+            body.FlipX = flipX;
+            body.SnapToPixel = true;
+            body.Pick = pick;
+            return true;
+        }
+
+        /// <summary>Emits a baked Aseprite night emissive overlay when <paramref name="art"/> carries a visible <c>emissive</c> layer and is active.</summary>
+        private bool TryAddBakedEmissive(ArtId art, Vec2 at, bool active, float darkness, float viewSeconds, bool flipX = false)
+        {
+            if (_bakedOverlays == null || !_bakedOverlays.TryResolveEmissive(art, active, viewSeconds, out var ov))
+                return false;
+            float shown = Fog.Visibility(at, viewSeconds);
+            byte alpha = (byte)SimMath.RoundToInt(darkness * shown * 255f);
+            if (alpha == 0) return true;
+            ref var em = ref _pen.AddSprite(DrawRole.Emissive, Projection.Depth(at), ov.EmissiveSprite,
+                at.X, at.Y, ov.Width, ov.Height, new Rgba32(255, 255, 255, alpha), ov.Sheet);
+            em.PivotX = ov.PivotX;
+            em.PivotY = ov.PivotY;
+            em.FlipX = flipX;
+            em.SnapToPixel = true;
+            return true;
+        }
 
         private const float DegreesToRadians = MathF.PI / 180f;
         private static readonly Rgba32 White = new Rgba32(255, 255, 255, 255);

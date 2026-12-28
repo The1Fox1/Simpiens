@@ -26,11 +26,8 @@ namespace Simpiens.Client.Tests
         public void ModularCrawlerArtIsReadyAndMapsEveryWorldSheetSprite()
         {
             Assert.True(ModularCrawlerArt.IsReady);
-            Assert.True(ModularCrawlerArt.HasBakedForge);
             Assert.Equal(32f, ModularCrawlerArt.CrawlerWidth);
             Assert.Equal(48f, ModularCrawlerArt.CrawlerHeight);
-            Assert.Equal(64f, ModularCrawlerArt.ForgeWidth);
-            Assert.Equal(56f, ModularCrawlerArt.ForgeHeight);
         }
 
         [Fact]
@@ -86,18 +83,23 @@ namespace Simpiens.Client.Tests
         public void ResolveSelectsHairHelmArmourTabardAndWeaponsByEquipmentAndState()
         {
             var id = Id(12);
+            var look = CrawlerLook.Generate(100UL, id);
+            // Guarantee a non-shaved hair style for the bareheaded check
+            if (LookCatalog.Option(LookGene.HairStyle, look.HairStyle)?.Key == "shaved")
+                look = look.With(LookGene.HairStyle, LookCatalog.IdOf(LookGene.HairStyle, "crop"));
             var baseEntity = new EntityView
             {
                 Id = id,
                 IsCrawler = true,
-                Look = CrawlerLook.Generate(100UL, id),
+                Look = look,
                 Standing = CrawlerStanding.Resident,
             };
 
-            // Bareheaded harvester: shows hair + pickaxe, no helm/armour/tabard
+            // Bareheaded harvester: shows face + hair + pickaxe, no helm/armour/tabard
             ModularCrawlerArt.Resolve(baseEntity, AgentVisualState.Harvesting, CrawlerFacing.SouthEast, 0.2f, out var harvester);
             Assert.True(harvester.ShadowSprite >= 0);
             Assert.True(harvester.BodySprite >= 0);
+            Assert.True(harvester.FaceSprite >= 0);
             Assert.True(harvester.TrousersSprite >= 0);
             Assert.True(harvester.TunicSprite >= 0);
             Assert.True(harvester.HairSprite >= 0);
@@ -107,7 +109,7 @@ namespace Simpiens.Client.Tests
             Assert.True(harvester.HandSprite >= 0);
             Assert.False(harvester.FlipX);
 
-            // Armed guild veteran: helm replaces hair, chitin plate + guild tabard + blade shown
+            // Armed guild veteran: helm replaces hair, face hidden on back view, chitin plate + guild tabard + blade shown
             var veteran = baseEntity;
             veteran.Standing = CrawlerStanding.GuildMember;
             veteran.Worn = WornLook.Wearing(ItemType.IronHelm)
@@ -115,6 +117,8 @@ namespace Simpiens.Client.Tests
                 .And(EquipmentSlot.Weapon, ItemType.IronBlade);
             ModularCrawlerArt.Resolve(veteran, AgentVisualState.Walking, CrawlerFacing.NorthWest, 0.4f, out var vetDraw);
             Assert.Equal(-1, vetDraw.HairSprite);
+            Assert.Equal(-1, vetDraw.FaceSprite);
+            Assert.Equal(-1, vetDraw.BeardSprite);
             Assert.True(vetDraw.HelmSprite >= 0);
             Assert.True(vetDraw.ArmourSprite >= 0);
             Assert.True(vetDraw.TabardSprite >= 0);
@@ -125,12 +129,14 @@ namespace Simpiens.Client.Tests
             var archer = baseEntity;
             archer.Worn = WornLook.Wearing(ItemType.Crossbow);
             ModularCrawlerArt.Resolve(archer, AgentVisualState.Idle, CrawlerFacing.SouthWest, 0.1f, out var archDraw);
+            Assert.True(archDraw.FaceSprite >= 0);
             Assert.True(archDraw.HandSprite >= 0);
             Assert.NotEqual(vetDraw.HandSprite, archDraw.HandSprite);
 
             // Sleeping/collapsed hides held weapon; carried hides ground shadow
             var sleeping = veteran;
             ModularCrawlerArt.Resolve(sleeping, AgentVisualState.Sleeping, CrawlerFacing.SouthEast, 0.1f, out var sleepDraw);
+            Assert.True(sleepDraw.FaceSprite >= 0);
             Assert.Equal(-1, sleepDraw.HandSprite);
             Assert.True(sleepDraw.ShadowSprite >= 0);
 
@@ -139,6 +145,58 @@ namespace Simpiens.Client.Tests
             ModularCrawlerArt.Resolve(carried, AgentVisualState.Idle, CrawlerFacing.SouthEast, 0.1f, out var carriedDraw);
             Assert.Equal(-1, carriedDraw.ShadowSprite);
             Assert.Equal(-1, carriedDraw.HandSprite);
+        }
+
+        [Fact]
+        public void ResolveMapsAllLookCatalogHairStylesAndFacialHair()
+        {
+            var id = Id(99);
+            var baseLook = CrawlerLook.Generate(100UL, id);
+
+            int HairFor(string style)
+            {
+                var e = new EntityView { Id = id, IsCrawler = true, Look = baseLook.With(LookGene.HairStyle, LookCatalog.IdOf(LookGene.HairStyle, style)) };
+                ModularCrawlerArt.Resolve(e, AgentVisualState.Idle, CrawlerFacing.SouthEast, 0f, out var d);
+                return d.HairSprite;
+            }
+
+            Assert.Equal(-1, HairFor("shaved"));
+            int shortCrop = HairFor("crop");
+            int sidePart = HairFor("side-part");
+            int longHair = HairFor("long");
+            int braids = HairFor("braids");
+            int ponytail = HairFor("ponytail");
+            int bun = HairFor("bun");
+            int curls = HairFor("curls");
+            int coils = HairFor("coils");
+            int mohawk = HairFor("mohawk");
+
+            Assert.Equal(shortCrop, sidePart);
+            Assert.Equal(longHair, braids);
+            Assert.Equal(ponytail, bun);
+            Assert.Equal(curls, coils);
+
+            var distinct = new HashSet<int> { shortCrop, longHair, ponytail, curls, mohawk };
+            Assert.Equal(5, distinct.Count);
+            Assert.DoesNotContain(-1, distinct);
+
+            // Facial hair: beard & moustache show on SE front views and hide on NE back views
+            foreach (string fh in new[] { "beard", "moustache" })
+            {
+                var e = new EntityView { Id = id, IsCrawler = true, Look = baseLook.With(LookGene.FacialHair, LookCatalog.IdOf(LookGene.FacialHair, fh)) };
+                ModularCrawlerArt.Resolve(e, AgentVisualState.Idle, CrawlerFacing.SouthEast, 0f, out var se);
+                ModularCrawlerArt.Resolve(e, AgentVisualState.Idle, CrawlerFacing.NorthEast, 0f, out var ne);
+                Assert.True(se.BeardSprite >= 0, $"{fh} should show on SE.");
+                Assert.Equal(-1, ne.BeardSprite);
+                Assert.True(se.FaceSprite >= 0);
+                Assert.Equal(-1, ne.FaceSprite);
+            }
+            foreach (string fh in new[] { "none", "stubble" })
+            {
+                var e = new EntityView { Id = id, IsCrawler = true, Look = baseLook.With(LookGene.FacialHair, LookCatalog.IdOf(LookGene.FacialHair, fh)) };
+                ModularCrawlerArt.Resolve(e, AgentVisualState.Idle, CrawlerFacing.SouthEast, 0f, out var se);
+                Assert.Equal(-1, se.BeardSprite);
+            }
         }
 
         [Fact]

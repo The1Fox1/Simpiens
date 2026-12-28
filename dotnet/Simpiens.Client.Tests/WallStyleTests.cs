@@ -24,23 +24,43 @@ namespace Simpiens.Client.Tests
         private static int Sprite(string name) => SpriteSheets.World.IndexOf(BuildingSprites.All.First(s => s.Name == name));
         // A lot's foundations (Floor 1's since Epic PLACES plan 2, M.3) are a low course in every style: standing and stub alike
         private const byte Timber = (byte)Simpiens.Simulation.Places.WallMaterial.Timber, Foundations = (byte)Simpiens.Simulation.Places.WallMaterial.Foundations;
-        private static int Standing(byte material) => material == Timber ? Sprite(BuildingSprites.IsoTimberWall) : material == Foundations ? Sprite(BuildingSprites.IsoFoundations) : SpriteSheets.World.IndexOf(IsometricSprites.Wall);
-        private static int Stub(byte material) => material == Timber ? Sprite(BuildingSprites.IsoTimberWallLow) : material == Foundations ? Sprite(BuildingSprites.IsoFoundations) : SpriteSheets.World.IndexOf(IsometricSprites.LowWall);
+        private static int IsoSprite(string key) => IsometricArtTable.Catalog.Piece(IsometricArtTable.Catalog.Id(key), 0f).Sprite;
+        private static int Standing(byte material) => material == Timber ? IsoSprite(ArtKeys.TileWallTimber) : material == Foundations ? IsoSprite(ArtKeys.TileWallFoundations) : IsoSprite(ArtKeys.TileWall);
+        private static int Stub(byte material) => material == Timber ? IsoSprite(ArtKeys.TileWallLowTimber) : material == Foundations ? IsoSprite(ArtKeys.TileWallFoundations) : IsoSprite(ArtKeys.TileWallLow);
         private static int FromAbove(byte material) => material == Timber ? Sprite(BuildingSprites.TimberWall) : material == Foundations ? Sprite(BuildingSprites.Foundations) : SpriteSheets.World.IndexOf(ProceduralSprites.WallSprite);
 
-        // A stone wall dressed for its zone's ground (Epic PLACES plan 4, L.5) is drawn as its dressed variant, standing or cut away as the plain one
+        // A stone wall dressed for its zone's ground (Epic PLACES plan 4, L.5) is drawn as its dressed variant, standing or cut away as the plain one;
+        // architectural corners/doorway jambs draw their stone or timber pillar in isometric (ART-4B Wave 3D).
         private static int Dressed(WorldScene scene, int tile, WallShape shape)
             => SpriteSheets.World.IndexOf(WallSprites.Get(scene.Dressing.WallKindOf(tile), shape, scene.Dressing.WallVariantOf(tile)));
-        private static int Standing(WorldScene scene, int tile) => scene.Dressing.WallVariantOf(tile) > 0 ? Dressed(scene, tile, WallShape.Full) : Standing(scene.Tiles.Tiles[tile].Material);
-        private static int Stub(WorldScene scene, int tile) => scene.Dressing.WallVariantOf(tile) > 0 ? Dressed(scene, tile, WallShape.Low) : Stub(scene.Tiles.Tiles[tile].Material);
+        private static int Standing(WorldScene scene, int tile)
+        {
+            byte mat = scene.Tiles.Tiles[tile].Material;
+            if (scene.Dressing.IsWallPillar(tile))
+            {
+                if (mat == (byte)Simpiens.Simulation.Places.WallMaterial.Stone) return IsoSprite(ArtKeys.TileWallStonePillar);
+                if (mat == Timber) return IsoSprite(ArtKeys.TileWallTimberPillar);
+            }
+            return scene.Dressing.WallVariantOf(tile) > 0 ? Dressed(scene, tile, WallShape.Full) : Standing(mat);
+        }
+        private static int Stub(WorldScene scene, int tile)
+        {
+            byte mat = scene.Tiles.Tiles[tile].Material;
+            if (scene.Dressing.IsWallPillar(tile))
+            {
+                if (mat == (byte)Simpiens.Simulation.Places.WallMaterial.Stone) return IsoSprite(ArtKeys.TileWallLowStonePillar);
+                if (mat == Timber) return IsoSprite(ArtKeys.TileWallLowTimberPillar);
+            }
+            return scene.Dressing.WallVariantOf(tile) > 0 ? Dressed(scene, tile, WallShape.Low) : Stub(mat);
+        }
         private static int FromAbove(WorldScene scene, int tile) => scene.Dressing.WallVariantOf(tile) > 0 ? Dressed(scene, tile, WallShape.Flat) : FromAbove(scene.Tiles.Tiles[tile].Material);
 
         private static (int Full, int Low) Walls(WorldScene scene)
         {
             var walls = Enumerable.Range(0, scene.Items.Count).Select(i => scene.Items[i]).Where(i => DrawSortKey.Role(i.SortKey) == DrawRole.Wall).ToList();
-            var standing = new[] { SpriteSheets.World.IndexOf(IsometricSprites.Wall), Sprite(BuildingSprites.IsoTimberWall) }
+            var standing = new[] { IsoSprite(ArtKeys.TileWall), IsoSprite(ArtKeys.TileWallTimber), IsoSprite(ArtKeys.TileWallStonePillar), IsoSprite(ArtKeys.TileWallTimberPillar) }
                 .Concat(WallSprites.All.Where(w => w.Name.StartsWith("Wall_Full_")).Select(SpriteSheets.World.IndexOf)).ToArray();
-            var stubs = new[] { SpriteSheets.World.IndexOf(IsometricSprites.LowWall), Sprite(BuildingSprites.IsoTimberWallLow) }
+            var stubs = new[] { IsoSprite(ArtKeys.TileWallLow), IsoSprite(ArtKeys.TileWallLowTimber), IsoSprite(ArtKeys.TileWallLowStonePillar), IsoSprite(ArtKeys.TileWallLowTimberPillar) }
                 .Concat(WallSprites.All.Where(w => w.Name.StartsWith("Wall_Low_")).Select(SpriteSheets.World.IndexOf)).ToArray();
             return (walls.Count(w => standing.Contains(w.SpriteIndex)), walls.Count(w => stubs.Contains(w.SpriteIndex)));
         }

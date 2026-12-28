@@ -30,5 +30,8 @@ namespace Simpiens.Presentation
 
         /// <summary>This piece drawn with another sprite of its sheet, at its size and pivot (a crawler's baked body, UI-Beta B2).</summary>
         public ArtPiece WithSprite(int sprite) => new ArtPiece(sprite, Width, Height, PivotX, PivotY, Sheet);
+
+        /// <summary>This piece drawn with another sprite and sheet (top-down baked body slots on <see cref="DrawSheet.Bodies"/>, ART-4A).</summary>
+        public ArtPiece WithSprite(int sprite, DrawSheet sheet) => new ArtPiece(sprite, Width, Height, PivotX, PivotY, sheet);
     }
 }

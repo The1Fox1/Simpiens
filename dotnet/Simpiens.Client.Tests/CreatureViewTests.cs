@@ -29,7 +29,20 @@ namespace Simpiens.Client.Tests
             return sim;
         }
 
-        private static readonly HashSet<int> CreatureSpriteIndices = CreatureSprites.All.Select(s => SpriteSheets.World.IndexOf(s.Name)).ToHashSet();
+        private static readonly HashSet<int> CreatureSpriteIndices = BuildCreatureSpriteIndices();
+
+        private static HashSet<int> BuildCreatureSpriteIndices()
+        {
+            var set = CreatureSprites.All.Select(s => SpriteSheets.World.IndexOf(s.Name)).ToHashSet();
+            foreach (var (key, _) in TopDownArtTable.Creatures)
+            {
+                var id = IsometricArtTable.Catalog.Id(ArtKeys.Creature(key));
+                ref readonly var def = ref IsometricArtTable.Catalog[id];
+                for (int f = 0; f < def.FrameCount; f++)
+                    set.Add(IsometricArtTable.Catalog.Sprite(id, f));
+            }
+            return set;
+        }
 
         private static List<DrawItem> CreaturesDrawn(WorldScene scene)
         {
@@ -94,8 +107,8 @@ namespace Simpiens.Client.Tests
                 Assert.Contains(drawn, d => d.SpriteIndex == art.Sprite && d.X == creature.Position.X && d.Y == creature.Position.Y && d.Tint.A == 255
                     && d.Pick >= 0 && scene.Items.PickedEntity(d.Pick) == creature.Id); // a click picks it (K2.5)
             }
-            Assert.Contains(drawn, d => d.SpriteIndex == SpriteSheets.World.IndexOf(CreatureSprites.Name("burrow-rat", 0)));
-            Assert.Contains(drawn, d => d.SpriteIndex == SpriteSheets.World.IndexOf(CreatureSprites.Name("stone-beetle", 0)));
+            Assert.Contains(drawn, d => d.SpriteIndex == scene.Catalog.Piece(scene.Catalog.Id(ArtKeys.Creature("burrow-rat")), 0f).Sprite);
+            Assert.Contains(drawn, d => d.SpriteIndex == scene.Catalog.Piece(scene.Catalog.Id(ArtKeys.Creature("stone-beetle")), 0f).Sprite);
         }
 
         [Fact]
@@ -316,7 +329,7 @@ namespace Simpiens.Client.Tests
             RenderTests.CompareWithReference("render-iso-inspector-beetle-t300", FrameCapture.Capture(game, 1280, 720), 1280, 720);
         }
 
-        /// <summary>A creature's card (K2.5) is its sprite three to one inside a framed portrait's square: the same pixels every bake.</summary>
+        /// <summary>A creature's card (K2.5 / ART-4B Wave 3B) is deterministic inside a framed portrait's square, using the baked 48x48 portrait when present.</summary>
         [Fact]
         public void ACreaturesCardIsItsSpriteThreeToOneInItsFrame()
         {
@@ -327,9 +340,20 @@ namespace Simpiens.Client.Tests
             Assert.Equal(card, again);
             Assert.Equal(CreatureCards.FrameOuter, card[0]);
             Assert.Equal(CreatureCards.FrameInner, card[CreatureCards.FramedSize + 1]);
-            var sprite = CreatureSprites.All.First(s => s.Name == CreatureSprites.Name("burrow-rat", 0));
-            var eye = sprite.Pixels.First(p => p.R == 236 && p.G == 58 && p.B == 50); // the rat's red eye
-            Assert.Equal(CreatureCards.Scale * CreatureCards.Scale, card.Count(p => p.Equals(eye))); // one sprite pixel, three by three
+            if (Simpiens.Presentation.Art.Baked.BakedSprites.TryGetOverride("card/burrow-rat", out var baked))
+            {
+                var src = baked.Layer("body").Frames[0].Pixels;
+                Assert.Equal(src[0], card[2 * CreatureCards.FramedSize + 2]);
+                Assert.Equal(src[src.Length - 1], card[(CreatureCards.FramedSize - 3) * CreatureCards.FramedSize + (CreatureCards.FramedSize - 3)]);
+                Assert.Equal(src[(CreatureCards.Size / 2) * CreatureCards.Size + (CreatureCards.Size / 2)],
+                    card[(2 + CreatureCards.Size / 2) * CreatureCards.FramedSize + (2 + CreatureCards.Size / 2)]);
+            }
+            else
+            {
+                var sprite = CreatureSprites.All.First(s => s.Name == CreatureSprites.Name("burrow-rat", 0));
+                var eye = sprite.Pixels.First(p => p.R == 236 && p.G == 58 && p.B == 50); // the rat's red eye
+                Assert.Equal(CreatureCards.Scale * CreatureCards.Scale, card.Count(p => p.Equals(eye))); // one sprite pixel, three by three
+            }
         }
 
         /// <summary>
