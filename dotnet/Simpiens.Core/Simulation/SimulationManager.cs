@@ -638,6 +638,11 @@ namespace Simpiens.Simulation
             into.Sort((a, b) => a.CompareTo(b)); // the dictionary's order is not the simulation's
         }
 
+        public uint CaravanLoanBalance => _market.CaravanLoanBalance;
+        public uint CaravanLoanTakenCount => _market.CaravanLoanTakenCount;
+
+        TradeStallData ISupplyHost.PayLoanInstallment(TradeStallData stall, uint currentTick) => _market.PayLoanInstallment(stall, Economy, currentTick);
+
         TradeStallData ISupplyHost.PayWages(TradeStallData stall, uint currentTick) => Workshops.PayWages(this, Guild.PayWages(this, stall, currentTick), currentTick);
 
         bool ISupplyHost.StationStands(Simpiens.Simulation.Items.StationKind kind)
@@ -928,6 +933,21 @@ namespace Simpiens.Simulation
                 // Aspirations & petitions (Epic LIFE-3, L7.2, Q3)
                 case InfluenceCommandType.AnswerPetition:
                     Simpiens.Simulation.Life.AspirationRules.AnswerPetition(this, influence.AnswerPetition.CrawlerId, influence.AnswerPetition.Grant, currentTick);
+                    break;
+
+                // Emergency caravan loan (Epic SHELL, SHL-1, D2)
+                case InfluenceCommandType.RequestLoan:
+                    if (!_market.RequestLoan(influence.RequestLoan.StallId, Economy, (uint)currentTick, out string loanRefusal))
+                    {
+                        SimLog.Intervention.ZLogWarning($"RequestLoan rejected: {loanRefusal}");
+                    }
+                    break;
+
+                case InfluenceCommandType.RepayLoan:
+                    if (!_market.RepayLoan(influence.RepayLoan.StallId, influence.RepayLoan.Amount, (uint)currentTick, out _, out string repayRefusal))
+                    {
+                        SimLog.Intervention.ZLogWarning($"RepayLoan rejected: {repayRefusal}");
+                    }
                     break;
             }
         }

@@ -221,8 +221,9 @@ namespace Simpiens.Simulation.Economy
             {
                 var stall = BuyExports(_stallScratch[i], host);
                 stall = PayUpkeep(stall, currentTick, host);
-                // What the caravan supplies: food first, then the guild's wages (Epic 10 G4, D3), then the rest, each in id order
+                // What the caravan supplies: food first, then loan garnishment (Epic SHELL, SHL-1), then wages (Epic 10 G4, D3), then the rest
                 stall = RestockSupplies(stall, currentTick, host, food: true);
+                stall = host.PayLoanInstallment(stall, currentTick);
                 stall = host.PayWages(stall, currentTick);
                 RestockSupplies(stall, currentTick, host, food: false);
             }

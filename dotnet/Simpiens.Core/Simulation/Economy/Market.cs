@@ -38,6 +38,12 @@ namespace Simpiens.Simulation.Economy
         public IReadOnlyList<TradeStallData> ActiveStalls => _activeStallsBuffer;
         public IReadOnlyList<BountyContract> ActiveBounties => _activeBountiesBuffer;
 
+        /// <summary>Remaining balance owed on the active emergency caravan loan (0 when none; Epic SHELL, SHL-1, D2).</summary>
+        public uint CaravanLoanBalance { get; private set; }
+
+        /// <summary>Total emergency caravan loans taken during this session (Epic SHELL, SHL-1, D2).</summary>
+        public uint CaravanLoanTakenCount { get; private set; }
+
         public Market(
             IEconomyLedger economyLedger = null,
             ISectorRegistry sectors = null,
@@ -434,6 +440,138 @@ namespace Simpiens.Simulation.Economy
             return released;
         }
 
+        public bool CanRequestLoan(EntityId stallId, EconomyTuning economy, out string refusal)
+        {
+            economy ??= EconomyTuning.Default;
+            if (!TryResolveLoanStall(stallId, out var stall))
+            {
+                refusal = "There is no active trade stall to receive a loan.";
+                return false;
+            }
+            if (CaravanLoanBalance > 0)
+            {
+                refusal = $"A caravan loan is already active ({CaravanLoanBalance}g remaining).";
+                return false;
+            }
+            if (!stall.InArrears && stall.TreasuryGold >= economy.Loan.LowTreasuryThreshold)
+            {
+                refusal = $"Loans are only offered while in arrears or below {economy.Loan.LowTreasuryThreshold}g.";
+                return false;
+            }
+            refusal = null;
+            return true;
+        }
+
+        public bool RequestLoan(EntityId stallId, EconomyTuning economy, uint currentTick, out string refusal)
+        {
+            economy ??= EconomyTuning.Default;
+            if (!CanRequestLoan(stallId, economy, out refusal)) return false;
+            TryResolveLoanStall(stallId, out var stall);
+            var loan = economy.Loan;
+            var updated = stall.WithTreasury(stall.TreasuryGold + loan.Principal).WithArrears(false);
+            _stalls[updated.StallEntityId] = updated;
+            UpdateActiveStallsBuffer();
+
+            CaravanLoanBalance = loan.RepayTotal;
+            CaravanLoanTakenCount++;
+            _economyLedger?.RecordFaucet(loan.Principal, EconomyLedger.CaravanLoanFaucetName);
+            SimLog.Economy.ZLogInformation($"Caravan loan issued to {SimLog.Agent(updated.StallEntityId)}: +{loan.Principal}g principal, {loan.RepayTotal}g owed (treasury now {updated.TreasuryGold}g)");
+            _chronicleService?.RecordEvent(new ChronicleEvent(
+                ChronicleEventType.LoanTaken,
+                updated.StallEntityId,
+                CaravanPersona.SyntheticId,
+                0,
+                currentTick,
+                ChronicleIntensity.Notable,
+                loan.Principal));
+            refusal = null;
+            return true;
+        }
+
+        public bool RepayLoan(EntityId stallId, uint requestedAmount, uint currentTick, out uint paid, out string refusal)
+        {
+            paid = 0;
+            if (!TryResolveLoanStall(stallId, out var stall))
+            {
+                refusal = "There is no active trade stall to repay from.";
+                return false;
+            }
+            if (CaravanLoanBalance == 0)
+            {
+                refusal = "There is no active caravan loan to repay.";
+                return false;
+            }
+            uint target = requestedAmount == 0 || requestedAmount > CaravanLoanBalance ? CaravanLoanBalance : requestedAmount;
+            paid = stall.TreasuryGold < target ? stall.TreasuryGold : target;
+            if (paid == 0)
+            {
+                refusal = "The stall treasury has no gold to repay the loan.";
+                return false;
+            }
+
+            var updated = stall.WithTreasury(stall.TreasuryGold - paid);
+            _stalls[updated.StallEntityId] = updated;
+            UpdateActiveStallsBuffer();
+            CaravanLoanBalance -= paid;
+            _economyLedger?.RecordSink(paid, EconomyLedger.LoanRepaymentSinkName);
+            SimLog.Economy.ZLogInformation($"Caravan loan repaid by {SimLog.Agent(updated.StallEntityId)}: -{paid}g (remaining {CaravanLoanBalance}g, treasury now {updated.TreasuryGold}g)");
+            _chronicleService?.RecordEvent(new ChronicleEvent(
+                ChronicleEventType.LoanRepaid,
+                updated.StallEntityId,
+                CaravanPersona.SyntheticId,
+                0,
+                currentTick,
+                CaravanLoanBalance == 0 ? ChronicleIntensity.Notable : ChronicleIntensity.Trivial,
+                paid));
+            refusal = null;
+            return true;
+        }
+
+        public TradeStallData PayLoanInstallment(TradeStallData stall, EconomyTuning economy, uint currentTick)
+        {
+            if (CaravanLoanBalance == 0 || _activeStallsBuffer.Count == 0 || stall.StallEntityId != _activeStallsBuffer[0].StallEntityId)
+            {
+                return stall;
+            }
+            economy ??= EconomyTuning.Default;
+            uint workingCapital = economy.Supply.WorkingCapital;
+            uint surplus = stall.TreasuryGold > workingCapital ? stall.TreasuryGold - workingCapital : 0u;
+            uint paid = Math.Min(Math.Min(economy.Loan.InstallmentPerVisit, CaravanLoanBalance), surplus);
+            if (paid == 0) return stall;
+
+            var updated = stall.WithTreasury(stall.TreasuryGold - paid);
+            UpdateStall(updated);
+            CaravanLoanBalance -= paid;
+            _economyLedger?.RecordSink(paid, EconomyLedger.LoanRepaymentSinkName);
+            SimLog.Supply.ZLogInformation($"Supply caravan garnished {paid}g toward emergency loan from {SimLog.Agent(updated.StallEntityId)} (remaining {CaravanLoanBalance}g, treasury now {updated.TreasuryGold}g)");
+            if (CaravanLoanBalance == 0)
+            {
+                _chronicleService?.RecordEvent(new ChronicleEvent(
+                    ChronicleEventType.LoanRepaid,
+                    updated.StallEntityId,
+                    CaravanPersona.SyntheticId,
+                    0,
+                    currentTick,
+                    ChronicleIntensity.Notable,
+                    paid));
+            }
+            return updated;
+        }
+
+        private bool TryResolveLoanStall(EntityId stallId, out TradeStallData stall)
+        {
+            if (stallId == default)
+            {
+                if (_activeStallsBuffer.Count == 0)
+                {
+                    stall = default;
+                    return false;
+                }
+                stallId = _activeStallsBuffer[0].StallEntityId;
+            }
+            return _stalls.TryGetValue(stallId, out stall) && stall.IsActive;
+        }
+
         public EconomySave Capture()
         {
             var stalls = new TradeStallData[_stalls.Count];
@@ -448,7 +586,15 @@ namespace Simpiens.Simulation.Economy
 
             var ledger = new LedgerSave();
             _economyLedger?.CaptureTo(ledger);
-            return new EconomySave { Stalls = stalls, Bounties = bounties, Ledger = ledger, Hunts = _hunts.ToArray() };
+            return new EconomySave
+            {
+                Stalls = stalls,
+                Bounties = bounties,
+                Ledger = ledger,
+                Hunts = _hunts.ToArray(),
+                CaravanLoanBalance = CaravanLoanBalance,
+                CaravanLoanTakenCount = CaravanLoanTakenCount,
+            };
         }
 
         public void RestoreFrom(EconomySave economy)
@@ -477,6 +623,8 @@ namespace Simpiens.Simulation.Economy
             UpdateActiveBountiesBuffer();
             _hunts.Clear();
             if (economy?.Hunts != null) _hunts.AddRange(economy.Hunts); // saved in id order (K6.1)
+            CaravanLoanBalance = economy?.CaravanLoanBalance ?? 0u;
+            CaravanLoanTakenCount = economy?.CaravanLoanTakenCount ?? 0u;
             if (economy?.Ledger != null) _economyLedger?.RestoreFrom(economy.Ledger);
         }
 
@@ -490,6 +638,8 @@ namespace Simpiens.Simulation.Economy
             _expiredBountiesBuffer.Clear();
             _departingClaims.Clear();
             _hunts.Clear();
+            CaravanLoanBalance = 0u;
+            CaravanLoanTakenCount = 0u;
         }
 
         // Hunts (Epic 10 Part 3, K6.1)

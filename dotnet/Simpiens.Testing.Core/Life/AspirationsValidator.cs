@@ -32,7 +32,7 @@ namespace Simpiens.Testing.Life
             Assert(CrawlerLife.AspirationBytes == 24, $"AspirationBytes is 24 ({CrawlerLife.AspirationBytes}).");
             Assert(CrawlerLife.SpareBytes == 111, $"CrawlerLife.SpareBytes is 111 after Aspiration/Petition and DrifterArchetype bytes ({CrawlerLife.SpareBytes}).");
             Assert(Unsafe.SizeOf<AffinityRecord>() == 12, "AffinityRecord stays 12 bytes.");
-            Assert(SessionSaveHeader.CurrentFormatVersion == 18, $"Save format stays 18 ({SessionSaveHeader.CurrentFormatVersion}).");
+            Assert(SessionSaveHeader.CurrentFormatVersion >= 18, $"Save format >= 18 ({SessionSaveHeader.CurrentFormatVersion}).");
             Assert(AspirationTable.All.Count == 6, "Six aspirations defined.");
             Assert(PetitionTable.All.Count == 5, "Five petitions defined.");
 

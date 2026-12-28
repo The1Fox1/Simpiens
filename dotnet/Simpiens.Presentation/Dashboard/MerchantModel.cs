@@ -136,7 +136,7 @@ namespace Simpiens.Presentation.Dashboard
             {
                 StallStatus = _context.StallLabel(stall);
                 Treasury = stall.InArrears
-                    ? Invariant($"Treasury: {stall.TreasuryGold} Gold (in arrears: not buying salvage)")
+                    ? Invariant($"Treasury: {stall.TreasuryGold} Gold (in arrears: buying export salvage only)")
                     : Invariant($"Treasury: {stall.TreasuryGold} Gold");
                 for (int i = 0; i < rows.Count; i++)
                 {

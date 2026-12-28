@@ -74,7 +74,9 @@ namespace Simpiens.Narrative
         PartnerEnded = 64, // Epic LIFE-2, L6.1: ActorA and ActorB parted (ExtraData: 0=breakup, 1=death, 2=departure)
         AspirationFulfilled = 65, // Epic LIFE-3, L7.1: ActorA fulfilled their personal aspiration (ExtraData = (byte)AspirationKind)
         PetitionRaised = 66, // Epic LIFE-3, L7.1: ActorA petitioned the patron (ExtraData = (byte)PetitionKind)
-        PetitionAnswered = 67 // Epic LIFE-3, L7.1: patron answered ActorA's petition (ExtraData: 1=granted, 0=declined)
+        PetitionAnswered = 67, // Epic LIFE-3, L7.1: patron answered ActorA's petition (ExtraData: 1=granted, 0=declined)
+        LoanTaken = 68, // Epic SHELL, SHL-1, D2: ActorA (stall) borrowed emergency gold from ActorB (caravan merchant); ExtraData = principal
+        LoanRepaid = 69 // Epic SHELL, SHL-1, D2: ActorA (stall) repaid ActorB (caravan merchant); ExtraData = amount paid
     }
 
     /// <summary>

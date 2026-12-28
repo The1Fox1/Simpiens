@@ -40,6 +40,33 @@ namespace Simpiens.Intervention
         TakeOutDecor = 19,
         /// <summary>Petitions (Epic LIFE-3, L7.2, Q3): grant or decline a resident's open petition.</summary>
         AnswerPetition = 20,
+        /// <summary>Emergency caravan loan (Epic SHELL, SHL-1, D2): borrow rescue gold or repay early.</summary>
+        RequestLoan = 21,
+        RepayLoan = 22,
+    }
+
+    /// <summary>The patron requests an emergency loan from the Caravan Merchant (Epic SHELL, SHL-1, D2).</summary>
+    public readonly struct RequestLoanCommand
+    {
+        public readonly EntityId StallId;
+
+        public RequestLoanCommand(EntityId stallId = default)
+        {
+            StallId = stallId;
+        }
+    }
+
+    /// <summary>The patron repays part or all of the active emergency caravan loan early (Epic SHELL, SHL-1, D2). Amount 0 repays the full balance.</summary>
+    public readonly struct RepayLoanCommand
+    {
+        public readonly EntityId StallId;
+        public readonly uint Amount;
+
+        public RepayLoanCommand(EntityId stallId = default, uint amount = 0)
+        {
+            StallId = stallId;
+            Amount = amount;
+        }
     }
 
     /// <summary>The patron answers a resident's open petition (Epic LIFE-3, L7.2, Q3).</summary>
@@ -472,6 +499,8 @@ namespace Simpiens.Intervention
         public readonly PlaceDecorCommand PlaceDecor;
         public readonly TakeOutDecorCommand TakeOutDecor;
         public readonly AnswerPetitionCommand AnswerPetition;
+        public readonly RequestLoanCommand RequestLoan;
+        public readonly RepayLoanCommand RepayLoan;
 
         public string LegacyCommandName => CommandType switch
         {
@@ -495,6 +524,8 @@ namespace Simpiens.Intervention
             InfluenceCommandType.PlaceDecor => "PlaceDecor",
             InfluenceCommandType.TakeOutDecor => "TakeOutDecor",
             InfluenceCommandType.AnswerPetition => "AnswerPetition",
+            InfluenceCommandType.RequestLoan => "RequestLoan",
+            InfluenceCommandType.RepayLoan => "RepayLoan",
             _ => string.Empty
         };
 
@@ -520,8 +551,12 @@ namespace Simpiens.Intervention
             in PlaytestCommand playtest = default,
             in PlaceDecorCommand placeDecor = default,
             in TakeOutDecorCommand takeOutDecor = default,
-            in AnswerPetitionCommand answerPetition = default)
+            in AnswerPetitionCommand answerPetition = default,
+            in RequestLoanCommand requestLoan = default,
+            in RepayLoanCommand repayLoan = default)
         {
+            RequestLoan = requestLoan;
+            RepayLoan = repayLoan;
             AnswerPetition = answerPetition;
             PlaceDecor = placeDecor;
             TakeOutDecor = takeOutDecor;
@@ -623,6 +658,18 @@ namespace Simpiens.Intervention
         public static InfluenceEvent CreateAnswerPetition(string sourceId, EntityId crawlerId, bool grant)
         {
             return new InfluenceEvent(sourceId, InfluenceCommandType.AnswerPetition, answerPetition: new AnswerPetitionCommand(crawlerId, grant));
+        }
+
+        /// <summary>The player requests an emergency caravan loan for the outpost stall (Epic SHELL, SHL-1, D2).</summary>
+        public static InfluenceEvent CreateRequestLoan(string sourceId, EntityId stallId = default)
+        {
+            return new InfluenceEvent(sourceId, InfluenceCommandType.RequestLoan, requestLoan: new RequestLoanCommand(stallId));
+        }
+
+        /// <summary>The player repays part or all (amount 0 = full balance) of the active emergency caravan loan (Epic SHELL, SHL-1, D2).</summary>
+        public static InfluenceEvent CreateRepayLoan(string sourceId, uint amount = 0, EntityId stallId = default)
+        {
+            return new InfluenceEvent(sourceId, InfluenceCommandType.RepayLoan, repayLoan: new RepayLoanCommand(stallId, amount));
         }
 
         public static InfluenceEvent CreateSponsorTechnique(string sourceId, EntityId crawlerId, Simpiens.Simulation.Skills.Technique technique)
