@@ -864,7 +864,10 @@
         { "id": "card_gatekeeper", "output": "art-src/portraits/card_gatekeeper.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
         { "id": "backdrop_outpost", "output": "art-src/cutscenes/backdrop_outpost.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
         { "id": "backdrop_deep_seam", "output": "art-src/cutscenes/backdrop_deep_seam.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
-        { "id": "backdrop_old_stair", "output": "art-src/cutscenes/backdrop_old_stair.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] }
+        { "id": "backdrop_old_stair", "output": "art-src/cutscenes/backdrop_old_stair.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "bust_tara", "output": "art-src/portraits/bust_tara.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "bust_bob", "output": "art-src/portraits/bust_bob.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
+        { "id": "bust_guild", "output": "art-src/portraits/bust_guild.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] }
       ]
     }
   ]

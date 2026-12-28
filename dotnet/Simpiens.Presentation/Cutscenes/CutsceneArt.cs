@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using Simpiens.Entities;
 using Simpiens.Presentation.Art.Baked;
 using Simpiens.Presentation.Art.People;
+using Simpiens.Simulation.Economy;
+using Simpiens.Simulation.People;
 
 namespace Simpiens.Presentation.Cutscenes
 {
     /// <summary>
-    /// Generated placeholder backdrops for hard cutscenes (M3 design D9), until a designer draws real ones (M7): 160x90
-    /// pixel art, drawn four times over the 640x360 virtual screen, from code and pinned by a test.
+    /// Backdrops and docked dialogue bust portraits for hard cutscenes (M3 design D9, Epic ART Plan 4 Option 1B/1A):
+    /// baked 320x180 CG backdrops paired with eye-level 64x80 Tactics Ogre story busts (and framed 52x52 Hearthlight
+    /// <see cref="PortraitKit"/> fallback busts for procedural characters).
     /// </summary>
     public static class CutsceneArt
     {
@@ -20,18 +23,73 @@ namespace Simpiens.Presentation.Cutscenes
 
         private static readonly List<PixelSprite> _backdrops = new List<PixelSprite>(3);
         private static readonly Dictionary<string, PixelSprite> _byName = new Dictionary<string, PixelSprite>();
+        private static readonly List<PixelSprite> _busts = new List<PixelSprite>(8);
+        private static readonly Dictionary<string, PixelSprite> _bustsById = new Dictionary<string, PixelSprite>(StringComparer.OrdinalIgnoreCase);
+        private static readonly PixelSprite[] _fallbackBusts = new PixelSprite[4];
 
-        /// <summary>Every backdrop, by index in the backdrop sheet (<see cref="DrawSheet.Backdrop"/>).</summary>
+        /// <summary>Every backdrop, first on the backdrop sheet (<see cref="DrawSheet.Backdrop"/>).</summary>
         public static IReadOnlyList<PixelSprite> Backdrops => _backdrops;
+
+        /// <summary>Every story and fallback dialogue bust, mounted after <see cref="Backdrops"/> on <see cref="DrawSheet.Backdrop"/>.</summary>
+        public static IReadOnlyList<PixelSprite> Busts => _busts;
 
         static CutsceneArt()
         {
             Add(Outpost, OutpostAtDusk());
             Add(DeepSeam, Cave());
             Add(OldStair, BrokenGate());
+            LoadBusts();
         }
 
         public static bool TryGetBackdrop(string name, out PixelSprite sprite) => _byName.TryGetValue(name ?? string.Empty, out sprite);
+
+        /// <summary>Returns the baked story bust for <paramref name="characterId"/>, or a deterministic framed Hearthlight fallback bust.</summary>
+        public static PixelSprite BustFor(string characterId)
+        {
+            if (!string.IsNullOrEmpty(characterId) && _bustsById.TryGetValue(characterId, out var story))
+                return story;
+            uint h = 2166136261u;
+            if (!string.IsNullOrEmpty(characterId))
+                for (int i = 0; i < characterId.Length; i++) h = (h ^ characterId[i]) * 16777619u;
+            return _fallbackBusts[h % (uint)_fallbackBusts.Length];
+        }
+
+        /// <summary>True when <paramref name="backdropSheetIndex"/> refers to a cutscene bust rather than a backdrop.</summary>
+        public static bool IsCutsceneBust(int backdropSheetIndex) => backdropSheetIndex >= _backdrops.Count && backdropSheetIndex < _backdrops.Count + _busts.Count;
+
+        private static void LoadBusts()
+        {
+            var assets = BakedSprites.Pack.Assets;
+            for (int i = 0; i < assets.Length; i++)
+            {
+                var a = assets[i];
+                if (!string.Equals(a.Category, "bust", StringComparison.Ordinal)) continue;
+                var layer = BakedArtOverlays.PrimaryLayerOf(a);
+                if (layer == null || layer.FrameCount == 0) continue;
+                var f0 = layer.Frames[0];
+                string key = !string.IsNullOrEmpty(a.ArtKey) && a.ArtKey.StartsWith("bust/", StringComparison.OrdinalIgnoreCase)
+                    ? a.ArtKey.Substring(5)
+                    : a.Id;
+                var sprite = new PixelSprite("Bust_" + key, f0.Width, f0.Height, (Rgba32[])f0.Pixels.Clone());
+                _busts.Add(sprite);
+                _bustsById[key] = sprite;
+            }
+
+            // Deterministic framed Hearthlight fallback busts for procedural or unauthored characters (Option 1A)
+            ulong[] seeds = { 101UL, 202UL, 303UL, 404UL };
+            CrawlerStanding[] standings = { CrawlerStanding.Resident, CrawlerStanding.Resident, CrawlerStanding.GuildMember, CrawlerStanding.Drifter };
+            for (int i = 0; i < _fallbackBusts.Length; i++)
+            {
+                var id = new EntityId((uint)(1000 + i), 0u, 0u, 0u);
+                var look = CrawlerLook.Generate(seeds[i], id);
+                var key = new PortraitKey(look, Mood.Content, standings[i], default);
+                var px = new Rgba32[PortraitKit.FramedSize * PortraitKit.FramedSize];
+                PortraitKit.BakeFramed(key, px);
+                var sprite = new PixelSprite("CutsceneFallbackBust_" + i, PortraitKit.FramedSize, PortraitKit.FramedSize, px);
+                _fallbackBusts[i] = sprite;
+                _busts.Add(sprite);
+            }
+        }
 
         private static void Add(string name, Rgba32[] pixels)
         {
@@ -212,40 +270,35 @@ namespace Simpiens.Presentation.Cutscenes
     }
 
     /// <summary>
-    /// A hard cutscene's picture as a draw list in screen space (<see cref="ScreenProjection"/>): the backdrop over the
-    /// whole virtual screen, then its characters standing in their slots above the text box, sliding in from the side,
-    /// mirrored when they face left, those not speaking dimmed. Engine-free and changes nothing.
+    /// A hard cutscene's picture as a draw list in screen space (<see cref="ScreenProjection"/>): the 320x180 CG backdrop
+    /// over the virtual screen, and eye-level bust portraits docked flush to the top border of <see cref="TextBox"/>
+    /// (Epic ART Plan 4 Option 1B/1A). Non-speaking busts dim and settle slightly behind the box rim while the active
+    /// speaker lifts subtly to the foreground. Engine-free, zero allocations per frame, and leaves <see cref="DrawSheet.World"/> untouched.
     /// </summary>
     public sealed class CutsceneStage
     {
-        /// <summary>A crawler sprite's pixels a virtual unit: six, so a 16x16 placeholder stands 96 units tall.</summary>
-        public const float CharacterScale = 6f;
+        /// <summary>Unified 2x pixel density matching 320x180 CG backdrops on the 640x360 virtual screen.</summary>
+        public const float BustScale = 2f;
 
-        /// <summary>Characters are drawn with top-down's crawler art (graphics V2), each state's id resolved once.</summary>
-        private static readonly Art.ArtCatalog Characters = Art.TopDownArtTable.Catalog;
-        private static readonly Art.ArtId[] Crawlers = CrawlerIds();
+        /// <summary>Where busts dock: tucked 1 virtual unit behind the top border of <see cref="TextBox"/> so zero gap ever shows.</summary>
+        public const float BustBaseY = 283f;
 
-        private static Art.ArtId[] CrawlerIds()
-        {
-            var states = (AgentVisualState[])System.Enum.GetValues(typeof(AgentVisualState));
-            var ids = new Art.ArtId[states.Length];
-            foreach (var state in states) ids[(int)state] = Characters.Id(Art.ArtKeys.Crawler(state));
-            return ids;
-        }
-        /// <summary>Where characters' feet rest: just above the text box (<see cref="TextBox"/>).</summary>
-        public const float FeetY = 278f;
+        /// <summary>Vertical tuck added to non-speaking busts so the active speaker lifts subtly forward.</summary>
+        public const float InactiveDropY = 4f;
+
         /// <summary>The text box's place on the virtual screen, along its bottom.</summary>
         public static readonly RectF TextBox = new RectF(16f, 282f, 608f, 70f);
 
         private static readonly Rgba32 White = new Rgba32(255, 255, 255, 255);
-        private static readonly Rgba32 Dimmed = new Rgba32(150, 150, 165, 255);
+        private static readonly Rgba32 Dimmed = new Rgba32(140, 140, 158, 255);
 
         public DrawList Items { get; } = new DrawList();
 
-        public static float SlotX(StageSlot slot) => slot == StageSlot.Left ? 150f : slot == StageSlot.Right ? 490f : 320f;
+        /// <summary>Horizontal dock center hugging the outer sides of the dialogue box so the CG center stays open.</summary>
+        public static float SlotX(StageSlot slot) => slot == StageSlot.Left ? 92f : slot == StageSlot.Right ? 548f : 320f;
 
-        /// <summary>Where a character slides in from: off the screen's nearer side.</summary>
-        public static float OffstageX(StageSlot slot) => slot == StageSlot.Right ? ScreenProjection.VirtualWidth + 60f : -60f;
+        /// <summary>Where a bust slides in from: off the screen's nearer side.</summary>
+        public static float OffstageX(StageSlot slot) => slot == StageSlot.Right ? ScreenProjection.VirtualWidth + 80f : -80f;
 
         public void Build(CutscenePlayer player)
         {
@@ -265,50 +318,19 @@ namespace Simpiens.Presentation.Cutscenes
                 float t = player.SlideIn(staged);
                 t = 1f - (1f - t) * (1f - t); // eases to a stop
                 float x = OffstageX(staged.Slot) + (SlotX(staged.Slot) - OffstageX(staged.Slot)) * t;
-                var tint = player.Speaker == null || player.Speaker == staged.Character.Id ? White : Dimmed;
-                if (ModularCrawlerArt.IsReady)
-                {
-                    // Unified 2x pixel density matching 320x180 -> 640x360 backdrops (ART-4B Wave 3C)
-                    const float ModularScale = 2f;
-                    ModularCrawlerArt.ResolveForCutscene(staged.Character.Id, staged.Pose, player.Time, staged.FacingLeft, out var mod);
-                    void Emit(int spriteIndex, Rgba32 layerTint, DrawRole role)
-                    {
-                        if (spriteIndex < 0) return;
-                        var col = Multiply(layerTint, tint);
-                        ref var part = ref Items.Add(projection.LayerOf(role), role, 0f, spriteIndex, x, FeetY,
-                            mod.Width * ModularScale, mod.Height * ModularScale, col, 0f, DrawSheet.World);
-                        part.PivotX = mod.PivotX;
-                        part.PivotY = mod.PivotY;
-                        part.FlipX = mod.FlipX;
-                    }
-                    Emit(mod.ShadowSprite, White, DrawRole.Shadow);
-                    Emit(mod.BodySprite, mod.SkinTint, DrawRole.Crawler);
-                    Emit(mod.FaceSprite, White, DrawRole.Crawler);
-                    Emit(mod.TrousersSprite, mod.TrousersTint, DrawRole.Crawler);
-                    Emit(mod.TunicSprite, mod.TunicTint, DrawRole.Crawler);
-                    Emit(mod.ArmourSprite, mod.ArmourTint, DrawRole.Crawler);
-                    Emit(mod.TabardSprite, White, DrawRole.Crawler);
-                    Emit(mod.BeardSprite, mod.HairTint, DrawRole.Crawler);
-                    Emit(mod.HairSprite, mod.HairTint, DrawRole.Crawler);
-                    Emit(mod.HelmSprite, mod.HelmTint, DrawRole.Crawler);
-                    Emit(mod.HandSprite, mod.HandTint, DrawRole.Crawler);
-                }
-                else
-                {
-                    // Fallback: top-down crawler art, magnified
-                    var art = Crawlers[(int)staged.Pose];
-                    int index = Characters.Sprite(art, CrawlerAppearance.AnimationFrame(staged.Pose, player.Time));
-                    var sprite = Art.SpriteSheets.Contents(Characters[art].Sheet)[index];
-                    ref var item = ref Items.Add(projection.LayerOf(DrawRole.Crawler), DrawRole.Crawler, 0f, index, x, FeetY,
-                        sprite.Width * CharacterScale, sprite.Height * CharacterScale, tint, 0f, Characters[art].Sheet);
-                    item.PivotY = Art.IsometricArtTable.FeetPivot;
-                    item.FlipX = staged.FacingLeft;
-                }
+                bool speaking = player.Speaker == null || player.Speaker == staged.Character.Id;
+                var tint = speaking ? White : Dimmed;
+                float y = speaking ? BustBaseY : BustBaseY + InactiveDropY;
+                var bust = CutsceneArt.BustFor(staged.Character.Id);
+                int index = Art.SpriteSheets.Backdrop.IndexOf(bust);
+                ref var item = ref Items.Add(projection.LayerOf(DrawRole.Crawler), DrawRole.Crawler, speaking ? 1f : 0f, index,
+                    x, y, bust.Width * BustScale, bust.Height * BustScale, tint, 0f, DrawSheet.Backdrop);
+                item.PivotX = 0.5f;
+                item.PivotY = 1f;
+                item.FlipX = staged.FacingLeft;
+                item.SnapToPixel = true;
             }
             Items.Sort();
         }
-
-        private static Rgba32 Multiply(Rgba32 a, Rgba32 b)
-            => new Rgba32((byte)(a.R * b.R / 255), (byte)(a.G * b.G / 255), (byte)(a.B * b.B / 255), (byte)(a.A * b.A / 255));
     }
 }

@@ -25,7 +25,7 @@ namespace Simpiens.Client.Tests
             Assert.Equal(BakedArtPackCodec.CurrentVersion, pack.FormatVersion);
             Assert.Equal(BakedArtManifest.AssetCount, pack.Assets.Length);
             Assert.Equal(BakedArtManifest.PackHash, pack.PackHash);
-            Assert.Equal(78, pack.Assets.Length);
+            Assert.Equal(81, pack.Assets.Length);
 
             string[] crawlerIds =
             {
@@ -157,6 +157,18 @@ namespace Simpiens.Client.Tests
                 Assert.Equal("backdrop", a.Category);
             }
 
+            string[] storyBusts = { "bust_tara", "bust_bob", "bust_guild" };
+            foreach (string id in storyBusts)
+            {
+                Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked story bust '{id}'.");
+                Assert.Equal(64, a.Width);
+                Assert.Equal(80, a.Height);
+                Assert.Equal("bust", a.Category);
+            }
+            var backdropLayout = AtlasLayout.Pack(SpriteSheets.Backdrop, gutter: SpriteSheets.Gutter(DrawSheet.Backdrop));
+            Assert.True(backdropLayout.Width <= AtlasLayout.MaxTextureSize && backdropLayout.Height <= AtlasLayout.MaxTextureSize,
+                $"Backdrop atlas packed to {backdropLayout.Width}x{backdropLayout.Height}.");
+
             string[] wave3Walls =
             {
                 "wall_stone", "wall_stone_low", "wall_stone_pillar", "wall_stone_pillar_low",
@@ -169,12 +181,13 @@ namespace Simpiens.Client.Tests
                 Assert.True(a.TryGetLayer("body", out var bd) && bd.HasVisiblePixels, $"{id}: missing visible body layer");
             }
 
-            // Ensure non-world backdrops & cards are excluded from SpriteSheets.World
+            // Ensure non-world backdrops, cards & busts are excluded from SpriteSheets.World
             for (int i = 0; i < SpriteSheets.World.Count; i++)
             {
                 string name = SpriteSheets.World[i].Name;
                 Assert.DoesNotContain("Baked_backdrop_", name);
                 Assert.DoesNotContain("Baked_card_", name);
+                Assert.DoesNotContain("Baked_bust_", name);
             }
         }
 

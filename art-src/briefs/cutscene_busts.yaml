@@ -1,0 +1,67 @@
+# Simpiens Agentic Asset Studio — Cutscene Story Bust Portraits (64x80, Lane A, Retro Diffusion API v2)
+palette: art-src/palettes/hearthlight.gpl
+lighting: eye-level Tactics Ogre dialogue bust, warm top-left Hearthlight key, cool slate shadow bounce, clean chest-up bottom edge
+
+assets:
+  - id: bust_tara
+    lane: lane_a
+    art_key: bust/tara
+    category: bust
+    output: art-src/portraits/bust_tara.aseprite
+    rd_style: rd_core__fantasy
+    width: 64
+    height: 80
+    target_w: 64
+    target_h: 80
+    pivot: [32, 80]
+    num_images: 2
+    remove_bg: true
+    seed: 440101
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art eye-level chest-up dialogue portrait bust of Tara,
+      pragmatic young female dungeon quartermaster and adventurer facing three-quarters right,
+      warm flowing auburn hair framing determined face, collared cobalt-slate traveling tunic with leather shoulder strap and brass buckle,
+      warm top-left Hearthlight rim light, clean cut straight across lower chest at bottom edge of canvas,
+      crisp pixel clusters, solid transparent background, no border frame, no text, no legs.
+
+  - id: bust_bob
+    lane: lane_a
+    art_key: bust/bob
+    category: bust
+    output: art-src/portraits/bust_bob.aseprite
+    rd_style: rd_core__fantasy
+    width: 64
+    height: 80
+    target_w: 64
+    target_h: 80
+    pivot: [32, 80]
+    num_images: 2
+    remove_bg: true
+    seed: 440102
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art eye-level chest-up dialogue portrait bust of Bob,
+      sturdy bearded male subterranean miner and scout facing three-quarters right,
+      tousled short russet-red hair and neat full russet beard, warm ochre-gold quilted jerkin with dark leather pack strap and iron clasp,
+      wry eager expression, warm top-left Hearthlight rim light, clean cut straight across lower chest at bottom edge of canvas,
+      crisp pixel clusters, solid transparent background, no border frame, no text, no legs.
+
+  - id: bust_guild
+    lane: lane_a
+    art_key: bust/guild
+    category: bust
+    output: art-src/portraits/bust_guild.aseprite
+    rd_style: rd_core__fantasy
+    width: 64
+    height: 80
+    target_w: 64
+    target_h: 80
+    pivot: [32, 80]
+    num_images: 2
+    remove_bg: true
+    seed: 440103
+    prompt: >-
+      Tactics Ogre SNES PSP pixel art eye-level chest-up dialogue portrait bust of a veteran Guild Captain knight facing three-quarters right,
+      weathered forged steel kettle-helm with burnished brass band sitting above determined weathered eyes and scarred cheek,
+      steel shoulder pauldrons over crimson tunic and navy-blue guild tabard with gold crest,
+      warm top-left Hearthlight torchlight rim, clean cut straight across lower chest at bottom edge of canvas,
+      crisp pixel clusters, solid transparent background, no border frame, no text, no legs.

@@ -177,13 +177,14 @@ namespace Simpiens.Presentation.Art.Baked
 
         private static bool IsNonWorldCategory(string category)
             => string.Equals(category, "backdrop", StringComparison.Ordinal)
-                || string.Equals(category, "card", StringComparison.Ordinal);
+                || string.Equals(category, "card", StringComparison.Ordinal)
+                || string.Equals(category, "bust", StringComparison.Ordinal);
 
         public ushort FormatVersion { get; }
         public ulong PackHash { get; }
         public BakedAsset[] Assets { get; }
         public IReadOnlyList<PixelSprite> AllSprites => _allSprites;
-        /// <summary>Baked sprites mounted onto <c>SpriteSheets.World</c> (excludes cutscene backdrops and portrait cards).</summary>
+        /// <summary>Baked sprites mounted onto <c>SpriteSheets.World</c> (excludes cutscene backdrops, portrait cards, and story busts).</summary>
         public IReadOnlyList<PixelSprite> WorldSprites => _worldSprites;
 
         public bool TryGet(string id, out BakedAsset asset) => _byId.TryGetValue(id, out asset);

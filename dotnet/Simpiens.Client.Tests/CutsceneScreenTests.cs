@@ -60,20 +60,13 @@ namespace Simpiens.Client.Tests
             Assert.Equal(20, screen.Player.LettersShown);
             Assert.Equal(20, screen.TextBox.Line.MaxLettersToShow);
 
-            // The picture: the backdrop, and both characters, Bo facing left
+            // The picture: 1 CG backdrop + 2 docked busts on DrawSheet.Backdrop (Bo facing left), zero World map sprites
             FrameCapture.Capture(game, 1280, 720);
             var items = Enumerable.Range(0, screen.Stage.Items.Count).Select(i => screen.Stage.Items[i]).ToList();
-            Assert.Single(items, i => i.Sheet == DrawSheet.Backdrop);
-            if (Simpiens.Presentation.Art.People.ModularCrawlerArt.IsReady)
-            {
-                Assert.Equal(2, items.Count(i => i.Sheet == DrawSheet.World && Simpiens.Presentation.Art.People.ModularCrawlerArt.IsModularBodySprite(i.SpriteIndex)));
-                Assert.Single(items, i => i.FlipX && Simpiens.Presentation.Art.People.ModularCrawlerArt.IsModularBodySprite(i.SpriteIndex));
-            }
-            else
-            {
-                Assert.Equal(2, items.Count(i => i.Sheet == DrawSheet.World));
-                Assert.Single(items, i => i.FlipX);
-            }
+            Assert.DoesNotContain(items, i => i.Sheet == DrawSheet.World);
+            Assert.Single(items, i => i.Sheet == DrawSheet.Backdrop && DrawSortKey.Role(i.SortKey) == DrawRole.Floor);
+            Assert.Equal(2, items.Count(i => i.Sheet == DrawSheet.Backdrop && DrawSortKey.Role(i.SortKey) == DrawRole.Crawler && CutsceneArt.IsCutsceneBust(i.SpriteIndex)));
+            Assert.Single(items, i => i.FlipX && CutsceneArt.IsCutsceneBust(i.SpriteIndex));
         }
 
         [Fact]

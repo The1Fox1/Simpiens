@@ -7,14 +7,17 @@ namespace Simpiens.Presentation.Art.Baked
 {
     public static class BakedArtManifest
     {
-        public const ulong PackHash = 12297859789330641484UL;
-        public const int AssetCount = 78;
+        public const ulong PackHash = 3998800216060859027UL;
+        public const int AssetCount = 81;
 
         public const string BackdropDeepSeam = "backdrop_deep_seam";
         public const string BackdropOldStair = "backdrop_old_stair";
         public const string BackdropOutpost = "backdrop_outpost";
         public const string BossGatekeeper = "boss_gatekeeper";
         public const string BossMatriarch = "boss_matriarch";
+        public const string BustBob = "bust_bob";
+        public const string BustGuild = "bust_guild";
+        public const string BustTara = "bust_tara";
         public const string CardBurrowRat = "card_burrow_rat";
         public const string CardCaveSpinner = "card_cave_spinner";
         public const string CardGatekeeper = "card_gatekeeper";

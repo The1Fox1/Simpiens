@@ -33,8 +33,8 @@ namespace Simpiens.Presentation.Art
         /// <summary>The night's shade and the lights' glow (Epic PLACES plan 4, N.1–N.2), sampled smoothly, each in a clear gutter.</summary>
         public static SpriteSheet Night { get; } = new SpriteSheet(DrawSheet.Night, NightSprites.All);
 
-        /// <summary>A hard cutscene's still backdrops.</summary>
-        public static SpriteSheet Backdrop { get; } = new SpriteSheet(DrawSheet.Backdrop, CutsceneArt.Backdrops);
+        /// <summary>A hard cutscene's still backdrops and docked eye-level dialogue bust portraits.</summary>
+        public static SpriteSheet Backdrop { get; } = new SpriteSheet(DrawSheet.Backdrop, CutsceneArt.Backdrops.Concat(CutsceneArt.Busts));
 
         /// <summary>The items' menu icons, then the missing art (graphics V3.6), then the interface's pieces (<see cref="UiKit"/>, UI polish U2).</summary>
         public static SpriteSheet Icons { get; } = new SpriteSheet(DrawSheet.Icons, ItemSprites.Icons.Append(MissingArt.Sprite).Concat(UiKit.All));
