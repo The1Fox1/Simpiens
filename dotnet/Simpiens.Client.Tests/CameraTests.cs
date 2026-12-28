@@ -258,8 +258,9 @@ namespace Simpiens.Client.Tests
             Assert.False(keys.TabPressed);
             Assert.Equal(0, keys.SpeedKey);
 
-            input.Read(NoMouse, new KeyboardState(Keys.Up, Keys.Enter, Keys.P, Keys.F3, Keys.F9, Keys.V, Keys.C, Keys.Home, Keys.Escape), out _, out keys);
+            input.Read(NoMouse, new KeyboardState(Keys.Up, Keys.Enter, Keys.P, Keys.F3, Keys.F5, Keys.F9, Keys.F10, Keys.V, Keys.C, Keys.Home, Keys.Escape), out _, out keys);
             Assert.True(keys.Up && keys.AdvancePressed && keys.PausePressed && keys.TimingsPressed && keys.DemoCutscenePressed);
+            Assert.True(keys.QuickSavePressed && keys.QuickLoadPressed);
             Assert.True(keys.ViewTogglePressed && keys.WallStylePressed && keys.HomePressed && keys.EscapePressed);
         }
 

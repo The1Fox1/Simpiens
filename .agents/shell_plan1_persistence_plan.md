@@ -1,7 +1,7 @@
 # Epic SHELL — Plan 1 (`SHL-1`): Core Emergency Loan, Format `19` & Multi-Slot Persistence
 
-- **Status:** Draft — awaiting producer go before implementation (branch `feat/shell-core-saves`).
-- **Epic:** [docs/epics/epic-shell.md](../docs/epics/epic-shell.md) (`QUEUED` until producer go).
+- **Status:** DONE & verified (2026-12-28) on branch `feat/shell-core-saves` (`0` warnings KNI & MonoGame, `golden check` `3/3` exact unchanged, `soak` `21/21`, `440/440` Core, `752/752` clean container Client with `0` changed baselines).
+- **Epic:** [docs/epics/epic-shell.md](../docs/epics/epic-shell.md) (`ACTIVE`).
 - **Complexity:** Possibly Complex (save format bump to `19`, two new player-invoked Core commands + ledger flows, multi-slot save container with embedded preview, `ClientSettings` & `KeyBindings` schema).
 
 ---
