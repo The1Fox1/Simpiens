@@ -115,6 +115,8 @@ namespace Simpiens.Client.Ui
             InputAction.OpenBuildings => "Buildings",
             InputAction.FollowSelected => "Follow selected",
             InputAction.ToggleMute => "Mute / unmute audio",
+            InputAction.QuickSave => "Quick save",
+            InputAction.QuickLoad => "Quick load",
             _ => action.ToString(),
         };
 

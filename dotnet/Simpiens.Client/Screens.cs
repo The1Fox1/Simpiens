@@ -226,6 +226,18 @@ namespace Simpiens.Client
                         }
                     }
                     if (keys.PausePressed) { Dashboard.Model.Header.TogglePause(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
+                    if (keys.QuickSavePressed && Dashboard.Model.Saves.Available)
+                    {
+                        Dashboard.Model.Saves.Save();
+                        Dashboard.Refresh();
+                        _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
+                    }
+                    if (keys.QuickLoadPressed && Dashboard.Model.Saves.Available)
+                    {
+                        Dashboard.Model.Saves.Load();
+                        Dashboard.Refresh();
+                        _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
+                    }
                     if (keys.SpeedKey > 0) { Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
                     if (keys.EscapePressed)
                     {

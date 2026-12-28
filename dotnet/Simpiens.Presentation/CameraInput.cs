@@ -44,6 +44,8 @@ namespace Simpiens.Presentation
             OpenBuildingsPressed = pressed[(int)InputAction.OpenBuildings],
             FollowSelectedPressed = pressed[(int)InputAction.FollowSelected],
             ToggleMutePressed = pressed[(int)InputAction.ToggleMute],
+            QuickSavePressed = pressed[(int)InputAction.QuickSave],
+            QuickLoadPressed = pressed[(int)InputAction.QuickLoad],
         };
 
         public bool Left;
@@ -78,6 +80,8 @@ namespace Simpiens.Presentation
         public bool OpenBuildingsPressed;
         public bool FollowSelectedPressed;
         public bool ToggleMutePressed;
+        public bool QuickSavePressed;
+        public bool QuickLoadPressed;
     }
 
     /// <summary>
