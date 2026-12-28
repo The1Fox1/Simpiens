@@ -72,9 +72,38 @@ namespace Simpiens.Client.Tests
                 ui.Click(Centre(game.SettingsModal.AudioTab));
                 ui.Frame();
                 Texts(game, seen);
+                ui.Click(Centre(game.SettingsModal.GameplayTab));
+                ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.SettingsModal.ControlsTab));
+                ui.Frame();
+                Texts(game, seen);
                 ui.Click(Centre(game.SettingsModal.DoneButton));
+                ui.Click(Centre(game.PauseMenu.KeyHelpButton));
+                ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.PauseMenu.Help.CloseButton));
+                ui.Frame();
                 ui.Click(Centre(game.PauseMenu.ResumeButton));
                 ui.Frame();
+
+                // Welcome card, Objectives card, and Merchant Loan banner sweep
+                game.Session.DashboardModel.Objectives.RestoreCard();
+                game.Play.Dashboard.Refresh();
+                ui.Frame();
+                Texts(game, seen);
+                var simMgr = (Simpiens.Simulation.SimulationManager)game.Session.Simulation.Simulation;
+                var stall = simMgr.ActiveStalls[0];
+                simMgr.UpdateStall(stall.WithTreasury(40).WithArrears(true));
+                game.Session.DashboardModel.OpenMerchant();
+                game.Play.Dashboard.Refresh();
+                ui.Frame();
+                Texts(game, seen);
+                game.Play.Dashboard.CloseWindow();
+                game.Session.DashboardModel.Objectives.HideGuide();
+                game.Play.Dashboard.Refresh();
+                ui.Frame();
+
                 ui.Click(Centre(game.Play.Dashboard.Sessions.Button));
                 ui.Frame();
                 Assert.True(game.Play.Dashboard.Sessions.BannerShown, "the switch reached the Dev Map");
