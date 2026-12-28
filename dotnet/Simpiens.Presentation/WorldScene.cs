@@ -329,11 +329,12 @@ namespace Simpiens.Presentation
             if (hovered != default) AddHover(map, frames, selection, hovered, viewSeconds);
             if (map != null && frame != null)
             {
-                AddNight(map, frame.Tick); // the night over it all (Epic PLACES plan 4, N.1)
+                long lightTick = LightingTickOverride ?? frame.Tick;
+                AddNight(map, lightTick); // the night over it all (Epic PLACES plan 4, N.1)
                 if (HasNightLighting)
                 {
-                    AddLights(map, frame, viewSeconds); // and its lights (N.2)
-                    AddEmissives(map, frame, frames, viewSeconds); // flame cores, lit coals, crystals, boss eyes (ATM-1)
+                    AddLights(map, frame, lightTick, viewSeconds); // and its lights (N.2)
+                    AddEmissives(map, frame, frames, lightTick, viewSeconds); // flame cores, lit coals, crystals, boss eyes (ATM-1)
                 }
             }
 
@@ -770,6 +771,9 @@ namespace Simpiens.Presentation
             }
         }
 
+        /// <summary>Optional lighting-only tick override (e.g., Title Screen dusk diorama; Epic SHELL, SHL-2, D3). Null uses <see cref="WorldViewFrame.Tick"/>.</summary>
+        public long? LightingTickOverride { get; set; }
+
         /// <summary>How far past the map's playable bounds the night's shade reaches, in world units: over the walls' rise at its edges.</summary>
         public const float NightMargin = 8f;
 
@@ -799,9 +803,9 @@ namespace Simpiens.Presentation
         /// lightmap with subtle firelight flicker on flames and lamps, plus active lit Forge and Still lights. A light in an
         /// uncharted sector stays hidden with what stands there.
         /// </summary>
-        private void AddLights(MapDefinition map, WorldViewFrame frame, float viewSeconds)
+        private void AddLights(MapDefinition map, WorldViewFrame frame, long tick, float viewSeconds)
         {
-            float darkness = NightTint.DarknessAt(frame.Tick);
+            float darkness = NightTint.DarknessAt(tick);
             if (darkness <= 0f) return;
             var slots = map.DecorSlots;
             for (int i = 0; i < slots.Count; i++)
@@ -840,9 +844,9 @@ namespace Simpiens.Presentation
         }
 
         /// <summary>Emissive luminous accents rendered additively over the lightmap at night (Epic ATMOSPHERE, ATM-1).</summary>
-        private void AddEmissives(MapDefinition map, WorldViewFrame frame, WorldViewFrames frames, float viewSeconds)
+        private void AddEmissives(MapDefinition map, WorldViewFrame frame, WorldViewFrames frames, long tick, float viewSeconds)
         {
-            float darkness = NightTint.DarknessAt(frame.Tick);
+            float darkness = NightTint.DarknessAt(tick);
             if (darkness <= 0f) return;
             var slots = map.DecorSlots;
             for (int i = 0; i < slots.Count; i++)

@@ -58,6 +58,15 @@ namespace Simpiens.Client.Ui
             return row;
         }
 
+        /// <summary>A left-to-right stack anchored at the top, safe to place inside a vertical <see cref="Column"/>.</summary>
+        public static ContainerRuntime TopRow(float spacing)
+        {
+            var row = Row(spacing);
+            row.YUnits = GeneralUnitType.PixelsFromSmall;
+            row.YOrigin = VerticalAlignment.Top;
+            return row;
+        }
+
         /// <summary>A top-to-bottom stack sized to its children.</summary>
         public static ContainerRuntime Column(float spacing)
         {
@@ -319,6 +328,19 @@ namespace Simpiens.Client.Ui
             }
             StoneSkin.Apply(slider);
             return slider;
+        }
+
+        /// <summary>A single-line Lantern &amp; Stone text input styled strictly on the 1:1 baked Inter face (Epic SHELL, SHL-2).</summary>
+        public static TextBox TextBox(float width, float height = 28f, string placeholder = null, UiText? style = null)
+        {
+            var box = new TextBox();
+            box.Visual.WidthUnits = DimensionUnitType.Absolute;
+            box.Visual.HeightUnits = DimensionUnitType.Absolute;
+            box.Width = width;
+            box.Height = height;
+            if (placeholder != null) box.Placeholder = placeholder;
+            SetTextStyle(box.Visual, style ?? UiText.Body);
+            return box;
         }
 
         /// <summary>Gives every text inside a control's visual the same style (Gum's own styles cover the rest).</summary>

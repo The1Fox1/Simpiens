@@ -18,6 +18,7 @@ namespace Simpiens.Desktop
   --width W --height H window size (default: the size, or full screen, picked in the game's menu, or 1920 x 1080)
   --no-vsync           don't wait for the display's refresh
   --no-audio           mute and disable procedural audio initialization
+  --play               skip the title screen and launch directly into the outpost
   --ticks-per-frame N  run N ticks every frame instead of following real time (fast-forward)
   --playtest           the playtest tools in a crawler's dossier, Max Trust and Down (always on in Debug builds)
   --help               this text
@@ -30,18 +31,20 @@ more (AGENTS.md, Logging).";
         {
             var options = new ClientOptions { Audio = true };
             bool sized = false;
+            bool bypassTitle = false;
             for (int i = 0; i < args.Length; i++)
             {
                 switch (args[i])
                 {
-                    case "--seed": options.Seed = ulong.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
-                    case "--session": options.SessionId = Next(args, ref i); break;
+                    case "--seed": options.Seed = ulong.Parse(Next(args, ref i), CultureInfo.InvariantCulture); bypassTitle = true; break;
+                    case "--session": options.SessionId = Next(args, ref i); bypassTitle = true; break;
                     case "--view": options.View = ParseView(Next(args, ref i)); break;
                     case "--width": options.Width = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); sized = true; break;
                     case "--height": options.Height = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); sized = true; break;
                     case "--no-vsync": options.VSync = false; break;
                     case "--no-audio": options.Audio = false; break;
-                    case "--ticks-per-frame": options.TicksPerUpdate = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
+                    case "--play": bypassTitle = true; break;
+                    case "--ticks-per-frame": options.TicksPerUpdate = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); bypassTitle = true; break;
                     case "--playtest": options.PlaytestTools = true; break; // in any build: the producer playtests in Release (2026-11-21)
                     case "--help":
                         Console.WriteLine(Usage);
@@ -52,14 +55,16 @@ more (AGENTS.md, Logging).";
                 }
             }
 
+            options.StartAtTitle = !bypassTitle;
             options.UiMotion = true; // windows arrive and figures roll (the UI polish plan, U7)
             options.SnapZoom = true; // crisp whole art-pixel zoom tiers (Epic ATMOSPHERE, ATM-3)
             options.StoryScenes = true; // the story's hard cutscenes: the breach (Epic 10 Part 3, K10.5d)
             options.SkillScenes = true; // the skills' moments: a technique picked by one of the patron's people (Epic 11, S4.8)
             options.MorningCard = true; // dawn digest card (Epic LIFE-2, L6.6, Q10)
+            options.ObjectivesGuide = true; // Day-1 welcome & objectives guide (Epic SHELL, D8)
 #if DEBUG
             // Development builds offer the Dev Map (the canary pens) through the session switch, as Unity's editor did,
-            // the demonstration cutscenes (F9, and dynamic scenes over play) and the frame's timings (F3)
+            // the demonstration cutscenes (F10, and dynamic scenes over play) and the frame's timings (F3)
             options.DemoScenes = true;
             options.TimingsOverlay = true;
             options.ShowDebugIds = true;
@@ -80,6 +85,11 @@ more (AGENTS.md, Logging).";
             }
             options.FullScreen = !sized && settings.FullScreen;
             options.AudioSettings = settings.ToAudioSettings();
+            options.Autosave = settings.Autosave;
+            options.SnapZoom = settings.SnapZoom;
+            options.UiMotion = settings.UiMotion;
+            options.ObjectivesGuide = settings.ObjectivesGuide;
+            options.MorningCard = settings.MorningCard;
             try
             {
                 using var game = new SimpiensGame(options);

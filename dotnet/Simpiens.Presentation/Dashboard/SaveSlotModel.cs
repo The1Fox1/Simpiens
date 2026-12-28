@@ -21,6 +21,9 @@ namespace Simpiens.Presentation.Dashboard
             _commands = commands;
         }
 
+        /// <summary>The underlying save service for listing, previewing, and deleting slots (Epic SHELL, SHL-2).</summary>
+        public ISaveGameService Service => _slot;
+
         /// <summary>Save and Load show only with a slot and a host to ask (Unity hid them without a slot).</summary>
         public bool Available => _slot != null && _commands != null;
 
@@ -37,6 +40,21 @@ namespace Simpiens.Presentation.Dashboard
             _commands.Enqueue(HostCommand.QuickSave);
         }
 
+        /// <summary>Asks the host to save into a named slot.</summary>
+        public void SaveSlot(string slotName, Simpiens.Simulation.Persistence.SaveSlotKind kind = Simpiens.Simulation.Persistence.SaveSlotKind.Manual)
+        {
+            if (!Available || _pending != null) return;
+            Status = "Saving...";
+            _commands.Enqueue(HostCommand.SaveSlot(slotName, kind));
+        }
+
+        /// <summary>Asks the host to rotate an autosave.</summary>
+        public void AutoSave()
+        {
+            if (!Available || _pending != null) return;
+            _commands.Enqueue(HostCommand.AutoSave);
+        }
+
         /// <summary>Asks the host for a quick load. A successful load raises the session's SessionChanged first, so the dashboard has rebuilt by the time it shows.</summary>
         public void Load()
         {
@@ -47,6 +65,18 @@ namespace Simpiens.Presentation.Dashboard
                 return;
             }
             _commands.Enqueue(HostCommand.QuickLoad);
+        }
+
+        /// <summary>Asks the host to load a specific save file.</summary>
+        public void LoadFile(string filePath)
+        {
+            if (!Available || string.IsNullOrWhiteSpace(filePath)) return;
+            if (_pending != null)
+            {
+                Status = "Wait for the save to finish.";
+                return;
+            }
+            _commands.Enqueue(HostCommand.LoadFile(filePath));
         }
 
         /// <summary>The host started writing a save (captured and encoded before the task began).</summary>

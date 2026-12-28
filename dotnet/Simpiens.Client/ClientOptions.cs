@@ -97,8 +97,57 @@ namespace Simpiens.Client
         /// <summary>Optional injected backend override for tests (Epic AUDIO).</summary>
         public Simpiens.Client.Audio.IAudioBackend AudioBackend { get; set; }
 
+        /// <summary>Boot on the live isometric Title Screen (true in desktop game unless bypassed; false default for tests; Epic SHELL, SHL-2, D4).</summary>
+        public bool StartAtTitle { get; set; }
+
+        /// <summary>Player-chosen outpost name persisted in format-19 save headers (Epic SHELL, SHL-2, D4).</summary>
+        public string OutpostName { get; set; } = SessionHost.DefaultOutpostName;
+
+        /// <summary>Show the Day-1 Welcome card and Patron's Objectives guide on new games (Epic SHELL, SHL-2/SHL-3, D8).</summary>
+        public bool ObjectivesGuide { get; set; }
+
+        /// <summary>Rolling 3-slot autosave cadence (Off default for tests; DailyDawn in desktop game; Epic SHELL, SHL-2, D6).</summary>
+        public AutosaveCadence Autosave { get; set; } = AutosaveCadence.Off;
+
+        /// <summary>When true (offscreen tests), <see cref="SimpiensGame.RequestExit"/> sets <c>ExitRequested</c> without calling <c>Game.Exit()</c>.</summary>
+        public bool SuppressExit { get; set; }
+
         /// <summary>Extra registrations for the simulation (development builds add the Dev Map; tests add doubles).</summary>
         public System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> ConfigureServices { get; set; }
+
+        public ClientOptions Clone() => new ClientOptions
+        {
+            SessionId = SessionId,
+            Seed = Seed,
+            Width = Width,
+            Height = Height,
+            VSync = VSync,
+            FullScreen = FullScreen,
+            View = View,
+            TicksPerUpdate = TicksPerUpdate,
+            ViewClockFromTicks = ViewClockFromTicks,
+            DashboardRefreshSeconds = DashboardRefreshSeconds,
+            SaveDirectory = SaveDirectory,
+            SettingsFile = SettingsFile,
+            DemoScenes = DemoScenes,
+            StoryScenes = StoryScenes,
+            SkillScenes = SkillScenes,
+            MorningCard = MorningCard,
+            TimingsOverlay = TimingsOverlay,
+            ShowDebugIds = ShowDebugIds,
+            PlaytestTools = PlaytestTools,
+            UiMotion = UiMotion,
+            SnapZoom = SnapZoom,
+            Audio = Audio,
+            AudioSettings = AudioSettings,
+            AudioBackend = AudioBackend,
+            StartAtTitle = StartAtTitle,
+            OutpostName = OutpostName,
+            ObjectivesGuide = ObjectivesGuide,
+            Autosave = Autosave,
+            SuppressExit = SuppressExit,
+            ConfigureServices = ConfigureServices,
+        };
 
         public static string DefaultSaveDirectory()
             => System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "Simpiens", "Saves");

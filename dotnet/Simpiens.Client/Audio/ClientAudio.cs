@@ -99,11 +99,11 @@ namespace Simpiens.Client.Audio
         }
 
         /// <summary>Advances the engine-free world audio director and routes emitted world/sting cues to the backend.</summary>
-        public void UpdateWorld(WorldViewFrames frames, MapDefinition map, in View view, float realSeconds, float speed, bool paused, bool active)
+        public void UpdateWorld(WorldViewFrames frames, MapDefinition map, in View view, float realSeconds, float speed, bool paused, bool active, bool suppressOneShots = false)
         {
             Director.Advance(frames?.Current, frames, map, view, realSeconds, speed, paused);
             _ambientMix = Director.Ambient;
-            if (!Backend.IsAvailable) return;
+            if (!Backend.IsAvailable || suppressOneShots) return;
             if (!active && Settings.MuteWhenUnfocused) return;
 
             var commands = Director.Commands;

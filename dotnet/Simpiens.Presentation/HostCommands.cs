@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Simpiens.Simulation.Persistence;
 
 namespace Simpiens.Presentation
 {
@@ -18,6 +19,12 @@ namespace Simpiens.Presentation
         QuickLoad,
         /// <summary>Respawn as the registered session <see cref="HostCommand.SessionId"/>.</summary>
         SwitchSession,
+        /// <summary>Capture the session now and rotate it into the rolling autosave slots.</summary>
+        AutoSave,
+        /// <summary>Capture the session now and write it to a named slot.</summary>
+        SaveSlot,
+        /// <summary>Replace the session with a specific save file.</summary>
+        LoadFile,
     }
 
     /// <summary>
@@ -28,20 +35,32 @@ namespace Simpiens.Presentation
     /// </summary>
     public readonly struct HostCommand : IEquatable<HostCommand>
     {
-        private HostCommand(HostCommandType type, float speed = 0f, string sessionId = null)
+        private HostCommand(HostCommandType type, float speed = 0f, string sessionId = null, string slotName = null, SaveSlotKind slotKind = SaveSlotKind.Manual, string filePath = null)
         {
             Type = type;
             Speed = speed;
             SessionId = sessionId;
+            SlotName = slotName;
+            SlotKind = slotKind;
+            FilePath = filePath;
         }
 
         public HostCommandType Type { get; }
 
-        /// <summary><see cref="HostCommandType.SetSpeed"/>: the multiple of real time, above zero.</summary>
+        /// <see cref="HostCommandType.SetSpeed"/>: the multiple of real time, above zero.
         public float Speed { get; }
 
-        /// <summary><see cref="HostCommandType.SwitchSession"/>: the session's id.</summary>
+        /// <see cref="HostCommandType.SwitchSession"/>: the session's id.
         public string SessionId { get; }
+
+        /// <see cref="HostCommandType.SaveSlot"/>: display name of the save slot.
+        public string SlotName { get; }
+
+        /// <see cref="HostCommandType.SaveSlot"/>: kind of save slot.
+        public SaveSlotKind SlotKind { get; }
+
+        /// <see cref="HostCommandType.LoadFile"/>: absolute path of the save file to load.
+        public string FilePath { get; }
 
         public static HostCommand SetSpeed(float speed)
             => speed > 0f ? new HostCommand(HostCommandType.SetSpeed, speed) : throw new ArgumentOutOfRangeException(nameof(speed), speed, "A speed is above zero; pausing is its own command.");
@@ -50,20 +69,35 @@ namespace Simpiens.Presentation
         public static readonly HostCommand Resume = new HostCommand(HostCommandType.Resume);
         public static readonly HostCommand QuickSave = new HostCommand(HostCommandType.QuickSave);
         public static readonly HostCommand QuickLoad = new HostCommand(HostCommandType.QuickLoad);
+        public static readonly HostCommand AutoSave = new HostCommand(HostCommandType.AutoSave);
+
+        public static HostCommand SaveSlot(string slotName, SaveSlotKind kind = SaveSlotKind.Manual)
+            => new HostCommand(HostCommandType.SaveSlot, slotName: slotName ?? string.Empty, slotKind: kind);
+
+        public static HostCommand LoadFile(string filePath)
+            => !string.IsNullOrEmpty(filePath) ? new HostCommand(HostCommandType.LoadFile, filePath: filePath) : throw new ArgumentException("A load names its file path.", nameof(filePath));
 
         public static HostCommand SwitchSession(string sessionId)
             => !string.IsNullOrEmpty(sessionId) ? new HostCommand(HostCommandType.SwitchSession, sessionId: sessionId) : throw new ArgumentException("A switch names its session.", nameof(sessionId));
 
-        public bool Equals(HostCommand other) => Type == other.Type && Speed.Equals(other.Speed) && string.Equals(SessionId, other.SessionId, StringComparison.Ordinal);
+        public bool Equals(HostCommand other)
+            => Type == other.Type
+               && Speed.Equals(other.Speed)
+               && string.Equals(SessionId, other.SessionId, StringComparison.Ordinal)
+               && string.Equals(SlotName, other.SlotName, StringComparison.Ordinal)
+               && SlotKind == other.SlotKind
+               && string.Equals(FilePath, other.FilePath, StringComparison.Ordinal);
 
         public override bool Equals(object obj) => obj is HostCommand other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine((int)Type, Speed, SessionId);
+        public override int GetHashCode() => HashCode.Combine((int)Type, Speed, SessionId, SlotName, (int)SlotKind, FilePath);
 
         public override string ToString() => Type switch
         {
             HostCommandType.SetSpeed => $"SetSpeed({Speed}x)",
             HostCommandType.SwitchSession => $"SwitchSession({SessionId})",
+            HostCommandType.SaveSlot => $"SaveSlot({SlotName}, {SlotKind})",
+            HostCommandType.LoadFile => $"LoadFile({FilePath})",
             _ => Type.ToString(),
         };
     }

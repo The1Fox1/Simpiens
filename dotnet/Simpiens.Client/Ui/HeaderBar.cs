@@ -13,9 +13,9 @@ namespace Simpiens.Client.Ui
     /// <summary>
     /// The header across the top of the window, over the map and the panels alike: a lintel of the outpost's stone in
     /// five clusters (the UI polish plan, U4), left to right: who and where; the outpost (gold, stock, bounties) in one
-    /// plaque; the windows (stall, bounties, guild), lit while open; then, from the right, the menu (save, load, key help),
+    /// plaque; the windows (stall, bounties, guild), lit while open; then, from the right, the pause-menu button,
     /// the Map | Ledger switch, and time (the clock, pause, the speed pips) in a plaque. It takes clicks, so the map
-    /// ignores the pointer over it. The menu also picks the window's size, or full screen.
+    /// ignores the pointer over it. Session actions (Save, Load, Settings, Key Help, Quit) live in <see cref="PauseMenuScreen"/> (Epic SHELL, SHL-2).
     /// </summary>
     public sealed class HeaderBar
     {
@@ -24,16 +24,10 @@ namespace Simpiens.Client.Ui
         /// <summary>How tall the clusters' plaques and buttons are.</summary>
         private const float Control = 30f;
 
-        /// <summary>The menu's size pips, three in a row, and so the width of its controls.</summary>
-        private const float SizePip = 78f, PipGap = 4f, MenuWidth = 3 * SizePip + 2 * PipGap;
-
         private static readonly Microsoft.Xna.Framework.Color Lamplight = UiStyle.Hex(0x5a3c1a); // a thread of light on the lintel's lower edge
 
-        private readonly TextRuntime _place, _gold, _bounties, _saveStatus, _tick, _confirmText, _mapLabel, _ledgerLabel;
-        private readonly TextRuntime _masterPct, _ambientPct, _sfxPct, _uiPct;
+        private readonly TextRuntime _place, _gold, _bounties, _saveStatus, _tick, _mapLabel, _ledgerLabel;
         private readonly SpriteRuntime _merchantGlyph, _bountiesGlyph, _guildGlyph, _workshopGlyph, _buildingsGlyph, _pauseGlyph, _clockGlyph, _coin;
-        private bool _bindingAudio, _audioBoundOnce;
-        private Simpiens.Presentation.Audio.AudioSettings _boundAudio = Simpiens.Presentation.Audio.AudioSettings.Default;
 
         /// <summary>The outpost's pulse beside the clock (Epic LIFE-1 plan 3, V.2): its width, its parts, and its words for tests.</summary>
         public const float PulseWidth = 30f;
@@ -62,10 +56,9 @@ namespace Simpiens.Client.Ui
         private float _goldFrom, _goldRoll = -1f;
         private readonly RectangleRuntime _viewLamp;
         private readonly IconAtlas _icons;
-        private readonly ContainerRuntime _stock, _confirm;
+        private readonly ContainerRuntime _stock;
         private readonly List<(SpriteRuntime Icon, TextRuntime Count)> _stockEntries = new List<(SpriteRuntime, TextRuntime)>(4);
         private readonly List<ContainerRuntime> _stockBoxes = new List<ContainerRuntime>(4);
-        private int _windowWidth, _windowHeight;
         private readonly ContainerRuntime _names;
 
         /// <summary>
@@ -74,7 +67,6 @@ namespace Simpiens.Client.Ui
         /// nothing to press or read off.
         /// </summary>
         public const float WordsFromWidth = 1440f;
-        private bool _fullScreen;
 
         public HeaderBar(IconAtlas icons)
         {
@@ -188,74 +180,6 @@ namespace Simpiens.Client.Ui
             menuGlyph.Color = UiStyle.Text;
             right.Children.Add(MenuButton.Visual);
 
-            // The menu: under its button, over everything else; Load asks first
-            Menu = new ContainerRuntime
-            {
-                Name = "header-menu",
-                Width = MenuWidth + 28f,
-                HeightUnits = DimensionUnitType.RelativeToChildren,
-                Height = 14f,
-                XUnits = GeneralUnitType.PixelsFromLarge,
-                XOrigin = HorizontalAlignment.Right,
-                X = -16f,
-                Y = Height + 2f,
-                HasEvents = true,
-                Visible = false,
-            };
-            UiParts.AddKitFill(Menu, UiKit.FrameIron, UiKit.FrameCorner, UiStyle.Panel);
-            var items = UiParts.Column(6f);
-            items.X = 14f;
-            items.Y = 14f;
-            Menu.Children.Add(items);
-            SaveButton = UiParts.Button("Save the outpost", MenuWidth, Control, UiText.StatusBold);
-            LoadButton = UiParts.Button("Load the quick-save", MenuWidth, Control, UiText.StatusBold);
-            KeyHelpButton = UiParts.Button("Key help (F1)", MenuWidth, Control, UiText.StatusBold);
-            items.Children.Add(SaveButton.Visual);
-            items.Children.Add(LoadButton.Visual);
-            items.Children.Add(KeyHelpButton.Visual);
-            _confirm = UiParts.Column(6f);
-            _confirm.Visible = false;
-            _confirmText = UiParts.Text("Load the quick-save? Unsaved progress is lost.", UiStyle.TextLight, UiText.Small);
-            _confirmText.WidthUnits = DimensionUnitType.Absolute;
-            _confirmText.Width = MenuWidth;
-            _confirm.Children.Add(_confirmText);
-            var answers = MenuRow(6f);
-            ConfirmLoadButton = UiParts.PrimaryButton("Load", (MenuWidth - 6f) / 2f, Control, UiText.StatusBold);
-            CancelLoadButton = UiParts.Button("Cancel", (MenuWidth - 6f) / 2f, Control, UiText.StatusBold);
-            answers.Children.Add(ConfirmLoadButton.Visual);
-            answers.Children.Add(CancelLoadButton.Visual);
-            _confirm.Children.Add(answers);
-            items.Children.Add(_confirm);
-
-            // The window's size: a pip per size, the window's own lit, and full screen under them
-            items.Children.Add(new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Hex(0x4c4138), Width = MenuWidth, Height = 1f });
-            items.Children.Add(Window.SubHeader("WINDOW SIZE"));
-            var sizes = MenuRow(PipGap);
-            var sizeButtons = new Button[WindowSizes.All.Length];
-            for (int i = 0; i < sizeButtons.Length; i++)
-            {
-                sizeButtons[i] = UiParts.Button(WindowSizes.Text(WindowSizes.All[i]), SizePip, 26f, UiText.SmallBold);
-                sizes.Children.Add(sizeButtons[i].Visual);
-            }
-            WindowSizeButtons = sizeButtons;
-            items.Children.Add(sizes);
-            FullScreenButton = UiParts.Button("Full screen", MenuWidth, 26f, UiText.SmallBold);
-            items.Children.Add(FullScreenButton.Visual);
-
-            // Audio mix sliders and mute toggle (Epic AUDIO, AUD-3)
-            items.Children.Add(new RectangleRuntime { IsFilled = true, StrokeWidth = 0, FillColor = UiStyle.Hex(0x4c4138), Width = MenuWidth, Height = 1f });
-            items.Children.Add(Window.SubHeader("AUDIO"));
-            MasterVolumeSlider = AudioRow("Master", _boundAudio.Master, out _masterPct, items);
-            AmbientVolumeSlider = AudioRow("Ambient", _boundAudio.Ambient, out _ambientPct, items);
-            SfxVolumeSlider = AudioRow("SFX", _boundAudio.Sfx, out _sfxPct, items);
-            UiVolumeSlider = AudioRow("UI", _boundAudio.Ui, out _uiPct, items);
-            MuteAudioButton = UiParts.Button("Mute audio (F8)", MenuWidth, 26f, UiText.SmallBold);
-            MuteAudioButton.Click += (_, _) =>
-            {
-                if (!_bindingAudio) AudioSettingsChanged?.Invoke(ReadAudioSettings(toggleMute: true));
-            };
-            items.Children.Add(MuteAudioButton.Visual);
-
             // The save's message, under everything at the bottom left (Unity had it in the header; at 1280 px it doesn't fit there)
             Status = UiParts.Pill(out _saveStatus, string.Empty, UiStyle.Header, UiStyle.Border, UiStyle.TextSecondary, UiText.Small);
             Status.X = 16f;
@@ -270,9 +194,6 @@ namespace Simpiens.Client.Ui
 
         /// <summary>The save status's own root (added to the UI after the panels).</summary>
         public ContainerRuntime Status { get; }
-
-        /// <summary>The menu under its button (added to the UI after the header): save, load, key help.</summary>
-        public ContainerRuntime Menu { get; }
 
         /// <summary>The gold's figure with its coin: it takes hover, for its tip.</summary>
         public ContainerRuntime GoldCounter { get; }
@@ -303,98 +224,8 @@ namespace Simpiens.Client.Ui
         /// <summary>Opens the building window (Epic UI-6, UI6-1) on the building shown last.</summary>
         public Button BuildingsButton { get; }
 
-        /// <summary>Opens the menu.</summary>
+        /// <summary>Opens the Pause Menu (Epic SHELL, SHL-2).</summary>
         public Button MenuButton { get; }
-        public Button SaveButton { get; }
-
-        /// <summary>Asks before loading (<see cref="ConfirmLoadButton"/> loads).</summary>
-        public Button LoadButton { get; }
-        public Button ConfirmLoadButton { get; }
-        public Button CancelLoadButton { get; }
-        public Button KeyHelpButton { get; }
-
-        /// <summary>A pip per size in <see cref="WindowSizes.All"/>, in the menu; the window's own size is lit.</summary>
-        public IReadOnlyList<Button> WindowSizeButtons { get; }
-
-        /// <summary>Fills the screen, or goes back to the window; lit while the game fills the screen.</summary>
-        public Button FullScreenButton { get; }
-
-        /// <summary>Mixer sliders and mute toggle in the menu (Epic AUDIO, AUD-3).</summary>
-        public Slider MasterVolumeSlider { get; }
-        public Slider AmbientVolumeSlider { get; }
-        public Slider SfxVolumeSlider { get; }
-        public Slider UiVolumeSlider { get; }
-        public Button MuteAudioButton { get; }
-        public event System.Action<Simpiens.Presentation.Audio.AudioSettings> AudioSettingsChanged;
-
-        public void BindAudioSettings(in Simpiens.Presentation.Audio.AudioSettings settings)
-        {
-            var clamped = settings.Clamp();
-            if (_audioBoundOnce && _boundAudio == clamped) return;
-            _audioBoundOnce = true;
-            _boundAudio = clamped;
-            _bindingAudio = true;
-            SetAudioRow(MasterVolumeSlider, _masterPct, clamped.Master);
-            SetAudioRow(AmbientVolumeSlider, _ambientPct, clamped.Ambient);
-            SetAudioRow(SfxVolumeSlider, _sfxPct, clamped.Sfx);
-            SetAudioRow(UiVolumeSlider, _uiPct, clamped.Ui);
-            StoneSkin.SetActive(MuteAudioButton, clamped.Muted);
-            _bindingAudio = false;
-        }
-
-        private Simpiens.Presentation.Audio.AudioSettings ReadAudioSettings(bool toggleMute)
-        {
-            var next = _boundAudio;
-            next.Master = (float)(MasterVolumeSlider.Value / 100.0);
-            next.Ambient = (float)(AmbientVolumeSlider.Value / 100.0);
-            next.Sfx = (float)(SfxVolumeSlider.Value / 100.0);
-            next.Ui = (float)(UiVolumeSlider.Value / 100.0);
-            if (toggleMute) next.Muted = !next.Muted;
-            return next.Clamp();
-        }
-
-        private Slider AudioRow(string label, float initial, out TextRuntime pctText, ContainerRuntime parent)
-        {
-            var row = new ContainerRuntime { WidthUnits = DimensionUnitType.Absolute, Width = MenuWidth, Height = 22f };
-            var name = UiParts.Text(label, UiStyle.TextSecondary, UiText.Small);
-            UiParts.CentreVertically(name);
-            row.Children.Add(name);
-
-            int pct = (int)System.MathF.Round(initial * 100f);
-            var slider = UiParts.Slider(0, 100, 1);
-            slider.Visual.WidthUnits = DimensionUnitType.Absolute;
-            slider.Width = 134f;
-            slider.Visual.X = 56f;
-            UiParts.CentreVertically(slider.Visual);
-            slider.Value = pct;
-            row.Children.Add(slider.Visual);
-
-            var pctLabel = UiParts.Text(System.FormattableString.Invariant($"{pct}%"), UiStyle.Text, UiText.SmallBold);
-            pctLabel.XUnits = GeneralUnitType.PixelsFromLarge;
-            pctLabel.XOrigin = HorizontalAlignment.Right;
-            pctLabel.X = 0f;
-            UiParts.CentreVertically(pctLabel);
-            row.Children.Add(pctLabel);
-            pctText = pctLabel;
-
-            slider.ValueChanged += (_, _) =>
-            {
-                int v = (int)System.Math.Round(slider.Value);
-                UiParts.SetText(pctLabel, System.FormattableString.Invariant($"{v}%"));
-                if (!_bindingAudio) AudioSettingsChanged?.Invoke(ReadAudioSettings(toggleMute: false));
-            };
-
-            parent.Children.Add(row);
-            return slider;
-        }
-
-        private static void SetAudioRow(Slider slider, TextRuntime label, float value)
-        {
-            int pct = (int)System.MathF.Round(value * 100f);
-            if ((int)System.Math.Round(slider.Value) != pct) slider.Value = pct;
-            int shown = (int)System.Math.Round(slider.Value);
-            UiParts.SetText(label, System.FormattableString.Invariant($"{shown}%"));
-        }
 
         /// <summary>Pauses or resumes the world (P): its glyph is what it will do.</summary>
         public Button PauseButton { get; }
@@ -415,63 +246,17 @@ namespace Simpiens.Client.Ui
         public string BountiesText => _bounties.Text;
         public string PlaceText => _place.Text;
 
-        /// <summary>True while the menu is open; <see cref="LoadPending"/> while it asks before a load.</summary>
-        public bool MenuOpen => Menu.Visible;
-        public bool LoadPending => _confirm.Visible;
-
         /// <summary>The stock's icons and counts, left to right (tests read them).</summary>
         public IReadOnlyList<(SpriteRuntime Icon, TextRuntime Count)> StockEntries => _stockEntries;
 
         public string TickText => _tick.Text;
         public string SaveStatusText => _saveStatus.Text;
 
-        /// <summary>Opens or closes the menu (closing forgets a pending load).</summary>
-        public void ToggleMenu()
-        {
-            Menu.Visible = !Menu.Visible;
-            _confirm.Visible = false;
-        }
-
-        /// <summary>Closes the menu; false when it wasn't open.</summary>
-        public bool CloseMenu()
-        {
-            if (!Menu.Visible) return false;
-            Menu.Visible = false;
-            _confirm.Visible = false;
-            return true;
-        }
-
-        /// <summary>Load asks first: the menu shows the question and its two answers.</summary>
-        public void AskToLoad() => _confirm.Visible = true;
-
-        /// <summary>No load after all.</summary>
-        public void CancelLoad() => _confirm.Visible = false;
-
-        /// <summary>Save and Load show only when there is a save slot (Unity hid them without one).</summary>
+        /// <summary>Shows the save status pill only when a save slot exists and a message is present.</summary>
         public void ShowSaveButtons(bool show)
-        {
-            SaveButton.IsVisible = show;
-            LoadButton.IsVisible = show;
-            if (!show) _confirm.Visible = false;
-            Status.Visible = show && !string.IsNullOrEmpty(_saveStatus.Text);
-        }
+            => Status.Visible = show && !string.IsNullOrEmpty(_saveStatus.Text);
 
         public void SetSaveStatus(string message) => _saveStatus.Text = message ?? string.Empty;
-
-        /// <summary>
-        /// Lights the menu's pip for a window <paramref name="width"/> by <paramref name="height"/> (none for a dragged size),
-        /// or Full screen while the game fills the screen.
-        /// </summary>
-        public void BindWindowSize(int width, int height, bool fullScreen)
-        {
-            if (width == _windowWidth && height == _windowHeight && fullScreen == _fullScreen) return;
-            _windowWidth = width;
-            _windowHeight = height;
-            _fullScreen = fullScreen;
-            for (int i = 0; i < WindowSizeButtons.Count; i++)
-                StoneSkin.SetActive(WindowSizeButtons[i], !fullScreen && WindowSizes.All[i].X == width && WindowSizes.All[i].Y == height);
-            StoneSkin.SetActive(FullScreenButton, fullScreen);
-        }
 
         public void Bind(DashboardModel model)
         {
@@ -613,15 +398,6 @@ namespace Simpiens.Client.Ui
             UiParts.CentreVertically(figure);
             counter.Children.Add(figure);
             return counter;
-        }
-
-        /// <summary>A row in the menu's column, stacked from its top (a centred row would ride up over the line above).</summary>
-        private static ContainerRuntime MenuRow(float spacing)
-        {
-            var row = UiParts.Row(spacing);
-            row.YUnits = GeneralUnitType.PixelsFromSmall;
-            row.YOrigin = VerticalAlignment.Top;
-            return row;
         }
 
         /// <summary>A 1 px upright line in a plaque between its groups.</summary>

@@ -88,13 +88,17 @@ namespace Simpiens.Presentation.Dashboard
 
         internal HeaderModel(DashboardContext context) => _context = context;
 
-        /// <summary>Where the player is, under the title: the outpost's floor, or a test session's name.</summary>
+        /// <summary>Where the player is, under the title: the outpost's floor (or custom outpost name), or a test session's name.</summary>
         public string Place
         {
             get
             {
                 var session = _context.Sessions?.Current;
-                return session == null || session.Id == Simpiens.Core.Session.OutpostSession.SessionId ? OutpostPlace : session.DisplayName;
+                if (session != null && session.Id != Simpiens.Core.Session.OutpostSession.SessionId) return session.DisplayName;
+                string name = _context.OutpostName;
+                return string.IsNullOrWhiteSpace(name) || string.Equals(name, Simpiens.Core.Session.SessionHost.DefaultOutpostName, System.StringComparison.Ordinal)
+                    ? OutpostPlace
+                    : $"Floor 1 · {name.Trim()}";
             }
         }
 

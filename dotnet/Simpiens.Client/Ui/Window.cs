@@ -26,7 +26,8 @@ namespace Simpiens.Client.Ui
 
         /// <param name="frame">The frame's kit piece (<see cref="Simpiens.Presentation.Art.UiKit.FrameBronze"/>, …).</param>
         /// <param name="glyph">The title's kit glyph.</param>
-        public Window(string name, string title, string subtitle, float width, string frame, string glyph)
+        /// <param name="fullScreenVeil">When true, the veil covers the entire window including the header bar (used by Pause/Title modals).</param>
+        public Window(string name, string title, string subtitle, float width, string frame, string glyph, bool fullScreenVeil = false)
         {
             Veil = new ContainerRuntime
             {
@@ -34,8 +35,8 @@ namespace Simpiens.Client.Ui
                 WidthUnits = DimensionUnitType.RelativeToParent,
                 HeightUnits = DimensionUnitType.RelativeToParent,
                 Width = 0f,
-                Height = -HeaderBar.Height,
-                Y = HeaderBar.Height,
+                Height = fullScreenVeil ? 0f : -HeaderBar.Height,
+                Y = fullScreenVeil ? 0f : HeaderBar.Height,
                 HasEvents = true,
                 Visible = false,
             };

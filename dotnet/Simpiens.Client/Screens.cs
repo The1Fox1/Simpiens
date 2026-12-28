@@ -73,7 +73,6 @@ namespace Simpiens.Client
         private EntityId _lastHovered;
         private float _hoverRefresh;
         private bool _handCursor;
-        private bool _wasMenuOpen;
         private bool _swallowLeftUntilRelease;
         private string _lastClockTip;
 
@@ -124,32 +123,14 @@ namespace Simpiens.Client
             Tooltips.Register(header.GuildButton.Visual, "The guild roster: members, wages and expeditions (G)");
             Tooltips.Register(header.WorkshopButton.Visual, "Workshops and businesses: stations, shifts and orders (R)");
             Tooltips.Register(header.BuildingsButton.Visual, "Buildings: owners, beauty and decor (H)");
-            Tooltips.Register(header.MenuButton.Visual, "Save, load, key help and the window's size");
-            Tooltips.Register(header.SaveButton.Visual, "Quick-save the outpost");
-            Tooltips.Register(header.LoadButton.Visual, "Load the quick-save");
+            Tooltips.Register(header.MenuButton.Visual, "Pause menu: save, load, settings and quit (Esc)");
             Tooltips.Register(header.PauseButton.Visual, "Pause or resume the world (Space / P)");
             for (int i = 0; i < header.SpeedButtons.Count; i++)
                 Tooltips.Register(header.SpeedButtons[i].Visual, $"Run the world at {Simpiens.Presentation.Dashboard.HeaderModel.SpeedText(i)} ({i + 1})");
             Tooltips.Register(header.TabButton.Visual, "The map or the ledger (Tab / L)");
-            header.KeyHelpButton.Click += (_, _) => Help?.Toggle((_game.Input as ClientInput)?.Bindings);
-            for (int i = 0; i < header.WindowSizeButtons.Count; i++)
-            {
-                var size = WindowSizes.All[i];
-                header.WindowSizeButtons[i].Click += (_, _) => { _game.RequestWindowSize(size.X, size.Y); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }; // the menu stays open on the new size
-            }
-            header.FullScreenButton.Click += (_, _) => { _game.RequestFullScreen(!_game.IsFullScreen); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); };
-            Tooltips.Register(header.FullScreenButton.Visual, "Fill the screen, or go back to the window");
+            Dashboard.MenuRequested += () => _game.OpenPauseMenu();
             Dashboard.PlaySound = id => _game.Audio?.PlayUi(id);
             _game.World.PlaySound = id => _game.Audio?.PlayUi(id);
-            header.BindAudioSettings(_game.Audio.Settings);
-            header.AudioSettingsChanged += next =>
-            {
-                bool mutedChanged = next.Muted != _game.Audio.Settings.Muted;
-                _game.SetAudioSettings(next, persist: true, debounce: !mutedChanged);
-                header.BindAudioSettings(_game.Audio.Settings);
-                if (!next.Muted) _game.Audio.PlayUi(mutedChanged ? Simpiens.Presentation.Audio.SoundId.UiClick : Simpiens.Presentation.Audio.SoundId.UiSliderTick);
-            };
-            Tooltips.Register(header.MuteAudioButton.Visual, "Mute or unmute all audio (F8)");
             Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Their dossier: drives, plan, bonds");
             Tooltips.Register(Dashboard.Inspector.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
             Tooltips.Register(Dashboard.Panels.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
@@ -255,6 +236,11 @@ namespace Simpiens.Client
                         {
                             keys.EscapePressed = false; // Esc closes help or a window before it stops the camera
                         }
+                        else if (!_game.Session.Selection.Following && _game.World.DirectedAt == default)
+                        {
+                            _game.OpenPauseMenu();
+                            keys.EscapePressed = false;
+                        }
                     }
                 }
             }
@@ -307,14 +293,6 @@ namespace Simpiens.Client
                     _lastClockTip = clockTip;
                     Tooltips?.Register(Dashboard.Header.ClockBox, string.IsNullOrEmpty(clockTip) ? null : clockTip);
                 }
-            }
-            if (ui.IsOwner)
-            {
-                bool menuOpen = Dashboard != null && Dashboard.Header.MenuOpen;
-                if (_wasMenuOpen && !menuOpen) _game.FlushAudioSettingsSave();
-                _wasMenuOpen = menuOpen;
-                Dashboard?.Header.BindWindowSize(viewport.Width, viewport.Height, _game.IsFullScreen);
-                if (_game.Audio != null) Dashboard?.Header.BindAudioSettings(_game.Audio.Settings);
             }
             if (ui.IsOwner) Tooltips?.Update(seconds, viewport.Width, viewport.Height); // real time: a tip shows paused too
         }
