@@ -1,6 +1,6 @@
 # Epic SHELL: Entry Flow, Onboarding, Saves, Settings & Emergency Loan
 
-- **Status**: ACTIVE (2026-12-28) — **Plan 1 (`SHL-1`) DONE** on `feat/shell-core-saves` (`440/440` Core, `752/752` Client, `3/3` golden, `21/21` soak, format `19`, KNI & MonoGame `0` warnings); Plan 2 (`SHL-2`) next. Status is owned by [ROADMAP.md](../ROADMAP.md).
+- **Status**: ACTIVE (2026-12-28) — **Plan 1 (`SHL-1`) DONE** and **Plan 2 (`SHL-2`) DONE** on `feat/shell-core-saves` (`440/440` Core, `758/758` Client, `3/3` golden, `21/21` soak, format `19`, KNI & MonoGame `0` warnings, 3 new 720p captures inspected); **Plan 3 (`SHL-3`) next**. Status is owned by [ROADMAP.md](../ROADMAP.md).
 - **Track**: Track B + Session (`Milestone 6B: Pre-Alpha Productization & Visual Craft`, completing Milestone 6B before `Epic 12`).
 - **Source**: [Critical Product, UX & Visual Polish Review](../reviews/game-critique-and-polish.md) (2026-12-15) and producer `/grill-me` design interview (2026-12-28).
 - **Builds on**: `Epic UI-6` (Map view default, HeaderBar, Alert Rail, Economy/Expedition diagnostics, Minimap), `Epic ATMOSPHERE` (`SnapZoom`, `UiMotion`, 2D lightmap), `Epic AUDIO` (`ClientAudio`, `AudioSettings`, `F8` mute), `Epic LIFE-2` (`MorningCard`), `Epic ART` (completed Milestone 6B visual foundation), and `Epic PLACES` (F9 softened arrears).
