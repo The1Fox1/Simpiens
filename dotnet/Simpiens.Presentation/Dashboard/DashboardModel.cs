@@ -19,13 +19,11 @@ namespace Simpiens.Presentation.Dashboard
         private EntityId _selectedCrawler;
         private readonly IDashboardWindow[] _windows;
 
-        private readonly bool _enableMorningCard;
-
-        public DashboardModel(DashboardContext context, WorldSelection selection = null, bool enableMorningCard = false)
+        public DashboardModel(DashboardContext context, WorldSelection selection = null, bool enableMorningCard = false, bool enableObjectives = false)
         {
             _context = context ?? new DashboardContext();
             _selection = selection;
-            _enableMorningCard = enableMorningCard;
+            EnableMorningCard = enableMorningCard;
             Header = new HeaderModel(_context);
             Cashflow = new EconomyLedgerModel(_context);
             Merchant = new MerchantModel(_context, Cashflow);
@@ -42,11 +40,19 @@ namespace Simpiens.Presentation.Dashboard
             ContextMenu = new ContextMenuModel(this, _context);
             Minimap = new MinimapModel(this, _context);
             MorningCard = new MorningCardModel(_context);
+            Objectives = new ObjectivesModel(this, _context, enableObjectives);
+            Merchant.OnPricesApplied += Objectives.MarkPricesTuned;
             Saves = new SaveSlotModel(_context.SaveGame, _context.HostCommands);
             Sessions = new SessionSwitchModel(_context.Sessions, _context.HostCommands);
             if (_selection != null) _selection.Changed += OnSelectionChanged;
             Sectors.EnsureSelection();
         }
+
+        /// <summary>When true, dawn triggers the Morning Card digest (mutable live from Settings; Epic SHELL, SHL-3, D10).</summary>
+        public bool EnableMorningCard { get; set; }
+
+        /// <summary>Live 6-milestone Patron's Objectives guide and Day-1 Welcome card model (Epic SHELL, SHL-3, D8).</summary>
+        public ObjectivesModel Objectives { get; }
 
         /// <summary>Dismissible dawn digest of yesterday's charted highlights (Epic LIFE-2, L6.6, Q10).</summary>
         public MorningCardModel MorningCard { get; }
@@ -347,7 +353,8 @@ namespace Simpiens.Presentation.Dashboard
                 _selection != null && _selection.Following,
                 PanelsVisible ? default : SelectedCreature,
                 !PanelsVisible && CaravanSelected);
-            if (_enableMorningCard) MorningCard.Refresh();
+            if (EnableMorningCard) MorningCard.Refresh();
+            Objectives.Refresh();
             if (!PanelsVisible) Alerts.Refresh();
             if (!PanelsVisible) return;
             Sectors.Refresh(SelectedCrawler);
@@ -366,6 +373,7 @@ namespace Simpiens.Presentation.Dashboard
             ContextMenu.Close();
             Bounties.Reset();
             Stations.Reset();
+            Objectives.Reset((_context.Clock?.CurrentTick ?? 0) > 0);
             Sectors.Filter = ChronicleFilter.All;
             Sectors.SelectedSectorId = -1;
             Sectors.EnsureSelection();

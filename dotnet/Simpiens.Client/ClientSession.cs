@@ -48,7 +48,7 @@ namespace Simpiens.Client
             var context = DashboardContext.From(Simulation.Services, SaveGame, HostCommands);
             context.ShowDebugIds = Options.ShowDebugIds;
             context.OutpostName = Simulation.Host.OutpostName;
-            DashboardModel = new DashboardModel(context, Selection, enableMorningCard: Options.MorningCard) { PanelsVisible = false };
+            DashboardModel = new DashboardModel(context, Selection, enableMorningCard: Options.MorningCard, enableObjectives: Options.ObjectivesGuide) { PanelsVisible = false };
             Autosave.Reset(Simulation.Clock.CurrentTick, CaravanIntervalTicks());
             _lastSavedTick = Simulation.Clock.CurrentTick;
             Simulation.Host.SessionChanged += OnSessionChanged;
@@ -168,6 +168,7 @@ namespace Simpiens.Client
                     Paused = false;
                     _driver.Held = false;
                     clock.SetTimeMultiplier(Speed);
+                    DashboardModel.Header.CrisisPauseReason = string.Empty;
                     break;
                 case HostCommandType.QuickSave:
                     if (DashboardModel.Saves.IsSaving) break;

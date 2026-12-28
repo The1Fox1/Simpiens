@@ -86,6 +86,8 @@ namespace Simpiens.Client.Ui
         public ContainerRuntime Root { get; }
         /// <summary>Optional tooltip overlay set by <see cref="PlayScreen"/>.</summary>
         public Tooltips Tips { get; set; }
+        /// <summary>Current Gum UI scale multiplier so raw screen coordinates map into logical canvas space.</summary>
+        public float UiScale { get; set; } = 1f;
         /// <summary>Raised when a context menu item runs so UI SFX can click.</summary>
         public Action ActionTriggered { get; set; }
         public bool IsShown => Root.Visible;
@@ -142,10 +144,11 @@ namespace Simpiens.Client.Ui
             float canvasWidth = Root.Parent is GraphicalUiElement parentW && parentW.AbsoluteWidth > 0f ? parentW.AbsoluteWidth : 1280f;
             float canvasHeight = Root.Parent is GraphicalUiElement parentH && parentH.AbsoluteHeight > 0f ? parentH.AbsoluteHeight : 720f;
             float estimatedHeight = Padding * 2f + 22f + count * (RowHeight + Spacing);
+            float scale = MathF.Max(1f, UiScale);
             float maxX = Math.Max(8f, canvasWidth - MenuWidth - 8f);
             float maxY = Math.Max(HeaderBar.Height + 4f, canvasHeight - estimatedHeight - 8f);
-            Root.X = Math.Clamp(menu.ScreenPosition.X + 4f, 8f, maxX);
-            Root.Y = Math.Clamp(menu.ScreenPosition.Y + 4f, HeaderBar.Height + 4f, maxY);
+            Root.X = Math.Clamp(menu.ScreenPosition.X / scale + 4f, 8f, maxX);
+            Root.Y = Math.Clamp(menu.ScreenPosition.Y / scale + 4f, HeaderBar.Height + 4f, maxY);
         }
     }
 }

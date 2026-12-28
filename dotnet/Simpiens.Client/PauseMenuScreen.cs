@@ -49,6 +49,7 @@ namespace Simpiens.Client
         public Button SaveAndQuitButton { get; private set; }
         public Button QuitWithoutSavingButton { get; private set; }
         public Button CancelQuitButton { get; private set; }
+        public KeyHelpOverlay Help => _help;
         public bool IsOpen => _root != null && _root.Visible;
         public bool QuitConfirmPending => _pendingQuit != PendingQuit.None;
 
@@ -180,6 +181,7 @@ namespace Simpiens.Client
             _root.Children.Add(_frame);
 
             _help = new KeyHelpOverlay(null);
+            _help.EditRequested += () => _game.OpenSettingsModal(tab: 3);
             _root.Children.Add(_help.Root);
             _game.Ui.Root.Children.Add(_root);
         }
@@ -207,8 +209,8 @@ namespace Simpiens.Client
 
         public void Update(float seconds, float cameraSeconds, bool active)
         {
-            // Hide the Pause card behind any opened shared modal so two stone frames never visually clash
-            bool hideBehindModal = _game.AnySharedModalOpen;
+            // Hide the Pause card behind any opened shared modal or Key Help so two stone frames never visually clash
+            bool hideBehindModal = _game.AnySharedModalOpen || _help.Shown;
             if (_frame.Visible == hideBehindModal) _frame.Visible = !hideBehindModal;
 
             if (_waitingForSaveAndQuit)

@@ -112,6 +112,21 @@ namespace Simpiens.Client
         /// <summary>When true (offscreen tests), <see cref="SimpiensGame.RequestExit"/> sets <c>ExitRequested</c> without calling <c>Game.Exit()</c>.</summary>
         public bool SuppressExit { get; set; }
 
+        /// <summary>Requested Gum UI scale preset (100/115/125/150, clamped safely for window size; Epic SHELL, SHL-3, D9).</summary>
+        public int UiScalePercent { get; set; } = 100;
+
+        /// <summary>Keyboard and edge-scroll camera pan speed percent (50..200; Epic SHELL, SHL-3, D10).</summary>
+        public int CameraPanSpeedPercent { get; set; } = 100;
+
+        /// <summary>Edge-scroll panning when cursor approaches viewport border (default off; D10).</summary>
+        public bool EdgeScroll { get; set; }
+
+        /// <summary>Automatically pause the simulation on newly triggered <c>AlertSeverity.Crisis</c> alerts (default false in tests, true in desktop; D10).</summary>
+        public bool PauseOnCrisis { get; set; }
+
+        /// <summary>Persisted per-action keybinding overrides (Epic SHELL, SHL-3, D11).</summary>
+        public System.Collections.Generic.Dictionary<InputAction, Microsoft.Xna.Framework.Input.Keys[]> KeyBindingOverrides { get; set; }
+
         /// <summary>Extra registrations for the simulation (development builds add the Dev Map; tests add doubles).</summary>
         public System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> ConfigureServices { get; set; }
 
@@ -146,6 +161,13 @@ namespace Simpiens.Client
             ObjectivesGuide = ObjectivesGuide,
             Autosave = Autosave,
             SuppressExit = SuppressExit,
+            UiScalePercent = UiScalePercent,
+            CameraPanSpeedPercent = CameraPanSpeedPercent,
+            EdgeScroll = EdgeScroll,
+            PauseOnCrisis = PauseOnCrisis,
+            KeyBindingOverrides = KeyBindingOverrides != null
+                ? new System.Collections.Generic.Dictionary<InputAction, Microsoft.Xna.Framework.Input.Keys[]>(KeyBindingOverrides)
+                : null,
             ConfigureServices = ConfigureServices,
         };
 

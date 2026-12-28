@@ -23,7 +23,7 @@ namespace Simpiens.Client.Ui
             Header = new HeaderBar(icons) { Motion = motion };
             Panels = new DashboardPanels(model, icons, portraits, playtest);
             ui.Root.Children.Add(Panels.Root); // under the windows and the header
-            // A tracker per party (Epic 10 Part 2, W5.3b), the second under the first
+            // A tracker per party (Epic 10 Part 2, W5.3b), the second under the first; Objectives stacks below them with zero overlap (Epic SHELL, D8)
             var trackers = ExpeditionTracker.Column();
             for (byte slot = 1; slot <= Simpiens.Simulation.Guild.GuildService.PartySlots; slot++)
             {
@@ -31,6 +31,8 @@ namespace Simpiens.Client.Ui
                 trackers.Children.Add(tracker.Root);
                 _trackers.Add(tracker);
             }
+            Objectives = new ObjectivesView(model, Refresh);
+            trackers.Children.Add(Objectives.Root);
             ui.Root.Children.Add(trackers);
             Inspector = new InspectorCard(model, portraits); // Epic UI-Beta B4: on the map, under the windows
             Inspector.OpenDossierButton.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick);
@@ -47,6 +49,7 @@ namespace Simpiens.Client.Ui
             Merchant = new MerchantWindow(model.Merchant, icons);
             Merchant.Window.CloseButton.Click += (_, _) => { Model.Merchant.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
             Merchant.PriceSliderAdjusted = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiSliderTick);
+            Merchant.LoanActionTriggered = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin);
             Merchant.ApplyButton.Click += (_, _) => { if (Model.Merchant.Feedback.Tone != FeedbackTone.Error) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin); };
             ui.Root.Children.Add(Merchant.Window.Veil);
             Bounties = new BountyBoardWindow(model.Bounties, icons);
@@ -93,6 +96,7 @@ namespace Simpiens.Client.Ui
             }
             ui.Root.Children.Add(Header.Root);
             ui.Root.Children.Add(Header.Status);
+            ui.Root.Children.Add(Header.CrisisBanner);
             Merchant.Window.Motion = motion;
             Bounties.Window.Motion = motion;
             Guild.Window.Motion = motion;
@@ -159,6 +163,8 @@ namespace Simpiens.Client.Ui
         public InspectorCard Inspector { get; }
         /// <summary>The top-left map alert rail (Epic UI-6, UI6-2).</summary>
         public AlertRail Alerts { get; }
+        /// <summary>Collapsible top-right Patron's Objectives guide (Epic SHELL, SHL-3, D8).</summary>
+        public ObjectivesView Objectives { get; }
         /// <summary>The compact bottom-right corner minimap (Epic UI-6, UI6-3).</summary>
         public MinimapView Minimap { get; }
         /// <summary>Optional live frame + camera view provider for <see cref="Minimap"/>.</summary>
@@ -184,6 +190,8 @@ namespace Simpiens.Client.Ui
             Shown = false;
             Header.Root.Visible = false;
             Header.Status.Visible = false;
+            Header.CrisisBanner.Visible = false;
+            Objectives.Root.Visible = false;
             Panels.IsShown = false;
             Merchant.Window.IsShown = false;
             Bounties.Window.IsShown = false;
@@ -277,6 +285,7 @@ namespace Simpiens.Client.Ui
             for (int i = 0; i < _trackers.Count; i++) _trackers[i].Bind(Model.Guild.Expedition.Trackers[i], mapView: !Model.PanelsVisible);
             Inspector.Bind();
             Alerts.Bind();
+            Objectives.Bind();
             var (miniFrame, miniView) = MinimapSource != null ? MinimapSource() : default;
             Minimap.Bind(miniFrame, miniView);
             ContextMenu.Bind();

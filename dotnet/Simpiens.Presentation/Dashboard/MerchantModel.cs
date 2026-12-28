@@ -96,6 +96,20 @@ namespace Simpiens.Presentation.Dashboard
         public string Treasury { get; private set; } = string.Empty;
         public string Stock { get; private set; } = string.Empty;
 
+        // Emergency Caravan Loan & Arrears Recovery Banner state (Epic SHELL, SHL-3, D2/D12)
+        public bool ShowLoanBanner { get; private set; }
+        public bool InArrears { get; private set; }
+        public uint LoanBalance { get; private set; }
+        public bool CanBorrowLoan { get; private set; }
+        public bool CanRepayLoan { get; private set; }
+        public string LoanHeadline { get; private set; } = string.Empty;
+        public string LoanDetail { get; private set; } = string.Empty;
+        public string BorrowButtonLabel { get; private set; } = string.Empty;
+        public string RepayButtonLabel { get; private set; } = string.Empty;
+
+        /// <summary>Raised after Apply queues updated prices (used by ObjectivesModel).</summary>
+        public event Action OnPricesApplied;
+
         /// <summary>The priced goods, in the terminal's order: the stall's when one is open, the session's opening terms before.</summary>
         public IReadOnlyList<MerchantRow> Rows
         {
@@ -146,11 +160,19 @@ namespace Simpiens.Presentation.Dashboard
                     if (shelf.Length > 0) rows[i].Stock += ", " + shelf;
                     rows[i].Grade = stall.BestGradeOf(rows[i].Item);
                 }
+                RefreshLoanState(stall);
             }
             else
             {
                 StallStatus = "No active stall established";
                 Treasury = "Treasury: 0 Gold";
+                ShowLoanBanner = false;
+                InArrears = false;
+                LoanBalance = 0;
+                CanBorrowLoan = false;
+                CanRepayLoan = false;
+                LoanHeadline = string.Empty;
+                LoanDetail = string.Empty;
                 for (int i = 0; i < rows.Count; i++)
                 {
                     parts[i] = $"0 {ItemTexts.Of(rows[i].Item).StockWord}";
@@ -251,6 +273,74 @@ namespace Simpiens.Presentation.Dashboard
             return text;
         }
 
+        private void RefreshLoanState(in TradeStallData stall)
+        {
+            var economy = _context.Simulation?.Economy ?? EconomyTuning.Default;
+            var loan = economy.Loan;
+            uint balance = _context.Simulation?.CaravanLoanBalance ?? 0u;
+            uint working = economy.Supply.WorkingCapital;
+            InArrears = stall.InArrears;
+            LoanBalance = balance;
+            ShowLoanBanner = stall.InArrears || stall.TreasuryGold < loan.LowTreasuryThreshold || balance > 0;
+            CanBorrowLoan = balance == 0 && (stall.InArrears || stall.TreasuryGold < loan.LowTreasuryThreshold);
+            CanRepayLoan = balance > 0 && stall.TreasuryGold > 0;
+            BorrowButtonLabel = Invariant($"Borrow {loan.Principal}g");
+            RepayButtonLabel = balance > 0 ? Invariant($"Repay Early ({Math.Min(balance, stall.TreasuryGold)}g)") : "Repay Early";
+
+            if (balance > 0)
+            {
+                LoanHeadline = Invariant($"ACTIVE CARAVAN LOAN · {balance}g remaining");
+                LoanDetail = Invariant($"Auto-garnished up to {loan.InstallmentPerVisit}g per visit above {working}g working capital. Raise ration margin or pay early.");
+            }
+            else if (stall.InArrears)
+            {
+                LoanHeadline = "IN ARREARS · Buying export salvage only";
+                LoanDetail = Invariant($"Borrow {loan.Principal}g ({loan.RepayTotal}g owed, 20% flat) to clear arrears immediately, or sell export salvage.");
+            }
+            else if (stall.TreasuryGold < loan.LowTreasuryThreshold)
+            {
+                LoanHeadline = Invariant($"LOW TREASURY ({stall.TreasuryGold}g) · Emergency loan available");
+                LoanDetail = Invariant($"Borrow {loan.Principal}g ({loan.RepayTotal}g owed, up to {loan.InstallmentPerVisit}g/visit) to protect caravan upkeep.");
+            }
+            else
+            {
+                LoanHeadline = string.Empty;
+                LoanDetail = string.Empty;
+            }
+        }
+
+        public void RequestLoan()
+        {
+            if (_context.Intervention == null)
+            {
+                Feedback = new Feedback("No intervention queue available.", FeedbackTone.Error);
+                return;
+            }
+            if (!CanBorrowLoan)
+            {
+                Feedback = new Feedback("Not eligible for an emergency caravan loan right now.", FeedbackTone.Notice);
+                return;
+            }
+            _context.Intervention.QueueInfluence(InfluenceEvent.CreateRequestLoan("Player", StallId));
+            Feedback = new Feedback("Emergency caravan loan requested.", FeedbackTone.Ok);
+        }
+
+        public void RepayLoan()
+        {
+            if (_context.Intervention == null)
+            {
+                Feedback = new Feedback("No intervention queue available.", FeedbackTone.Error);
+                return;
+            }
+            if (!CanRepayLoan)
+            {
+                Feedback = new Feedback("No active loan balance to repay.", FeedbackTone.Notice);
+                return;
+            }
+            _context.Intervention.QueueInfluence(InfluenceEvent.CreateRepayLoan("Player", 0u, StallId));
+            Feedback = new Feedback("Loan repayment queued.", FeedbackTone.Ok);
+        }
+
         /// <summary>Queues every row's price for the stall.</summary>
         public void Apply()
         {
@@ -270,6 +360,7 @@ namespace Simpiens.Presentation.Dashboard
             }
             _context.Intervention.QueueInfluence(InfluenceEvent.CreateUpdateStallPrices("Player", prices));
             Feedback = new Feedback("Rates updated: " + string.Join(" | ", parts), FeedbackTone.Ok);
+            OnPricesApplied?.Invoke();
         }
 
         /// <summary>The rows from the open stall's goods, or the session's opening terms before a stall opens.</summary>

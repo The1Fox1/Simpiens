@@ -26,7 +26,7 @@ namespace Simpiens.Client.Ui
 
         private static readonly Microsoft.Xna.Framework.Color Lamplight = UiStyle.Hex(0x5a3c1a); // a thread of light on the lintel's lower edge
 
-        private readonly TextRuntime _place, _gold, _bounties, _saveStatus, _tick, _mapLabel, _ledgerLabel;
+        private readonly TextRuntime _place, _gold, _bounties, _saveStatus, _tick, _mapLabel, _ledgerLabel, _crisisBannerText;
         private readonly SpriteRuntime _merchantGlyph, _bountiesGlyph, _guildGlyph, _workshopGlyph, _buildingsGlyph, _pauseGlyph, _clockGlyph, _coin;
 
         /// <summary>The outpost's pulse beside the clock (Epic LIFE-1 plan 3, V.2): its width, its parts, and its words for tests.</summary>
@@ -187,6 +187,13 @@ namespace Simpiens.Client.Ui
             Status.YOrigin = VerticalAlignment.Bottom;
             Status.Y = -20f;
 
+            // Crisis auto-pause indicator centered under the header (Epic SHELL, SHL-3, D10)
+            CrisisBanner = UiParts.Pill(out _crisisBannerText, string.Empty, UiParts.Alpha(UiStyle.Danger, 0.28f), UiStyle.Danger, UiStyle.TextTitle, UiText.SmallBold);
+            CrisisBanner.XUnits = GeneralUnitType.PixelsFromMiddle;
+            CrisisBanner.XOrigin = HorizontalAlignment.Center;
+            CrisisBanner.Y = Height + 6f;
+            CrisisBanner.Visible = false;
+
             ShowSaveButtons(false);
         }
 
@@ -194,6 +201,11 @@ namespace Simpiens.Client.Ui
 
         /// <summary>The save status's own root (added to the UI after the panels).</summary>
         public ContainerRuntime Status { get; }
+
+        /// <summary>Centered HUD indicator shown while the game is auto-paused on a Crisis alert (Epic SHELL, SHL-3, D10).</summary>
+        public ContainerRuntime CrisisBanner { get; }
+        public bool CrisisBannerShown => CrisisBanner.Visible;
+        public string CrisisBannerText => _crisisBannerText.Text;
 
         /// <summary>The gold's figure with its coin: it takes hover, for its tip.</summary>
         public ContainerRuntime GoldCounter { get; }
@@ -302,6 +314,11 @@ namespace Simpiens.Client.Ui
 
             UiParts.SetText(_saveStatus, model.Saves.Status);
             ShowSaveButtons(model.Saves.Available);
+
+            bool showCrisis = header.Paused && !string.IsNullOrEmpty(header.CrisisPauseReason);
+            if (showCrisis)
+                UiParts.SetText(_crisisBannerText, $"PAUSED · {header.CrisisPauseReason} (Space to resume)");
+            if (CrisisBanner.Visible != showCrisis) CrisisBanner.Visible = showCrisis;
         }
 
         /// <summary>The header moves (<see cref="ClientOptions.UiMotion"/>): the gold rolls to a new figure and its coin pulses.</summary>

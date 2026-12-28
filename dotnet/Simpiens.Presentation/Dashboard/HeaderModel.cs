@@ -147,6 +147,9 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>The world's clock is stopped: the pause control offers to play.</summary>
         public bool Paused { get; private set; }
 
+        /// <summary>Reason shown on the HUD crisis-pause indicator banner (empty when not crisis-paused; Epic SHELL, SHL-3, D10).</summary>
+        public string CrisisPauseReason { get; set; } = string.Empty;
+
         /// <summary>The speed the world runs at, or will run at when the player resumes ("1x" to "10x").</summary>
         public string Speed => Invariant($"{Speeds[_speedIndex]:0.#}x");
 

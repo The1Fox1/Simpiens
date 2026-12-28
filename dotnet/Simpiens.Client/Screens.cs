@@ -98,6 +98,9 @@ namespace Simpiens.Client
         /// <summary>Dismissible dawn digest card (Epic LIFE-2, L6.6, Q10).</summary>
         public MorningCardView MorningCard { get; private set; }
 
+        /// <summary>Day-1 Welcome card explaining indirect control (Epic SHELL, SHL-3, D8).</summary>
+        public WelcomeCardView WelcomeCard { get; private set; }
+
         public void LoadContent()
         {
             Dashboard = new DashboardView(_game.Ui, _game.Session.DashboardModel, _game.Options.DashboardRefreshSeconds, _game.Graphics.Icons, _game.Graphics.Portraits, _game.Options.UiMotion, _game.Options.PlaytestTools);
@@ -105,7 +108,9 @@ namespace Simpiens.Client
             Scenes = new DynamicSceneView(_game);
             Scenes.LoadContent();
             MorningCard = new MorningCardView(_game.Ui, _game.Session.DashboardModel, () => Dashboard.Refresh());
+            WelcomeCard = new WelcomeCardView(_game.Ui, _game.Session.DashboardModel, () => Dashboard.Refresh());
             Help = new KeyHelpOverlay(_game.Ui);
+            Help.EditRequested += () => _game.OpenSettingsModal(tab: 3);
             // Tooltips (Epic UI-Beta B5): over everything, on the header's and the inspector's buttons
             Tooltips = new Tooltips(_game.Ui);
             Dashboard.Panels.Tips = Tooltips; // the dossier's techniques line (Epic 11, S4.9)
@@ -222,7 +227,12 @@ namespace Simpiens.Client
                     if (keys.SpeedKey > 0) { Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
                     if (keys.EscapePressed)
                     {
-                        if (MorningCard?.Close() == true)
+                        if (WelcomeCard?.Close() == true)
+                        {
+                            _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                            keys.EscapePressed = false;
+                        }
+                        else if (MorningCard?.Close() == true)
                         {
                             _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
                             keys.EscapePressed = false;
@@ -283,8 +293,26 @@ namespace Simpiens.Client
                 UpdateWorldHover(seconds, active);
             }
             if (ui.IsOwner) Scenes?.Update(seconds, cameraSeconds, keys);
+            if (ui.IsOwner && Dashboard != null) Dashboard.ContextMenu.UiScale = ui.Scale;
             if (ui.IsOwner) Dashboard?.Update(seconds);
+            if (ui.IsOwner && Dashboard != null)
+            {
+                if (_game.Options.PauseOnCrisis && !_game.Session.Paused && Dashboard.Model.Alerts.NewlyTriggeredCrisis is Simpiens.Presentation.Dashboard.AlertItem crisis)
+                {
+                    Dashboard.Model.Alerts.ConsumeTriggeredCrisis();
+                    Dashboard.Model.Header.CrisisPauseReason = crisis.Title;
+                    _game.Session.HostCommands.Enqueue(HostCommand.Pause);
+                    _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiAlert);
+                    Dashboard.Refresh();
+                }
+                else
+                {
+                    // Drain stale crisis triggers when PauseOnCrisis is disabled so toggling it on later doesn't immediately pause on old alerts
+                    Dashboard.Model.Alerts.ConsumeTriggeredCrisis();
+                }
+            }
             if (ui.IsOwner) MorningCard?.Bind();
+            if (ui.IsOwner) WelcomeCard?.Bind();
             if (ui.IsOwner && Dashboard != null)
             {
                 string clockTip = Dashboard.Model.Header.ClockTip;

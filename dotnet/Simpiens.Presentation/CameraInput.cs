@@ -134,6 +134,8 @@ namespace Simpiens.Presentation
         public const float ZoomStep = 0.85f;
         /// <summary>Keyboard pan speed in view heights per second (so it feels the same at any zoom).</summary>
         public const float KeyPanViewsPerSecond = 0.6f;
+        /// <summary>Edge-scroll border thickness in screen pixels when <see cref="EdgeScroll"/> is enabled.</summary>
+        public const float EdgeScrollMarginPixels = 16f;
         /// <summary>A press that moves further than this (pixels) before release is a drag, not a click.</summary>
         public const float ClickSlopPixels = 6f;
 
@@ -142,6 +144,17 @@ namespace Simpiens.Presentation
         private Vec2 _pressPosition, _rightPressPosition;
         private bool _dragArmed, _dragging;
         private Vec2 _dragStart;
+        private float _panSpeedScale = 1f;
+
+        /// <summary>Camera pan speed multiplier (0.5x to 2.0x; Epic SHELL, SHL-3, D10).</summary>
+        public float PanSpeedScale
+        {
+            get => _panSpeedScale;
+            set => _panSpeedScale = value < 0.5f ? 0.5f : value > 2.0f ? 2.0f : value;
+        }
+
+        /// <summary>When true, holding the cursor near the viewport border pans the map (default off; D10).</summary>
+        public bool EdgeScroll { get; set; }
 
         /// <summary>True while right/middle drag panning is active.</summary>
         public bool IsDragging => _dragging;
@@ -246,11 +259,20 @@ namespace Simpiens.Presentation
 
             float dx = (keys.Right ? 1f : 0f) - (keys.Left ? 1f : 0f);
             float dy = (keys.Up ? 1f : 0f) - (keys.Down ? 1f : 0f);
+            if (EdgeScroll && !pointer.OverUi && !_dragging && view.ViewportWidth > 0 && view.ViewportHeight > 0
+                && pointer.Position.X >= 0f && pointer.Position.Y >= 0f
+                && pointer.Position.X < view.ViewportWidth && pointer.Position.Y < view.ViewportHeight)
+            {
+                if (pointer.Position.X < EdgeScrollMarginPixels) dx -= 1f;
+                else if (pointer.Position.X >= view.ViewportWidth - EdgeScrollMarginPixels) dx += 1f;
+                if (pointer.Position.Y < EdgeScrollMarginPixels) dy += 1f;
+                else if (pointer.Position.Y >= view.ViewportHeight - EdgeScrollMarginPixels) dy -= 1f;
+            }
             if (dx != 0f || dy != 0f)
             {
                 result.StopFollowing = true;
                 var direction = new Vec2(dx, dy).Normalized;
-                rig.PanOnScreen(direction * (KeyPanViewsPerSecond * 2f * rig.Size * deltaSeconds));
+                rig.PanOnScreen(direction * (KeyPanViewsPerSecond * _panSpeedScale * 2f * rig.Size * deltaSeconds));
             }
             if (keys.HomePressed)
             {

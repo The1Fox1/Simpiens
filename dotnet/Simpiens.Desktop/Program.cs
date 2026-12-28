@@ -90,6 +90,12 @@ more (AGENTS.md, Logging).";
             options.UiMotion = settings.UiMotion;
             options.ObjectivesGuide = settings.ObjectivesGuide;
             options.MorningCard = settings.MorningCard;
+            options.UiScalePercent = settings.UiScalePercent;
+            options.CameraPanSpeedPercent = settings.CameraPanSpeedPercent;
+            options.EdgeScroll = settings.EdgeScroll;
+            options.PauseOnCrisis = settings.PauseOnCrisis;
+            if (settings.KeyBindingOverrides.Count > 0)
+                options.KeyBindingOverrides = new System.Collections.Generic.Dictionary<Simpiens.Presentation.InputAction, Microsoft.Xna.Framework.Input.Keys[]>(settings.KeyBindingOverrides);
             try
             {
                 using var game = new SimpiensGame(options);

@@ -60,6 +60,8 @@ namespace Simpiens.Presentation.Dashboard
         private readonly List<AlertItem> _items = new List<AlertItem>(MaxVisible);
         private readonly List<ChronicleEvent> _buffer = new List<ChronicleEvent>(ScanCapacity);
         private readonly HashSet<ulong> _dismissed = new HashSet<ulong>(64);
+        private ulong _lastSeenCrisisId;
+        private bool _seededCrisis;
 
         internal AlertModel(DashboardModel dashboard, DashboardContext context)
         {
@@ -69,10 +71,18 @@ namespace Simpiens.Presentation.Dashboard
 
         public IReadOnlyList<AlertItem> Items => _items;
 
+        /// <summary>Most recent newly observed Crisis alert since the last <see cref="ConsumeTriggeredCrisis"/> (Epic SHELL, SHL-3, D10).</summary>
+        public AlertItem? NewlyTriggeredCrisis { get; private set; }
+
+        public void ConsumeTriggeredCrisis() => NewlyTriggeredCrisis = null;
+
         public void Reset()
         {
             _items.Clear();
             _dismissed.Clear();
+            _lastSeenCrisisId = 0;
+            _seededCrisis = false;
+            NewlyTriggeredCrisis = null;
         }
 
         public void Dismiss(int index)
@@ -144,6 +154,31 @@ namespace Simpiens.Presentation.Dashboard
                 string detail = _context.Formatter != null ? _context.Formatter.FormatEvent(evt) : evt.EventType.ToString();
                 string ago = ShortAge(evt.SimulationTick, now);
                 _items.Add(new AlertItem(evt.EventId, severity, title, detail, ago, focus, evt.SectorId, window));
+            }
+
+            // Detect newly triggered Crisis alerts without auto-pausing on existing save history
+            if (!_seededCrisis)
+            {
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    if (_items[i].Severity == AlertSeverity.Crisis && _items[i].EventId > _lastSeenCrisisId)
+                        _lastSeenCrisisId = _items[i].EventId;
+                }
+                _seededCrisis = true;
+            }
+            else
+            {
+                ulong maxCrisis = _lastSeenCrisisId;
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    var item = _items[i];
+                    if (item.Severity == AlertSeverity.Crisis && item.EventId > maxCrisis)
+                    {
+                        maxCrisis = item.EventId;
+                        NewlyTriggeredCrisis = item;
+                    }
+                }
+                _lastSeenCrisisId = maxCrisis;
             }
         }
 

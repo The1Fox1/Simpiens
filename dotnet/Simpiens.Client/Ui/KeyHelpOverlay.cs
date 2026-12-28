@@ -31,20 +31,39 @@ namespace Simpiens.Client.Ui
                 XOrigin = HorizontalAlignment.Center,
                 YUnits = GeneralUnitType.PixelsFromMiddle,
                 YOrigin = VerticalAlignment.Center,
+                HasEvents = true,
                 Visible = false,
             };
             UiParts.AddFrame(Root);
             var column = UiParts.Column(8f);
             column.X = 16f;
             column.Y = 14f;
+            column.WidthUnits = DimensionUnitType.Absolute;
+            column.Width = Width - 32f;
             column.Children.Add(UiParts.Text("KEYS", UiStyle.Accent, UiText.BodyBold));
             _lines = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
             column.Children.Add(_lines);
+            EditInSettingsButton = UiParts.Button("Edit in Settings", 160f, 26f, UiText.SmallBold);
+            EditInSettingsButton.Click += (_, _) =>
+            {
+                Close();
+                EditRequested?.Invoke();
+            };
+            CloseButton = UiParts.Button("Close", 86f, 26f, UiText.SmallBold);
+            CloseButton.Click += (_, _) => Close();
+            var buttons = UiParts.TopRow(8f);
+            buttons.Children.Add(EditInSettingsButton.Visual);
+            buttons.Children.Add(CloseButton.Visual);
+            column.Children.Add(Window.Gap(4f));
+            column.Children.Add(buttons);
             Root.Children.Add(column);
             ui?.Root.Children.Add(Root);
         }
 
         public ContainerRuntime Root { get; }
+        public Gum.Forms.Controls.Button EditInSettingsButton { get; }
+        public Gum.Forms.Controls.Button CloseButton { get; }
+        public event System.Action EditRequested;
 
         public bool Shown => Root.Visible;
 
@@ -84,13 +103,13 @@ namespace Simpiens.Client.Ui
             foreach (var (action, list) in keys)
             {
                 if (text.Length > 0) text.Append('\n');
-                text.Append(Words(action)).Append(": ");
+                text.Append(ActionWords(action)).Append(": ");
                 for (int i = 0; i < list.Count; i++) text.Append(i > 0 ? ", " : string.Empty).Append(KeyName(list[i]));
             }
             return text.ToString();
         }
 
-        private static string Words(InputAction action) => action switch
+        public static string ActionWords(InputAction action) => action switch
         {
             InputAction.PanLeft => "Pan left",
             InputAction.PanRight => "Pan right",
@@ -120,8 +139,9 @@ namespace Simpiens.Client.Ui
             _ => action.ToString(),
         };
 
-        private static string KeyName(Keys key) => key switch
+        public static string KeyName(Keys key) => key switch
         {
+            Keys.None => "-",
             Keys.D1 => "1",
             Keys.D2 => "2",
             Keys.D3 => "3",

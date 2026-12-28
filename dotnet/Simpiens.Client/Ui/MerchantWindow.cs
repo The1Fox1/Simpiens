@@ -26,10 +26,12 @@ namespace Simpiens.Client.Ui
         private readonly System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime> _values = new System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime>();
         private readonly System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime> _hints = new System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime>();
         private readonly System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime> _verdicts = new System.Collections.Generic.Dictionary<Simpiens.Simulation.Economy.ItemType, TextRuntime>();
-        private readonly TextRuntime _status, _treasury, _cashflow, _caravan, _feedback;
+        private readonly TextRuntime _status, _treasury, _cashflow, _caravan, _feedback, _loanHeadline, _loanDetail;
+        private readonly ContainerRuntime _loanBanner, _loanGap;
         private bool _binding;
         private readonly IconAtlas _icons;
         private readonly System.Collections.Generic.List<SpriteRuntime> _iconViews = new System.Collections.Generic.List<SpriteRuntime>(8);
+        private readonly int _rowCount;
 
         public MerchantWindow(MerchantModel model, IconAtlas icons)
         {
@@ -66,6 +68,36 @@ namespace Simpiens.Client.Ui
             body.Children.Add(cashflowBar);
             body.Children.Add(Window.Gap(8f));
 
+            // Emergency Caravan Loan & Arrears Recovery Banner (hidden during normal operation so baseline stays identical; Epic SHELL, SHL-3, D12)
+            _loanBanner = new ContainerRuntime { WidthUnits = DimensionUnitType.RelativeToParent, Width = 0f, Height = 64f, Visible = false };
+            UiParts.AddFill(_loanBanner, UiParts.Alpha(UiStyle.Danger, 0.16f), UiStyle.Danger);
+            _loanHeadline = UiParts.Text(string.Empty, UiStyle.Warning, UiText.StatusBold);
+            _loanHeadline.X = 12f;
+            _loanHeadline.Y = 8f;
+            _loanBanner.Children.Add(_loanHeadline);
+            _loanDetail = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
+            _loanDetail.X = 12f;
+            _loanDetail.Y = 28f;
+            _loanDetail.WidthUnits = DimensionUnitType.Absolute;
+            _loanDetail.Width = Width - 2f * Window.Padding - 196f;
+            _loanBanner.Children.Add(_loanDetail);
+
+            var loanBtns = UiParts.Row(6f);
+            loanBtns.XUnits = GeneralUnitType.PixelsFromLarge;
+            loanBtns.XOrigin = HorizontalAlignment.Right;
+            loanBtns.X = -10f;
+            BorrowLoanButton = UiParts.PrimaryButton("Borrow 200g", 136f, 30f, UiText.SmallBold);
+            BorrowLoanButton.Click += (_, _) => { _model.RequestLoan(); LoanActionTriggered?.Invoke(); Bind(); };
+            RepayLoanButton = UiParts.Button("Repay Early", 156f, 30f, UiText.SmallBold);
+            RepayLoanButton.Click += (_, _) => { _model.RepayLoan(); LoanActionTriggered?.Invoke(); Bind(); };
+            loanBtns.Children.Add(BorrowLoanButton.Visual);
+            loanBtns.Children.Add(RepayLoanButton.Visual);
+            _loanBanner.Children.Add(loanBtns);
+            body.Children.Add(_loanBanner);
+            _loanGap = Window.Gap(6f);
+            _loanGap.Visible = false;
+            body.Children.Add(_loanGap);
+
             body.Children.Add(Window.SubHeader("PRICES"));
             body.Children.Add(Window.Gap(6f));
             // A row per good, in the model's order, in a list that scrolls past VisibleRows (Epic 10 Part 3, K3.4: the arms and
@@ -76,6 +108,7 @@ namespace Simpiens.Client.Ui
             scroll.Visual.HeightUnits = DimensionUnitType.Absolute;
             int rows = 0;
             foreach (var _ in _model.Rows) rows++;
+            _rowCount = rows;
             scroll.Height = Math.Min(rows, VisibleRows) * (RowHeight + RowGap);
             var list = scroll.InnerPanel;
             list.ChildrenLayout = ChildrenLayout.TopToBottomStack;
@@ -120,6 +153,11 @@ namespace Simpiens.Client.Ui
 
         public Window Window { get; }
         public Action PriceSliderAdjusted { get; set; }
+        public Action LoanActionTriggered { get; set; }
+        public Button BorrowLoanButton { get; }
+        public Button RepayLoanButton { get; }
+        public bool LoanBannerShown => _loanBanner.Visible;
+        public string LoanHeadlineText => _loanHeadline.Text;
 
         /// <summary>A good's row and the gap under it: nine goods fit the window at 720 rows (Epic 10 Part 2, W3; 48 and 8 until then).</summary>
         private const int RowHeight = 40;
@@ -250,6 +288,27 @@ namespace Simpiens.Client.Ui
             _cashflow.Color = cash.NetGold > 0 ? UiStyle.Success : cash.NetGold < 0 ? UiStyle.Danger : UiStyle.TextLight;
             UiParts.SetText(_caravan, cash.CaravanForecast);
             _caravan.Color = cash.ShortfallWarning ? UiStyle.Danger : UiStyle.GoldText;
+
+            bool showLoan = _model.ShowLoanBanner;
+            if (_loanBanner.Visible != showLoan)
+            {
+                _loanBanner.Visible = showLoan;
+                _loanGap.Visible = showLoan;
+                int visibleLimit = showLoan ? Math.Max(4, VisibleRows - 2) : VisibleRows;
+                GoodsList.Height = Math.Min(_rowCount, visibleLimit) * (RowHeight + RowGap);
+            }
+            if (showLoan)
+            {
+                UiParts.SetText(_loanHeadline, _model.LoanHeadline);
+                _loanHeadline.Color = _model.InArrears ? UiStyle.Danger : UiStyle.Warning;
+                UiParts.SetText(_loanDetail, _model.LoanDetail);
+                BorrowLoanButton.Visual.Visible = _model.CanBorrowLoan;
+                BorrowLoanButton.Text = _model.BorrowButtonLabel;
+                RepayLoanButton.Visual.Visible = _model.LoanBalance > 0;
+                RepayLoanButton.IsEnabled = _model.CanRepayLoan;
+                RepayLoanButton.Text = _model.RepayButtonLabel;
+            }
+
             for (int i = 0; i < _items.Count; i++)
             {
                 var row = _model.Row(_items[i]);
