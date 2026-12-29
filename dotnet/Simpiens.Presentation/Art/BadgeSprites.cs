@@ -10,7 +10,7 @@ namespace Simpiens.Presentation.Art
     public static class BadgeSprites
     {
         public const int Size = 7;
-        public const string Front = "Badge_Front", Back = "Badge_Back", Carrier = "Badge_Carrier", Leader = "Badge_Leader", Named = "Badge_Named";
+        public const string Front = "Badge_Front", Back = "Badge_Back", Carrier = "Badge_Carrier", Leader = "Badge_Leader", Named = "Badge_Named", Scout = "Badge_Scout";
 
         private static readonly List<PixelSprite> _all = new List<PixelSprite>(4);
 
@@ -26,6 +26,7 @@ namespace Simpiens.Presentation.Art
             _all.Add(Make(Carrier, new Rgba32(232, 96, 84, 255), "..ooo..", "..o#o..", "ooo#ooo", "o#####o", "ooo#ooo", "..o#o..", "..ooo.."));
             _all.Add(Make(Leader, new Rgba32(240, 190, 80, 255), "...o...", "..o#o..", "oo###oo", "o#####o", ".o###o.", "o#o.o#o", "oo...oo"));
             _all.Add(Make(Named, new Rgba32(206, 52, 46, 255), ".ooooo.", "o#####o", "o#o#o#o", "o#####o", ".o###o.", ".o#o#o.", "..ooo.."));
+            _all.Add(Make(Scout, new Rgba32(92, 214, 232, 255), "...o...", "..o#o..", ".o#o#o.", "o#o#o#o", ".o#o#o.", "..o#o..", "...o..."));
         }
 
         private static PixelSprite Make(string name, Rgba32 colour, params string[] rows)

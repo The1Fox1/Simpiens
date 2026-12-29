@@ -18,7 +18,11 @@ namespace Simpiens.Simulation.Skills
         BroodBite = 4,
         GateBlow = 5,
         Rockfall = 6,
-        FoulAirBurn = 7
+        FoulAirBurn = 7,
+        Frostbite = 8,
+        StalkerSlash = 9,
+        GolemCrush = 10,
+        WardenBrand = 11
     }
 
     /// <summary>How a scar is drawn (the client's bodies and portraits).</summary>
@@ -93,6 +97,10 @@ namespace Simpiens.Simulation.Skills
                 new ScarDefinition(Scar.GateBlow, "the Gatekeeper's blow", DeathCause.Creature, (byte)CreatureKind.Gatekeeper, ScarShape.Cut),
                 new ScarDefinition(Scar.Rockfall, "a rockfall's mark", DeathCause.Hazard, (byte)HazardKind.FallingRock, ScarShape.Cut),
                 new ScarDefinition(Scar.FoulAirBurn, "the foul air's burn", DeathCause.Hazard, (byte)HazardKind.FoulAir, ScarShape.Burn),
+                new ScarDefinition(Scar.Frostbite, "frostbite's pale mark", DeathCause.Hazard, (byte)HazardKind.BitingChill, ScarShape.Burn),
+                new ScarDefinition(Scar.StalkerSlash, "a stalker's slash", DeathCause.Creature, (byte)CreatureKind.CryptStalker, ScarShape.Claw),
+                new ScarDefinition(Scar.GolemCrush, "a golem's crush", DeathCause.Creature, (byte)CreatureKind.ObsidianGolem, ScarShape.Cut),
+                new ScarDefinition(Scar.WardenBrand, "the Warden's brand", DeathCause.Creature, (byte)CreatureKind.WardenOfTheDeep, ScarShape.Burn),
             };
             foreach (var row in rows)
             {

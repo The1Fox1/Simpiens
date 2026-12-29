@@ -376,6 +376,12 @@ namespace Simpiens.Narrative
                     return $"The outpost repaid {(int)evt.ExtraData}g toward {lender}'s caravan loan.";
                 }
 
+                case ChronicleEventType.OutpostDescended:
+                    return $"The outpost packed up and descended to Floor {(int)evt.ExtraData}.";
+
+                case ChronicleEventType.FloorVictory:
+                    return $"Victory! Floor {(int)evt.ExtraData}'s final guardian has fallen and the descent is complete!";
+
                 default:
                     return $"{actorA} interacted with {actorB} in {sector}.";
             }

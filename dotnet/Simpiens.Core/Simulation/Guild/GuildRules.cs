@@ -217,6 +217,23 @@ namespace Simpiens.Simulation.Guild
                 if (lairs == null || order.LairIndex >= lairs.Count || !host.IsLairCharted(order.LairIndex) || lairs[order.LairIndex].Alive == 0) return Check.BadTarget;
                 targetSector = (byte)host.GetSectorForPosition(lairs[order.LairIndex].Definition.Position);
             }
+            else if (order.Kind == ExpeditionKind.Scout)
+            {
+                // A guild scout order (Epic 12, D2.3, Q6): 1-2 members sent to chart an uncharted sector or reveal an uncharted lair
+                if (party.Roster.Count > 2) return Check.BadParty;
+                if (order.TargetSectorId <= 1 || !host.TryGetSector(order.TargetSectorId, out _)) return Check.BadTarget;
+                bool hasUnchartedLair = false;
+                var lairs = host.Lairs;
+                for (int l = 0; lairs != null && l < lairs.Count; l++)
+                {
+                    if (!host.IsLairCharted(l) && host.GetSectorForPosition(lairs[l].Definition.Position) == order.TargetSectorId)
+                    {
+                        hasUnchartedLair = true;
+                        break;
+                    }
+                }
+                if (host.IsSectorCharted(order.TargetSectorId) && !hasUnchartedLair) return Check.BadTarget;
+            }
             else if (!host.TryGetSector(order.TargetSectorId, out var sector) || !sector.Hazard.IsHazardous || !host.IsSectorCharted(order.TargetSectorId)
                 || sectorYield == ItemType.None)
             {

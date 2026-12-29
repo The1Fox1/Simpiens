@@ -43,6 +43,9 @@ namespace Simpiens.Simulation.Skills
         /// <summary>Leading a party out and home (Epic 11, S5.1, D19).</summary>
         public static SkillWork Lead() => new SkillWork(SkillUse.Lead);
 
+        /// <summary>Scouting uncharted sectors (Epic 12, D2.3, Q6).</summary>
+        public static SkillWork Scout() => new SkillWork(SkillUse.Scout);
+
         public bool Equals(SkillWork other) => Use == other.Use && Item == other.Item && Station == other.Station;
 
         public override bool Equals(object obj) => obj is SkillWork other && Equals(other);

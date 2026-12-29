@@ -71,7 +71,13 @@ namespace Simpiens.Simulation.Items
             new Recipe(ItemType.Ale, 4, StationKind.BrewBarrel, workTicks: (ushort)DayClock.Hours(8), new RecipeInput(ItemType.MedicinalHerb, 2)) { Challenge = 2 },
             // Personal keepsakes at the forge (Epic LIFE-2, L5.1, Q4): carved charm from ore and hide, silver band from ore and glowstone
             new Recipe(ItemType.CarvedCharm, StationKind.Forge, workTicks: (ushort)DayClock.Hours(1), new RecipeInput(ItemType.IronOre, 1), new RecipeInput(ItemType.Hide, 1)) { Challenge = 4 },
-            new Recipe(ItemType.SilverBand, StationKind.Forge, workTicks: (ushort)DayClock.Hours(2), new RecipeInput(ItemType.IronOre, 1), new RecipeInput(ItemType.Glowstone, 1)) { Challenge = 6 }
+            new Recipe(ItemType.SilverBand, StationKind.Forge, workTicks: (ushort)DayClock.Hours(2), new RecipeInput(ItemType.IronOre, 1), new RecipeInput(ItemType.Glowstone, 1)) { Challenge = 6 },
+            // Floor 2 Tier-2 gear & draught recipes (Epic 12, D2.1, Q5)
+            new Recipe(ItemType.WarmCloak, StationKind.Forge, workTicks: (ushort)DayClock.Hours(2), new RecipeInput(ItemType.Hide, 2), new RecipeInput(ItemType.PaleMoss, 2)) { Challenge = 6 },
+            new Recipe(ItemType.DarkstoneBlade, StationKind.Forge, workTicks: (ushort)DayClock.Hours(3), new RecipeInput(ItemType.DarkstoneOre, 3), new RecipeInput(ItemType.Glowstone, 1)) { Challenge = 8 },
+            new Recipe(ItemType.DarkstonePlate, StationKind.Forge, workTicks: (ushort)DayClock.Hours(4), new RecipeInput(ItemType.DarkstoneOre, 4), new RecipeInput(ItemType.Chitin, 2)) { Challenge = 8 },
+            new Recipe(ItemType.Warbow, StationKind.Forge, workTicks: (ushort)DayClock.Hours(3), new RecipeInput(ItemType.DarkstoneOre, 2), new RecipeInput(ItemType.Hide, 2)) { Challenge = 7 },
+            new Recipe(ItemType.GreaterDraught, StationKind.Still, workTicks: (ushort)DayClock.Hours(2), new RecipeInput(ItemType.PaleMoss, 3)) { Challenge = 7 }
         };
 
         /// <summary>

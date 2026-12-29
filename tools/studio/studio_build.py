@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -114,7 +115,10 @@ def _build_blender_group(root: Path, recipes: Dict[str, Any], group: Dict[str, A
         cmd.extend(["--save-blend", str(root / group["saveBlend"])])
 
     print(f"  [BLENDER] {group['group']}: {script.relative_to(root)}")
-    subprocess.run(cmd, check=True)
+    env = os.environ.copy()
+    for var in ("WAYLAND_DISPLAY", "EGL_PLATFORM", "DISPLAY"):
+        env.pop(var, None)
+    subprocess.run(cmd, env=env, check=True)
 
     defaults = recipes.get("defaults", {})
     outline_rgb = recipes.get("outlineRgb", [30, 25, 22])

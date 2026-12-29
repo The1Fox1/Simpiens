@@ -48,6 +48,7 @@ namespace Simpiens.Simulation.Items
             rules[(byte)StatKind.HazardResistance] = new StatRule(0f, MaxResistance);
             rules[(byte)StatKind.AirResistance] = new StatRule(0f, MaxResistance);
             rules[(byte)StatKind.RockResistance] = new StatRule(0f, MaxResistance);
+            rules[(byte)StatKind.ChillResistance] = new StatRule(0f, MaxResistance);
             // Work: never stopped altogether (W1.4's floor on mining)
             rules[(byte)StatKind.HarvestSpeed] = new StatRule(0.1f, float.MaxValue);
             rules[(byte)StatKind.MoveSpeed] = new StatRule(0.1f, float.MaxValue);

@@ -107,7 +107,7 @@ namespace Simpiens.Presentation
         private readonly ArtId[] _decor = new ArtId[MaxEnumValue(typeof(Simpiens.Simulation.Places.DecorKind)) + 1]; // by DecorKind
         private readonly ArtId[] _landmarks = new ArtId[MaxEnumValue(typeof(LandmarkKind)) + 1]; // by LandmarkKind
         private ArtId _ring, _shadow, _caravan, _bar, _gate, _gateOpen;
-        private readonly ArtId[] _badges = new ArtId[5]; // by PartyRole (Epic 11, S5.8)
+        private readonly ArtId[] _badges = new ArtId[MaxEnumValue(typeof(Simpiens.Simulation.Skills.PartyRole)) + 1]; // by PartyRole (Epic 11, S5.8; Scout in Epic 12, D2.3)
         private ArtId _namedBadge; // a named creature's mark (Epic 11, S7.7)
         private readonly ArtId[] _activities = new ArtId[Simpiens.Simulation.Life.ActivityTable.Capacity]; // what a crawler is doing with its free time, by Activity (Epic LIFE-1 plan 3, V.4)
         private readonly ArtId[] _hazards = new ArtId[MaxEnumValue(typeof(HazardKind)) + 1]; // by HazardKind
@@ -478,6 +478,11 @@ namespace Simpiens.Presentation
                     at = frames.DrawnCaravanPosition();
                     found = true;
                 }
+                if (!found && map != null && GatePick.TryIndex(hovered, map, out int gatePoi))
+                {
+                    at = map.Pois[gatePoi].Position;
+                    found = true;
+                }
             }
             if (!found) return;
             float shown = Fog.Visibility(at, viewSeconds);
@@ -731,8 +736,9 @@ namespace Simpiens.Presentation
                 float shown = Fog.Visibility(pois[i].Position, viewSeconds);
                 if (shown <= 0f) continue;
                 var gateTint = Shown(White, shown);
-                if (!TryAddBaked(DrawRole.Prop, Projection.Depth(pois[i].Position), art, pois[i].Position, gateTint, active: true, viewSeconds))
-                    Add(DrawRole.Prop, Projection.Depth(pois[i].Position), _catalog.Piece(art, viewSeconds), pois[i].Position, gateTint);
+                int pick = Items.Pickable(GatePick.Of(i));
+                if (!TryAddBaked(DrawRole.Prop, Projection.Depth(pois[i].Position), art, pois[i].Position, gateTint, active: true, viewSeconds, pick: pick))
+                    Add(DrawRole.Prop, Projection.Depth(pois[i].Position), _catalog.Piece(art, viewSeconds), pois[i].Position, gateTint).Pick = pick;
             }
         }
 
@@ -850,7 +856,7 @@ namespace Simpiens.Presentation
             var shade = NightTint.ShadeAt(tick);
             if (shade.A == 0) return;
             HasNightLighting = true;
-            NightAmbient = NightTint.AmbientAt(tick);
+            NightAmbient = FloorBiome.For(map).MultiplyNightAmbient(NightTint.AmbientAt(tick));
             var bounds = map.PlayableBounds;
             ref var item = ref _pen.AddSprite(DrawRole.Night, 0f, ShadeSprite, bounds.Center.X, bounds.Center.Y,
                 bounds.Width + 2f * NightMargin, bounds.Height + 2f * NightMargin, shade, DrawSheet.Night);
@@ -1251,9 +1257,9 @@ namespace Simpiens.Presentation
                 switch (tile.Kind)
                 {
                     case TileKind.Floor: Add(DrawRole.Floor, 0f, _catalog.Piece(dressing.Art(i), 0f), centre, dressing.Tint(i)).FlipX = dressing.Flip(i); break;
-                    case TileKind.Rock: Add(DrawRole.Rock, 0f, _catalog.Piece(dressing.Art(i), 0f), centre, White); break;
+                    case TileKind.Rock: Add(DrawRole.Rock, 0f, _catalog.Piece(dressing.Art(i), 0f), centre, dressing.Tint(i)); break;
                     // Walls stand: in isometric they interleave with crawlers by depth (in top-down they never overlap)
-                    default: Add(DrawRole.Wall, Projection.Depth(centre), _catalog.Piece(Stands(stands, i) ? dressing.Art(i) : dressing.Low(i), 0f), centre, White); break;
+                    default: Add(DrawRole.Wall, Projection.Depth(centre), _catalog.Piece(Stands(stands, i) ? dressing.Art(i) : dressing.Low(i), 0f), centre, dressing.Tint(i)); break;
                 }
             }
         }
@@ -1267,6 +1273,7 @@ namespace Simpiens.Presentation
             HazardKind.FoulAir => "FOUL AIR",
             HazardKind.FallingRock => "FALLING ROCK",
             HazardKind.Flooding => "FLOODED",
+            HazardKind.BitingChill => "BITING CHILL",
             _ => "DANGER",
         };
 

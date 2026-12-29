@@ -11,13 +11,14 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>Its title: the calling's word, its Master title at Master; empty for none.</summary>
         public static string Title(in SkillSet skills, in CrawlerTraits traits) => CallingRules.TitleOf(traits.Calling, skills);
 
-        /// <summary>The role's word in a party: "front", "back", "carrier", "leader"; empty for none.</summary>
+        /// <summary>The role's word in a party: "front", "back", "carrier", "leader", "scout"; empty for none.</summary>
         public static string RoleWord(PartyRole role) => role switch
         {
             PartyRole.Front => "front",
             PartyRole.Back => "back",
             PartyRole.Carrier => "carrier",
             PartyRole.Leader => "leader",
+            PartyRole.Scout => "scout",
             _ => string.Empty
         };
 
@@ -35,6 +36,7 @@ namespace Simpiens.Presentation.Dashboard
             PartyRole.Back => Simpiens.Presentation.Art.UiKit.RoleBack,
             PartyRole.Carrier => Simpiens.Presentation.Art.UiKit.RoleCarrier,
             PartyRole.Leader => Simpiens.Presentation.Art.UiKit.RoleLeader,
+            PartyRole.Scout => Simpiens.Presentation.Art.UiKit.RoleScout,
             _ => null
         };
 

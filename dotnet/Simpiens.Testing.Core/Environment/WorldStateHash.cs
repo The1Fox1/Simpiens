@@ -380,6 +380,9 @@ namespace Simpiens.Testing.Environment
             Mix(ref total, bounties);
             Mix(ref total, map);
             Mix(ref total, groups);
+            // Multi-floor & Victory (Epic 12, D1.2): mixed only on Floor 2+ or after RunVictory so Floor 1 golden hashes remain exact.
+            if (host != null && host.CurrentFloorIndex > 1) Mix(ref total, (ulong)host.CurrentFloorIndex);
+            if (sim != null && (sim.WorldFlags & WorldFlags.RunVictory) != 0) Mix(ref total, (ulong)sim.WorldFlags);
             sample.Economy = economy;
             sample.Bounties = bounties;
             sample.Map = map;

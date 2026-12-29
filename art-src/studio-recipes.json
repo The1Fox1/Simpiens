@@ -869,6 +869,143 @@
         { "id": "bust_bob", "output": "art-src/portraits/bust_bob.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] },
         { "id": "bust_guild", "output": "art-src/portraits/bust_guild.aseprite", "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }] }
       ]
+    },
+    {
+      "group": "epic12_floor2_assets",
+      "lane": "blender",
+      "inputs": [
+        "art-src/blender/iso_studio_common.py",
+        "art-src/blender/render_iso_floor2.py"
+      ],
+      "script": "art-src/blender/render_iso_floor2.py",
+      "outDir": "art-src/scratch/epic12_floor2",
+      "assets": [
+        {
+          "id": "creature_crypt_stalker",
+          "output": "art-src/creatures/creature_crypt_stalker.aseprite",
+          "width": 40, "height": 40, "pivot": [20, 35], "frameCount": 4,
+          "durationsMs": [140, 140, 140, 140],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "creature_crypt_stalker/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "creature_crypt_stalker/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "creature_crypt_stalker/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "creature_obsidian_golem",
+          "output": "art-src/creatures/creature_obsidian_golem.aseprite",
+          "width": 48, "height": 52, "pivot": [24, 46], "frameCount": 4,
+          "durationsMs": [280, 280, 280, 280],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "creature_obsidian_golem/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "creature_obsidian_golem/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "creature_obsidian_golem/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "boss_warden_of_the_deep",
+          "output": "art-src/creatures/boss_warden_of_the_deep.aseprite",
+          "width": 76, "height": 84, "pivot": [38, 74], "frameCount": 4,
+          "durationsMs": [360, 360, 360, 360],
+          "tags": [{ "name": "move", "from": 0, "to": 3, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "boss_warden_of_the_deep/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "boss_warden_of_the_deep/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "boss_warden_of_the_deep/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "node_darkstone",
+          "output": "art-src/props/node_darkstone.aseprite",
+          "width": 44, "height": 42, "pivot": [22, 34], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "node_darkstone/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "node_darkstone/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "node_darkstone/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "node_pale_moss",
+          "output": "art-src/props/node_pale_moss.aseprite",
+          "width": 40, "height": 36, "pivot": [20, 29], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [
+            { "name": "shadow",   "src": "node_pale_moss/shadow",   "quantize": false, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true },
+            { "name": "body",     "src": "node_pale_moss/body",     "quantize": true,  "alphaThreshold": 128,  "stripOrphans": true,  "outline": true,  "visible": true },
+            { "name": "emissive", "src": "node_pale_moss/emissive", "quantize": true,  "alphaThreshold": 128,  "stripOrphans": false, "outline": false, "visible": false }
+          ],
+          "lint": [
+            { "solidLayers": ["body"],     "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false },
+            { "solidLayers": ["emissive"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": true }
+          ]
+        },
+        {
+          "id": "card_crypt_stalker",
+          "output": "art-src/portraits/card_crypt_stalker.aseprite",
+          "width": 48, "height": 48, "pivot": [24, 24], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "card_crypt_stalker/body", "quantize": true, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "card_obsidian_golem",
+          "output": "art-src/portraits/card_obsidian_golem.aseprite",
+          "width": 48, "height": 48, "pivot": [24, 24], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "card_obsidian_golem/body", "quantize": true, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "card_warden_of_the_deep",
+          "output": "art-src/portraits/card_warden_of_the_deep.aseprite",
+          "width": 48, "height": 48, "pivot": [24, 24], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "card_warden_of_the_deep/body", "quantize": true, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "backdrop_descent",
+          "output": "art-src/cutscenes/backdrop_descent.aseprite",
+          "width": 320, "height": 180, "pivot": [160, 90], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "backdrop_descent/body", "quantize": true, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        },
+        {
+          "id": "backdrop_victory",
+          "output": "art-src/cutscenes/backdrop_victory.aseprite",
+          "width": 320, "height": 180, "pivot": [160, 90], "frameCount": 1,
+          "durationsMs": [1000],
+          "tags": [{ "name": "idle", "from": 0, "to": 0, "direction": "forward" }],
+          "layers": [{ "name": "body", "src": "backdrop_victory/body", "quantize": true, "alphaThreshold": null, "stripOrphans": false, "outline": false, "visible": true }],
+          "lint": [{ "solidLayers": ["body"], "expectedPivotY": null, "checkIsoFootprint": false, "allowEmptyFrames": false }]
+        }
+      ]
     }
   ]
 }

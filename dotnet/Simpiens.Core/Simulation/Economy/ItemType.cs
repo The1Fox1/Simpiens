@@ -47,6 +47,16 @@ namespace Simpiens.Simulation.Economy
         WovenScarf    = 36,
         GlassCurio    = 37,
         SilverBand    = 38,
-        PressedBloom  = 39
+        PressedBloom  = 39,
+        // Floor 2 Tier-2 materials, gear, boss trophy & Scouting primer (Epic 12, D2.1, Q5-Q6)
+        DarkstoneOre  = 40,
+        PaleMoss      = 41,
+        WarmCloak     = 42,
+        DarkstoneBlade = 43,
+        DarkstonePlate = 44,
+        Warbow        = 45,
+        GreaterDraught = 46,
+        ScoutingPrimer = 47,
+        WardenCore    = 48
     }
 }

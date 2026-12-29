@@ -121,5 +121,13 @@ namespace Simpiens.Simulation.Social
         /// <summary>Compact companion progress score for FindACompanion (0 = none/acquaintance, 1 = friend, 2+ = close friend/courting/partner).</summary>
         public static int CompanionScoreOf(BondStage stage) =>
             IsPartner(stage) ? 4 : IsCourting(stage) ? 3 : stage == BondStage.CloseFriend ? 2 : stage == BondStage.Friend ? 1 : 0;
+
+        /// <summary>Story Director score bonus for non-partner bonds/rivalries to descending crawlers (Epic 12, D1.3).</summary>
+        public static int DescentStoryBonusOf(BondStage stage) =>
+            stage == BondStage.Rival ? 30 : stage == BondStage.CloseFriend ? 25 : stage == BondStage.Friend ? 12 : 0;
+
+        /// <summary>Human-readable Story Director reason for a descending follower's bond to <paramref name="peerName"/> (Epic 12, D1.3).</summary>
+        public static string DescentStoryReasonOf(BondStage stage, string peerName) =>
+            stage == BondStage.Rival ? $"Rival of {peerName}" : stage == BondStage.CloseFriend ? $"Close friend of {peerName}" : stage == BondStage.Friend ? $"Friend of {peerName}" : null;
     }
 }

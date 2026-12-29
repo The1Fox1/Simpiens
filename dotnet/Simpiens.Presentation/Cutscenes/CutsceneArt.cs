@@ -20,8 +20,12 @@ namespace Simpiens.Presentation.Cutscenes
         public const string DeepSeam = "deep-seam";
         /// <summary>The Old Stair, its gate broken open (Epic 10 Part 3, K10.5d): the breach's backdrop.</summary>
         public const string OldStair = "old-stair";
+        /// <summary>Packing up and descending to Floor 2: The Sunken Galleries (Epic 12, D3.3).</summary>
+        public const string Descent = "descent";
+        /// <summary>The Deep Sanctum conquered after defeating the Warden of the Deep (Epic 12, D3.3).</summary>
+        public const string Victory = "victory";
 
-        private static readonly List<PixelSprite> _backdrops = new List<PixelSprite>(3);
+        private static readonly List<PixelSprite> _backdrops = new List<PixelSprite>(5);
         private static readonly Dictionary<string, PixelSprite> _byName = new Dictionary<string, PixelSprite>();
         private static readonly List<PixelSprite> _busts = new List<PixelSprite>(8);
         private static readonly Dictionary<string, PixelSprite> _bustsById = new Dictionary<string, PixelSprite>(StringComparer.OrdinalIgnoreCase);
@@ -38,6 +42,8 @@ namespace Simpiens.Presentation.Cutscenes
             Add(Outpost, OutpostAtDusk());
             Add(DeepSeam, Cave());
             Add(OldStair, BrokenGate());
+            Add(Descent, DescentFallback());
+            Add(Victory, VictoryFallback());
             LoadBusts();
         }
 
@@ -248,6 +254,48 @@ namespace Simpiens.Presentation.Cutscenes
                 if (Hash(x, 0, 23u) % 9 != 0) continue;
                 int y = floor + 2 + (int)(Hash(x, 1, 23u) % (BackdropHeight - floor - 4));
                 pixels[y * BackdropWidth + x] = new Rgba32(255, 140, 60);
+            }
+            return pixels;
+        }
+
+        /// <summary>Fallback procedural backdrop for the Descent cutscene (overridden by baked backdrop/descent in D3.4).</summary>
+        private static Rgba32[] DescentFallback()
+        {
+            var pixels = new Rgba32[BackdropWidth * BackdropHeight];
+            for (int y = 0; y < BackdropHeight; y++)
+            {
+                float t = y / (float)BackdropHeight;
+                for (int x = 0; x < BackdropWidth; x++)
+                {
+                    var c = Lerp(new Rgba32(18, 26, 42), new Rgba32(10, 14, 24), t);
+                    if (y < 68 && Math.Abs(x - BackdropWidth / 2) < 18 + y / 4)
+                    {
+                        float lantern = 1f - Math.Abs(x - BackdropWidth / 2) / (float)(18 + y / 4);
+                        c = Lerp(c, new Rgba32(186, 128, 68), lantern * (1f - t) * 0.45f);
+                    }
+                    if (y > 68) c = Lerp(new Rgba32(28, 36, 52), new Rgba32(16, 20, 32), (y - 68) / 22f);
+                    pixels[y * BackdropWidth + x] = c;
+                }
+            }
+            return pixels;
+        }
+
+        /// <summary>Fallback procedural backdrop for the Victory cutscene (overridden by baked backdrop/victory in D3.4).</summary>
+        private static Rgba32[] VictoryFallback()
+        {
+            var pixels = new Rgba32[BackdropWidth * BackdropHeight];
+            for (int y = 0; y < BackdropHeight; y++)
+            {
+                float t = y / (float)BackdropHeight;
+                for (int x = 0; x < BackdropWidth; x++)
+                {
+                    var c = Lerp(new Rgba32(22, 32, 54), new Rgba32(42, 48, 72), t);
+                    float dx = Math.Abs(x - BackdropWidth / 2) / 56f;
+                    if (dx < 1f && y < 70)
+                        c = Lerp(c, new Rgba32(236, 198, 122), (1f - dx) * (1f - t * 0.7f) * 0.55f);
+                    if (y > 68) c = Lerp(new Rgba32(52, 58, 74), new Rgba32(28, 32, 44), (y - 68) / 22f);
+                    pixels[y * BackdropWidth + x] = c;
+                }
             }
             return pixels;
         }

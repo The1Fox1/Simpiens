@@ -106,6 +106,7 @@ namespace Simpiens.Simulation.Items
             Simpiens.Simulation.World.HazardKind.FoulAir => StatKind.AirResistance,
             Simpiens.Simulation.World.HazardKind.Flooding => StatKind.AirResistance,
             Simpiens.Simulation.World.HazardKind.FallingRock => StatKind.RockResistance,
+            Simpiens.Simulation.World.HazardKind.BitingChill => StatKind.ChillResistance,
             _ => StatKind.None
         };
 

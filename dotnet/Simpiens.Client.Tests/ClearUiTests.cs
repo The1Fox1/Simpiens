@@ -69,7 +69,7 @@ namespace Simpiens.Client.Tests
             var members = Prepare(sim);
             var model = new DashboardModel(DashboardContext.From(sim.Services));
             var expedition = Builder(model);
-            Assert.Contains(expedition.Targets, t => t.Lair && t.Name == "Clear the Matriarch's brood"); // her warren (K10.2a, K10.5d)
+            Assert.Contains(expedition.Targets, t => t.Kind == Simpiens.Simulation.Guild.ExpeditionKind.Clear && t.Name == "Clear the Matriarch's brood"); // her warren (K10.2a, K10.5d)
             Assert.True(expedition.IsClear);
             Assert.Equal("Clear the Matriarch's brood", expedition.TargetName);
             Assert.StartsWith("Arm: ", expedition.OutfitText);

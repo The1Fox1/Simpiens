@@ -26,8 +26,10 @@ namespace Simpiens.Presentation.Dashboard
             ISaveGameService saveGame = null,
             ISessionSwitcher sessions = null,
             IHostCommands hostCommands = null,
-            Simpiens.Core.Session.IDepartedRoll departed = null)
+            Simpiens.Core.Session.IDepartedRoll departed = null,
+            SessionHost host = null)
         {
+            Host = host;
             Departed = departed;
             HostCommands = hostCommands;
             SaveGame = saveGame;
@@ -56,10 +58,14 @@ namespace Simpiens.Presentation.Dashboard
             return new DashboardContext(Need<ISimulationManager>(), Need<ISimulationClock>(), Need<IWorldRegistry>(), Need<ISectorRegistry>(),
                 Need<IAgentIdentityService>(), Need<INarrativeChronicleService>(), Need<INarrativeFormatter>(), Need<IPlayerInterventionService>(),
                 saveGame ?? services.GetService(typeof(ISaveGameService)) as ISaveGameService, Need<ISessionSwitcher>(), hostCommands,
-                services.GetService(typeof(Simpiens.Core.Session.IDepartedRoll)) as Simpiens.Core.Session.IDepartedRoll);
+                services.GetService(typeof(Simpiens.Core.Session.IDepartedRoll)) as Simpiens.Core.Session.IDepartedRoll,
+                services.GetService(typeof(SessionHost)) as SessionHost);
         }
 
         public ISimulationManager Simulation { get; }
+
+        /// <summary>The session host for floor queries and descent preview (Epic 12, D3.1); null in unit tests.</summary>
+        public SessionHost Host { get; }
 
         /// <summary>Everyone who has left, the dead with their causes (Epic 10 Part 3, K5.8c: the dossier of the dead); null in unit tests.</summary>
         public Simpiens.Core.Session.IDepartedRoll Departed { get; }

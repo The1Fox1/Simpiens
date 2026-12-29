@@ -11,6 +11,25 @@ namespace Simpiens.Presentation.Dashboard
     {
         public const string None = "Unskilled";
 
+        /// <summary>The crawler's highest learned skill and level (ties go to lowest id); <see cref="Skill.None"/> and 0 if untrained.</summary>
+        public static (Skill Skill, int Level) BestSkill(in SkillSet skills)
+        {
+            Skill bestSkill = Skill.None;
+            int bestLevel = 0;
+            var allSkills = SkillTable.All;
+            for (int s = 0; s < allSkills.Count; s++)
+            {
+                var sk = allSkills[s].Id;
+                int lvl = skills.Level(sk);
+                if (lvl > bestLevel)
+                {
+                    bestLevel = lvl;
+                    bestSkill = sk;
+                }
+            }
+            return (bestSkill, bestLevel);
+        }
+
         /// <summary>"Smithing 5 · Foraging 4 · Melee 1": up to <paramref name="most"/> skills above nothing, the best first; <see cref="None"/> for none.</summary>
         public static string Best(in SkillSet skills, int most, string separator = " · ")
         {

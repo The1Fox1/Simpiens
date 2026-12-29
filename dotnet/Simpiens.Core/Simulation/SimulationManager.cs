@@ -549,6 +549,17 @@ namespace Simpiens.Simulation
             if (creature.IsNamed)
                 Chronicle?.RecordEvent(new Simpiens.Narrative.ChronicleEvent(Simpiens.Narrative.ChronicleEventType.NamedCreatureSlain, slayer, creature.Id,
                     GetSectorForPosition(creature.Position), tick, Simpiens.Narrative.ChronicleIntensity.Crisis, (byte)creature.Kind + 256 * creature.Rank));
+            bool isBoss = creature.Definition != null && creature.Definition.IsBoss;
+            if (isBoss || creature.IsNamed)
+            {
+                string legendName = creature.IsNamed && !string.IsNullOrEmpty(killer?.GivenName)
+                    ? Simpiens.Simulation.Creatures.CreatureTitleTable.NameOf(
+                        _worldRegistry?.GetEntity(creature.Victim)?.Agent?.GivenName ?? Simpiens.Simulation.Creatures.CreatureCatalog.NameOf(creature.Kind),
+                        creature.Rank)
+                    : Simpiens.Simulation.Creatures.CreatureCatalog.NameOf(creature.Kind);
+                string slayerName = !string.IsNullOrEmpty(killer?.GivenName) ? killer.GivenName : SimLog.Agent(slayer);
+                RunStats.RecordSlainLegend(legendName, creature.Kind, creature.Rank, isBoss, slayer, slayerName, FloorIndex, tick);
+            }
             SimLog.Simulation.ZLogInformation($"{SimLog.Agent(slayer)} slew a {Simpiens.Simulation.Creatures.CreatureCatalog.NameOf(creature.Kind)} at {creature.Position}");
             Chronicle?.RecordEvent(new Simpiens.Narrative.ChronicleEvent(Simpiens.Narrative.ChronicleEventType.CreatureSlain, slayer, creature.Id,
                 GetSectorForPosition(creature.Position), tick, Simpiens.Narrative.ChronicleIntensity.Dramatic, (byte)creature.Kind));
@@ -562,9 +573,17 @@ namespace Simpiens.Simulation
             if ((WorldFlags & Simpiens.Simulation.World.WorldFlags.GateBreached) == 0 && Creatures.GuardsGateEmptyForGood(creature.LairIndex))
             {
                 WorldFlags |= Simpiens.Simulation.World.WorldFlags.GateBreached;
+                RunStats.RecordGateBreached(FloorIndex, tick, Simpiens.Simulation.Creatures.CreatureCatalog.NameOf(creature.Kind));
                 SimLog.Simulation.ZLogInformation($"{SimLog.Agent(slayer)} slew the {Simpiens.Simulation.Creatures.CreatureCatalog.NameOf(creature.Kind)}: the descent gate is breached");
                 Chronicle?.RecordEvent(new Simpiens.Narrative.ChronicleEvent(Simpiens.Narrative.ChronicleEventType.GateBreached, slayer, creature.Id,
                     GetSectorForPosition(creature.Position), tick, Simpiens.Narrative.ChronicleIntensity.Crisis, (byte)creature.Kind));
+                if (IsFinalFloor && (WorldFlags & Simpiens.Simulation.World.WorldFlags.RunVictory) == 0)
+                {
+                    WorldFlags |= Simpiens.Simulation.World.WorldFlags.RunVictory;
+                    RunStats.RecordVictory(FloorIndex, tick, $"Floor {FloorIndex}");
+                    Chronicle?.RecordEvent(new Simpiens.Narrative.ChronicleEvent(Simpiens.Narrative.ChronicleEventType.FloorVictory, slayer, creature.Id,
+                        GetSectorForPosition(creature.Position), tick, Simpiens.Narrative.ChronicleIntensity.Crisis, FloorIndex));
+                }
             }
         }
 
@@ -583,8 +602,47 @@ namespace Simpiens.Simulation
             }
         }
 
-        /// <summary>What has happened to the world that stays happened (Epic 10 Part 3, K10.4): the gate's breach. Saved in the world's block.</summary>
+        /// <summary>What has happened to the world that stays happened (Epic 10 Part 3, K10.4): the gate's breach and victory. Saved in the world's block.</summary>
         public Simpiens.Simulation.World.WorldFlags WorldFlags { get; private set; }
+
+        /// <summary>Lifetime run statistics, slain legends, and floor milestones (Epic 12, D1.2, Q7).</summary>
+        public Simpiens.Simulation.Descent.RunStatsTracker RunStats { get; } = new Simpiens.Simulation.Descent.RunStatsTracker();
+
+        /// <summary>Active megadungeon floor depth (1-based) and whether breaching its gate triggers run victory (Epic 12, D1.1).</summary>
+        public int FloorIndex { get; set; } = 1;
+        public bool IsFinalFloor { get; set; }
+
+        private bool _descentRequested;
+        private float? _descentStoryShare;
+
+        internal bool ConsumeDescentRequest(out float? storyShare)
+        {
+            if (!_descentRequested)
+            {
+                storyShare = null;
+                return false;
+            }
+            _descentRequested = false;
+            storyShare = _descentStoryShare;
+            _descentStoryShare = null;
+            return true;
+        }
+
+        internal void ClearWorldFlagsForDescent() => WorldFlags = Simpiens.Simulation.World.WorldFlags.None;
+
+        internal void RestoreChronicleForDescent(Simpiens.Simulation.Persistence.ChronicleSave save)
+        {
+            if (save != null) _chronicleService?.RestoreFrom(save);
+        }
+
+        internal uint RefundAllOpenBounties() => _market.RefundAllOpenBounties();
+
+        internal void RestoreMarketForDescent(
+            TradeStallData nextStall,
+            Simpiens.Simulation.Persistence.LedgerSave ledger,
+            uint loanBalance,
+            uint loanTakenCount)
+            => _market.RestoreForDescent(nextStall, ledger, loanBalance, loanTakenCount);
 
         /// <summary>True while the pile with <paramref name="id"/> lies on the ground (K4.3).</summary>
         public bool PileExists(EntityId id) => Piles.TryGet(id, out _);
@@ -631,6 +689,19 @@ namespace Simpiens.Simulation
         }
 
         bool Simpiens.Simulation.Guild.IGuildHost.IsSectorCharted(byte sectorId) => _sectors != null && _sectors.IsExplored(sectorId);
+
+        bool Simpiens.Simulation.Guild.IGuildHost.ChartSector(byte sectorId, EntityId by)
+        {
+            if (_sectors == null || !_sectors.TryGetSector(sectorId, out _)) return false;
+            MarkSectorExplored(sectorId);
+            var lairs = Creatures.Lairs;
+            for (int l = 0; l < lairs.Count; l++)
+            {
+                if (GetSectorForPosition(lairs[l].Definition.Position) == sectorId)
+                    Creatures.ChartLair(l, by);
+            }
+            return true;
+        }
 
         bool Simpiens.Simulation.Guild.IGuildHost.TryGetNodePosition(EntityId resourceId, out Vec2 position)
         {
@@ -963,6 +1034,12 @@ namespace Simpiens.Simulation
                     {
                         SimLog.Intervention.ZLogWarning($"RepayLoan rejected: {repayRefusal}");
                     }
+                    break;
+
+                // One-way descent to next floor (Epic 12, D1.4): drained atomically by SessionHost at end of tick
+                case InfluenceCommandType.DescendToNextFloor:
+                    _descentRequested = true;
+                    _descentStoryShare = influence.Descend.StoryFollowerShare >= 0f ? influence.Descend.StoryFollowerShare : (float?)null;
                     break;
             }
         }

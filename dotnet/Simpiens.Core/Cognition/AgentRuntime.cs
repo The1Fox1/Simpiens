@@ -128,6 +128,7 @@ namespace Simpiens.Cognition
                 float resistance = CrawlerStats.HazardResistance(inventory, hazard.Kind);
                 bool geared = resistance > 0f;
                 float damagePerSecond = geared ? (float)(hazard.DamagePerSecond * (float)(1f - resistance)) : hazard.DamagePerSecond;
+                damagePerSecond *= Simpiens.Simulation.Skills.CrawlerSkills.ScoutHazardScale(State);
                 float before = State.Health;
                 State.Health = SimMath.Max(0f, (float)(State.Health - (float)(damagePerSecond * FixedTickDeltaTime)));
                 float taken = before - State.Health;

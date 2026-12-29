@@ -126,6 +126,7 @@ namespace Simpiens.Presentation.Art
             art.Add(ArtKeys.FxFoulAir, Sheet, HazardSprites.Names(HazardSprites.PuffName, HazardSprites.PuffFrames), HazardSprites.Size * LegacyScale, HazardSprites.Size * LegacyScale, pivotY: 1f, framesPerSecond: HazardEffects.PuffFramesPerSecond)
                .Add(ArtKeys.FxFallingRock, Sheet, HazardSprites.Names(HazardSprites.RockName, HazardSprites.RockFrames), Standing, Standing, pivotY: FeetPivot, framesPerSecond: HazardEffects.RockFramesPerSecond)
                .Add(ArtKeys.FxFlood, Sheet, HazardSprites.Names(HazardSprites.IsoRippleName, HazardSprites.RippleFrames), HazardSprites.IsoRippleWidth * LegacyScale, HazardSprites.IsoRippleHeight * LegacyScale, framesPerSecond: HazardEffects.RippleFramesPerSecond)
+               .Add(ArtKeys.FxBitingChill, Sheet, HazardSprites.Names(HazardSprites.ChillName, HazardSprites.ChillFrames), HazardSprites.Size * LegacyScale, HazardSprites.Size * LegacyScale, pivotY: 1f, framesPerSecond: HazardEffects.PuffFramesPerSecond)
                // Shots in flight (Epic 10 Part 3, K8.4a): raised to a body's chest above the line they fly along
                .Add(ArtKeys.FxShot, Sheet, new[] { ShotSprites.ShotName }, ShotSprites.Size * LegacyScale, ShotSprites.Size * LegacyScale, pivotY: ShotPivot)
                .Add(ArtKeys.FxSpit, Sheet, new[] { ShotSprites.SpitName }, ShotSprites.Size * LegacyScale, ShotSprites.Size * LegacyScale, pivotY: ShotPivot)
@@ -134,6 +135,7 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.BadgeBack, Sheet, new[] { BadgeSprites.Back }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale)
                .Add(ArtKeys.BadgeCarrier, Sheet, new[] { BadgeSprites.Carrier }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale)
                .Add(ArtKeys.BadgeLeader, Sheet, new[] { BadgeSprites.Leader }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale)
+               .Add(ArtKeys.BadgeScout, Sheet, new[] { BadgeSprites.Scout }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale)
                .Add(ArtKeys.BadgeNamed, Sheet, new[] { BadgeSprites.Named }, BadgeSprites.Size * LegacyScale, BadgeSprites.Size * LegacyScale); // a named creature's mark (Epic 11, S7.7)
             AddOrBaked(art, ArtKeys.PropGate, new[] { GateSprites.Sealed }, 2f * Standing, 2f * Standing, pivotY: FeetPivot); // the descent gate (K10.5c), standing
             AddOrBaked(art, ArtKeys.PropGateOpen, new[] { GateSprites.Open }, 2f * Standing, 2f * Standing, pivotY: FeetPivot);

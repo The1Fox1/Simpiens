@@ -49,5 +49,8 @@ namespace Simpiens.Cognition.Contracts
 
         /// <summary>At work, with a node to work.</summary>
         public bool IsWorking => Stage == ExpeditionStage.Work && NodeId != default;
+
+        /// <summary>On a guild Scout order (Epic 12, D2.3, Q6).</summary>
+        public bool IsScouting => IsActive && Kind == ExpeditionKind.Scout;
     }
 }

@@ -166,7 +166,7 @@ namespace Simpiens.Core.Tests
         /// outpost's history, and seed 15's moment no longer came.
         /// Seed 424242 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 20261009's moment no longer came.
         /// </summary>
-        private static readonly ulong ClearSeed = ScenarioSeed.Or(20261010); // 424242 until re-picked at Epic LIFE-3 Plan 2 (L8 living world: 20/23 cleared, 8/23 carried, 0/23 deaths; seed 20261010 cleared t25535, home t25817 haul 3, kills 3, days hold); 2 until LIFE-3 Plan 1; 7 until LIFE-2 Plan 3; 424242 until Epic PLACES plan 3's M.1
+        private static readonly ulong ClearSeed = ScenarioSeed.Or(18); // 20261010 until Epic 12 D2.3 (Skill.Scouting shifted draws: 21/23 cleared, 0 deaths; seed 18 home t18851 haul 2, kills 4, days hold)
 
         [Fact]
         public void AnArmedPartyClearsANest()
@@ -227,7 +227,7 @@ namespace Simpiens.Core.Tests
         /// Gate seed 9 since variety, curiosity, wants and mood's pull on leisure (Epic LIFE-1 plan 2, L2.7, W.1-W.4, L2.8) moved
         /// the outpost's history, and seed 6's moment no longer came.
         /// </summary>
-        private static readonly ulong DeathSeed = ScenarioSeed.Or(7); // with MoodFallsForAFriendsDeath's; 4 until re-picked at Epic LIFE-3 Plan 2 (L8 living world: 2/23 under-armed deaths, seeds 7 & 8; seed 7 first death t30243, newcomer t50403, days hold); 8 until LIFE-2 Plan 3; 7 until LIFE-2 Plan 1; 1 until PLACES plan 3 M.1; 9 until plan 2 M.4
+        private static readonly ulong DeathSeed = ScenarioSeed.Or(2); // with MoodFallsForAFriendsDeath's; 7 until Epic 12 D2.3 (Skill.Scouting shifted draws: 2/23 deaths; seed 2 death t21087, member True, grieved True, body 1 stacks & 34g, newcomer t41247, days hold)
 
         [Fact]
         public void DeathHasItsCost()

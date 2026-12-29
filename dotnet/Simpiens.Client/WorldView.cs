@@ -42,7 +42,7 @@ namespace Simpiens.Client
 
             // The first map framed for the window asked for; updates keep the rig on the real window and later maps,
             // so drawing never changes the camera (review A6)
-            var map = _session.Simulation.Host.Current?.Map;
+            var map = _session.Simulation.Host.ActiveMap;
             if (map != null)
             {
                 var options = _session.Options;
@@ -155,7 +155,7 @@ namespace Simpiens.Client
         /// </summary>
         public void Update(float cameraSeconds, int viewportWidth, int viewportHeight, PointerInput pointer, KeyInput keys, bool hasInput)
         {
-            var map = _session.Simulation.Host.Current?.Map;
+            var map = _session.Simulation.Host.ActiveMap;
             var selection = _session.Selection;
             if (map != null && viewportWidth > 0 && viewportHeight > 0)
             {
@@ -240,7 +240,7 @@ namespace Simpiens.Client
         {
             var frame = frames?.Current;
             if (frame == null) return;
-            var map = _session.Simulation.Host.Current?.Map;
+            var map = _session.Simulation.Host.ActiveMap;
             Scene.ObserveTick(map, frames, _session.ViewSeconds);
 
             if (frame.Epoch != _shakeEpoch)
@@ -318,10 +318,17 @@ namespace Simpiens.Client
                 PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
                 return;
             }
-            if (picked != default && BuildingPick.TryIndex(picked, _session.Simulation.Host.Current?.Map, out int building))
+            if (picked != default && BuildingPick.TryIndex(picked, _session.Simulation.Host.ActiveMap, out int building))
             {
                 _session.DashboardModel.OpenBuilding(building); // a building's sign opens its window (Epic PLACES plan 4, W.3, D11)
                 PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.DoorWood);
+                return;
+            }
+            if (picked != default && GatePick.TryIndex(picked, _session.Simulation.Host.ActiveMap, out _)
+                && _session.Simulation.Host.CanDescend(out _, out _))
+            {
+                _session.DashboardModel.RequestDescentModal(); // breached gate opens Descent packing modal (Epic 12, D3.1)
+                PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
                 return;
             }
             _session.Selection.ClickAt(View.ScreenToFloor(screen), picked);
@@ -343,7 +350,7 @@ namespace Simpiens.Client
         /// </summary>
         public void Draw(int width, int height, RenderTarget2D destination = null)
         {
-            var map = _session.Simulation.Host.Current?.Map;
+            var map = _session.Simulation.Host.ActiveMap;
             View = Rig.ToView(width, height);
             Scene.Present(map, _session.Frames, _session.ViewSeconds, _session.Selection, View, HoveredEntity); // culled to the view
             if (map != null && Scene.HasNightLighting)

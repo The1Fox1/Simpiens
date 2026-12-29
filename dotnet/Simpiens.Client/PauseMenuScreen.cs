@@ -40,6 +40,7 @@ namespace Simpiens.Client
 
         public ContainerRuntime Root => _root;
         public Button ResumeButton { get; private set; }
+        public Button HallOfLegendsButton { get; private set; }
         public Button SaveGameButton { get; private set; }
         public Button LoadGameButton { get; private set; }
         public Button SettingsButton { get; private set; }
@@ -115,6 +116,10 @@ namespace Simpiens.Client
             ResumeButton = UiParts.PrimaryButton("Resume", Inner, ButtonHeight, UiText.StatusBold);
             ResumeButton.Click += (_, _) => _game.ClosePauseMenu();
             column.Children.Add(ResumeButton.Visual);
+
+            HallOfLegendsButton = UiParts.Button("Hall of Legends", Inner, ButtonHeight, UiText.StatusBold);
+            HallOfLegendsButton.Click += (_, _) => _game.OpenHallOfLegends();
+            column.Children.Add(HallOfLegendsButton.Visual);
 
             SaveGameButton = UiParts.Button("Save Game", Inner, ButtonHeight, UiText.StatusBold);
             SaveGameButton.Click += (_, _) => _game.OpenSaveLoadModal(SaveLoadMode.Save);

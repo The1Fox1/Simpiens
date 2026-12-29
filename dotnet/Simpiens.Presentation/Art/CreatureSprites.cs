@@ -16,10 +16,10 @@ namespace Simpiens.Presentation.Art
         public const int Size = 16;
         public const int Frames = 2;
 
-        /// <summary>The kinds drawn, by art key: the burrow rat, the stone beetle, the cave spinner, and the bosses (K10): the Matriarch and the Gatekeeper.</summary>
-        public static IReadOnlyList<string> Keys { get; } = new[] { "burrow-rat", "stone-beetle", "cave-spinner", "matriarch", "gatekeeper" };
+        /// <summary>The kinds drawn, by art key: Floor 1 and Floor 2 creatures and bosses.</summary>
+        public static IReadOnlyList<string> Keys { get; } = new[] { "burrow-rat", "stone-beetle", "cave-spinner", "matriarch", "gatekeeper", "crypt-stalker", "obsidian-golem", "warden-of-the-deep" };
 
-        private static readonly List<PixelSprite> _all = new List<PixelSprite>(Frames * 5);
+        private static readonly List<PixelSprite> _all = new List<PixelSprite>(Frames * 8);
 
         public static IReadOnlyList<PixelSprite> All => _all;
 
@@ -333,6 +333,36 @@ namespace Simpiens.Presentation.Art
             Add("cave-spinner", Spinner0, Spinner1);
             Add("matriarch", Matriarch0, Matriarch1); // the bosses (K10.5a): bigger canvases, feet at the same share of their height
             Add("gatekeeper", Keeper0, Keeper1);
+            // Floor 2 procedural placeholders (Epic 12, D2.5; Blender Lane B hero replacements in D3)
+            Add("crypt-stalker", Recolour(Rat0, CryptStalkerPalette), Recolour(Rat1, CryptStalkerPalette));
+            Add("obsidian-golem", Recolour(Beetle0, ObsidianPalette), Recolour(Beetle1, ObsidianPalette));
+            Add("warden-of-the-deep", Recolour(Keeper0, WardenPalette), Recolour(Keeper1, WardenPalette));
+        }
+
+        private static readonly Dictionary<char, char> CryptStalkerPalette = new Dictionary<char, char>
+        {
+            ['F'] = 'x', ['f'] = 'D', ['L'] = 'b', ['P'] = 'V', ['p'] = 'l', ['R'] = 'G'
+        };
+        private static readonly Dictionary<char, char> ObsidianPalette = new Dictionary<char, char>
+        {
+            ['S'] = 'd', ['s'] = 'O', ['H'] = 'V', ['g'] = 'G', ['Y'] = 'Z'
+        };
+        private static readonly Dictionary<char, char> WardenPalette = new Dictionary<char, char>
+        {
+            ['U'] = 'b', ['T'] = 't', ['t'] = 'd', ['m'] = 'G', ['e'] = 'V', ['E'] = 'G', ['Z'] = 'W'
+        };
+
+        private static string[] Recolour(string[] src, Dictionary<char, char> map)
+        {
+            var dst = new string[src.Length];
+            for (int y = 0; y < src.Length; y++)
+            {
+                var row = src[y].ToCharArray();
+                for (int x = 0; x < row.Length; x++)
+                    if (map.TryGetValue(row[x], out char mapped)) row[x] = mapped;
+                dst[y] = new string(row);
+            }
+            return dst;
         }
 
         private static readonly Dictionary<string, int> _sizes = new Dictionary<string, int>();

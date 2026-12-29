@@ -35,7 +35,7 @@ namespace Simpiens.Testing.Skills
         private void ValidateTheTable()
         {
             var all = SkillTable.All;
-            Assert(all.Count == 8, $"Eight skills (Q17, and Leadership since Epic 11, S5.1), {all.Count} in the table.");
+            Assert(all.Count == 9, $"Nine skills (Q17, Leadership in Epic 11 S5.1, Scouting in Epic 12 D2.3), {all.Count} in the table.");
             var names = new HashSet<string>();
             byte last = 0;
             foreach (var skill in all)
@@ -56,8 +56,9 @@ namespace Simpiens.Testing.Skills
             Assert(SkillTable.SkillFor(SkillWork.Make(StationKind.Forge)) == Skill.Smithing && SkillTable.SkillFor(SkillWork.Make(StationKind.Still)) == Skill.Alchemy && SkillTable.SkillFor(SkillWork.Make(StationKind.None)) == Skill.None, "Each station's skill.");
             Assert(SkillTable.SkillFor(SkillWork.Tend()) == Skill.Medicine && SkillTable.SkillFor(default(SkillWork)) == Skill.None, "Tending the fallen is medicine; no work, no skill.");
             Assert(SkillTable.SkillFor(SkillWork.Lead()) == Skill.Leadership, "Leading a party is leadership (Epic 11, S5.1).");
+            Assert(SkillTable.SkillFor(SkillWork.Scout()) == Skill.Scouting, "Scouting uncharted sectors is scouting (Epic 12, D2.3).");
             Assert(SkillTable.InDisplayOrder.Count == all.Count, "Every skill is listed.");
-            TestLog.Log("[PASS] Test 1: eight skills, each with an id, a name and a kind of work, and each kind of work finds its skill.");
+            TestLog.Log("[PASS] Test 1: nine skills, each with an id, a name and a kind of work, and each kind of work finds its skill.");
         }
 
         private void ValidateLevelsAndBands()
@@ -231,6 +232,9 @@ namespace Simpiens.Testing.Skills
         {
             Assert(SkillRules.HitBonus(0) == 0f && SkillRules.DamageFactor(0) == 1f && SkillRules.MakeFactor(0) == 1f
                 && SkillRules.CarryBonus(0) == 0f && SkillRules.HealFactor(0) == 1f, "At level 0 a fight's, a make's and a rescue's factors are 1 and their bonuses 0.");
+            var levelZero = new Simpiens.Cognition.AgentState(EntityId.Generate());
+            Assert(CrawlerSkills.ScoutSightScale(levelZero) == 1f && CrawlerSkills.ScoutHazardScale(levelZero) == 1f && CrawlerSkills.ScoutSurveyDurationScale(levelZero) == 1f,
+                "At level 0 scouting's sight, hazard and survey duration scales are 1.");
             Assert(Math.Abs(SkillRules.HarvestFactor(0) - 0.92f) < 1e-6f && Math.Abs(SkillRules.HarvestFactor(2) - 1f) < 1e-6f && Math.Abs(SkillRules.HarvestFactor(10) - 1.32f) < 1e-6f,
                 "The harvest is centred: 8% slower unskilled, the pace before skills at Novice 2, a third faster at Master 10.");
             Assert(Math.Abs(SkillRules.HitBonus(10) - 0.2f) < 1e-6f && Math.Abs(SkillRules.DamageFactor(10) - 1.2f) < 1e-6f
@@ -272,10 +276,11 @@ namespace Simpiens.Testing.Skills
             // Not a talent (5.5 of 7 on average), half start at 0
             float zeroShare = zero / (float)total;
             Assert(zeroShare > 0.35f && zeroShare < 0.45f, $"About two in five skills start at nothing ({zeroShare:P0}).");
+            float expected = 1f / SkillTable.All.Count;
             foreach (var skill in SkillTable.All)
             {
                 float share = talentOf[(byte)skill.Id] / (float)(talents1 + 2 * talents2);
-                Assert(share > 0.11f && share < 0.18f, $"With no lean each skill is a talent as often as the next ({skill.Name}: {share:P0}).");
+                Assert(Math.Abs(share - expected) < 0.03f, $"With no lean each skill is a talent as often as the next ({skill.Name}: {share:P0}, expected ~{expected:P0}).");
             }
             TestLog.Log($"[PASS] Test 9: the draw is seeded; one talent ({talents1}) or two ({talents2}) at an Apprentice's level, the rest a Novice's.");
         }

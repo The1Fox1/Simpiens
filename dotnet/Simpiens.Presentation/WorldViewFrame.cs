@@ -210,6 +210,12 @@ namespace Simpiens.Presentation
         /// <summary>The descent gate is breached (K10.5c): drawn open, and its cutscene played once (K10.5d).</summary>
         public bool GateBreached => (WorldFlags & Simpiens.Simulation.World.WorldFlags.GateBreached) != 0;
 
+        /// <summary>True when the final floor's boss has been defeated (Epic 12, D3.1).</summary>
+        public bool RunVictory => (WorldFlags & Simpiens.Simulation.World.WorldFlags.RunVictory) != 0;
+
+        /// <summary>1-based dungeon floor index captured for this frame (Epic 12, D3.1).</summary>
+        public int FloorIndex { get; private set; } = 1;
+
         /// <summary>Whether the sector was charted; with no charting captured, its default (<see cref="SectorDefinition.StartsExplored"/>).</summary>
         public bool IsCharted(in SectorDefinition sector) => _knowsCharting ? _charted[sector.Id] : sector.StartsExplored;
 
@@ -313,10 +319,11 @@ namespace Simpiens.Presentation
         /// </summary>
         public void Capture(IReadOnlyList<WorldEntity> entities, ISectorRegistry sectors, long tick, uint epoch, IReadOnlyList<ChronicleEvent> events = null, IReadOnlyList<TradeStallData> stalls = null, WorkshopService workshops = null,
             in CaravanState caravan = default, IReadOnlyList<Simpiens.Simulation.Combat.ShotRecord> shots = null, Simpiens.Simulation.World.WorldFlags flags = default,
-            Simpiens.Simulation.Places.BusinessService businesses = null, Simpiens.Simulation.Places.DecorService decor = null)
+            Simpiens.Simulation.Places.BusinessService businesses = null, Simpiens.Simulation.Places.DecorService decor = null, int floorIndex = 1)
         {
             Caravan = caravan;
             WorldFlags = flags;
+            FloorIndex = floorIndex < 1 ? 1 : floorIndex;
             CaptureDecor(decor);
             ShotCount = 0;
             if (shots != null)
@@ -616,7 +623,7 @@ namespace Simpiens.Presentation
             var route = sectors?.Map?.CaravanRoute;
             uint interval = caravanInterval != 0 ? caravanInterval : _simulation?.Economy != null ? _simulation.Economy.Supply.RestockIntervalTicks : 0u;
             var caravan = route != null ? Simpiens.Simulation.Economy.Caravan.At(tick, interval, route) : default;
-            _current.Capture(entities, sectors, tick, _epoch, events, stalls, workshops, caravan, _simulation?.Creatures?.ShotsThisTick, _simulation?.WorldFlags ?? default, _simulation?.Businesses, _simulation?.Decor);
+            _current.Capture(entities, sectors, tick, _epoch, events, stalls, workshops, caravan, _simulation?.Creatures?.ShotsThisTick, _simulation?.WorldFlags ?? default, _simulation?.Businesses, _simulation?.Decor, _simulation?.FloorIndex ?? 1);
         }
 
         /// <summary>The events the chronicle recorded since the last capture, oldest first (it holds the newest first).</summary>

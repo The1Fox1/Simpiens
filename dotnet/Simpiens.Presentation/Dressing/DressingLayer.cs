@@ -64,10 +64,20 @@ namespace Simpiens.Presentation.Dressing
             bool hasGrounds = everyKind;
             for (int s = 0; s < map.Sectors.Count && !hasGrounds; s++)
                 if (map.GroundOf(map.Sectors[s].Id).Kind != GroundKind.None) hasGrounds = true;
+            var biome = FloorBiome.For(map);
             for (int i = 0; i < list.Count; i++)
             {
                 var tile = list[i];
                 _tint[i] = Rgba32.From(tile.Tint);
+                if (!biome.IsDefault)
+                {
+                    if (tile.Kind == TileKind.Rock) { _tint[i] = biome.RockTint; continue; }
+                    if (tile.Kind == TileKind.Wall)
+                    {
+                        if (tile.Material == (byte)Simpiens.Simulation.Places.WallMaterial.Stone) _tint[i] = biome.StoneWallTint;
+                        continue;
+                    }
+                }
                 if (hasGrounds && tile.Kind == TileKind.Floor && tile.Material == (byte)Simpiens.Simulation.Places.FloorMaterial.Planks)
                 {
                     _variant[i] = (byte)(DressingKit.Hash(tile.X, tile.Y, Salt ^ 0xB0ADu) % BuildingSprites.PlankVariants);
@@ -88,7 +98,7 @@ namespace Simpiens.Presentation.Dressing
                 _ground[i] = ground.Kind;
                 _variant[i] = VariantAt(tile.X, tile.Y);
                 _flip[i] = (DressingKit.Hash(tile.X, tile.Y, Salt ^ 0xF11Bu) & 1u) != 0;
-                _tint[i] = Worn(GroundTint(tile.X, tile.Y, map.Sectors[sector].Hazard.IsHazardous), Clear.Wear(tile.X, tile.Y));
+                _tint[i] = biome.MultiplyFloor(Worn(GroundTint(tile.X, tile.Y, map.Sectors[sector].Hazard.Kind), Clear.Wear(tile.X, tile.Y)));
             }
             DressWalls(everyKind);
             FindWallPillars();
@@ -326,12 +336,13 @@ namespace Simpiens.Presentation.Dressing
             return (byte)(featured ? GroundSprites.PlainVariants + (int)(h / 100 % (GroundSprites.Variants - GroundSprites.PlainVariants)) : (int)(h / 100 % GroundSprites.PlainVariants));
         }
 
-        /// <summary>A ground cell's tint (L.1): its value moved by a slow noise, so a zone reads as patches, not a wash; leaning toward danger in a hazard.</summary>
-        private Rgba32 GroundTint(int x, int y, bool hazard)
+        /// <summary>A ground cell's tint (L.1): its value moved by a slow noise, so a zone reads as patches, not a wash; leaning toward danger (or icy cyan for BitingChill) in a hazard.</summary>
+        private Rgba32 GroundTint(int x, int y, HazardKind hazard)
         {
             int value = DarkestValue + DressingKit.Noise(x, y, ValueScale, Salt ^ 0x7A1Eu) * (255 - DarkestValue) / 255;
-            if (!hazard) return new Rgba32((byte)value, (byte)value, (byte)value);
-            return new Rgba32((byte)SimMath.RoundToInt(value * DangerLean.R), (byte)SimMath.RoundToInt(value * DangerLean.G), (byte)SimMath.RoundToInt(value * DangerLean.B));
+            if (hazard == HazardKind.None) return new Rgba32((byte)value, (byte)value, (byte)value);
+            var lean = FloorBiome.HazardLean(hazard);
+            return new Rgba32((byte)SimMath.RoundToInt(value * lean.R), (byte)SimMath.RoundToInt(value * lean.G), (byte)SimMath.RoundToInt(value * lean.B));
         }
 
         /// <summary>Tile <paramref name="tile"/>'s ground: None for rock, a wall, a building's floor or a zone with no ground line (drawn as before the living floor).</summary>

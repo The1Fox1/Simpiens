@@ -24,10 +24,18 @@ namespace Simpiens.Testing.Economy
         public static IDisposable FeetAndBoots()
         {
             var slots = Slots(new SlotDefinition(Feet, "Feet", "Feet", FeetKind, BodyRegion.Feet) { DrawLayer = 5, DollColumn = 1, DollRow = 2, Order = 4 });
-            var items = Items(new ItemDefinition(Boots, "Boots", "Boots", ItemCategory.Equipment, ItemRarity.Common,
-                equipment: new EquipmentBlock(FeetKind, durability: 600, WearRule.PerHazardTick,
-                    new StatModifier(StatKind.HazardResistance, ModifierOp.Add, 0.2f))));
-            return new Both(items, slots);
+            try
+            {
+                var items = Items(new ItemDefinition(Boots, "Boots", "Boots", ItemCategory.Equipment, ItemRarity.Common,
+                    equipment: new EquipmentBlock(FeetKind, durability: 600, WearRule.PerHazardTick,
+                        new StatModifier(StatKind.HazardResistance, ModifierOp.Add, 0.2f))));
+                return new Both(items, slots);
+            }
+            catch
+            {
+                slots.Dispose();
+                throw;
+            }
         }
 
         public const EquipmentSlot Feet = (EquipmentSlot)5;
@@ -39,22 +47,30 @@ namespace Simpiens.Testing.Economy
 
         /// <summary>
         /// The skills' proof (K9.6): a new kind of salvage, glowcaps (a resource of a group no skill harvests yet, fungi), and
-        /// Mycology, skill 8, the harvest of fungi, which the diligent lean toward. Both catalogues, until disposed.
+        /// Mycology, skill 10, the harvest of fungi, which the diligent lean toward. Both catalogues, until disposed.
         /// </summary>
         public static IDisposable MycologyAndGlowcaps()
         {
             var items = Items(new ItemDefinition(Glowcap, "Glowcap", "Glowcap", ItemCategory.Resource | Fungi, ItemRarity.Common));
-            var skills = Skills(new Simpiens.Simulation.Skills.SkillDefinition(Mycology, "Mycology", "Mycology", Simpiens.Simulation.Skills.SkillUse.Harvest)
+            try
             {
-                Harvests = Fungi,
-                Lean = Simpiens.Simulation.Skills.SkillLean.Diligent,
-                Practitioner = "mycologist",
-                Order = 7
-            });
-            return new Both(items, skills);
+                var skills = Skills(new Simpiens.Simulation.Skills.SkillDefinition(Mycology, "Mycology", "Mycology", Simpiens.Simulation.Skills.SkillUse.Harvest)
+                {
+                    Harvests = Fungi,
+                    Lean = Simpiens.Simulation.Skills.SkillLean.Diligent,
+                    Practitioner = "mycologist",
+                    Order = 9
+                });
+                return new Both(items, skills);
+            }
+            catch
+            {
+                items.Dispose();
+                throw;
+            }
         }
 
-        public const Simpiens.Simulation.Skills.Skill Mycology = (Simpiens.Simulation.Skills.Skill)9; // after Leadership (8, Epic 11, S5.1)
+        public const Simpiens.Simulation.Skills.Skill Mycology = (Simpiens.Simulation.Skills.Skill)10; // after Scouting (9, Epic 12, D2.3)
         public const ItemCategory Fungi = (ItemCategory)(1u << 20);
         public const ItemType Glowcap = (ItemType)219;
 

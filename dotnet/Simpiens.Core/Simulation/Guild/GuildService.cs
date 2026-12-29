@@ -25,6 +25,8 @@ namespace Simpiens.Simulation.Guild
         // The map, for expeditions (Epic 10 G5)
         bool TryGetSector(byte sectorId, out SectorDefinition sector);
         bool IsSectorCharted(byte sectorId);
+        /// <summary>Marks <paramref name="sectorId"/> explored and charts any lairs inside it (Epic 12, D2.3, Q6).</summary>
+        bool ChartSector(byte sectorId, EntityId by) => false;
         /// <summary>The map's resource nodes in a sector, ready or dormant, by id.</summary>
         void NodesIn(byte sectorId, List<EntityId> into);
         bool TryGetResource(EntityId resourceId, out ResourceData resource);
@@ -345,6 +347,70 @@ namespace Simpiens.Simulation.Guild
                 party.GroupId = saved.GroupId;
                 party.Record = saved.Expedition;
                 if (saved.Members != null) party.Roster.AddRange(saved.Members);
+            }
+        }
+
+        /// <summary>
+        /// Re-establishes the player's guild, descending member contracts (assigned fresh barracks bunks on the new floor),
+        /// cooldowns, and formed parties (with active expeditions cleared) after relocating floors (Epic 12, D1.4).
+        /// </summary>
+        public void RestoreForDescent(IGuildHost host, GuildSave save, Vec2 stallPosition)
+        {
+            ClearState();
+            if (save == null) return;
+            var tuning = Tuning(host);
+            var groups = host?.Groups;
+
+            if (save.Members != null && save.Members.Length > 0)
+            {
+                if (groups != null)
+                {
+                    _groupId = groups.CreateGroup(GroupType.FactionGuild, WorldRegistry.PlayerEntityId, stallPosition, initialCohesion: 100);
+                }
+                for (int i = 0; i < save.Members.Length; i++)
+                {
+                    var old = save.Members[i];
+                    if (host == null || !host.TryGetCrawler(old.CrawlerId, out var crawler) || crawler == null) continue;
+                    if (groups != null && _groupId != 0)
+                    {
+                        groups.AddMember(_groupId, old.CrawlerId, RoleRank.Follower, tuning.InitialAllegiance);
+                        crawler.Memberships = groups.GetMemberships(old.CrawlerId);
+                    }
+                    _members.Add(new GuildContract(old.CrawlerId, old.Wage, old.JoinTick, old.UnpaidVisits, bunk: FreeBunk()));
+                }
+            }
+
+            if (save.Cooldowns != null)
+            {
+                for (int i = 0; i < save.Cooldowns.Length; i++) _cooldowns[save.Cooldowns[i].Id] = save.Cooldowns[i].Tick;
+            }
+
+            if (save.Parties == null) return;
+            for (int i = 0; i < save.Parties.Length; i++)
+            {
+                var savedParty = save.Parties[i];
+                if (savedParty == null || savedParty.Slot < 1 || savedParty.Slot > _parties.Length) continue;
+                var party = _parties[savedParty.Slot - 1];
+                var members = savedParty.Members;
+                if (members == null || members.Length == 0) continue;
+
+                byte partyGroupId = 0;
+                for (int m = 0; m < members.Length; m++)
+                {
+                    var id = members[m].CrawlerId;
+                    if (!IsMember(id) || host == null || !host.TryGetCrawler(id, out var crawler) || crawler == null) continue;
+                    if (partyGroupId == 0 && groups != null)
+                    {
+                        partyGroupId = groups.CreateGroup(GroupType.TemporaryParty, WorldRegistry.PlayerEntityId, stallPosition, initialCohesion: 100, parentGroupId: _groupId);
+                        party.GroupId = partyGroupId;
+                    }
+                    if (groups != null && partyGroupId != 0)
+                    {
+                        groups.AddMember(partyGroupId, id, RoleRank.Follower, tuning.InitialAllegiance);
+                        crawler.Memberships = groups.GetMemberships(id);
+                    }
+                    party.Roster.Add(new ExpeditionMember(id, 0));
+                }
             }
         }
 

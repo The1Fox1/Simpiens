@@ -130,6 +130,7 @@ namespace Simpiens.Presentation.Art
         public const string FxFoulAir = "fx/hazard/foul-air";
         public const string FxFallingRock = "fx/hazard/falling-rock";
         public const string FxFlood = "fx/hazard/flood";
+        public const string FxBitingChill = "fx/hazard/biting-chill";
 
         /// <summary>The animation a hazard of <paramref name="kind"/> plays; none for no hazard.</summary>
         public static string Hazard(Simpiens.Simulation.World.HazardKind kind) => kind switch
@@ -137,6 +138,7 @@ namespace Simpiens.Presentation.Art
             Simpiens.Simulation.World.HazardKind.FoulAir => FxFoulAir,
             Simpiens.Simulation.World.HazardKind.FallingRock => FxFallingRock,
             Simpiens.Simulation.World.HazardKind.Flooding => FxFlood,
+            Simpiens.Simulation.World.HazardKind.BitingChill => FxBitingChill,
             _ => null
         };
         /// <summary>A shot in flight (Epic 10 Part 3, K8.4a): a crawler's stone or bolt, and a spinner's spit.</summary>
@@ -145,7 +147,7 @@ namespace Simpiens.Presentation.Art
         /// <summary>A boss's health bar (Epic 10 Part 3, K10.5b): the row's size is the bar's for a creature a crawler's size.</summary>
         public const string FxBar = "fx/bar";
         /// <summary>A guild member's role badge over its body (Epic 11, S5.8, D24): the front, the back, a carrier, a leader.</summary>
-        public const string BadgeFront = "badge/front", BadgeBack = "badge/back", BadgeCarrier = "badge/carrier", BadgeLeader = "badge/leader";
+        public const string BadgeFront = "badge/front", BadgeBack = "badge/back", BadgeCarrier = "badge/carrier", BadgeLeader = "badge/leader", BadgeScout = "badge/scout";
 
         /// <summary>A named creature's mark over it (Epic 11, S7.7, D37).</summary>
         public const string BadgeNamed = "badge/named";
@@ -161,6 +163,7 @@ namespace Simpiens.Presentation.Art
             Simpiens.Simulation.Skills.PartyRole.Back => BadgeBack,
             Simpiens.Simulation.Skills.PartyRole.Carrier => BadgeCarrier,
             Simpiens.Simulation.Skills.PartyRole.Leader => BadgeLeader,
+            Simpiens.Simulation.Skills.PartyRole.Scout => BadgeScout,
             _ => null
         };
 

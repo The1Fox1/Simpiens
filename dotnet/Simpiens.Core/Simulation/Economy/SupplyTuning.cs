@@ -145,6 +145,7 @@ namespace Simpiens.Simulation.Economy
             CaravanTerms.Supplies(ItemType.SmithingPrimer, stockCap: 1, wholesaleCost: 2, SupplyService.ManualSinkName),
             CaravanTerms.Supplies(ItemType.AlchemyPrimer, stockCap: 1, wholesaleCost: 2, SupplyService.ManualSinkName),
             CaravanTerms.Supplies(ItemType.MedicinePrimer, stockCap: 1, wholesaleCost: 2, SupplyService.ManualSinkName),
+            CaravanTerms.Supplies(ItemType.ScoutingPrimer, stockCap: 1, wholesaleCost: 2, SupplyService.ManualSinkName),
             // The tavern's menu (Epic LIFE-1 plan 2, T.3, D19): a visit's ale and stew, only while a tavern stands
             CaravanTerms.Supplies(ItemType.Ale, stockCap: 12, wholesaleCost: 2, SupplyService.TavernSinkName, Simpiens.Simulation.Items.StationKind.Bar,
                 replacedBy: Simpiens.Simulation.Items.StationKind.BrewBarrel), // the barrel's ale replaces it (Epic PLACES plan 2, T.6)
@@ -163,6 +164,15 @@ namespace Simpiens.Simulation.Economy
 
         /// <summary>The upkeep a visit and the working capital it leaves the stall, by default (Epic PLACES plan 3, F9).</summary>
         public const ushort UpkeepDefault = 50, WorkingCapitalDefault = 80;
+
+        /// <summary>Scaled caravan and upkeep terms for Floor 2: The Sunken Galleries (Epic 12, D2.1, Q5).</summary>
+        public static SupplyTuning Floor2 => Default
+            .With(CaravanTerms.Supplies(ItemType.Ration, stockCap: 50, wholesaleCost: 4, SupplyService.CaravanSinkName))
+            .With(CaravanTerms.Exports(ItemType.DarkstoneOre, quota: 16, marketPrice: 14, keep: 4))
+            .With(CaravanTerms.Exports(ItemType.PaleMoss, quota: 12, marketPrice: 15, keep: 6))
+            .With(CaravanTerms.Exports(ItemType.Glowstone, quota: 2, marketPrice: 80, keep: 3))
+            .With(CaravanTerms.Exports(ItemType.WardenCore, quota: 1, marketPrice: 280))
+            .WithUpkeep(upkeepPerVisit: 85, workingCapital: 100);
 
         /// <summary>The most gold the caravan can pay a stall for its exports in one visit.</summary>
         public uint MaxSalvagePaymentPerVisit

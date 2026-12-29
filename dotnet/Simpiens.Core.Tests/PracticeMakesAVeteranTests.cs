@@ -124,7 +124,7 @@ namespace Simpiens.Core.Tests
         /// outpost's history, and seed 20261010's moment no longer came.
         /// Seed 2 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 1's moment no longer came.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(5); // 1 until re-picked at Epic PLACES plan 4's M.1: tavern beauty moved its moment; 2 before
+        private static readonly ulong Seed = ScenarioSeed.Or(7); // 5 until Epic 12 D2.3 (Skill.Scouting shifted draws: 12/23 pass; seed 7 melee t24857, mining t15829, smith t33337, 0 deaths, days hold); 1 until PLACES plan 4 M.1; 2 before
 
         private const long Horizon = 7 * DayClock.TicksPerDay;
 

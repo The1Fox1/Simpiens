@@ -23,7 +23,7 @@ namespace Simpiens.Core.Tests
         private const long Horizon = 3 * DayClock.TicksPerDay;
 
         /// <summary>The seed (plan 3's M.1 measures it): its innkeeper takes its takings within three days.</summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(3); // 5 until re-picked at Epic LIFE-2 Plan 2 (L5 live gifting moved server hire timing; seeds 3, 4, 7, 9, 424242 pass)
+        private static readonly ulong Seed = ScenarioSeed.Or(1); // 3 until Epic 12 D2.3 (Skill.Scouting shifted draws; seed 1 passes cleanly)
 
         [Fact]
         public void AnInnkeepersEvening()

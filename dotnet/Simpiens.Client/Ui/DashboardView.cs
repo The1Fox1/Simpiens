@@ -65,12 +65,12 @@ namespace Simpiens.Client.Ui
             Guild.MembersTab.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick);
             Guild.ExpeditionsTab.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick);
             ui.Root.Children.Add(Guild.Window.Veil);
-            Stations = new StationWindow(model.Stations, icons, model.Context.Simulation?.Workshops?.Count ?? 0, MostRecipes(), portraits);
+            Stations = new StationWindow(model.Stations, icons, MostStations(model), MostRecipes(), portraits);
             Stations.FindOnMap = FindOnMap;
             Stations.PlaySound = id => PlaySound?.Invoke(id);
             Stations.Window.CloseButton.Click += (_, _) => { Model.Stations.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
             ui.Root.Children.Add(Stations.Window.Veil);
-            Buildings = new BuildingWindow(model.Buildings, model.Context.Sectors?.Map?.Buildings.Count ?? 0, MostDecorSlots(model), portraits);
+            Buildings = new BuildingWindow(model.Buildings, MostBuildings(model), MostDecorSlots(model), portraits);
             Buildings.FindOnMap = FindOnMap;
             Buildings.OpenStation = s => { Model.OpenStation(s); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen); };
             Buildings.Window.CloseButton.Click += (_, _) => { Model.Buildings.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
@@ -98,6 +98,8 @@ namespace Simpiens.Client.Ui
             ui.Root.Children.Add(Header.Root);
             ui.Root.Children.Add(Header.Status);
             ui.Root.Children.Add(Header.CrisisBanner);
+            ui.Root.Children.Add(Header.DescentBanner.Visual);
+            Header.DescentRequested += () => { Model.RequestDescentModal(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen); };
             Merchant.Window.Motion = motion;
             Bounties.Window.Motion = motion;
             Guild.Window.Motion = motion;
@@ -125,11 +127,39 @@ namespace Simpiens.Client.Ui
         /// <summary>The building window (Epic PLACES plan 4, W.3, D11).</summary>
         public BuildingWindow Buildings { get; }
 
-        /// <summary>The most decor slots any building on the current map holds: the window's rows, built once.</summary>
+        /// <summary>The most stations any floor holds: the window's rows, built once (Epic 12, D3.1).</summary>
+        private static int MostStations(DashboardModel model)
+        {
+            int most = model.Context.Simulation?.Workshops?.Count ?? 0;
+            var floors = Simpiens.Simulation.World.FloorCatalog.All;
+            for (int i = 0; i < floors.Count; i++)
+                most = System.Math.Max(most, floors[i].Map.Stations.Count);
+            return most;
+        }
+
+        /// <summary>The most buildings any floor holds: the window's rows, built once (Epic 12, D3.1).</summary>
+        private static int MostBuildings(DashboardModel model)
+        {
+            int most = model.Context.Sectors?.Map?.Buildings.Count ?? 0;
+            var floors = Simpiens.Simulation.World.FloorCatalog.All;
+            for (int i = 0; i < floors.Count; i++)
+                most = System.Math.Max(most, floors[i].Map.Buildings.Count);
+            return most;
+        }
+
+        /// <summary>The most decor slots any building on any floor holds: the window's rows, built once.</summary>
         private static int MostDecorSlots(DashboardModel model)
         {
-            var map = model.Context.Sectors?.Map;
-            if (map == null || map.DecorSlots.Count == 0) return 6;
+            int most = MaxDecorSlotsOn(model.Context.Sectors?.Map);
+            var floors = Simpiens.Simulation.World.FloorCatalog.All;
+            for (int i = 0; i < floors.Count; i++)
+                most = System.Math.Max(most, MaxDecorSlotsOn(floors[i].Map));
+            return System.Math.Max(1, most);
+        }
+
+        private static int MaxDecorSlotsOn(Simpiens.Simulation.World.MapDefinition map)
+        {
+            if (map == null || map.DecorSlots.Count == 0) return 0;
             var counts = new int[map.Buildings.Count];
             int most = 0;
             for (int i = 0; i < map.DecorSlots.Count; i++)
@@ -137,7 +167,7 @@ namespace Simpiens.Client.Ui
                 int b = map.DecorSlots[i].Building;
                 if ((uint)b < (uint)counts.Length && ++counts[b] > most) most = counts[b];
             }
-            return System.Math.Max(1, most);
+            return most;
         }
 
         /// <summary>A crawler's technique tree (Epic 11, S4.11, D25).</summary>
@@ -192,6 +222,7 @@ namespace Simpiens.Client.Ui
             Header.Root.Visible = false;
             Header.Status.Visible = false;
             Header.CrisisBanner.Visible = false;
+            Header.DescentBanner.Visual.Visible = false;
             Objectives.Root.Visible = false;
             Panels.IsShown = false;
             Merchant.Window.IsShown = false;

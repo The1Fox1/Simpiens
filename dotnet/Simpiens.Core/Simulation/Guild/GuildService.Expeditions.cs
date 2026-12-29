@@ -219,7 +219,8 @@ namespace Simpiens.Simulation.Guild
             }
 
             bool clear = order.Kind == ExpeditionKind.Clear;
-            var haul = clear ? ClearHaul(host, order.LairIndex) : SectorYield(host, order.TargetSectorId);
+            bool scout = order.Kind == ExpeditionKind.Scout;
+            var haul = clear ? ClearHaul(host, order.LairIndex) : scout ? ItemType.None : SectorYield(host, order.TargetSectorId);
             party.Record = new ExpeditionRecord
             {
                 DispatchTick = tick,
@@ -227,7 +228,7 @@ namespace Simpiens.Simulation.Guild
                 PartyGroupId = party.GroupId,
                 TargetSectorId = clear ? (byte)host.GetSectorForPosition(host.Lairs[order.LairIndex].Definition.Position) : order.TargetSectorId,
                 HaulItem = haul,
-                Goal = order.Goal,
+                Goal = scout ? (byte)1 : order.Goal,
                 Rule = order.Rule,
                 Stage = ExpeditionStage.Muster,
                 Draughts = order.Draughts,
@@ -407,8 +408,27 @@ namespace Simpiens.Simulation.Guild
                     break;
 
                 case ExpeditionStage.Work:
+                    if (party.Record.IsScout)
+                    {
+                        // A guild Scout order surveys the sector faster with higher Scouting skill (Epic 12, D2.3, Q6)
+                        float bestScale = 1f;
+                        for (int i = 0; i < roster.Count; i++)
+                        {
+                            if (!roster[i].IsWithParty || !host.TryGetCrawler(roster[i].CrawlerId, out var c)) continue;
+                            float s = Simpiens.Simulation.Skills.CrawlerSkills.ScoutSurveyDurationScale(c);
+                            if (s < bestScale) bestScale = s;
+                        }
+                        float baseSeconds = (host.Economy ?? EconomyTuning.Default).Day.Actions.SurveySeconds;
+                        uint surveyTicks = (uint)Math.Max(20f, baseSeconds * 10f * bestScale);
+                        if (ShouldTurnBack(host, party, tuning)) TurnBack(host, party, tick);
+                        else if (elapsed >= surveyTicks)
+                        {
+                            party.Record.Cleared = true;
+                            SetStage(host, party, ExpeditionStage.Return, tick);
+                        }
+                    }
                     // The goal met or the nodes spent, the party goes home as ordered; short of them, the retreat rule turns it back
-                    if (party.Gathered(host) >= party.Record.Goal || !FindReadyNodes(host, party)) SetStage(host, party, ExpeditionStage.Return, tick);
+                    else if (party.Gathered(host) >= party.Record.Goal || !FindReadyNodes(host, party)) SetStage(host, party, ExpeditionStage.Return, tick);
                     else if (ShouldTurnBack(host, party, tuning)) TurnBack(host, party, tick);
                     else if (elapsed >= tuning.WorkTicks) SetStage(host, party, ExpeditionStage.Return, tick);
                     break;
@@ -434,18 +454,21 @@ namespace Simpiens.Simulation.Guild
             var roster = party.Roster;
             var item = party.Record.HaulItem;
             int haul = 0;
-            for (int i = 0; i < roster.Count; i++)
+            if (!party.Record.IsScout && item != ItemType.None)
             {
-                var member = roster[i];
-                if (!member.IsWithParty || !host.TryGetCrawler(member.CrawlerId, out var crawler) || crawler.Inventory == null) continue;
-                if (Vec2.Distance(crawler.Position, home) > tuning.MusterRadius) continue; // not home: it keeps what it carries
-                int gathered = crawler.Inventory.GetItemCount(item) - member.CarriedAtDispatch;
-                if (gathered <= 0 || !crawler.Inventory.TryRemoveItem(item, gathered)) continue;
-                haul += gathered;
-                crawler.Activity.RecordGuildDelivery(tick);
+                for (int i = 0; i < roster.Count; i++)
+                {
+                    var member = roster[i];
+                    if (!member.IsWithParty || !host.TryGetCrawler(member.CrawlerId, out var crawler) || crawler.Inventory == null) continue;
+                    if (Vec2.Distance(crawler.Position, home) > tuning.MusterRadius) continue; // not home: it keeps what it carries
+                    int gathered = crawler.Inventory.GetItemCount(item) - member.CarriedAtDispatch;
+                    if (gathered <= 0 || !crawler.Inventory.TryRemoveItem(item, gathered)) continue;
+                    haul += gathered;
+                    crawler.Activity.RecordGuildDelivery(tick);
+                }
             }
 
-            if (host.ActiveStalls.Count > 0)
+            if (host.ActiveStalls.Count > 0 && !party.Record.IsScout && item != ItemType.None)
             {
                 var stall = host.ActiveStalls[0];
                 if (haul > 0) stall = stall.WithStock(item, (ushort)Math.Min(ushort.MaxValue, stall.StockOf(item) + haul));
@@ -480,7 +503,20 @@ namespace Simpiens.Simulation.Guild
                 host.UpdateStall(stall);
             }
 
-            for (int i = 0; i < roster.Count && (haul > 0 || party.Record.Cleared); i++) // a cleared lair is a clear's haul (Epic 10 Part 3, D43)
+            if (party.Record.IsScout && party.Record.Cleared)
+            {
+                // Chart the surveyed sector & reveal any lairs inside it, and practise Scouting for every returning member
+                var reporter = party.FirstWithParty();
+                host.ChartSector(party.Record.TargetSectorId, reporter);
+                for (int i = 0; i < roster.Count; i++)
+                {
+                    if (!roster[i].IsWithParty || !host.TryGetCrawler(roster[i].CrawlerId, out var crawler)) continue;
+                    host.Practise(crawler, Simpiens.Simulation.Skills.SkillWork.Scout(), Simpiens.Simulation.Skills.SkillRules.ScoutPractice,
+                        Simpiens.Simulation.Skills.PracticeSource.WorkAt(Simpiens.Simulation.Skills.SkillRules.GatherChallenge));
+                }
+            }
+
+            for (int i = 0; i < roster.Count && (haul > 0 || party.Record.Cleared); i++) // a cleared lair or scout survey is a haul (Epic 10 Part 3, D43; Epic 12, D2.3)
             {
                 var member = roster[i];
                 if (!member.IsWithParty || !host.TryGetCrawler(member.CrawlerId, out var crawler)) continue;
@@ -627,7 +663,7 @@ namespace Simpiens.Simulation.Guild
         {
             party.Record.Stage = stage;
             party.Record.StageTick = tick;
-            if (stage == ExpeditionStage.Work) ClaimNodes(host, party);
+            if (stage == ExpeditionStage.Work && !party.Record.IsScout) ClaimNodes(host, party);
             Direct(host, party);
         }
 

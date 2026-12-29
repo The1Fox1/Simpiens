@@ -103,7 +103,7 @@ namespace Simpiens.Core.Tests
         /// outpost's history, and seed 12's moment no longer came.
         /// Seed 5 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 424242's moment no longer came.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(8); // 2 until re-picked at Epic PLACES plan 4 (The Winding Delve); 4 until plan 4's M.1: tavern beauty moved its moment; 6 at plan 3's M.1; 11 before; 5 until plan 2's M.4
+        private static readonly ulong Seed = ScenarioSeed.Or(7); // 8 until Epic 12 D2.3 (Skill.Scouting shifted draws: 6/23 worn with days held; seed 7 Hollis made the Ashen Answer day 5, worn t48552, days hold)
 
         [Fact]
         public void AMasterpieceHasAMaker()

@@ -27,6 +27,7 @@ namespace Simpiens.Hosting
         private readonly byte _shifts;
         private readonly ushort _wage;
         private readonly uint _reserve;
+        private readonly int _maxStock;
         private readonly List<EntityId> _hired = new List<EntityId>(2);
         private readonly List<ItemType> _also = new List<ItemType>(2);
         private readonly List<int> _keep = new List<int>(2);
@@ -35,9 +36,11 @@ namespace Simpiens.Hosting
         /// <param name="shifts">The blocks the artisan works (<see cref="ShiftBlocks"/>).</param>
         /// <param name="wage">The wage it offers; the session's default wage when 0.</param>
         /// <param name="reserve">Gold it keeps in the treasury (Epic 10 Part 2, W6): it builds only when the stall holds the cost and this besides.</param>
-        public WorkshopPlayer(LocalSimulation sim, StationKind kind, ItemType make, ushort batch = 2, byte shifts = ShiftBlocks.DayShift, ushort wage = 0, uint reserve = 0)
+        /// <param name="maxStock">Optional shelf stock cap for the primary make (0 = unlimited).</param>
+        public WorkshopPlayer(LocalSimulation sim, StationKind kind, ItemType make, ushort batch = 2, byte shifts = ShiftBlocks.DayShift, ushort wage = 0, uint reserve = 0, int maxStock = 0)
         {
             _reserve = reserve;
+            _maxStock = maxStock;
             _sim = sim;
             _commands = (IPlayerInterventionService)sim.Services.GetService(typeof(IPlayerInterventionService));
             _kind = kind;
@@ -168,6 +171,7 @@ namespace Simpiens.Hosting
                 AlsoOrders++;
                 return;
             }
+            if (_maxStock > 0 && _sim.Simulation.ActiveStalls.Count > 0 && _sim.Simulation.ActiveStalls[0].SellStockOf(_make) >= _maxStock) return;
             if (WorkshopRules.CheckOrder(workshops, index, _make, _batch) == WorkshopRules.Check.Ok)
             {
                 _commands.QueueInfluence(InfluenceEvent.CreateOrderStation(SourceId, (byte)index, _make, _batch));

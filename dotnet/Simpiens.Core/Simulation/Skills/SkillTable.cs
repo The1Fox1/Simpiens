@@ -19,7 +19,8 @@ namespace Simpiens.Simulation.Skills
         Smithing = 5,
         Alchemy = 6,
         Medicine = 7,
-        Leadership = 8
+        Leadership = 8,
+        Scouting = 9
     }
 
     /// <summary>The kind of work that practises a skill and that the skill makes better (K9.1): each row of the table names one.</summary>
@@ -37,7 +38,9 @@ namespace Simpiens.Simulation.Skills
         /// <summary>Tending the fallen: a rescue is practice; carrying faster, and a medicine given heals more.</summary>
         Tend = 5,
         /// <summary>Leading a party (Epic 11, S5.1, D19): each mate brought home is practice; the party holds longer under its retreat rule.</summary>
-        Lead = 6
+        Lead = 6,
+        /// <summary>Scouting uncharted sectors (Epic 12, D2.3, Q6): surveys faster, harder to spot, and safer in hazards while scouting.</summary>
+        Scout = 7
     }
 
     /// <summary>Which way a personality leans a skill's draw as a starting talent (Q19: "the bold lean toward melee").</summary>
@@ -200,7 +203,9 @@ namespace Simpiens.Simulation.Skills
             new SkillDefinition(Skill.Medicine, "Medicine", "Medicine", SkillUse.Tend) { Lean = SkillLean.Sociable, Practitioner = "medic", Order = 6,
                 Voice = new SkillVoice("{0}'s hands are steadier", "{0}'s mending has won a name", "{0}, who mends wounds, made one: first blood", "I'd rather mend than make wounds.") },
             new SkillDefinition(Skill.Leadership, "Leadership", "Leadership", SkillUse.Lead) { Lean = SkillLean.Loyal, Practitioner = "captain", Order = 7,
-                Voice = new SkillVoice("{0}'s voice carries further", "{0}'s command has won a name", "{0} led from the front, and drew first blood", "Stay behind me. All of you.") }
+                Voice = new SkillVoice("{0}'s voice carries further", "{0}'s command has won a name", "{0} led from the front, and drew first blood", "Stay behind me. All of you.") },
+            new SkillDefinition(Skill.Scouting, "Scouting", "Scouting", SkillUse.Scout) { Lean = SkillLean.Cautious, Practitioner = "scout", Order = 8,
+                Voice = new SkillVoice("{0}'s eye reads the dark better", "{0}'s tread has won a name", "{0}, who maps the deep, drew first blood", "Saw it coming from the doorway.") }
         };
 
         /// <summary>

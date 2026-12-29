@@ -10,7 +10,7 @@ namespace Simpiens.Simulation.Creatures
     /// </summary>
     public static class CreatureLoot
     {
-        public const ushort Rat = 1, Beetle = 2, Spinner = 3, Matriarch = 4, Gatekeeper = 5;
+        public const ushort Rat = 1, Beetle = 2, Spinner = 3, Matriarch = 4, Gatekeeper = 5, CryptStalker = 6, ObsidianGolem = 7, WardenOfTheDeep = 8;
 
         /// <summary>The most stacks a kill drops.</summary>
         public const int MaxDrops = 4;
@@ -39,6 +39,21 @@ namespace Simpiens.Simulation.Creatures
                 LootEntry.ItemDrop(ItemType.FangKnife)),
             LootTable.EveryEntry(Gatekeeper, "gatekeeper",
                 LootEntry.ItemDrop(ItemType.KeeperStone),
-                LootEntry.ItemDrop(ItemType.StoneheartCoat)));
+                LootEntry.ItemDrop(ItemType.StoneheartCoat)),
+            // Floor 2 creatures & final boss (Epic 12, D2.2, Q5)
+            new LootTable(CryptStalker, "crypt-stalker", 1, 2,
+                LootEntry.ItemDrop(ItemType.Hide, 1, 2, weight: 45),
+                LootEntry.ItemDrop(ItemType.PaleMoss, 1, 1, weight: 30),
+                LootEntry.ItemDrop(ItemType.DarkstoneOre, 1, 1, weight: 20),
+                LootEntry.Nothing(5)),
+            new LootTable(ObsidianGolem, "obsidian-golem", 1, 2,
+                LootEntry.ItemDrop(ItemType.DarkstoneOre, 1, 2, weight: 55),
+                LootEntry.ItemDrop(ItemType.Chitin, 1, 1, weight: 25),
+                LootEntry.ItemDrop(ItemType.Glowstone, 1, 1, weight: 15),
+                LootEntry.Nothing(5)),
+            LootTable.EveryEntry(WardenOfTheDeep, "warden-of-the-deep",
+                LootEntry.ItemDrop(ItemType.WardenCore),
+                LootEntry.ItemDrop(ItemType.DarkstoneBlade),
+                LootEntry.ItemDrop(ItemType.DarkstonePlate)));
     }
 }

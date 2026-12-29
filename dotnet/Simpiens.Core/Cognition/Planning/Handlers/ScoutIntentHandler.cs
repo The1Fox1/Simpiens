@@ -45,13 +45,16 @@ namespace Simpiens.Cognition.Planning.Handlers
             bool atSurveyPoint = bounty.TargetLocation == default || Vec2.Distance(node.Position, bounty.TargetLocation) <= SurveyRadius;
             if (inSector && (!hasRoute || atSurveyPoint))
             {
-                // The survey takes its time where the scout stands (D22)
-                if (StillWorking(node, state, context, context.Economy.Day.Actions.SurveySeconds)) return IntentResult.InProgress;
+                // The survey takes its time where the scout stands (D22), faster with Scouting skill (Epic 12, D2.3)
+                float surveySeconds = context.Economy.Day.Actions.SurveySeconds * Simpiens.Simulation.Skills.CrawlerSkills.ScoutSurveyDurationScale(agent);
+                if (StillWorking(node, state, context, surveySeconds)) return IntentResult.InProgress;
                 if (agent != null)
                 {
                     agent.ScoutReportBountyId = scout.BountyId;
                     agent.ScoutReportTick = context.CurrentTick;
                     agent.VisualState = AgentVisualState.Idle;
+                    context.Practise(agent, Simpiens.Simulation.Skills.SkillWork.Scout(), Simpiens.Simulation.Skills.SkillRules.ScoutPractice,
+                        Simpiens.Simulation.Skills.PracticeSource.WorkAt(Simpiens.Simulation.Skills.SkillRules.GatherChallenge));
                 }
                 SimLog.Economy.ZLogInformation($"{SimLog.Agent(node.Id)} scouted sector {scout.TargetSectorId} for bounty #{scout.BountyId} at {node.Position}");
                 return IntentResult.Success;
@@ -69,11 +72,14 @@ namespace Simpiens.Cognition.Planning.Handlers
                 // Path exhausted: one final sector check, otherwise the route never reached the sector
                 if (context.GetSectorForPosition(node.Position) == scout.TargetSectorId)
                 {
-                    if (StillWorking(node, state, context, context.Economy.Day.Actions.SurveySeconds)) return IntentResult.InProgress;
+                    float surveySeconds = context.Economy.Day.Actions.SurveySeconds * Simpiens.Simulation.Skills.CrawlerSkills.ScoutSurveyDurationScale(agent);
+                    if (StillWorking(node, state, context, surveySeconds)) return IntentResult.InProgress;
                     if (agent != null)
                     {
                         agent.ScoutReportBountyId = scout.BountyId;
                         agent.ScoutReportTick = context.CurrentTick;
+                        context.Practise(agent, Simpiens.Simulation.Skills.SkillWork.Scout(), Simpiens.Simulation.Skills.SkillRules.ScoutPractice,
+                            Simpiens.Simulation.Skills.PracticeSource.WorkAt(Simpiens.Simulation.Skills.SkillRules.GatherChallenge));
                     }
                     SimLog.Economy.ZLogInformation($"{SimLog.Agent(node.Id)} scouted sector {scout.TargetSectorId} for bounty #{scout.BountyId} at {node.Position}");
                     return IntentResult.Success;

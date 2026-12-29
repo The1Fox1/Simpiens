@@ -57,6 +57,7 @@ namespace Simpiens.Simulation
             var decor = new Simpiens.Simulation.Persistence.DecorSave();
             Decor.CaptureTo(decor);
             save.Decor = decor; // Epic PLACES plan 4, E.5
+            save.RunStats = RunStats.Capture(); // Epic 12, D1.2 (format 20)
         }
 
         /// <summary>
@@ -83,10 +84,12 @@ namespace Simpiens.Simulation
                 for (int i = 0; i < world.Harvested.Length; i++) _harvested[world.Harvested[i].Item] = world.Harvested[i].Count;
             }
 
-            Seed = save.Header != null ? save.Header.Seed : SimulationSettings.DefaultSeed; // the techniques' picks (Epic 11, S4.2)
-            // The lairs and their creatures (Epic 10 Part 3, K2.4); a save from before fills them afresh
-            Creatures.Restore(this, world?.Creatures, save.Header != null ? save.Header.Seed : SimulationSettings.DefaultSeed);
-            Piles.Restore(this, world?.Piles, save.Header != null ? save.Header.Seed : SimulationSettings.DefaultSeed); // K4.1
+            ulong baseSeed = save.Header != null ? save.Header.Seed : SimulationSettings.DefaultSeed;
+            Seed = baseSeed; // the techniques' picks (Epic 11, S4.2)
+            // The lairs and their creatures (Epic 10 Part 3, K2.4), salted by floor index (Epic 12, D1.2)
+            ulong floorSeed = Simpiens.Simulation.World.FloorCatalog.SeedForFloor(baseSeed, FloorIndex);
+            Creatures.Restore(this, world?.Creatures, floorSeed);
+            Piles.Restore(this, world?.Piles, floorSeed); // K4.1
             _economyLedger?.RestoreGroundGold(Piles.TotalGold); // gold on the ground, derived from the piles (K5.4b)
             WorldFlags = (Simpiens.Simulation.World.WorldFlags)(world?.Flags ?? 0UL); // the gate's breach (K10.4)
 
@@ -95,6 +98,7 @@ namespace Simpiens.Simulation
             Workshops.RestoreFrom(save.Workshops);
             Businesses.RestoreFrom(save.Businesses);
             Decor.RestoreFrom(save.Decor); // Epic PLACES plan 4, E.5
+            RunStats.Restore(save.RunStats); // Epic 12, D1.2 (format 20)
             if (save.Chronicle != null) _chronicleService?.RestoreFrom(save.Chronicle);
         }
 
@@ -148,6 +152,11 @@ namespace Simpiens.Simulation
         {
             SessionEpoch++;
             WorldFlags = Simpiens.Simulation.World.WorldFlags.None; // a new session: nothing has happened yet (K10.4)
+            FloorIndex = 1;
+            IsFinalFloor = false;
+            _descentRequested = false;
+            _descentStoryShare = null;
+            RunStats.Reset();
 
             // Decisions in flight belong to the old session: wait for them, release their snapshots, drop them
             Cognition.Reset();

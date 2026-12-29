@@ -63,6 +63,9 @@ namespace Simpiens.Simulation.Skills
         /// <summary>A fallen crawler carried out of danger, or stood up with a medicine.</summary>
         public const int RescueExperience = 100;
 
+        /// <summary>A sector surveyed solo or on a guild scout order (Epic 12, D2.3, Q6).</summary>
+        public const int ScoutPractice = 40;
+
         // --- Practice by challenge (Epic 11, S1.3, Q8, D5) ---
 
         /// <summary>
@@ -246,6 +249,24 @@ namespace Simpiens.Simulation.Skills
         public static void RaiseAtLeast(ref SkillSet skills, Skill skill, byte minLevel)
         {
             if (skills.Level(skill) < minLevel) skills.Set(skill, minLevel);
+        }
+
+        /// <summary>Raises a crawler's strongest learned skill by <paramref name="bonus"/> levels, clamped to <see cref="MaxLevel"/> (Epic 12, D1.4).</summary>
+        public static void BoostPrimarySkill(ref SkillSet skills, int bonus)
+        {
+            if (bonus <= 0) return;
+            Skill first = CallingRules.BestSkill(skills);
+            if (first != Skill.None)
+            {
+                RaiseAtLeast(ref skills, first, (byte)System.Math.Min(MaxLevel, skills.Level(first) + bonus));
+            }
+        }
+
+        /// <summary>Returns a crawler's strongest learned skill level and outputs which skill it is (Epic 12, D1.3).</summary>
+        public static int BestLearnedLevel(in SkillSet skills, out Skill bestSkill)
+        {
+            bestSkill = CallingRules.BestSkill(skills);
+            return bestSkill != Skill.None ? skills.Level(bestSkill) : 0;
         }
 
         private static int Clamp(int level) => level < 0 ? 0 : level > MaxLevel ? MaxLevel : level;

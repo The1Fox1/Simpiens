@@ -47,8 +47,15 @@ namespace Simpiens.Simulation
         /// <summary>The lairs and their creatures (Epic 10 Part 3, K2).</summary>
         Simpiens.Simulation.Creatures.CreatureService Creatures { get; }
 
-        /// <summary>What has happened to the world that stays happened (Epic 10 Part 3, K10.4): the gate's breach.</summary>
+        /// <summary>What has happened to the world that stays happened (Epic 10 Part 3, K10.4): the gate's breach and victory.</summary>
         Simpiens.Simulation.World.WorldFlags WorldFlags { get; }
+
+        /// <summary>Lifetime run statistics, slain legends, and floor milestones (Epic 12, D1.2, Q7).</summary>
+        Simpiens.Simulation.Descent.RunStatsTracker RunStats { get; }
+
+        /// <summary>Active floor depth (1-based) and whether breaching its gate triggers campaign victory (Epic 12, D1.1).</summary>
+        int FloorIndex { get; set; }
+        bool IsFinalFloor { get; set; }
 
         /// <summary>The items on the ground (Epic 10 Part 3, K4.1).</summary>
         Simpiens.Simulation.Loot.PileService Piles { get; }
