@@ -22,6 +22,7 @@ namespace Simpiens.Core.Tests
             ["Simpiens.Core/Simulation/Creatures/CreatureLoot.cs"] = "the creatures' loot tables: what each kind drops (Epic 10 Part 3, K4.2)",
             ["Simpiens.Core/Session/Layouts/Floor1Layout.cs"] = "the map: what each node yields",
             ["Simpiens.Core/Session/Layouts/Floor2Layout.cs"] = "the Floor 2 map: what each node yields",
+            ["Simpiens.Core/Simulation/World/FloorCatalog.cs"] = "the floors' catalog: each floor's header staple items (Epic 12, D3.1)",
             ["Simpiens.Core/Session/OutpostSession.cs"] = "the session: its seeded Gather bounty's item",
             ["Simpiens.Core/Simulation/Economy/EconomyTuning.cs"] = "the default economy: each item's base value and stall terms",
             ["Simpiens.Core/Simulation/Economy/SupplyTuning.cs"] = "the default caravan: what it exports and supplies",

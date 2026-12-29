@@ -19,6 +19,7 @@ namespace Simpiens.Presentation.Dashboard
         PostHuntBounty = 8,
         PostGatherBounty = 9,
         OpenSectorInLedger = 10,
+        PrepareDescent = 11,
     }
 
     public readonly struct ContextMenuAction
@@ -135,6 +136,19 @@ namespace Simpiens.Presentation.Dashboard
                 bool isFollowing = following && _dashboard.CaravanSelected;
                 _actions.Add(new ContextMenuAction(ContextActionKind.ToggleFollow, isFollowing ? "Stop following" : "Follow caravan", true, entity: picked));
                 _actions.Add(new ContextMenuAction(ContextActionKind.OpenMerchant, "Open merchant stall", true));
+                return true;
+            }
+
+            // 3c. Descent gate (Epic 12, D3.1)
+            if (map != null && GatePick.TryIndex(picked, map, out _))
+            {
+                Simpiens.Simulation.World.FloorDefinition next = null;
+                string refusal = null;
+                bool canDescend = _context.Host != null && _context.Host.CanDescend(out next, out refusal);
+                string label = canDescend ? "Prepare descent" : "Descent gate (sealed)";
+                string hint = canDescend ? $"Relocate to {next.DisplayName}" : (refusal ?? "Defeat the floor guardian first.");
+                Title = "Descent Gate";
+                _actions.Add(new ContextMenuAction(ContextActionKind.PrepareDescent, label, canDescend, entity: picked, hint: hint));
                 return true;
             }
 
@@ -284,6 +298,9 @@ namespace Simpiens.Presentation.Dashboard
                     return true;
                 case ContextActionKind.OpenBuilding:
                     _dashboard.OpenBuilding(action.Index);
+                    return true;
+                case ContextActionKind.PrepareDescent:
+                    _dashboard.RequestDescentModal();
                     return true;
                 case ContextActionKind.PostScoutBounty:
                     _dashboard.OpenBounties();

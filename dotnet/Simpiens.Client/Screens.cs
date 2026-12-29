@@ -138,6 +138,8 @@ namespace Simpiens.Client
                 Tooltips.Register(header.SpeedButtons[i].Visual, $"Run the world at {Simpiens.Presentation.Dashboard.HeaderModel.SpeedText(i)} ({i + 1})");
             Tooltips.Register(header.TabButton.Visual, "The map or the ledger (Tab / L)");
             Dashboard.MenuRequested += () => _game.OpenPauseMenu();
+            _game.Session.DashboardModel.DescentModalRequested += () => _game.OpenDescentModal();
+            _game.Session.DashboardModel.HallOfLegendsRequested += () => _game.OpenHallOfLegends();
             Dashboard.PlaySound = id => _game.Audio?.PlayUi(id);
             _game.World.PlaySound = id => _game.Audio?.PlayUi(id);
             Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Their dossier: drives, plan, bonds");
@@ -146,34 +148,79 @@ namespace Simpiens.Client
             _game.Ui.Root.Children.Add(Tooltips.Panel);
         }
 
-        private uint _breachEpoch = uint.MaxValue;
+        private uint _storyEpoch = uint.MaxValue;
         private bool _breachSeen;
+        private bool _victorySeen;
+        private int _lastFloorIndex;
+        private bool _pendingVictoryModal;
+
+        /// <summary>Seeds story tracking to the loaded frame so saves never replay Breach/Descent/Victory cutscenes or modals.</summary>
+        internal void SyncStoryState()
+        {
+            var frame = _game.Session?.Frames?.Current;
+            if (frame == null) return;
+            _storyEpoch = frame.Epoch;
+            _breachSeen = frame.GateBreached;
+            _victorySeen = frame.RunVictory;
+            _lastFloorIndex = frame.FloorIndex;
+            _pendingVictoryModal = false;
+        }
 
         /// <summary>
-        /// The breach's cutscene (Epic 10 Part 3, K10.5d), once: the first frame of a session (a new frames epoch, as after a
-        /// load) only notes whether the gate is breached, so a save loaded breached doesn't play it again; the frame that first
-        /// shows the breach after that plays it. True when it started.
+        /// Tracks Breach, Descent, and Run Victory transitions once per live event (Epic 10 K10.5d, Epic 12 D3.3).
+        /// Checks RunVictory before GateBreached so defeating Floor 2's Warden plays Victory, never Floor 1's Breach.
         /// </summary>
-        private bool WatchTheBreach()
+        private bool WatchStoryEvents()
         {
             var frame = _game.Session.Frames.Current;
             if (frame == null) return false;
-            if (frame.Epoch != _breachEpoch)
+            if (frame.Epoch != _storyEpoch)
             {
-                _breachEpoch = frame.Epoch;
+                bool initial = _storyEpoch == uint.MaxValue;
+                int prevFloor = _lastFloorIndex;
+                bool descended = !initial && prevFloor > 0 && frame.FloorIndex > prevFloor;
+                _storyEpoch = frame.Epoch;
                 _breachSeen = frame.GateBreached;
+                _victorySeen = frame.RunVictory;
+                _lastFloorIndex = frame.FloorIndex;
+                _pendingVictoryModal = false;
+                if (descended && _game.Options.StoryScenes)
+                {
+                    _game.PlayCutscene(Simpiens.Presentation.Cutscenes.StoryScenes.Descent);
+                    return true;
+                }
                 return false;
             }
-            if (_breachSeen || !frame.GateBreached) return false;
-            _breachSeen = true;
-            _game.PlayCutscene(Simpiens.Presentation.Cutscenes.StoryScenes.Breach);
-            return true;
+            if (!_victorySeen && frame.RunVictory)
+            {
+                _victorySeen = true;
+                _breachSeen = true;
+                _pendingVictoryModal = true;
+                if (_game.Options.StoryScenes)
+                {
+                    _game.PlayCutscene(Simpiens.Presentation.Cutscenes.StoryScenes.Victory);
+                    return true;
+                }
+            }
+            if (_pendingVictoryModal)
+            {
+                _pendingVictoryModal = false;
+                _game.OpenVictoryModal();
+                return false;
+            }
+            if (!_breachSeen && frame.GateBreached && _game.Options.StoryScenes)
+            {
+                _breachSeen = true;
+                _game.PlayCutscene(Simpiens.Presentation.Cutscenes.StoryScenes.Breach);
+                return true;
+            }
+            return false;
         }
 
         public void Update(float seconds, float cameraSeconds, bool active)
         {
             var ui = _game.Ui;
-            if (active && _game.Options.StoryScenes && WatchTheBreach()) return;
+            if (active && WatchStoryEvents()) return;
             PointerInput pointer = default;
             KeyInput keys = default;
             if (active)

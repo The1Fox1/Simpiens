@@ -194,6 +194,14 @@ namespace Simpiens.Client.Ui
             CrisisBanner.Y = Height + 6f;
             CrisisBanner.Visible = false;
 
+            // Clickable descent gate open banner centered under the header (Epic 12, D3.1)
+            DescentBanner = UiParts.PrimaryButton("Descent Gate Open - Prepare Descent", 320f, 26f, UiText.SmallBold);
+            DescentBanner.Visual.XUnits = GeneralUnitType.PixelsFromMiddle;
+            DescentBanner.Visual.XOrigin = HorizontalAlignment.Center;
+            DescentBanner.Visual.Y = Height + 6f;
+            DescentBanner.Visual.Visible = false;
+            DescentBanner.Click += (_, _) => DescentRequested?.Invoke();
+
             ShowSaveButtons(false);
         }
 
@@ -206,6 +214,12 @@ namespace Simpiens.Client.Ui
         public ContainerRuntime CrisisBanner { get; }
         public bool CrisisBannerShown => CrisisBanner.Visible;
         public string CrisisBannerText => _crisisBannerText.Text;
+
+        /// <summary>Clickable banner shown under the header once a floor's descent gate is breached (Epic 12, D3.1).</summary>
+        public Button DescentBanner { get; }
+        public bool DescentBannerShown => DescentBanner.Visual.Visible;
+        public string DescentBannerText => DescentBanner.Text;
+        public event System.Action DescentRequested;
 
         /// <summary>The gold's figure with its coin: it takes hover, for its tip.</summary>
         public ContainerRuntime GoldCounter { get; }
@@ -319,6 +333,13 @@ namespace Simpiens.Client.Ui
             if (showCrisis)
                 UiParts.SetText(_crisisBannerText, $"PAUSED · {header.CrisisPauseReason} (Space to resume)");
             if (CrisisBanner.Visible != showCrisis) CrisisBanner.Visible = showCrisis;
+
+            bool showDescent = header.CanDescend && !model.PanelsVisible && !model.AnyWindowOpen;
+            if (showDescent && !string.Equals(DescentBanner.Text, header.DescentBannerText, System.StringComparison.Ordinal))
+                DescentBanner.Text = header.DescentBannerText;
+            float descentY = showCrisis ? Height + 38f : Height + 6f;
+            if (DescentBanner.Visual.Y != descentY) DescentBanner.Visual.Y = descentY;
+            if (DescentBanner.Visual.Visible != showDescent) DescentBanner.Visual.Visible = showDescent;
         }
 
         /// <summary>The header moves (<see cref="ClientOptions.UiMotion"/>): the gold rolls to a new figure and its coin pulses.</summary>

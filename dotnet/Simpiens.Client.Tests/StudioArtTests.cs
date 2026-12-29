@@ -25,7 +25,7 @@ namespace Simpiens.Client.Tests
             Assert.Equal(BakedArtPackCodec.CurrentVersion, pack.FormatVersion);
             Assert.Equal(BakedArtManifest.AssetCount, pack.Assets.Length);
             Assert.Equal(BakedArtManifest.PackHash, pack.PackHash);
-            Assert.Equal(81, pack.Assets.Length);
+            Assert.Equal(91, pack.Assets.Length);
 
             string[] crawlerIds =
             {
@@ -94,6 +94,8 @@ namespace Simpiens.Client.Tests
                 "boss_matriarch", "boss_gatekeeper", "prop_gate_sealed", "prop_gate_open",
                 "prop_hearth", "node_glowstone", "prop_still", "prop_bar", "prop_kitchen",
                 "prop_caravan", "decor_lantern", "decor_torch",
+                "creature_crypt_stalker", "creature_obsidian_golem", "boss_warden_of_the_deep",
+                "node_darkstone", "node_pale_moss",
             };
             foreach (string id in emissiveProps)
             {
@@ -139,7 +141,11 @@ namespace Simpiens.Client.Tests
                 if (id == "landmark_crystal_spire") Assert.True(a.TryGetLayer("emissive", out var em) && em.HasVisiblePixels, $"{id}: missing emissive layer");
             }
 
-            string[] wave3Cards = { "card_burrow_rat", "card_stone_beetle", "card_cave_spinner", "card_matriarch", "card_gatekeeper" };
+            string[] wave3Cards =
+            {
+                "card_burrow_rat", "card_stone_beetle", "card_cave_spinner", "card_matriarch", "card_gatekeeper",
+                "card_crypt_stalker", "card_obsidian_golem", "card_warden_of_the_deep",
+            };
             foreach (string id in wave3Cards)
             {
                 Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked Wave 3 card '{id}'.");
@@ -148,7 +154,7 @@ namespace Simpiens.Client.Tests
                 Assert.Equal("card", a.Category);
             }
 
-            string[] wave3Backdrops = { "backdrop_outpost", "backdrop_deep_seam", "backdrop_old_stair" };
+            string[] wave3Backdrops = { "backdrop_outpost", "backdrop_deep_seam", "backdrop_old_stair", "backdrop_descent", "backdrop_victory" };
             foreach (string id in wave3Backdrops)
             {
                 Assert.True(BakedSprites.TryGet(id, out var a), $"Missing baked Wave 3 backdrop '{id}'.");

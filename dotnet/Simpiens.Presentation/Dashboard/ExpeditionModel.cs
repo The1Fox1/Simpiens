@@ -73,7 +73,7 @@ namespace Simpiens.Presentation.Dashboard
     {
         private readonly DashboardContext _context;
         private readonly GuildModel _guild;
-        private readonly List<(byte Id, string Name, bool Lair)> _targets = new List<(byte, string, bool)>(6);
+        private readonly List<(byte Id, string Name, ExpeditionKind Kind)> _targets = new List<(byte, string, ExpeditionKind)>(12);
         private readonly PartyTrackerModel[] _trackers = { new PartyTrackerModel(1), new PartyTrackerModel(2) };
         private readonly List<EntityId> _party = new List<EntityId>(DispatchExpeditionCommand.MaxMembers);
         private int _target;
@@ -104,11 +104,14 @@ namespace Simpiens.Presentation.Dashboard
         /// them, to clear (Epic 10 Part 3, K7.3: <c>Lair</c>, its id the lair's index). The builder starts on the most dangerous
         /// sector, where nobody goes alone (D11).
         /// </summary>
-        public IReadOnlyList<(byte Id, string Name, bool Lair)> Targets => _targets;
+        public IReadOnlyList<(byte Id, string Name, ExpeditionKind Kind)> Targets => _targets;
         public string TargetName => _targets.Count > 0 ? _targets[_target].Name : "No charted danger";
 
         /// <summary>True when the target is a lair: the order is a clear, with no goal (Epic 10 Part 3, K7.3).</summary>
-        public bool IsClear => _targets.Count > 0 && _targets[_target].Lair;
+        public bool IsClear => _targets.Count > 0 && _targets[_target].Kind == ExpeditionKind.Clear;
+
+        /// <summary>True when the target is an uncharted sector: the order is a Guild Scout survey (Epic 12, D3.1).</summary>
+        public bool IsScout => _targets.Count > 0 && _targets[_target].Kind == ExpeditionKind.Scout;
         public byte Goal { get; private set; } = 4;
         public RetreatRule Rule { get; private set; } = RetreatRule.Steady;
 
@@ -234,19 +237,23 @@ namespace Simpiens.Presentation.Dashboard
             }
             else if (Outfit && host != null && host.ActiveStalls.Count > 0)
             {
-                // The best piece in stock for each slot against the target's hazard (Epic 10 Part 2, D50; Epic 10 Part 3, K1.4),
-                // members with no sound protection first, as the scripted player outfits
+                // The best piece in stock for each slot against the target's hazard (skipping hazard gear for safe Scout targets)
                 var hazard = GuildRules.HazardOf(host, _targets[_target].Id);
-                var stock = host.ActiveStalls[0];
-                var gifts = new GearGift[_party.Count * Simpiens.Simulation.Items.EquipmentSlots.Capacity];
-                int count = 0;
-                GuildRules.PlanOutfit(Guild, host, _party, hazard, OutfitRound.Both, ref stock, gifts, ref count);
-                for (int i = 0; i < count; i++) _context.Intervention.QueueInfluence(InfluenceEvent.CreateGiveGear("Player", gifts[i].Crawler, gifts[i].Item, hazard));
+                if (!IsScout || hazard != Simpiens.Simulation.World.HazardKind.None)
+                {
+                    var stock = host.ActiveStalls[0];
+                    var gifts = new GearGift[_party.Count * Simpiens.Simulation.Items.EquipmentSlots.Capacity];
+                    int count = 0;
+                    GuildRules.PlanOutfit(Guild, host, _party, hazard, OutfitRound.Both, ref stock, gifts, ref count);
+                    for (int i = 0; i < count; i++) _context.Intervention.QueueInfluence(InfluenceEvent.CreateGiveGear("Player", gifts[i].Crawler, gifts[i].Item, hazard));
+                }
             }
             _context.Intervention.QueueInfluence(InfluenceEvent.CreateDispatchExpedition("Player", Order()));
             Feedback = new Feedback(IsClear
                 ? Invariant($"Party {PartySlot} sets out to clear {LairName(_targets[_target].Id)}, {_party.Count} strong.")
-                : Invariant($"Party {PartySlot} sets out for {TargetName}, {_party.Count} strong."), FeedbackTone.Ok);
+                : IsScout
+                    ? Invariant($"Party {PartySlot} sets out to scout {ScoutSectorName(_targets[_target].Id)}, {_party.Count} strong.")
+                    : Invariant($"Party {PartySlot} sets out for {TargetName}, {_party.Count} strong."), FeedbackTone.Ok);
         }
 
         public void Recall()
@@ -291,24 +298,35 @@ namespace Simpiens.Presentation.Dashboard
             {
                 var sector = sectors.All[i];
                 if (!sector.Hazard.IsHazardous || !sectors.IsExplored(sector.Id)) continue;
-                if (had ? !chosen.Lair && sector.Id == chosen.Id : sector.Hazard.DamagePerSecond > worst)
+                if (had ? chosen.Kind == ExpeditionKind.Gather && sector.Id == chosen.Id : sector.Hazard.DamagePerSecond > worst)
                 {
                     _target = _targets.Count;
                     worst = sector.Hazard.DamagePerSecond;
                     found = true;
                 }
-                _targets.Add((sector.Id, sector.Name, false));
+                _targets.Add((sector.Id, sector.Name, ExpeditionKind.Gather));
             }
             // The charted lairs with a creature in them, to clear (Epic 10 Part 3, K7.3)
             var creatures = _context.Simulation?.Creatures;
             for (int i = 0; creatures != null && i < creatures.Lairs.Count && i < 64; i++)
             {
                 if (!creatures.IsCharted(i) || creatures.Lairs[i].Alive == 0) continue;
-                if (had && chosen.Lair && chosen.Id == i) { _target = _targets.Count; found = true; }
-                _targets.Add(((byte)i, "Clear " + LairWords.Pack(creatures.Lairs, i), true));
+                if (had && chosen.Kind == ExpeditionKind.Clear && chosen.Id == i) { _target = _targets.Count; found = true; }
+                _targets.Add(((byte)i, "Clear " + LairWords.Pack(creatures.Lairs, i), ExpeditionKind.Clear));
+            }
+            // Uncharted non-facility sectors, to survey with a 1-2 member Guild Scout order (Epic 12, D3.1)
+            for (int i = 0; i < sectors.All.Count; i++)
+            {
+                var sector = sectors.All[i];
+                if (sector.Facility || sectors.IsExplored(sector.Id)) continue;
+                if (had && chosen.Kind == ExpeditionKind.Scout && sector.Id == chosen.Id) { _target = _targets.Count; found = true; }
+                _targets.Add((sector.Id, "Scout " + sector.Name, ExpeditionKind.Scout));
             }
             if (had && !found) _target = 0;
         }
+
+        private string ScoutSectorName(byte sectorId)
+            => _context.Sectors != null && _context.Sectors.TryGetSector(sectorId, out var sec) ? sec.Name : "uncharted sector";
 
         /// <summary>"the burrow rats of the Overgrowth": a lair in the player's words (<see cref="LairWords"/>) and where it lies.</summary>
         private string LairName(int lairIndex)
@@ -350,6 +368,7 @@ namespace Simpiens.Presentation.Dashboard
             CanDispatch = check == GuildRules.Check.Ok;
             DispatchText = CanDispatch
                 ? (IsClear ? Invariant($"Send party {PartySlot}, {_party.Count} strong, to clear {LairName(_targets[_target].Id)}.")
+                    : IsScout ? Invariant($"Send party {PartySlot}, {_party.Count} strong, to scout {ScoutSectorName(_targets[_target].Id)}.")
                     : Invariant($"Send party {PartySlot}, {_party.Count} strong, to {TargetName} for {Goal}.")) + DraughtsInStock(host)
                 : GuildRules.Describe(check, string.Empty, null, guild, Tick, (_context.Simulation.Economy ?? EconomyTuning.Default).Guild);
         }
@@ -419,6 +438,28 @@ namespace Simpiens.Presentation.Dashboard
                     ? Invariant($"Readiness: {armed}/{_party.Count} armed{rangedText}, avg health {avgHealth:F0}% vs {foeText} - {_party.Count - armed} unarmed!")
                     : Invariant($"Readiness: {armed}/{_party.Count} armed{rangedText}, avg health {avgHealth:F0}% vs {foeText}.");
                 ReadinessTone = armed == 0 ? FeedbackTone.Error : armed < _party.Count || avgHealth < 70f ? FeedbackTone.Notice : FeedbackTone.Ok;
+                return;
+            }
+
+            if (IsScout)
+            {
+                int scoutSum = 0;
+                for (int i = 0; i < _party.Count; i++)
+                {
+                    if (!host.TryGetCrawler(_party[i], out var c)) continue;
+                    scoutSum += Simpiens.Simulation.Skills.CrawlerSkills.Level(c, Simpiens.Simulation.Skills.SkillWork.Scout());
+                }
+                float avgScout = scoutSum / (float)validMembers;
+                if (_party.Count > 2)
+                {
+                    ReadinessText = Invariant($"Scout cap: 1-2 members max ({_party.Count} in party), avg Scouting {avgScout:F1}, avg health {avgHealth:F0}%.");
+                    ReadinessTone = FeedbackTone.Error;
+                }
+                else
+                {
+                    ReadinessText = Invariant($"Scout readiness: {_party.Count}/2 members, avg Scouting {avgScout:F1}, avg health {avgHealth:F0}%.");
+                    ReadinessTone = avgHealth < 70f ? FeedbackTone.Notice : FeedbackTone.Ok;
+                }
                 return;
             }
 
@@ -496,7 +537,9 @@ namespace Simpiens.Presentation.Dashboard
         private DispatchExpeditionCommand Order() =>
             IsClear
                 ? new DispatchExpeditionCommand(PartySlot, 0, 1, Rule, Draughts, ExpeditionKind.Clear, _targets[_target].Id) // a clear has no goal: the lair empty
-                : new DispatchExpeditionCommand(PartySlot, _targets.Count > 0 ? _targets[_target].Id : (byte)0, Goal, Rule, Draughts);
+                : IsScout
+                    ? new DispatchExpeditionCommand(PartySlot, _targets[_target].Id, 1, Rule, Draughts, ExpeditionKind.Scout)
+                    : new DispatchExpeditionCommand(PartySlot, _targets.Count > 0 ? _targets[_target].Id : (byte)0, Goal, Rule, Draughts);
 
         /// <summary>" 3 of 8 draughts in stock." when the party is to carry some and the stall can't give them all; empty otherwise.</summary>
         private string DraughtsInStock(IGuildHost host)

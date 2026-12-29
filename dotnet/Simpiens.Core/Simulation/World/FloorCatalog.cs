@@ -57,7 +57,8 @@ namespace Simpiens.Simulation.World
                 residentSkillBonus: 0,
                 nextFloorId: Floor2Id,
                 isFinalFloor: false,
-                storyFollowerShare: DefaultStoryFollowerShare),
+                storyFollowerShare: DefaultStoryFollowerShare,
+                headerStaples: new[] { ItemType.IronOre, ItemType.MedicinalHerb }),
             new FloorDefinition(
                 index: 2,
                 id: Floor2Id,
@@ -71,7 +72,8 @@ namespace Simpiens.Simulation.World
                 residentSkillBonus: 2,
                 nextFloorId: null,
                 isFinalFloor: true,
-                storyFollowerShare: DefaultStoryFollowerShare)
+                storyFollowerShare: DefaultStoryFollowerShare,
+                headerStaples: new[] { ItemType.DarkstoneOre, ItemType.PaleMoss })
         };
 
         public static IReadOnlyList<FloorDefinition> All => _tables.All;

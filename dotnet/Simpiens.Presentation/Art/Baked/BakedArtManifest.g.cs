@@ -7,22 +7,28 @@ namespace Simpiens.Presentation.Art.Baked
 {
     public static class BakedArtManifest
     {
-        public const ulong PackHash = 16736359335951582744UL;
-        public const int AssetCount = 81;
+        public const ulong PackHash = 4533672585429361959UL;
+        public const int AssetCount = 91;
 
         public const string BackdropDeepSeam = "backdrop_deep_seam";
+        public const string BackdropDescent = "backdrop_descent";
         public const string BackdropOldStair = "backdrop_old_stair";
         public const string BackdropOutpost = "backdrop_outpost";
+        public const string BackdropVictory = "backdrop_victory";
         public const string BossGatekeeper = "boss_gatekeeper";
         public const string BossMatriarch = "boss_matriarch";
+        public const string BossWardenOfTheDeep = "boss_warden_of_the_deep";
         public const string BustBob = "bust_bob";
         public const string BustGuild = "bust_guild";
         public const string BustTara = "bust_tara";
         public const string CardBurrowRat = "card_burrow_rat";
         public const string CardCaveSpinner = "card_cave_spinner";
+        public const string CardCryptStalker = "card_crypt_stalker";
         public const string CardGatekeeper = "card_gatekeeper";
         public const string CardMatriarch = "card_matriarch";
+        public const string CardObsidianGolem = "card_obsidian_golem";
         public const string CardStoneBeetle = "card_stone_beetle";
+        public const string CardWardenOfTheDeep = "card_warden_of_the_deep";
         public const string CrawlerArmourCoat = "crawler_armour_coat";
         public const string CrawlerBeard = "crawler_beard";
         public const string CrawlerBody = "crawler_body";
@@ -41,6 +47,8 @@ namespace Simpiens.Presentation.Art.Baked
         public const string CrawlerWeaponBow = "crawler_weapon_bow";
         public const string CreatureBurrowRat = "creature_burrow_rat";
         public const string CreatureCaveSpinner = "creature_cave_spinner";
+        public const string CreatureCryptStalker = "creature_crypt_stalker";
+        public const string CreatureObsidianGolem = "creature_obsidian_golem";
         public const string CreatureStoneBeetle = "creature_stone_beetle";
         public const string DecorBanner = "decor_banner";
         public const string DecorLantern = "decor_lantern";
@@ -65,9 +73,11 @@ namespace Simpiens.Presentation.Art.Baked
         public const string LandmarkWell = "landmark_well";
         public const string LandmarkWheelbarrow = "landmark_wheelbarrow";
         public const string NodeBerryBush = "node_berry_bush";
+        public const string NodeDarkstone = "node_darkstone";
         public const string NodeGlowstone = "node_glowstone";
         public const string NodeHerbPatch = "node_herb_patch";
         public const string NodeOreVein = "node_ore_vein";
+        public const string NodePaleMoss = "node_pale_moss";
         public const string PilotForge = "pilot_forge";
         public const string PilotStoneWall = "pilot_stone_wall";
         public const string PropBar = "prop_bar";

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Simpiens.Simulation.Economy;
 
 namespace Simpiens.Simulation.World
@@ -21,7 +23,8 @@ namespace Simpiens.Simulation.World
             int residentSkillBonus = 0,
             string nextFloorId = null,
             bool isFinalFloor = false,
-            float storyFollowerShare = FloorCatalog.DefaultStoryFollowerShare)
+            float storyFollowerShare = FloorCatalog.DefaultStoryFollowerShare,
+            IReadOnlyList<ItemType> headerStaples = null)
         {
             if (index < 1) throw new System.ArgumentOutOfRangeException(nameof(index), "Floor index must be >= 1.");
             if (string.IsNullOrWhiteSpace(id)) throw new System.ArgumentException("Floor id is required.", nameof(id));
@@ -40,6 +43,7 @@ namespace Simpiens.Simulation.World
             NextFloorId = nextFloorId;
             IsFinalFloor = isFinalFloor;
             StoryFollowerShare = storyFollowerShare < 0f ? 0f : storyFollowerShare > 1f ? 1f : storyFollowerShare;
+            HeaderStaples = headerStaples ?? Array.Empty<ItemType>();
         }
 
         /// <summary>1-based dungeon depth (1 = Upper Outpost, 2 = The Sunken Galleries, ...).</summary>
@@ -73,5 +77,8 @@ namespace Simpiens.Simulation.World
 
         /// <summary>Share (0..1) of remaining unaffiliated residents selected by the Story Director on descent (default 15%).</summary>
         public float StoryFollowerShare { get; }
+
+        /// <summary>Staple resource items displayed in the 1280x720 header bar beside rations on this floor (Epic 12, D3.1).</summary>
+        public IReadOnlyList<ItemType> HeaderStaples { get; }
     }
 }

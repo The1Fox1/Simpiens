@@ -95,12 +95,25 @@ namespace Simpiens.Presentation.Dashboard
             {
                 var session = _context.Sessions?.Current;
                 if (session != null && session.Id != Simpiens.Core.Session.OutpostSession.SessionId) return session.DisplayName;
+                int floorIndex = CurrentFloorIndex();
                 string name = _context.OutpostName;
-                return string.IsNullOrWhiteSpace(name) || string.Equals(name, Simpiens.Core.Session.SessionHost.DefaultOutpostName, System.StringComparison.Ordinal)
-                    ? OutpostPlace
-                    : $"Floor 1 · {name.Trim()}";
+                bool defaultName = string.IsNullOrWhiteSpace(name) || string.Equals(name, Simpiens.Core.Session.SessionHost.DefaultOutpostName, System.StringComparison.Ordinal);
+                if (floorIndex <= 1) return defaultName ? OutpostPlace : $"Floor 1 · {name.Trim()}";
+                if (!defaultName) return $"Floor {floorIndex} · {name.Trim()}";
+                if (Simpiens.Simulation.World.FloorCatalog.TryGetByIndex(floorIndex, out var floor) && !string.IsNullOrWhiteSpace(floor.DisplayName))
+                    return floor.DisplayName.Replace(": ", " · ", System.StringComparison.Ordinal);
+                return $"Floor {floorIndex}";
             }
         }
+
+        private int CurrentFloorIndex() => _context.Host?.CurrentFloorIndex ?? _context.Simulation?.FloorIndex ?? 1;
+
+        /// <summary>True when the active floor's gate is breached and a deeper floor exists (Epic 12, D3.1).</summary>
+        public bool CanDescend { get; private set; }
+
+        /// <summary>Clickable banner text shown under the header when descent is available (empty otherwise).</summary>
+        public string DescentBannerText { get; private set; } = string.Empty;
+        private int _descentBannerFloor;
 
         /// <summary>The stall's treasury as a figure ("135"), beside the coin.</summary>
         public string Gold { get; private set; } = "0";
@@ -192,19 +205,51 @@ namespace Simpiens.Presentation.Dashboard
             Rations = Invariant($"{(open ? stall.StockOf(food) : 0)} {ItemTexts.Of(food).HeaderWord}");
             _stock.Clear();
             _stock.Add(new HeaderStock(food, ItemIcons.Of(food), open ? stall.StockOf(food) : 0));
-            var resources = Simpiens.Simulation.Items.ItemCatalog.InCategory(Simpiens.Simulation.Items.ItemCategory.Resource);
-            var parts = new System.Collections.Generic.List<string>(resources.Count);
-            for (int i = 0; i < resources.Count; i++)
+            int floorIndex = CurrentFloorIndex();
+            var parts = new System.Collections.Generic.List<string>(4);
+            if (Simpiens.Simulation.World.FloorCatalog.TryGetByIndex(floorIndex, out var floorDef) && floorDef.HeaderStaples.Count > 0)
             {
-                var item = resources[i];
-                // The staples only: not a hazard's, not a creature's (Epic 10 Part 3, K4.2), and only what this floor's stall trades (Epic 12, D2)
-                if (Simpiens.Simulation.Items.ItemCatalog.Is(item, Simpiens.Simulation.Items.ItemCategory.Hazardous)
-                    || Simpiens.Simulation.Items.ItemCatalog.Is(item, Simpiens.Simulation.Items.ItemCategory.Creature)) continue;
-                if (open ? !stall.Trades(item) : (_context.Simulation?.Economy?.Terms(item).StallRole ?? StallRole.None) == StallRole.None) continue;
-                parts.Add(Invariant($"{(open ? stall.StockOf(item) : 0)} {ItemTexts.Of(item).HeaderWord}"));
-                _stock.Add(new HeaderStock(item, ItemIcons.Of(item), open ? stall.StockOf(item) : 0));
+                var staples = floorDef.HeaderStaples;
+                for (int i = 0; i < staples.Count; i++)
+                {
+                    var item = staples[i];
+                    parts.Add(Invariant($"{(open ? stall.StockOf(item) : 0)} {ItemTexts.Of(item).HeaderWord}"));
+                    _stock.Add(new HeaderStock(item, ItemIcons.Of(item), open ? stall.StockOf(item) : 0));
+                }
+            }
+            else
+            {
+                var resources = Simpiens.Simulation.Items.ItemCatalog.InCategory(Simpiens.Simulation.Items.ItemCategory.Resource);
+                int added = 0;
+                for (int i = 0; i < resources.Count && added < 2; i++)
+                {
+                    var item = resources[i];
+                    // The staples only: not a hazard's, not a creature's (Epic 10 Part 3, K4.2), capped at 2 for 1280x720 header width
+                    if (Simpiens.Simulation.Items.ItemCatalog.Is(item, Simpiens.Simulation.Items.ItemCategory.Hazardous)
+                        || Simpiens.Simulation.Items.ItemCatalog.Is(item, Simpiens.Simulation.Items.ItemCategory.Creature)) continue;
+                    if (open ? !stall.Trades(item) : (_context.Simulation?.Economy?.Terms(item).StallRole ?? StallRole.None) == StallRole.None) continue;
+                    parts.Add(Invariant($"{(open ? stall.StockOf(item) : 0)} {ItemTexts.Of(item).HeaderWord}"));
+                    _stock.Add(new HeaderStock(item, ItemIcons.Of(item), open ? stall.StockOf(item) : 0));
+                    added++;
+                }
             }
             Salvage = string.Join(" | ", parts);
+
+            if (_context.Host != null && _context.Host.CanDescend(out var nextFloor, out _))
+            {
+                CanDescend = true;
+                if (_descentBannerFloor != nextFloor.Index || DescentBannerText.Length == 0)
+                {
+                    _descentBannerFloor = nextFloor.Index;
+                    DescentBannerText = $"Descent Gate Open - Prepare Descent to Floor {nextFloor.Index}";
+                }
+            }
+            else
+            {
+                CanDescend = false;
+                if (DescentBannerText.Length > 0) DescentBannerText = string.Empty;
+                _descentBannerFloor = 0;
+            }
 
             int active = _context.Simulation?.ActiveBounties?.Count ?? 0;
             BountyCount = Invariant($"{active}");

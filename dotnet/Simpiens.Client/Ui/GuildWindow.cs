@@ -448,7 +448,7 @@ namespace Simpiens.Client.Ui
             if (PartySelectButton.Text != expedition.PartyText) PartySelectButton.Text = expedition.PartyText;
             if (TargetButton.Text != expedition.TargetName) TargetButton.Text = expedition.TargetName;
             UiParts.SetText(_goal, Invariant($"Goal {expedition.Goal}"));
-            bool goal = !expedition.IsClear; // a clear has no goal: the lair empty (Epic 10 Part 3, K7.3)
+            bool goal = !expedition.IsClear && !expedition.IsScout; // clears and scouts have no haul goal (Epic 10 K7.3, Epic 12 D3.1)
             _goal.Visible = goal;
             LessButton.Visual.Visible = goal;
             MoreButton.Visual.Visible = goal;

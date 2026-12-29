@@ -324,6 +324,13 @@ namespace Simpiens.Client
                 PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.DoorWood);
                 return;
             }
+            if (picked != default && GatePick.TryIndex(picked, _session.Simulation.Host.ActiveMap, out _)
+                && _session.Simulation.Host.CanDescend(out _, out _))
+            {
+                _session.DashboardModel.RequestDescentModal(); // breached gate opens Descent packing modal (Epic 12, D3.1)
+                PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
+                return;
+            }
             _session.Selection.ClickAt(View.ScreenToFloor(screen), picked);
         }
 

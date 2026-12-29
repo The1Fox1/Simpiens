@@ -98,6 +98,13 @@ namespace Simpiens.Client.Ui
 
             // Column 1: the facility's sectors and their buildings (Epic PLACES plan 4, W.2, D10)
             var sectors = Panel(Outer + Margin, SectorsWidth, "THE FLOOR", out var sectorsBody);
+            LegendsButton = UiParts.Button("Legends", 76f, 20f, UiText.SmallBold);
+            LegendsButton.Visual.XUnits = GeneralUnitType.PixelsFromLarge;
+            LegendsButton.Visual.XOrigin = HorizontalAlignment.Right;
+            LegendsButton.Visual.X = -Inner;
+            LegendsButton.Visual.Y = 10f;
+            LegendsButton.Click += (_, _) => _model.RequestHallOfLegends();
+            sectors.Children.Add(LegendsButton.Visual);
             sectorsBody.HeightUnits = DimensionUnitType.RelativeToParent;
             sectorsBody.Height = -2f * Inner;
             sectors.Children.Add(sectorsBody);
@@ -456,6 +463,9 @@ namespace Simpiens.Client.Ui
         private bool _playtestTipped;
         public Button RecruitButton { get; }
         public Button FollowButton { get; }
+
+        /// <summary>Compact button in the floor panel header opening the Hall of Legends (Epic 12, D3.3).</summary>
+        public Button LegendsButton { get; }
 
         /// <summary>The dossier's tabs (Epic LIFE-1, L1.7; Epic UI-6, UI6-1): Crawler, Mind, Today and Bonds; the open one is lit.</summary>
         public Button CrawlerTabButton { get; }

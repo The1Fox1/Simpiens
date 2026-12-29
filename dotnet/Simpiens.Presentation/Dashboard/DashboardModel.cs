@@ -222,6 +222,16 @@ namespace Simpiens.Presentation.Dashboard
 
         public void RequestDossierTab(int tab) => DossierTabRequested?.Invoke(tab);
 
+        /// <summary>Raised when the gate, banner, alert, or context menu asks to open the Descent Packing modal (Epic 12, D3.1).</summary>
+        public event System.Action DescentModalRequested;
+
+        /// <summary>Raised when the Pause menu, Ledger header, alert, or Victory modal asks to open the Hall of Legends (Epic 12, D3.1).</summary>
+        public event System.Action HallOfLegendsRequested;
+
+        public void RequestDescentModal() => DescentModalRequested?.Invoke();
+
+        public void RequestHallOfLegends() => HallOfLegendsRequested?.Invoke();
+
         public void TogglePanels()
         {
             PanelsVisible = !PanelsVisible;

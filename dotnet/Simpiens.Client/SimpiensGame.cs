@@ -207,6 +207,15 @@ namespace Simpiens.Client
         /// <summary>Shared Settings modal (v1: Display &amp; Audio; Epic SHELL, SHL-2, D7/D10).</summary>
         public SettingsModal SettingsModal { get; private set; }
 
+        /// <summary>Descent Packing / Confirmation modal (Epic 12, D3.3).</summary>
+        public DescentModal DescentModal { get; private set; }
+
+        /// <summary>Dedicated 5-tab Hall of Legends modal (Epic 12, D3.3).</summary>
+        public HallOfLegendsModal HallOfLegendsModal { get; private set; }
+
+        /// <summary>Run Victory / Campaign Complete summary modal (Epic 12, D3.3).</summary>
+        public VictoryModal VictoryModal { get; private set; }
+
         /// <summary>Set when <see cref="RequestExit"/> is called (used by tests with <see cref="ClientOptions.SuppressExit"/>).</summary>
         public bool ExitRequested { get; private set; }
 
@@ -234,6 +243,9 @@ namespace Simpiens.Client
             if (NewGameModal == null) return;
             SaveLoadModal?.Close();
             SettingsModal?.Close();
+            DescentModal?.Close();
+            HallOfLegendsModal?.Close();
+            VictoryModal?.Close();
             NewGameModal.Open(Options, Session?.Simulation?.Host?.Sessions);
         }
 
@@ -242,6 +254,9 @@ namespace Simpiens.Client
             if (SaveLoadModal == null) return;
             NewGameModal?.Close();
             SettingsModal?.Close();
+            DescentModal?.Close();
+            HallOfLegendsModal?.Close();
+            VictoryModal?.Close();
             string suggested = string.IsNullOrWhiteSpace(Session?.OutpostName) ? Simpiens.Core.Session.SessionHost.DefaultOutpostName : Session.OutpostName;
             bool warnUnsaved = !(Screens.Top is TitleScreen) && (Session?.HasUnsavedProgress ?? false);
             SaveLoadModal.Open(mode, Session?.SaveGame, suggested, warnUnsaved);
@@ -252,6 +267,9 @@ namespace Simpiens.Client
             if (SettingsModal == null) return;
             NewGameModal?.Close();
             SaveLoadModal?.Close();
+            DescentModal?.Close();
+            HallOfLegendsModal?.Close();
+            VictoryModal?.Close();
             var viewport = GraphicsDevice?.Viewport ?? default;
             SettingsModal.BindWindowSize(viewport.Width, viewport.Height, IsFullScreen);
             SettingsModal.BindDisplayOptions(Options.UiScalePercent, Ui.AppliedScalePercent, Options.SnapZoom, Options.UiMotion);
@@ -263,13 +281,56 @@ namespace Simpiens.Client
             SettingsModal.Open(tab);
         }
 
-        public bool AnySharedModalOpen => SaveLoadModal?.IsOpen == true || SettingsModal?.IsOpen == true || NewGameModal?.IsOpen == true;
+        public void OpenDescentModal()
+        {
+            if (DescentModal == null || Session == null) return;
+            NewGameModal?.Close();
+            SaveLoadModal?.Close();
+            SettingsModal?.Close();
+            HallOfLegendsModal?.Close();
+            VictoryModal?.Close();
+            Play?.ResetCursor();
+            DescentModal.Open(Session.Simulation.Host, Session.Simulation.Clock);
+            Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
+        }
+
+        public void OpenHallOfLegends(Simpiens.Presentation.Dashboard.LegendsTab tab = Simpiens.Presentation.Dashboard.LegendsTab.Veterans)
+        {
+            if (HallOfLegendsModal == null || Session == null) return;
+            NewGameModal?.Close();
+            SaveLoadModal?.Close();
+            SettingsModal?.Close();
+            DescentModal?.Close();
+            VictoryModal?.Close();
+            Play?.ResetCursor();
+            HallOfLegendsModal.Open(Session.DashboardModel.Context, tab);
+            Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowOpen);
+        }
+
+        public void OpenVictoryModal()
+        {
+            if (VictoryModal == null || Session == null) return;
+            NewGameModal?.Close();
+            SaveLoadModal?.Close();
+            SettingsModal?.Close();
+            DescentModal?.Close();
+            HallOfLegendsModal?.Close();
+            Play?.ResetCursor();
+            VictoryModal.Open(Session.DashboardModel.Context);
+            Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiAlert);
+        }
+
+        public bool AnySharedModalOpen => SaveLoadModal?.IsOpen == true || SettingsModal?.IsOpen == true || NewGameModal?.IsOpen == true
+            || DescentModal?.IsOpen == true || HallOfLegendsModal?.IsOpen == true || VictoryModal?.IsOpen == true;
 
         public bool CloseTopModal()
         {
             if (SaveLoadModal?.IsOpen == true) { SaveLoadModal.Close(); return true; }
             if (SettingsModal?.IsOpen == true) { SettingsModal.Close(); return true; }
             if (NewGameModal?.IsOpen == true) { NewGameModal.Close(); return true; }
+            if (DescentModal?.IsOpen == true) { DescentModal.Close(); return true; }
+            if (HallOfLegendsModal?.IsOpen == true) { HallOfLegendsModal.Close(); return true; }
+            if (VictoryModal?.IsOpen == true) { VictoryModal.Close(); return true; }
             return false;
         }
 
@@ -587,6 +648,21 @@ namespace Simpiens.Client
             };
             SettingsModal.Closed += FlushAudioSettingsSave;
 
+            DescentModal = new DescentModal(Ui);
+            DescentModal.Confirmed += () =>
+            {
+                if (DescentModal.Model.ConfirmDescent(Session.DashboardModel.Context))
+                {
+                    DescentModal.Close();
+                    Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiParchment);
+                }
+            };
+            HallOfLegendsModal = new HallOfLegendsModal(Ui);
+            VictoryModal = new VictoryModal(Ui);
+            VictoryModal.HallOfLegendsRequested += () => OpenHallOfLegends();
+            VictoryModal.ContinueRequested += () => Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
+            VictoryModal.ReturnToTitleRequested += RequestReturnToTitle;
+
             TimingsOverlay = Options.TimingsOverlay ? new TimingsOverlay(Ui, Timings) : null;
             if (Options.StartAtTitle) Title.Open();
         }
@@ -749,6 +825,7 @@ namespace Simpiens.Client
             CloseTopModal();
             if (Screens.Remove(PauseMenu)) PauseMenu.Close();
             if (Screens.Remove(Title)) Title.Close();
+            Play?.SyncStoryState();
             Play.Dashboard.Show();
             Play.Dashboard.Refresh();
         }

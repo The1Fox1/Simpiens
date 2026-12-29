@@ -20,6 +20,8 @@ namespace Simpiens.Presentation.Dashboard
         Merchant = 3,
         Bounties = 4,
         DossierMind = 5,
+        Descent = 6,
+        HallOfLegends = 7,
     }
 
     public readonly struct AlertItem
@@ -126,6 +128,12 @@ namespace Simpiens.Presentation.Dashboard
                         _dashboard.Refresh();
                     }
                     return;
+                case AlertTargetWindow.Descent:
+                    _dashboard.RequestDescentModal();
+                    return;
+                case AlertTargetWindow.HallOfLegends:
+                    _dashboard.RequestHallOfLegends();
+                    return;
             }
             if (item.FocusEntity != default && _context.Registry?.GetEntity(item.FocusEntity) is var entity && entity != null)
             {
@@ -159,6 +167,15 @@ namespace Simpiens.Presentation.Dashboard
             for (int i = 0; i < _buffer.Count && _items.Count < MaxVisible; i++)
             {
                 var evt = _buffer[i];
+                if (evt.EventType == ChronicleEventType.OutpostDescended)
+                {
+                    if (!_dismissed.Contains(evt.EventId) && TryClassify(evt, now, out var descSev, out var descTitle, out var descWin, out var descFocus))
+                    {
+                        string descDetail = _context.Formatter != null ? _context.Formatter.FormatEvent(evt) : evt.EventType.ToString();
+                        _items.Add(new AlertItem(evt.EventId, descSev, descTitle, descDetail, ShortAge(evt.SimulationTick, now), descFocus, evt.SectorId, descWin));
+                    }
+                    break; // Stop before pre-descent Floor N-1 alerts whose sector IDs map to the new floor's names
+                }
                 if (_dismissed.Contains(evt.EventId)) continue;
                 if (!TryClassify(evt, now, out var severity, out var title, out var window, out var focus)) continue;
                 string detail = _context.Formatter != null ? _context.Formatter.FormatEvent(evt) : evt.EventType.ToString();
@@ -231,7 +248,22 @@ namespace Simpiens.Presentation.Dashboard
                 case ChronicleEventType.CreatureRankRose:
                     severity = AlertSeverity.Crisis; title = "Nemesis emerged"; break;
                 case ChronicleEventType.GateBreached:
-                    severity = AlertSeverity.Crisis; title = "Gate breached"; break;
+                    if (_context.Simulation?.IsFinalFloor == true) return false; // FloorVictory alert covers final boss breach
+                    severity = AlertSeverity.Crisis;
+                    if (_context.Host?.CanDescend(out _, out _) == true)
+                    {
+                        title = "Gate breached - descend";
+                        window = AlertTargetWindow.Descent;
+                    }
+                    else
+                    {
+                        title = "Gate breached";
+                    }
+                    break;
+                case ChronicleEventType.OutpostDescended:
+                    severity = AlertSeverity.Milestone; title = "Descended"; break;
+                case ChronicleEventType.FloorVictory:
+                    severity = AlertSeverity.Milestone; title = "Floor conquered"; window = AlertTargetWindow.HallOfLegends; break;
 
                 case ChronicleEventType.RaiseAsked:
                     severity = AlertSeverity.Warning;

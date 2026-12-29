@@ -91,6 +91,17 @@ namespace Simpiens.Presentation.Dashboard
                 return Invariant($"{title} · Beauty {beauty:+0;-0;0}\nClick to inspect building");
             }
 
+            // Descent Gate (Epic 12, D3.1)
+            if (map != null && GatePick.TryIndex(id, map, out _))
+            {
+                bool breached = frame?.GateBreached ?? ((context.Simulation?.WorldFlags ?? 0) & Simpiens.Simulation.World.WorldFlags.GateBreached) != 0;
+                if (!breached)
+                    return "Descent Gate · Sealed\nDefeat the floor guardian to unseal";
+                if (context.Host != null && context.Host.CanDescend(out var next, out _))
+                    return $"Descent Gate · Open\nClick to prepare descent to {next.DisplayName}";
+                return "Final Gate · Breached\nThe sanctum stands conquered";
+            }
+
             return string.Empty;
         }
     }
