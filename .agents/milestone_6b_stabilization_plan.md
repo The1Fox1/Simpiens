@@ -1,7 +1,7 @@
 # Milestone 6B Stabilization & Pre-Descent Hardening Plan
 
 - **Complexity:** Possibly Complex (cross-epic hardening across Core, Presentation, Client, and ArtBaker; zero save-format bumps; prepares `main` for `Epic 12: The Descent`)
-- **Status:** IN PROGRESS (2026-12-28) on branch `fix/milestone-6b-stabilization` (cut from `main` `3ee32da7`).
+- **Status:** DONE (2026-12-28) on branch `fix/milestone-6b-stabilization` (cut from `main` `3ee32da7`; local commits only, unpushed, no PR).
 - **Scope constraint:** Commit cleanly in logical phases on `fix/milestone-6b-stabilization`. Do **not** push or open a PR until requested.
 
 ---
