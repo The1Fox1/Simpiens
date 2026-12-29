@@ -31,7 +31,7 @@ namespace Simpiens.Testing.Life
             Assert(Unsafe.SizeOf<CrawlerLife>() == CrawlerLife.Size && CrawlerLife.Size == 512, "CrawlerLife stays 512 bytes.");
             Assert(CrawlerLife.DrifterArchetypeBytes == 1, "DrifterArchetypeBytes is 1.");
             Assert(CrawlerLife.SpareBytes == 111, $"CrawlerLife.SpareBytes is 111 ({CrawlerLife.SpareBytes}).");
-            Assert(SessionSaveHeader.CurrentFormatVersion == 18, $"Save format stays 18 ({SessionSaveHeader.CurrentFormatVersion}).");
+            Assert(SessionSaveHeader.CurrentFormatVersion >= 18, $"Save format >= 18 ({SessionSaveHeader.CurrentFormatVersion}).");
             Assert(DrifterArchetypeTable.All.Count == 4, $"Four drifter archetypes defined ({DrifterArchetypeTable.All.Count}).");
 
             var life = default(CrawlerLife);

@@ -104,6 +104,32 @@ namespace Simpiens.Simulation.Economy
     }
 
     /// <summary>
+    /// Emergency caravan loan terms (Epic SHELL, SHL-1, D2): an accessible rescue line when the stall falls into arrears
+    /// or runs critically low on gold. Flat interest, no compounding, auto-garnished past working capital per caravan visit.
+    /// </summary>
+    public readonly struct LoanTuning
+    {
+        public readonly uint Principal;
+        public readonly uint RepayTotal;
+        public readonly uint InstallmentPerVisit;
+        public readonly uint LowTreasuryThreshold;
+
+        public LoanTuning(uint principal, uint repayTotal, uint installmentPerVisit, uint lowTreasuryThreshold)
+        {
+            Principal = principal;
+            RepayTotal = repayTotal;
+            InstallmentPerVisit = installmentPerVisit;
+            LowTreasuryThreshold = lowTreasuryThreshold;
+        }
+
+        public static LoanTuning Default => new LoanTuning(
+            principal: 200u,
+            repayTotal: 240u,
+            installmentPerVisit: 60u,
+            lowTreasuryThreshold: 100u);
+    }
+
+    /// <summary>
     /// Every economy number a session runs on (review §3.3, step 1): item values, starting gold, the stall's opening
     /// terms, seeded bounty rewards, the supply caravan, the trade-to-trust rule and the crawlers' reference ration price.
     /// Each session exposes one (ISessionDefinition.Economy); the spawner applies it on every respawn. Immutable, so
@@ -256,6 +282,9 @@ namespace Simpiens.Simulation.Economy
         /// <summary>Decor's prices (Epic PLACES plan 4, E.5, D6).</summary>
         public DecorTuning Decor { get; private set; } = DecorTuning.Default;
 
+        /// <summary>Emergency caravan loan terms (Epic SHELL, SHL-1, D2).</summary>
+        public LoanTuning Loan { get; private set; } = LoanTuning.Default;
+
         /// <summary>
         /// The purse a crawler earns toward: below it, it works for gold (EarnIncomeGoal). 80g, a day's needs and a margin
         /// (Epic 10 Part 2, T4.2, D25; 40g before the 24-hour day).
@@ -331,6 +360,13 @@ namespace Simpiens.Simulation.Economy
         {
             var copy = Copy();
             copy.Decor = decor;
+            return copy;
+        }
+
+        public EconomyTuning WithLoan(in LoanTuning loan)
+        {
+            var copy = Copy();
+            copy.Loan = loan;
             return copy;
         }
 

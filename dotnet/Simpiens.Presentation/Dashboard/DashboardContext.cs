@@ -87,6 +87,9 @@ namespace Simpiens.Presentation.Dashboard
         /// <summary>" [SwarmAgent_0]" when <see cref="ShowDebugIds"/>, else nothing: what follows a crawler's name.</summary>
         public string DebugSuffix(string debugName) => ShowDebugIds && !string.IsNullOrEmpty(debugName) ? " [" + debugName + "]" : string.Empty;
 
+        /// <summary>The player-chosen outpost name shown in the header bar (Epic SHELL, SHL-2, D4).</summary>
+        public string OutpostName { get; set; } = Simpiens.Core.Session.SessionHost.DefaultOutpostName;
+
         /// <summary>The quick-save slot, if the host gives one.</summary>
         public ISaveGameService SaveGame { get; }
 

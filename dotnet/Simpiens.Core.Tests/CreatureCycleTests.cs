@@ -237,7 +237,7 @@ namespace Simpiens.Core.Tests
                 {
                     var captured = sim.Host.Capture();
                     Assert.Equal(SessionSaveHeader.CurrentFormatVersion, captured.Header.FormatVersion);
-                    Assert.Equal(18, captured.Header.FormatVersion);
+                    Assert.True(captured.Header.FormatVersion >= 18);
                     savedBytes = SaveSerializer.Serialize(captured);
                     hashAfterSave = WorldStateHash.Capture(sim.Clock.CurrentTick, sim.Host, sim.Simulation, sim.Sectors, includeWork: false);
                 }

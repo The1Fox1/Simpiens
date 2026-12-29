@@ -73,7 +73,6 @@ namespace Simpiens.Client
         private EntityId _lastHovered;
         private float _hoverRefresh;
         private bool _handCursor;
-        private bool _wasMenuOpen;
         private bool _swallowLeftUntilRelease;
         private string _lastClockTip;
 
@@ -99,6 +98,9 @@ namespace Simpiens.Client
         /// <summary>Dismissible dawn digest card (Epic LIFE-2, L6.6, Q10).</summary>
         public MorningCardView MorningCard { get; private set; }
 
+        /// <summary>Day-1 Welcome card explaining indirect control (Epic SHELL, SHL-3, D8).</summary>
+        public WelcomeCardView WelcomeCard { get; private set; }
+
         public void LoadContent()
         {
             Dashboard = new DashboardView(_game.Ui, _game.Session.DashboardModel, _game.Options.DashboardRefreshSeconds, _game.Graphics.Icons, _game.Graphics.Portraits, _game.Options.UiMotion, _game.Options.PlaytestTools);
@@ -106,7 +108,9 @@ namespace Simpiens.Client
             Scenes = new DynamicSceneView(_game);
             Scenes.LoadContent();
             MorningCard = new MorningCardView(_game.Ui, _game.Session.DashboardModel, () => Dashboard.Refresh());
+            WelcomeCard = new WelcomeCardView(_game.Ui, _game.Session.DashboardModel, () => Dashboard.Refresh());
             Help = new KeyHelpOverlay(_game.Ui);
+            Help.EditRequested += () => _game.OpenSettingsModal(tab: 3);
             // Tooltips (Epic UI-Beta B5): over everything, on the header's and the inspector's buttons
             Tooltips = new Tooltips(_game.Ui);
             Dashboard.Panels.Tips = Tooltips; // the dossier's techniques line (Epic 11, S4.9)
@@ -124,32 +128,14 @@ namespace Simpiens.Client
             Tooltips.Register(header.GuildButton.Visual, "The guild roster: members, wages and expeditions (G)");
             Tooltips.Register(header.WorkshopButton.Visual, "Workshops and businesses: stations, shifts and orders (R)");
             Tooltips.Register(header.BuildingsButton.Visual, "Buildings: owners, beauty and decor (H)");
-            Tooltips.Register(header.MenuButton.Visual, "Save, load, key help and the window's size");
-            Tooltips.Register(header.SaveButton.Visual, "Quick-save the outpost");
-            Tooltips.Register(header.LoadButton.Visual, "Load the quick-save");
+            Tooltips.Register(header.MenuButton.Visual, "Pause menu: save, load, settings and quit (Esc)");
             Tooltips.Register(header.PauseButton.Visual, "Pause or resume the world (Space / P)");
             for (int i = 0; i < header.SpeedButtons.Count; i++)
                 Tooltips.Register(header.SpeedButtons[i].Visual, $"Run the world at {Simpiens.Presentation.Dashboard.HeaderModel.SpeedText(i)} ({i + 1})");
             Tooltips.Register(header.TabButton.Visual, "The map or the ledger (Tab / L)");
-            header.KeyHelpButton.Click += (_, _) => Help?.Toggle((_game.Input as ClientInput)?.Bindings);
-            for (int i = 0; i < header.WindowSizeButtons.Count; i++)
-            {
-                var size = WindowSizes.All[i];
-                header.WindowSizeButtons[i].Click += (_, _) => { _game.RequestWindowSize(size.X, size.Y); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }; // the menu stays open on the new size
-            }
-            header.FullScreenButton.Click += (_, _) => { _game.RequestFullScreen(!_game.IsFullScreen); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); };
-            Tooltips.Register(header.FullScreenButton.Visual, "Fill the screen, or go back to the window");
+            Dashboard.MenuRequested += () => _game.OpenPauseMenu();
             Dashboard.PlaySound = id => _game.Audio?.PlayUi(id);
             _game.World.PlaySound = id => _game.Audio?.PlayUi(id);
-            header.BindAudioSettings(_game.Audio.Settings);
-            header.AudioSettingsChanged += next =>
-            {
-                bool mutedChanged = next.Muted != _game.Audio.Settings.Muted;
-                _game.SetAudioSettings(next, persist: true, debounce: !mutedChanged);
-                header.BindAudioSettings(_game.Audio.Settings);
-                if (!next.Muted) _game.Audio.PlayUi(mutedChanged ? Simpiens.Presentation.Audio.SoundId.UiClick : Simpiens.Presentation.Audio.SoundId.UiSliderTick);
-            };
-            Tooltips.Register(header.MuteAudioButton.Visual, "Mute or unmute all audio (F8)");
             Tooltips.Register(Dashboard.Inspector.OpenDossierButton.Visual, "Their dossier: drives, plan, bonds");
             Tooltips.Register(Dashboard.Inspector.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
             Tooltips.Register(Dashboard.Panels.FollowButton.Visual, "Follow with the camera, or stop (F / Esc)");
@@ -226,10 +212,27 @@ namespace Simpiens.Client
                         }
                     }
                     if (keys.PausePressed) { Dashboard.Model.Header.TogglePause(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
+                    if (keys.QuickSavePressed && Dashboard.Model.Saves.Available)
+                    {
+                        Dashboard.Model.Saves.Save();
+                        Dashboard.Refresh();
+                        _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
+                    }
+                    if (keys.QuickLoadPressed && Dashboard.Model.Saves.Available)
+                    {
+                        Dashboard.Model.Saves.Load();
+                        Dashboard.Refresh();
+                        _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
+                    }
                     if (keys.SpeedKey > 0) { Dashboard.Model.Header.SetSpeedStep(keys.SpeedKey - 1); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiPause); }
                     if (keys.EscapePressed)
                     {
-                        if (MorningCard?.Close() == true)
+                        if (WelcomeCard?.Close() == true)
+                        {
+                            _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                            keys.EscapePressed = false;
+                        }
+                        else if (MorningCard?.Close() == true)
                         {
                             _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
                             keys.EscapePressed = false;
@@ -242,6 +245,11 @@ namespace Simpiens.Client
                         else if (Dashboard.CloseWindow())
                         {
                             keys.EscapePressed = false; // Esc closes help or a window before it stops the camera
+                        }
+                        else if (!_game.Session.Selection.Following && _game.World.DirectedAt == default)
+                        {
+                            _game.OpenPauseMenu();
+                            keys.EscapePressed = false;
                         }
                     }
                 }
@@ -285,8 +293,26 @@ namespace Simpiens.Client
                 UpdateWorldHover(seconds, active);
             }
             if (ui.IsOwner) Scenes?.Update(seconds, cameraSeconds, keys);
+            if (ui.IsOwner && Dashboard != null) Dashboard.ContextMenu.UiScale = ui.Scale;
             if (ui.IsOwner) Dashboard?.Update(seconds);
+            if (ui.IsOwner && Dashboard != null)
+            {
+                if (_game.Options.PauseOnCrisis && !_game.Session.Paused && Dashboard.Model.Alerts.NewlyTriggeredCrisis is Simpiens.Presentation.Dashboard.AlertItem crisis)
+                {
+                    Dashboard.Model.Alerts.ConsumeTriggeredCrisis();
+                    Dashboard.Model.Header.CrisisPauseReason = crisis.Title;
+                    _game.Session.HostCommands.Enqueue(HostCommand.Pause);
+                    _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiAlert);
+                    Dashboard.Refresh();
+                }
+                else
+                {
+                    // Drain stale crisis triggers when PauseOnCrisis is disabled so toggling it on later doesn't immediately pause on old alerts
+                    Dashboard.Model.Alerts.ConsumeTriggeredCrisis();
+                }
+            }
             if (ui.IsOwner) MorningCard?.Bind();
+            if (ui.IsOwner) WelcomeCard?.Bind();
             if (ui.IsOwner && Dashboard != null)
             {
                 string clockTip = Dashboard.Model.Header.ClockTip;
@@ -295,14 +321,6 @@ namespace Simpiens.Client
                     _lastClockTip = clockTip;
                     Tooltips?.Register(Dashboard.Header.ClockBox, string.IsNullOrEmpty(clockTip) ? null : clockTip);
                 }
-            }
-            if (ui.IsOwner)
-            {
-                bool menuOpen = Dashboard != null && Dashboard.Header.MenuOpen;
-                if (_wasMenuOpen && !menuOpen) _game.FlushAudioSettingsSave();
-                _wasMenuOpen = menuOpen;
-                Dashboard?.Header.BindWindowSize(viewport.Width, viewport.Height, _game.IsFullScreen);
-                if (_game.Audio != null) Dashboard?.Header.BindAudioSettings(_game.Audio.Settings);
             }
             if (ui.IsOwner) Tooltips?.Update(seconds, viewport.Width, viewport.Height); // real time: a tip shows paused too
         }

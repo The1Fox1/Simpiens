@@ -36,6 +36,8 @@ namespace Simpiens.Client
             _session.Selection.Changed += OnSelectionChanged;
             _session.Frames.Captured += OnFrameCaptured;
             Rig.SnapZoom = _session.Options.SnapZoom;
+            Controls.PanSpeedScale = Math.Clamp(_session.Options.CameraPanSpeedPercent, 50, 200) / 100f;
+            Controls.EdgeScroll = _session.Options.EdgeScroll;
             Mode = _session.Options.View ?? ViewMode.Isometric;
 
             // The first map framed for the window asked for; updates keep the rig on the real window and later maps,

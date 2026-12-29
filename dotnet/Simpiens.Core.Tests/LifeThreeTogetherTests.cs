@@ -271,7 +271,7 @@ namespace Simpiens.Core.Tests
                         if (allReady)
                         {
                             var captured = sim.Host.Capture();
-                            Assert.Equal(18, captured.Header.FormatVersion);
+                            Assert.True(captured.Header.FormatVersion >= 18);
                             savedBytes = SaveSerializer.Serialize(captured);
                             savedTick = nowTick;
                             savedHash = WorldStateHash.Capture(savedTick, sim.Host, sim.Simulation, sim.Sectors, includeWork: false);

@@ -18,6 +18,10 @@ namespace Simpiens.Simulation.Persistence
 
         /// <summary>The hunts' parties by bounty id (Epic 10 Part 3, K6.1; inside format 11).</summary>
         public HuntRecord[] Hunts { get; set; }
+
+        /// <summary>Emergency caravan loan remaining balance owed and total loans taken (Epic SHELL, SHL-1, format 19).</summary>
+        public uint CaravanLoanBalance { get; set; }
+        public uint CaravanLoanTakenCount { get; set; }
     }
 
     /// <summary>The ledger in a save, written and read by <see cref="EconomyLedger"/>. Named totals are in ordinal name order.</summary>

@@ -20,12 +20,16 @@ namespace Simpiens.Client
     {
         private readonly SimulationDriver _driver;
         private double _realSeconds;
+        private long _lastSavedTick;
 
         public ClientSession(ClientOptions options = null)
         {
             Options = options ?? new ClientOptions();
             // The core composed as every .NET host composes it, the session spawned at tick 0 before the first frame
             Simulation = LocalSimulation.Create(Options.Seed, Options.ConfigureServices);
+            Simulation.Host.OutpostName = string.IsNullOrWhiteSpace(Options.OutpostName)
+                ? SessionHost.DefaultOutpostName
+                : Options.OutpostName.Trim();
             Simulation.Respawn(Options.SessionId);
             _driver = new SimulationDriver(Simulation.Clock, Options.TicksPerUpdate);
             // What the views draw, copied when each tick completes (and afresh on every respawn, switch or load)
@@ -43,11 +47,29 @@ namespace Simpiens.Client
             SaveGame = new SaveGameService(Simulation.Host, Options.SaveDirectory ?? ClientOptions.DefaultSaveDirectory());
             var context = DashboardContext.From(Simulation.Services, SaveGame, HostCommands);
             context.ShowDebugIds = Options.ShowDebugIds;
-            DashboardModel = new DashboardModel(context, Selection, enableMorningCard: Options.MorningCard) { PanelsVisible = false };
+            context.OutpostName = Simulation.Host.OutpostName;
+            DashboardModel = new DashboardModel(context, Selection, enableMorningCard: Options.MorningCard, enableObjectives: Options.ObjectivesGuide) { PanelsVisible = false };
+            Autosave.Reset(Simulation.Clock.CurrentTick, CaravanIntervalTicks());
+            _lastSavedTick = Simulation.Clock.CurrentTick;
             Simulation.Host.SessionChanged += OnSessionChanged;
         }
 
         public ClientOptions Options { get; }
+
+        /// <summary>Player-chosen outpost name held on the session host (Epic SHELL, SHL-2, D4).</summary>
+        public string OutpostName => Simulation.Host.OutpostName;
+
+        /// <summary>Rolling 3-slot autosave scheduler (Epic SHELL, SHL-2, D6).</summary>
+        public AutosaveScheduler Autosave { get; } = new AutosaveScheduler();
+
+        /// <summary>True while the Title Screen diorama is active (suppresses autosaves).</summary>
+        public bool IsOnTitleScreen { get; set; }
+
+        /// <summary>True when the simulation clock has advanced past the last saved/loaded tick (Epic SHELL, SHL-2, D6).</summary>
+        public bool HasUnsavedProgress => Simulation.Clock.CurrentTick > _lastSavedTick;
+
+        /// <summary>Marks the current (or specified) tick as saved so Quit warnings clear.</summary>
+        public void MarkSaved(long? tick = null) => _lastSavedTick = tick ?? Simulation.Clock.CurrentTick;
 
         /// <summary>The simulation this client plays: the views read it, and only typed commands change it.</summary>
         public LocalSimulation Simulation { get; }
@@ -101,9 +123,24 @@ namespace Simpiens.Client
             if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero; // KNI can report a slightly negative frame time (epic F5)
             ApplyHostCommands();
             _realSeconds += elapsed.TotalSeconds;
-            if (advanceWorld) _driver.Advance(elapsed);
+            if (advanceWorld)
+            {
+                _driver.Advance(elapsed);
+                if (!IsOnTitleScreen && Options.Autosave != AutosaveCadence.Off && !DashboardModel.Saves.IsSaving)
+                {
+                    long tick = Simulation.Clock.CurrentTick;
+                    if (Autosave.ShouldAutosave(Options.Autosave, Simulation.Host.Current?.Id, tick, CaravanIntervalTicks(), IsOnTitleScreen))
+                    {
+                        var task = SaveGame.AutoSaveAsync();
+                        DashboardModel.Saves.Track(task);
+                        if (!task.IsCompleted || (task.IsCompletedSuccessfully && task.Result.Succeeded)) MarkSaved(tick);
+                    }
+                }
+            }
             Frames.Alpha = ViewAlpha;
         }
+
+        private uint CaravanIntervalTicks() => Simulation.Simulation?.Economy != null ? Simulation.Simulation.Economy.Supply.RestockIntervalTicks : 0u;
 
         /// <summary>Applies the queued host commands in the order they came, between ticks.</summary>
         public void ApplyHostCommands()
@@ -131,13 +168,34 @@ namespace Simpiens.Client
                     Paused = false;
                     _driver.Held = false;
                     clock.SetTimeMultiplier(Speed);
+                    DashboardModel.Header.CrisisPauseReason = string.Empty;
                     break;
                 case HostCommandType.QuickSave:
                     if (DashboardModel.Saves.IsSaving) break;
-                    DashboardModel.Saves.Track(SaveGame.QuickSaveAsync()); // captured here, between ticks; written on the thread pool
+                    long quickTick = clock.CurrentTick;
+                    var quickTask = SaveGame.QuickSaveAsync();
+                    DashboardModel.Saves.Track(quickTask); // captured here, between ticks; written on the thread pool
+                    if (!quickTask.IsCompleted || (quickTask.IsCompletedSuccessfully && quickTask.Result.Succeeded)) MarkSaved(quickTick);
                     break;
                 case HostCommandType.QuickLoad:
                     DashboardModel.Saves.Report(SaveGame.QuickLoad().Message);
+                    break;
+                case HostCommandType.SaveSlot:
+                    if (DashboardModel.Saves.IsSaving) break;
+                    long slotTick = clock.CurrentTick;
+                    var slotTask = SaveGame.SaveSlotAsync(command.SlotName, command.SlotKind);
+                    DashboardModel.Saves.Track(slotTask);
+                    if (!slotTask.IsCompleted || (slotTask.IsCompletedSuccessfully && slotTask.Result.Succeeded)) MarkSaved(slotTick);
+                    break;
+                case HostCommandType.AutoSave:
+                    if (DashboardModel.Saves.IsSaving) break;
+                    long autoTick = clock.CurrentTick;
+                    var autoTask = SaveGame.AutoSaveAsync();
+                    DashboardModel.Saves.Track(autoTask);
+                    if (!autoTask.IsCompleted || (autoTask.IsCompletedSuccessfully && autoTask.Result.Succeeded)) MarkSaved(autoTick);
+                    break;
+                case HostCommandType.LoadFile:
+                    DashboardModel.Saves.Report(SaveGame.LoadFile(command.FilePath).Message);
                     break;
                 case HostCommandType.SwitchSession:
                     SwitchTo(command.SessionId);
@@ -163,7 +221,13 @@ namespace Simpiens.Client
         /// A respawn, a session switch or a load replaced every entity (ids are reissued). The views see it as a new epoch
         /// of their frames (review A5); the dashboard still reads the live simulation, so it is told here.
         /// </summary>
-        private void OnSessionChanged(ISessionDefinition session) => DashboardModel.SessionChanged();
+        private void OnSessionChanged(ISessionDefinition session)
+        {
+            DashboardModel.Context.OutpostName = Simulation.Host.OutpostName;
+            Autosave.Reset(Simulation.Clock.CurrentTick, CaravanIntervalTicks());
+            MarkSaved(Simulation.Clock.CurrentTick);
+            DashboardModel.SessionChanged();
+        }
 
         public void Dispose()
         {

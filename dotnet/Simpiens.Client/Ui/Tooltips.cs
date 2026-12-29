@@ -99,10 +99,14 @@ namespace Simpiens.Client.Ui
         private void ShowAtCursor(string tip, int screenWidth, int screenHeight)
         {
             UiParts.SetText(_text, tip);
-            float x = _ui.Cursor.X + Offset, y = _ui.Cursor.Y + Offset;
+            float scale = System.MathF.Max(1f, _ui?.Scale ?? 1f);
+            float logicalWidth = screenWidth / scale;
+            float logicalHeight = screenHeight / scale;
+            float x = _ui.Cursor.XRespectingGumZoomAndBounds() + Offset;
+            float y = _ui.Cursor.YRespectingGumZoomAndBounds() + Offset;
             float width = _text.AbsoluteWidth + Padding * 2f, height = _text.AbsoluteHeight + Padding * 2f;
-            Panel.X = MathHelper.Clamp(x, 0f, System.Math.Max(0f, screenWidth - width));
-            Panel.Y = MathHelper.Clamp(y, 0f, System.Math.Max(0f, screenHeight - height));
+            Panel.X = MathHelper.Clamp(x, 0f, System.Math.Max(0f, logicalWidth - width));
+            Panel.Y = MathHelper.Clamp(y, 0f, System.Math.Max(0f, logicalHeight - height));
             Panel.Visible = true;
         }
 

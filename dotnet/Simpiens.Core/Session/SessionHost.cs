@@ -144,6 +144,10 @@ namespace Simpiens.Core.Session
         /// <summary>Written into saves (the Unity host sets the player build's version).</summary>
         public string BuildVersion { get; set; } = "headless";
 
+        /// <summary>Player-facing outpost name kept in saves (Epic SHELL, SHL-1, D4/D5).</summary>
+        public const string DefaultOutpostName = "Outpost";
+        public string OutpostName { get; set; } = DefaultOutpostName;
+
         /// <summary>The map loaded by the last respawn, with its spawned entity ids.</summary>
         public LoadedWorld World => _world;
 
@@ -339,6 +343,7 @@ namespace Simpiens.Core.Session
             }
 
             var header = save.Header;
+            OutpostName = string.IsNullOrWhiteSpace(header.OutpostName) ? DefaultOutpostName : header.OutpostName;
             _clock?.ResumeAt(header.Tick);
             SimLog.CurrentTick = header.Tick;
             _idAllocator?.ResumeAt(header.EntityIdCounter);
@@ -576,7 +581,11 @@ namespace Simpiens.Core.Session
                     MapFingerprint = SaveFingerprint.Of(session.Map),
                     Seed = _settings != null ? _settings.Seed : SimulationSettings.DefaultSeed,
                     Tick = _clock != null ? _clock.CurrentTick : 0,
-                    EntityIdCounter = _idAllocator != null ? _idAllocator.Counter : 0
+                    EntityIdCounter = _idAllocator != null ? _idAllocator.Counter : 0,
+                    OutpostName = string.IsNullOrWhiteSpace(OutpostName) ? DefaultOutpostName : OutpostName,
+                    SlotName = null,
+                    SlotKind = SaveSlotKind.Manual,
+                    SavedUtcTicks = 0, // Deterministic in-memory capture; SaveGameService stamps wall-clock time on write.
                 }
             };
 

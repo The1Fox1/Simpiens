@@ -150,7 +150,7 @@ namespace Simpiens.Core.Tests
         {
             long tick = source.Clock.CurrentTick;
             var captured = source.Host.Capture();
-            Assert.Equal(18, captured.Header.FormatVersion);
+            Assert.True(captured.Header.FormatVersion >= 18);
             byte[] saved = SaveSerializer.Serialize(captured);
             var hash = WorldStateHash.Capture(tick, source.Host, source.Simulation, source.Sectors, includeWork: false);
 

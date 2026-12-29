@@ -16,6 +16,10 @@ namespace Simpiens.Simulation
         void RegisterTradeStall(Simpiens.Simulation.Economy.TradeStallData stallData);
         bool TryGetTradeStall(EntityId stallId, out Simpiens.Simulation.Economy.TradeStallData stallData);
         System.Collections.Generic.IReadOnlyList<Simpiens.Simulation.Economy.TradeStallData> ActiveStalls { get; }
+        /// <summary>Remaining balance owed on the active emergency caravan loan (0 when none; Epic SHELL, SHL-1, D2).</summary>
+        uint CaravanLoanBalance { get; }
+        /// <summary>Total emergency caravan loans taken during this session (Epic SHELL, SHL-1, D2).</summary>
+        uint CaravanLoanTakenCount { get; }
         void RegisterBounty(Simpiens.Simulation.Economy.BountyContract bounty);
         bool TryGetBounty(ushort bountyId, out Simpiens.Simulation.Economy.BountyContract bounty);
         System.Collections.Generic.IReadOnlyList<Simpiens.Simulation.Economy.BountyContract> ActiveBounties { get; }

@@ -364,6 +364,12 @@ namespace Simpiens.Narrative
                         ? $"The patron granted {actorA}'s request."
                         : $"The patron declined {actorA}'s request.";
 
+                case ChronicleEventType.LoanTaken:
+                    return $"The outpost borrowed {(int)evt.ExtraData}g from {actorB} to keep the stall afloat.";
+
+                case ChronicleEventType.LoanRepaid:
+                    return $"The outpost repaid {(int)evt.ExtraData}g toward {actorB}'s caravan loan.";
+
                 default:
                     return $"{actorA} interacted with {actorB} in {sector}.";
             }

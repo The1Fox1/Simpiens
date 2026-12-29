@@ -88,13 +88,17 @@ namespace Simpiens.Presentation.Dashboard
 
         internal HeaderModel(DashboardContext context) => _context = context;
 
-        /// <summary>Where the player is, under the title: the outpost's floor, or a test session's name.</summary>
+        /// <summary>Where the player is, under the title: the outpost's floor (or custom outpost name), or a test session's name.</summary>
         public string Place
         {
             get
             {
                 var session = _context.Sessions?.Current;
-                return session == null || session.Id == Simpiens.Core.Session.OutpostSession.SessionId ? OutpostPlace : session.DisplayName;
+                if (session != null && session.Id != Simpiens.Core.Session.OutpostSession.SessionId) return session.DisplayName;
+                string name = _context.OutpostName;
+                return string.IsNullOrWhiteSpace(name) || string.Equals(name, Simpiens.Core.Session.SessionHost.DefaultOutpostName, System.StringComparison.Ordinal)
+                    ? OutpostPlace
+                    : $"Floor 1 · {name.Trim()}";
             }
         }
 
@@ -142,6 +146,9 @@ namespace Simpiens.Presentation.Dashboard
 
         /// <summary>The world's clock is stopped: the pause control offers to play.</summary>
         public bool Paused { get; private set; }
+
+        /// <summary>Reason shown on the HUD crisis-pause indicator banner (empty when not crisis-paused; Epic SHELL, SHL-3, D10).</summary>
+        public string CrisisPauseReason { get; set; } = string.Empty;
 
         /// <summary>The speed the world runs at, or will run at when the player resumes ("1x" to "10x").</summary>
         public string Speed => Invariant($"{Speeds[_speedIndex]:0.#}x");

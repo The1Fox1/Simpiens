@@ -26,32 +26,35 @@ namespace Simpiens.Client.Tests
             => new Vec2(control.AbsoluteLeft + control.ActualWidth * 0.5f, control.AbsoluteTop + control.ActualHeight * 0.5f);
 
         [Fact]
-        public void TheHeadersSaveAndLoadKeepAndBringBackTheGame()
+        public void ThePauseMenusSaveAndLoadKeepAndBringBackTheGame()
         {
             var ui = UiDriver.Start(width: Width, height: Height);
             var game = ui.Game;
             var header = game.Play.Dashboard.Header;
-            Assert.True(header.SaveButton.IsVisible && header.LoadButton.IsVisible, "Save and Load show with a slot.");
             Assert.StartsWith(Path.GetTempPath(), game.Session.SaveGame.QuickSavePath);
 
-            // Load is in the menu and asks first (the UI polish plan, U4)
-            ui.Click(Centre(header.MenuButton));
-            Assert.True(header.MenuOpen);
-            ui.Click(Centre(header.LoadButton));
-            Assert.True(header.LoadPending, "Load asks before it replaces the session.");
-            ui.Click(Centre(header.ConfirmLoadButton));
-            Assert.False(header.MenuOpen);
-            ui.Frame(); // the host applies it before its next ticks (review D3)
+            // Empty quick-load via F9 reports cleanly
+            ui.Script.Keys = new KeyInput { QuickLoadPressed = true };
+            ui.Frame();
+            ui.Script.Keys = default;
+            ui.Frame();
             Assert.Equal("There is no quick save yet.", header.SaveStatusText);
 
             ui.Ticks(300);
             long saved = game.Session.Simulation.Clock.CurrentTick;
             ui.Click(Centre(header.MenuButton));
-            ui.Click(Centre(header.SaveButton));
-            Assert.False(header.MenuOpen);
+            ui.Frame();
+            Assert.Same(game.PauseMenu, game.Screens.Top);
+            ui.Click(Centre(game.PauseMenu.SaveGameButton));
+            ui.Frame();
+            Assert.True(game.SaveLoadModal.IsOpen);
+            ui.Click(Centre(game.SaveLoadModal.QuickSaveButton));
             Assert.Equal("Saving...", game.Session.DashboardModel.Saves.Status);
             ui.Frame(); // the host applies it before its next ticks (review D3)
             for (int i = 0; i < 200 && game.Session.DashboardModel.Saves.IsSaving; i++) ui.Frame();
+            ui.Click(Centre(game.SaveLoadModal.Window.CloseButton));
+            ui.Click(Centre(game.PauseMenu.ResumeButton));
+            ui.Frame();
             Assert.Equal($"Saved at tick {saved}.", header.SaveStatusText);
             Assert.True(File.Exists(game.Session.SaveGame.QuickSavePath));
             Assert.True(SaveFile.TryDecode(File.ReadAllBytes(game.Session.SaveGame.QuickSavePath), out var onDisk, out _));
@@ -63,17 +66,24 @@ namespace Simpiens.Client.Tests
             game.Session.DashboardModel.SelectCrawler(crawler.Id);
             game.Session.DashboardModel.OpenBounties();
             ui.Click(Centre(header.MenuButton));
-            ui.Click(Centre(header.LoadButton));
-            ui.Click(Centre(header.CancelLoadButton)); // a second thought: nothing happens
-            Assert.False(header.LoadPending);
+            ui.Frame();
+            ui.Click(Centre(game.PauseMenu.LoadGameButton));
+            ui.Frame();
+            Assert.True(game.SaveLoadModal.IsOpen);
+            Assert.True(game.SaveLoadModal.VisibleRowCount >= 1);
+            ui.Click(Centre(game.SaveLoadModal.RowActionButton(0)));
+            Assert.True(game.SaveLoadModal.ConfirmPending, "Load asks before it replaces the session.");
+            ui.Click(Centre(game.SaveLoadModal.CancelConfirmButton)); // a second thought: nothing happens
+            Assert.False(game.SaveLoadModal.ConfirmPending);
             ui.Frame();
             Assert.Equal(saved + 100, game.Session.Simulation.Clock.CurrentTick);
-            ui.Click(Centre(header.LoadButton));
-            ui.Click(Centre(header.ConfirmLoadButton));
+            ui.Click(Centre(game.SaveLoadModal.RowActionButton(0)));
+            ui.Click(Centre(game.SaveLoadModal.ConfirmButton));
             Assert.Equal(saved + 100, game.Session.Simulation.Clock.CurrentTick); // not inside the click: Gum is still dispatching it
             ui.Frame(); // the host applies it before its next ticks (review D3)
+            Assert.Same(game.Play, game.Screens.Top);
             Assert.Equal(saved, game.Session.Simulation.Clock.CurrentTick);
-            Assert.Equal($"Loaded the save from tick {saved}.", header.SaveStatusText);
+            Assert.Equal($"Loaded '{Simpiens.Core.Session.SaveGameService.QuickSaveDisplayName}' (tick {saved}).", header.SaveStatusText);
             Assert.Equal(Simpiens.Presentation.Dashboard.OutpostClock.Text(saved), game.Play.Dashboard.Header.TickText);
             Assert.Equal(OutpostSession.DefaultCrawlerCount, game.Session.Simulation.Registry.ActiveEntities.Count(e => e.Type == EntityType.Pawn));
             Assert.Equal(default, game.Session.Selection.SelectedCrawler); // ids are reissued: the selection is dropped

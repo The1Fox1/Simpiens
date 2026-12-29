@@ -97,8 +97,79 @@ namespace Simpiens.Client
         /// <summary>Optional injected backend override for tests (Epic AUDIO).</summary>
         public Simpiens.Client.Audio.IAudioBackend AudioBackend { get; set; }
 
+        /// <summary>Boot on the live isometric Title Screen (true in desktop game unless bypassed; false default for tests; Epic SHELL, SHL-2, D4).</summary>
+        public bool StartAtTitle { get; set; }
+
+        /// <summary>Player-chosen outpost name persisted in format-19 save headers (Epic SHELL, SHL-2, D4).</summary>
+        public string OutpostName { get; set; } = SessionHost.DefaultOutpostName;
+
+        /// <summary>Show the Day-1 Welcome card and Patron's Objectives guide on new games (Epic SHELL, SHL-2/SHL-3, D8).</summary>
+        public bool ObjectivesGuide { get; set; }
+
+        /// <summary>Rolling 3-slot autosave cadence (Off default for tests; DailyDawn in desktop game; Epic SHELL, SHL-2, D6).</summary>
+        public AutosaveCadence Autosave { get; set; } = AutosaveCadence.Off;
+
+        /// <summary>When true (offscreen tests), <see cref="SimpiensGame.RequestExit"/> sets <c>ExitRequested</c> without calling <c>Game.Exit()</c>.</summary>
+        public bool SuppressExit { get; set; }
+
+        /// <summary>Requested Gum UI scale preset (100/115/125/150, clamped safely for window size; Epic SHELL, SHL-3, D9).</summary>
+        public int UiScalePercent { get; set; } = 100;
+
+        /// <summary>Keyboard and edge-scroll camera pan speed percent (50..200; Epic SHELL, SHL-3, D10).</summary>
+        public int CameraPanSpeedPercent { get; set; } = 100;
+
+        /// <summary>Edge-scroll panning when cursor approaches viewport border (default off; D10).</summary>
+        public bool EdgeScroll { get; set; }
+
+        /// <summary>Automatically pause the simulation on newly triggered <c>AlertSeverity.Crisis</c> alerts (default false in tests, true in desktop; D10).</summary>
+        public bool PauseOnCrisis { get; set; }
+
+        /// <summary>Persisted per-action keybinding overrides (Epic SHELL, SHL-3, D11).</summary>
+        public System.Collections.Generic.Dictionary<InputAction, Microsoft.Xna.Framework.Input.Keys[]> KeyBindingOverrides { get; set; }
+
         /// <summary>Extra registrations for the simulation (development builds add the Dev Map; tests add doubles).</summary>
         public System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection> ConfigureServices { get; set; }
+
+        public ClientOptions Clone() => new ClientOptions
+        {
+            SessionId = SessionId,
+            Seed = Seed,
+            Width = Width,
+            Height = Height,
+            VSync = VSync,
+            FullScreen = FullScreen,
+            View = View,
+            TicksPerUpdate = TicksPerUpdate,
+            ViewClockFromTicks = ViewClockFromTicks,
+            DashboardRefreshSeconds = DashboardRefreshSeconds,
+            SaveDirectory = SaveDirectory,
+            SettingsFile = SettingsFile,
+            DemoScenes = DemoScenes,
+            StoryScenes = StoryScenes,
+            SkillScenes = SkillScenes,
+            MorningCard = MorningCard,
+            TimingsOverlay = TimingsOverlay,
+            ShowDebugIds = ShowDebugIds,
+            PlaytestTools = PlaytestTools,
+            UiMotion = UiMotion,
+            SnapZoom = SnapZoom,
+            Audio = Audio,
+            AudioSettings = AudioSettings,
+            AudioBackend = AudioBackend,
+            StartAtTitle = StartAtTitle,
+            OutpostName = OutpostName,
+            ObjectivesGuide = ObjectivesGuide,
+            Autosave = Autosave,
+            SuppressExit = SuppressExit,
+            UiScalePercent = UiScalePercent,
+            CameraPanSpeedPercent = CameraPanSpeedPercent,
+            EdgeScroll = EdgeScroll,
+            PauseOnCrisis = PauseOnCrisis,
+            KeyBindingOverrides = KeyBindingOverrides != null
+                ? new System.Collections.Generic.Dictionary<InputAction, Microsoft.Xna.Framework.Input.Keys[]>(KeyBindingOverrides)
+                : null,
+            ConfigureServices = ConfigureServices,
+        };
 
         public static string DefaultSaveDirectory()
             => System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "Simpiens", "Saves");

@@ -102,21 +102,27 @@ namespace Simpiens.Client.Tests
             Assert.Contains("Mute / unmute audio", KeyHelpOverlay.Describe(KeyBindings.Default()));
 
             ui.Click(Centre(header.MenuButton));
-            Assert.True(header.MenuOpen);
+            ui.Frame();
+            ui.Click(Centre(game.PauseMenu.SettingsButton));
+            ui.Frame();
+            var modal = game.SettingsModal;
+            Assert.True(modal.IsOpen);
+            ui.Click(Centre(modal.AudioTab));
+            ui.Frame();
 
             // Adjust Master and UI sliders cleanly
-            header.MasterVolumeSlider.Value = 50;
-            header.UiVolumeSlider.Value = 65;
+            modal.MasterVolumeSlider.Value = 50;
+            modal.UiVolumeSlider.Value = 65;
             ui.Frame();
             Assert.Equal(0.50f, game.Audio.Settings.Master, 2);
             Assert.Equal(0.65f, game.Audio.Settings.Ui, 2);
             Assert.Contains(backend.Played, p => p.Command.Id == SoundId.UiSliderTick);
 
             // Click Mute button
-            ui.Click(Centre(header.MuteAudioButton));
+            ui.Click(Centre(modal.MuteAudioButton));
             ui.Frame();
             Assert.True(game.Audio.Settings.Muted);
-            Assert.Equal(UiKit.ButtonActive, StoneSkin.PieceOf(header.MuteAudioButton));
+            Assert.Equal(UiKit.ButtonActive, StoneSkin.PieceOf(modal.MuteAudioButton));
             Assert.True(ClientSettings.Load(settingsPath).AudioMuted);
 
             // F8 hotkey toggles mute back off and emits UiClick
@@ -127,7 +133,7 @@ namespace Simpiens.Client.Tests
             ui.Script.Keys = default;
             ui.Frame();
             Assert.False(game.Audio.Settings.Muted);
-            Assert.NotEqual(UiKit.ButtonActive, StoneSkin.PieceOf(header.MuteAudioButton));
+            Assert.NotEqual(UiKit.ButtonActive, StoneSkin.PieceOf(modal.MuteAudioButton));
             Assert.False(ClientSettings.Load(settingsPath).AudioMuted);
             Assert.Contains(backend.Played, p => p.Command.Id == SoundId.UiClick);
         }

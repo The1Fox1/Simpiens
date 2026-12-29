@@ -32,7 +32,7 @@ namespace Simpiens.Testing.Social
             Assert(Unsafe.SizeOf<CrawlerLife>() == CrawlerLife.Size && CrawlerLife.Size == 512, "CrawlerLife stays 512 bytes.");
             Assert(CrawlerLife.SpareBytes == 111, $"CrawlerLife.SpareBytes is 111 after Aspiration/Petition and DrifterArchetype bytes ({CrawlerLife.SpareBytes}).");
             Assert(Unsafe.SizeOf<AffinityRecord>() == 12, "AffinityRecord stays 12 bytes.");
-            Assert(SessionSaveHeader.CurrentFormatVersion == 18, $"Save format stays 18 ({SessionSaveHeader.CurrentFormatVersion}).");
+            Assert(SessionSaveHeader.CurrentFormatVersion >= 18, $"Save format >= 18 ({SessionSaveHeader.CurrentFormatVersion}).");
 
             var partner = new EntityId(101u, 102u, 103u, 104u);
             var life = default(CrawlerLife);

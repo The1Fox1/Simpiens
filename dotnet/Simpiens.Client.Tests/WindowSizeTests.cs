@@ -21,12 +21,12 @@ namespace Simpiens.Client.Tests
         private static string TempSettings() => Path.Combine(Path.GetTempPath(), "simpiens-client-tests", Guid.NewGuid().ToString("N"), ClientSettings.FileName);
 
         /// <summary>The lit pip, or -1 when the window is another size.</summary>
-        private static int LitPip(HeaderBar header)
+        private static int LitPip(SettingsModal settings)
         {
             int lit = -1;
-            for (int i = 0; i < header.WindowSizeButtons.Count; i++)
+            for (int i = 0; i < settings.WindowSizeButtons.Count; i++)
             {
-                if (StoneSkin.PieceOf(header.WindowSizeButtons[i]) != UiKit.ButtonActive) continue;
+                if (StoneSkin.PieceOf(settings.WindowSizeButtons[i]) != UiKit.ButtonActive) continue;
                 Assert.Equal(-1, lit); // one pip at a time
                 lit = i;
             }
@@ -43,72 +43,80 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
-        public void TheMenuPicksTheWindowsSizeAndTheHeaderFollows()
+        public void TheSettingsModalPicksTheWindowsSizeAndTheHeaderFollows()
         {
-            string settings = TempSettings();
-            var ui = UiDriver.Start(new ClientOptions { SettingsFile = settings }, 1280, 720);
+            string settingsPath = TempSettings();
+            var ui = UiDriver.Start(new ClientOptions { SettingsFile = settingsPath }, 1280, 720);
             var game = ui.Game;
             var header = game.Play.Dashboard.Header;
             ui.Click(Centre(header.MenuButton));
-            Assert.True(header.MenuOpen);
-            Assert.Equal(0, LitPip(header));
+            ui.Frame();
+            ui.Click(Centre(game.PauseMenu.SettingsButton));
+            ui.Frame();
+            var modal = game.SettingsModal;
+            Assert.True(modal.IsOpen);
+            Assert.Equal(0, LitPip(modal));
 
-            ui.Click(Centre(header.WindowSizeButtons[2]));
+            ui.Click(Centre(modal.WindowSizeButtons[2]));
             ui.Frame(); // the window changes at the start of the next update
             Assert.Equal((2240, 1260), (game.GraphicsDevice.Viewport.Width, game.GraphicsDevice.Viewport.Height));
-            Assert.Equal(2, LitPip(header));
-            Assert.True(header.MenuOpen, "The menu stays open on the new size.");
+            Assert.Equal(2, LitPip(modal));
+            Assert.True(modal.IsOpen, "Settings stays open on the new size.");
             Assert.Equal(2240f - 12f, header.MenuButton.AbsoluteLeft + header.MenuButton.ActualWidth, 0.5f); // the header spans the new width
-            var kept = ClientSettings.Load(settings);
+            var kept = ClientSettings.Load(settingsPath);
             Assert.Equal((2240, 1260), (kept.WindowWidth, kept.WindowHeight));
 
-            ui.Click(Centre(header.WindowSizeButtons[1]));
+            ui.Click(Centre(modal.WindowSizeButtons[1]));
             ui.Frame();
             Assert.Equal((1920, 1080), (game.GraphicsDevice.Viewport.Width, game.GraphicsDevice.Viewport.Height));
-            Assert.Equal(1, LitPip(header));
+            Assert.Equal(1, LitPip(modal));
             Assert.Equal(1920f - 12f, header.MenuButton.AbsoluteLeft + header.MenuButton.ActualWidth, 0.5f);
-            Assert.Equal("window=1920x1080\nfullscreen=false\n", File.ReadAllText(settings));
+            Assert.Equal("window=1920x1080\nfullscreen=false\n", File.ReadAllText(settingsPath));
 
-            header.BindWindowSize(1500, 900, fullScreen: false); // dragged to a size of its own: no pip lit
-            Assert.Equal(-1, LitPip(header));
+            modal.BindWindowSize(1500, 900, fullScreen: false); // dragged to a size of its own: no pip lit
+            Assert.Equal(-1, LitPip(modal));
         }
 
         [Fact]
         public void FullScreenFillsTheScreenAndGivesBackTheWindow()
         {
-            string settings = TempSettings();
-            var ui = UiDriver.Start(new ClientOptions { SettingsFile = settings }, 1280, 720);
+            string settingsPath = TempSettings();
+            var ui = UiDriver.Start(new ClientOptions { SettingsFile = settingsPath }, 1280, 720);
             var game = ui.Game;
             var header = game.Play.Dashboard.Header;
             ui.Click(Centre(header.MenuButton));
-            Assert.NotEqual(UiKit.ButtonActive, StoneSkin.PieceOf(header.FullScreenButton));
+            ui.Frame();
+            ui.Click(Centre(game.PauseMenu.SettingsButton));
+            ui.Frame();
+            var modal = game.SettingsModal;
+            Assert.NotEqual(UiKit.ButtonActive, StoneSkin.PieceOf(modal.FullScreenButton));
 
-            ui.Click(Centre(header.FullScreenButton));
+            ui.Click(Centre(modal.FullScreenButton));
             ui.Frame();
             Assert.True(game.IsFullScreen);
             var screen = game.GraphicsDevice.Adapter.CurrentDisplayMode;
             Assert.Equal((screen.Width, screen.Height), (game.GraphicsDevice.Viewport.Width, game.GraphicsDevice.Viewport.Height));
-            Assert.Equal(UiKit.ButtonActive, StoneSkin.PieceOf(header.FullScreenButton));
-            Assert.Equal(-1, LitPip(header)); // the screen's size isn't a window's
-            var kept = ClientSettings.Load(settings);
+            Assert.Equal(UiKit.ButtonActive, StoneSkin.PieceOf(modal.FullScreenButton));
+            Assert.Equal(-1, LitPip(modal)); // the screen's size isn't a window's
+            var kept = ClientSettings.Load(settingsPath);
             Assert.True(kept.FullScreen);
             Assert.Equal((1280, 720), (kept.WindowWidth, kept.WindowHeight)); // the window it leaves for
 
-            ui.Click(Centre(header.FullScreenButton)); // back to the window it left
+            ui.Click(Centre(modal.FullScreenButton)); // back to the window it left
             ui.Frame();
             Assert.False(game.IsFullScreen);
             Assert.Equal((1280, 720), (game.GraphicsDevice.Viewport.Width, game.GraphicsDevice.Viewport.Height));
-            Assert.Equal(0, LitPip(header));
-            Assert.False(ClientSettings.Load(settings).FullScreen);
+            Assert.Equal(0, LitPip(modal));
+            Assert.False(ClientSettings.Load(settingsPath).FullScreen);
 
             game.RequestFullScreen(true); // and a size from full screen leaves it for that window
             ui.Frame();
             Assert.True(game.IsFullScreen);
-            ui.Click(Centre(header.WindowSizeButtons[1]));
+            ui.Click(Centre(modal.WindowSizeButtons[1]));
             ui.Frame();
             Assert.False(game.IsFullScreen);
             Assert.Equal((1920, 1080), (game.GraphicsDevice.Viewport.Width, game.GraphicsDevice.Viewport.Height));
-            Assert.Equal(1, LitPip(header));
+            Assert.Equal(1, LitPip(modal));
         }
 
         [Fact]

@@ -23,7 +23,7 @@ namespace Simpiens.Client.Ui
             Header = new HeaderBar(icons) { Motion = motion };
             Panels = new DashboardPanels(model, icons, portraits, playtest);
             ui.Root.Children.Add(Panels.Root); // under the windows and the header
-            // A tracker per party (Epic 10 Part 2, W5.3b), the second under the first
+            // A tracker per party (Epic 10 Part 2, W5.3b), the second under the first; Objectives stacks below them with zero overlap (Epic SHELL, D8)
             var trackers = ExpeditionTracker.Column();
             for (byte slot = 1; slot <= Simpiens.Simulation.Guild.GuildService.PartySlots; slot++)
             {
@@ -31,6 +31,8 @@ namespace Simpiens.Client.Ui
                 trackers.Children.Add(tracker.Root);
                 _trackers.Add(tracker);
             }
+            Objectives = new ObjectivesView(model, Refresh);
+            trackers.Children.Add(Objectives.Root);
             ui.Root.Children.Add(trackers);
             Inspector = new InspectorCard(model, portraits); // Epic UI-Beta B4: on the map, under the windows
             Inspector.OpenDossierButton.Click += (_, _) => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick);
@@ -47,6 +49,7 @@ namespace Simpiens.Client.Ui
             Merchant = new MerchantWindow(model.Merchant, icons);
             Merchant.Window.CloseButton.Click += (_, _) => { Model.Merchant.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
             Merchant.PriceSliderAdjusted = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiSliderTick);
+            Merchant.LoanActionTriggered = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin);
             Merchant.ApplyButton.Click += (_, _) => { if (Model.Merchant.Feedback.Tone != FeedbackTone.Error) PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiCoin); };
             ui.Root.Children.Add(Merchant.Window.Veil);
             Bounties = new BountyBoardWindow(model.Bounties, icons);
@@ -84,12 +87,7 @@ namespace Simpiens.Client.Ui
             Header.WorkshopButton.Click += (_, _) => { Model.ToggleStations(); Refresh(); PlayToggleSound(Model.Stations.IsOpen); };
             Header.BuildingsButton.Click += (_, _) => { bool wasOpen = Model.Buildings.IsOpen; Model.ToggleBuildings(); Refresh(); if (Model.Buildings.IsOpen != wasOpen) PlaySound?.Invoke(Model.Buildings.IsOpen ? Simpiens.Presentation.Audio.SoundId.DoorWood : Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
             Header.TabButton.Click += (_, _) => { TogglePanels(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
-            Header.MenuButton.Click += (_, _) => { Header.ToggleMenu(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
-            Header.SaveButton.Click += (_, _) => { Header.CloseMenu(); Model.Saves.Save(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
-            Header.LoadButton.Click += (_, _) => { Header.AskToLoad(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); }; // Load asks first (the UI polish plan, U4)
-            Header.ConfirmLoadButton.Click += (_, _) => { Header.CloseMenu(); Model.Saves.Load(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
-            Header.CancelLoadButton.Click += (_, _) => { Header.CancelLoad(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
-            Header.KeyHelpButton.Click += (_, _) => { Header.CloseMenu(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
+            Header.MenuButton.Click += (_, _) => { MenuRequested?.Invoke(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); };
             Header.PauseButton.Click += (_, _) => { Model.Header.TogglePause(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiPause); };
             for (int i = 0; i < Header.SpeedButtons.Count; i++)
             {
@@ -98,6 +96,7 @@ namespace Simpiens.Client.Ui
             }
             ui.Root.Children.Add(Header.Root);
             ui.Root.Children.Add(Header.Status);
+            ui.Root.Children.Add(Header.CrisisBanner);
             Merchant.Window.Motion = motion;
             Bounties.Window.Motion = motion;
             Guild.Window.Motion = motion;
@@ -109,7 +108,6 @@ namespace Simpiens.Client.Ui
             ContextMenu = new MapContextMenu(model, Refresh);
             ContextMenu.ActionTriggered = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick);
             ui.Root.Children.Add(ContextMenu.Root);
-            ui.Root.Children.Add(Header.Menu); // over everything but the tips: the session switch sits where it drops
             Refresh();
         }
 
@@ -165,6 +163,8 @@ namespace Simpiens.Client.Ui
         public InspectorCard Inspector { get; }
         /// <summary>The top-left map alert rail (Epic UI-6, UI6-2).</summary>
         public AlertRail Alerts { get; }
+        /// <summary>Collapsible top-right Patron's Objectives guide (Epic SHELL, SHL-3, D8).</summary>
+        public ObjectivesView Objectives { get; }
         /// <summary>The compact bottom-right corner minimap (Epic UI-6, UI6-3).</summary>
         public MinimapView Minimap { get; }
         /// <summary>Optional live frame + camera view provider for <see cref="Minimap"/>.</summary>
@@ -172,6 +172,9 @@ namespace Simpiens.Client.Ui
 
         /// <summary>Optional tactile UI sound sink (Epic AUDIO, AUD-3).</summary>
         public System.Action<Simpiens.Presentation.Audio.SoundId> PlaySound { get; set; }
+
+        /// <summary>Raised when the header's Menu button is clicked (opens <see cref="PauseMenuScreen"/>; Epic SHELL, SHL-2).</summary>
+        public event System.Action MenuRequested;
 
         private void PlayToggleSound(bool nowOpen) => PlaySound?.Invoke(nowOpen ? Simpiens.Presentation.Audio.SoundId.UiWindowOpen : Simpiens.Presentation.Audio.SoundId.UiWindowClose);
         /// <summary>The right-click quick-action popup on the map (Epic UI-6, UI6-2).</summary>
@@ -181,13 +184,14 @@ namespace Simpiens.Client.Ui
         /// <summary>True unless a hard cutscene hid it.</summary>
         public bool Shown { get; private set; } = true;
 
-        /// <summary>Hides the whole dashboard (a hard cutscene covers the game).</summary>
+        /// <summary>Hides the whole dashboard (a hard cutscene or Title Screen covers the game).</summary>
         public void Hide()
         {
             Shown = false;
             Header.Root.Visible = false;
-            Header.CloseMenu();
             Header.Status.Visible = false;
+            Header.CrisisBanner.Visible = false;
+            Objectives.Root.Visible = false;
             Panels.IsShown = false;
             Merchant.Window.IsShown = false;
             Bounties.Window.IsShown = false;
@@ -231,11 +235,10 @@ namespace Simpiens.Client.Ui
             Refresh();
         }
 
-        /// <summary>Esc: closes the menu or the open window; false when there was none (then Esc stops the camera following).</summary>
+        /// <summary>Esc: closes the context menu or open window; false when there was none.</summary>
         public bool CloseWindow()
         {
             if (Model.ContextMenu.IsOpen) { Model.ContextMenu.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); return true; }
-            if (Header.CloseMenu()) { PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiClick); return true; }
             if (!Model.CloseWindow()) return false;
             Refresh();
             PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
@@ -282,6 +285,7 @@ namespace Simpiens.Client.Ui
             for (int i = 0; i < _trackers.Count; i++) _trackers[i].Bind(Model.Guild.Expedition.Trackers[i], mapView: !Model.PanelsVisible);
             Inspector.Bind();
             Alerts.Bind();
+            Objectives.Bind();
             var (miniFrame, miniView) = MinimapSource != null ? MinimapSource() : default;
             Minimap.Bind(miniFrame, miniView);
             ContextMenu.Bind();

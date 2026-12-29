@@ -47,6 +47,10 @@ namespace Simpiens.Simulation.Economy
         /// <summary>The sink gold on the ground leaves by when its pile fades (K5.4b).</summary>
         public const string GroundFadeSinkName = "GoldFadedOnTheGround";
 
+        /// <summary>The faucet and sink for the emergency caravan loan (Epic SHELL, SHL-1, D2).</summary>
+        public const string CaravanLoanFaucetName = "CaravanLoan";
+        public const string LoanRepaymentSinkName = "LoanRepayment";
+
         /// <summary>A purse put down in a pile (a body's): it leaves the purses and lies on the ground, still in circulation.</summary>
         public void DropToGround(uint amount) => TotalGroundGold += amount;
 

@@ -35,18 +35,25 @@ namespace Simpiens.Client.Tests
         }
 
         [Fact]
-        public void EscClosesTheMenuBeforeTheWindowUnderIt()
+        public void MenuButtonOpensThePauseMenuAndEscResumes()
         {
             var ui = UiDriver.Start(width: 1280, height: 720);
             var game = ui.Game;
             var header = game.Play.Dashboard.Header;
             game.Session.DashboardModel.OpenBounties();
             ui.Click(Centre(header.MenuButton));
-            Assert.True(header.MenuOpen);
+            ui.Frame();
+            Assert.Same(game.PauseMenu, game.Screens.Top);
+            Assert.True(game.PauseMenu.IsOpen);
+            Assert.False(game.Screens.WorldAdvances);
 
-            Assert.True(game.Play.Dashboard.CloseWindow());
-            Assert.False(header.MenuOpen);
-            Assert.True(game.Session.DashboardModel.Bounties.IsOpen, "Esc closed the window with the menu.");
+            ui.Script.Keys = new KeyInput { EscapePressed = true };
+            ui.Frame();
+            ui.Script.Keys = default;
+            ui.Frame();
+            Assert.Same(game.Play, game.Screens.Top);
+            Assert.False(game.PauseMenu.IsOpen);
+            Assert.True(game.Session.DashboardModel.Bounties.IsOpen, "Esc closed the pause menu before the window under it.");
             Assert.True(game.Play.Dashboard.CloseWindow());
             Assert.False(game.Session.DashboardModel.Bounties.IsOpen);
         }

@@ -54,19 +54,69 @@ namespace Simpiens.Client.Tests
                 }
                 game.Session.DashboardModel.CloseWindow();
 
-                // A save's message, and the Dev Map with its banner
+                // Pause menu, Save/Load modal (Save & Load), Settings modal (Display & Audio), Title screen & New Game modal
                 ui.Click(Centre(game.Play.Dashboard.Header.MenuButton));
-                Texts(game, seen); // the menu's words, and the load's question
-                ui.Click(Centre(game.Play.Dashboard.Header.LoadButton));
+                ui.Frame();
                 Texts(game, seen);
-                ui.Click(Centre(game.Play.Dashboard.Header.CancelLoadButton));
-                ui.Click(Centre(game.Play.Dashboard.Header.SaveButton));
-                ui.Frame(); // the host applies it before its next ticks (review D3)
+                ui.Click(Centre(game.PauseMenu.SaveGameButton));
+                ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.SaveLoadModal.QuickSaveButton));
+                ui.Frame();
                 for (int i = 0; i < 100 && game.Session.DashboardModel.Saves.IsSaving; i++) ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.SaveLoadModal.Window.CloseButton));
+                ui.Click(Centre(game.PauseMenu.SettingsButton));
+                ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.SettingsModal.AudioTab));
+                ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.SettingsModal.GameplayTab));
+                ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.SettingsModal.ControlsTab));
+                ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.SettingsModal.DoneButton));
+                ui.Click(Centre(game.PauseMenu.KeyHelpButton));
+                ui.Frame();
+                Texts(game, seen);
+                ui.Click(Centre(game.PauseMenu.Help.CloseButton));
+                ui.Frame();
+                ui.Click(Centre(game.PauseMenu.ResumeButton));
+                ui.Frame();
+
+                // Welcome card, Objectives card, and Merchant Loan banner sweep
+                game.Session.DashboardModel.Objectives.RestoreCard();
+                game.Play.Dashboard.Refresh();
+                ui.Frame();
+                Texts(game, seen);
+                var simMgr = (Simpiens.Simulation.SimulationManager)game.Session.Simulation.Simulation;
+                var stall = simMgr.ActiveStalls[0];
+                simMgr.UpdateStall(stall.WithTreasury(40).WithArrears(true));
+                game.Session.DashboardModel.OpenMerchant();
+                game.Play.Dashboard.Refresh();
+                ui.Frame();
+                Texts(game, seen);
+                game.Play.Dashboard.CloseWindow();
+                game.Session.DashboardModel.Objectives.HideGuide();
+                game.Play.Dashboard.Refresh();
+                ui.Frame();
+
                 ui.Click(Centre(game.Play.Dashboard.Sessions.Button));
                 ui.Frame();
                 Assert.True(game.Play.Dashboard.Sessions.BannerShown, "the switch reached the Dev Map");
                 Texts(game, seen);
+
+                // Title Screen + New Game modal text sweep
+                game.RequestReturnToTitle();
+                ui.Frame();
+                Texts(game, seen);
+                game.OpenNewGameModal();
+                ui.Frame();
+                Texts(game, seen);
+                game.NewGameModal.Close();
             }
             finally
             {

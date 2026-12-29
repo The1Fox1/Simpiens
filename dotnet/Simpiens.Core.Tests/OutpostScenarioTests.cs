@@ -265,7 +265,11 @@ namespace Simpiens.Core.Tests
                 var loaded = slot.QuickLoad();
                 Assert.True(loaded.Succeeded, loaded.Message);
                 Assert.Equal(saveTick, sim.Clock.CurrentTick);
-                Assert.Equal(File.ReadAllBytes(slot.QuickSavePath), SaveFile.Encode(sim.Host.Capture()));
+                Assert.True(SaveFile.TryDecode(File.ReadAllBytes(slot.QuickSavePath), out var savedFile, out string decodeError), decodeError);
+                savedFile.Header.SlotName = null;
+                savedFile.Header.SlotKind = SaveSlotKind.Manual;
+                savedFile.Header.SavedUtcTicks = 0;
+                Assert.Equal(SaveFile.Encode(savedFile), SaveFile.Encode(sim.Host.Capture()));
                 var loadedHash = WorldStateHash.Capture(sim.Clock.CurrentTick, sim.Host, sim.Simulation, sim.Sectors, includeWork: false);
                 Assert.True(savedHash.Total == loadedHash.Total, $"The world hash differs after the load: {savedHash.DescribeDifference(loadedHash)}");
 

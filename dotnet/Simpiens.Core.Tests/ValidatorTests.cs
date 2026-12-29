@@ -30,6 +30,12 @@ namespace Simpiens.Core.Tests
         public void SaveFile() => new Simpiens.Testing.Persistence.SaveFileValidator().RunAllValidationTests();
 
         [Fact]
+        public void ShellSave() => new Simpiens.Testing.Persistence.ShellSaveValidator().RunAllValidationTests(); // Epic SHELL, SHL-1
+
+        [Fact]
+        public void CaravanLoan() => new Simpiens.Testing.Economy.CaravanLoanValidator().RunAllValidationTests(); // Epic SHELL, SHL-1
+
+        [Fact]
         public void EconomySerialization() => new Simpiens.Testing.Economy.EconomySerializationValidator().RunAllValidationTests();
 
         [Fact]

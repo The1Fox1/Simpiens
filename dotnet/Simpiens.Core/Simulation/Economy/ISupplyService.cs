@@ -19,6 +19,12 @@ namespace Simpiens.Simulation.Economy
         INarrativeChronicleService ChronicleService { get; }
 
         /// <summary>
+        /// The caravan's visit collects an installment toward an active emergency loan from <paramref name="stall"/>,
+        /// leaving working capital untouched (Epic SHELL, SHL-1, D2). Returns the stall as it is after.
+        /// </summary>
+        TradeStallData PayLoanInstallment(TradeStallData stall, uint currentTick) => stall;
+
+        /// <summary>
         /// The caravan's visit pays wages from <paramref name="stall"/>: the guild's members (Epic 10 G4, D3), then the
         /// stations' artisans (Part 2, D9), after the rations and before the other goods: food, then people, then stock.
         /// Returns the stall as it is after.

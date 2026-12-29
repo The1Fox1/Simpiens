@@ -91,6 +91,7 @@ namespace Simpiens.Presentation.Dashboard
                     or ChronicleEventType.AspirationFulfilled
                     or ChronicleEventType.PetitionRaised
                     or ChronicleEventType.PetitionAnswered
+                    or ChronicleEventType.LoanTaken
                     or ChronicleEventType.NamedCreatureSlain
                     or ChronicleEventType.MasterpieceMade
                     or ChronicleEventType.CallingEarned
@@ -143,6 +144,8 @@ namespace Simpiens.Presentation.Dashboard
                 ChronicleEventType.BountyExpired or
                 ChronicleEventType.SupplyCaravanArrived or
                 ChronicleEventType.UpkeepUnpaid or
+                ChronicleEventType.LoanTaken or
+                ChronicleEventType.LoanRepaid or
                 ChronicleEventType.StationBuilt or
                 ChronicleEventType.ArtisanHired or
                 ChronicleEventType.ArtisanUnpaid or

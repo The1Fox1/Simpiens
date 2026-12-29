@@ -35,5 +35,7 @@ namespace Simpiens.Presentation
         OpenBuildings,
         FollowSelected,
         ToggleMute,
+        QuickSave,
+        QuickLoad,
     }
 }
