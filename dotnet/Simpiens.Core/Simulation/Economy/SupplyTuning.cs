@@ -169,7 +169,8 @@ namespace Simpiens.Simulation.Economy
         public static SupplyTuning Floor2 => Default
             .With(CaravanTerms.Supplies(ItemType.Ration, stockCap: 50, wholesaleCost: 4, SupplyService.CaravanSinkName))
             .With(CaravanTerms.Exports(ItemType.DarkstoneOre, quota: 16, marketPrice: 14, keep: 4))
-            .With(CaravanTerms.Exports(ItemType.PaleMoss, quota: 12, marketPrice: 15, keep: 4))
+            .With(CaravanTerms.Exports(ItemType.PaleMoss, quota: 12, marketPrice: 15, keep: 6))
+            .With(CaravanTerms.Exports(ItemType.Glowstone, quota: 2, marketPrice: 80, keep: 3))
             .With(CaravanTerms.Exports(ItemType.WardenCore, quota: 1, marketPrice: 280))
             .WithUpkeep(upkeepPerVisit: 85, workingCapital: 100);
 
