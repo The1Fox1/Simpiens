@@ -127,9 +127,8 @@ namespace Simpiens.ArtBaker
             }
 
             byte[] packBytes = BakedArtPackCodec.Encode(bakedAssets);
-            ulong packHash = BakedArtPackCodec.ComputeHash(packBytes);
             var decoded = BakedArtPackCodec.Decode(packBytes);
-            string manifestCode = GenerateManifestSource(bakedAssets, packHash);
+            string manifestCode = GenerateManifestSource(bakedAssets, decoded.PackHash);
             return new BakeResult(packBytes, manifestCode, decoded);
         }
 

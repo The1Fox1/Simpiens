@@ -43,10 +43,19 @@ namespace Simpiens.ArtBaker
             if (checkOnly)
             {
                 bool ok = true;
-                if (!File.Exists(packPath) || !File.ReadAllBytes(packPath).SequenceEqual(result.PackBytes))
+                if (!File.Exists(packPath))
                 {
-                    Console.Error.WriteLine($"STALE: {packPath} does not match art-src/art-manifest.json.");
+                    Console.Error.WriteLine($"STALE: {packPath} is missing.");
                     ok = false;
+                }
+                else
+                {
+                    var existing = Simpiens.Presentation.Art.Baked.BakedArtPackCodec.Decode(File.ReadAllBytes(packPath));
+                    if (existing.PackHash != result.Pack.PackHash || existing.Assets.Length != result.Pack.Assets.Length)
+                    {
+                        Console.Error.WriteLine($"STALE: {packPath} does not match art-src/art-manifest.json (hash {existing.PackHash}UL != {result.Pack.PackHash}UL).");
+                        ok = false;
+                    }
                 }
                 if (!File.Exists(manifestPath) || !string.Equals(NormalizeNewlines(File.ReadAllText(manifestPath, Encoding.UTF8)), NormalizeNewlines(result.ManifestCode), StringComparison.Ordinal))
                 {

@@ -77,8 +77,15 @@ namespace Simpiens.Client
                 _mode = value ?? throw new ArgumentNullException(nameof(value));
                 Rig.Projection = _mode.Projection;
                 Scene.Mode = _mode;
+                if (_graphics != null && !UsesModularIso)
+                {
+                    _graphics.Bodies.Update(_session.Frames.Current);
+                    _graphics.WriteBodies();
+                }
             }
         }
+
+        private bool UsesModularIso => _mode?.Projection is IsometricProjection && Simpiens.Presentation.Art.People.ModularCrawlerArt.IsReady;
 
         private ViewMode _mode = ViewMode.TopDown;
 
@@ -135,7 +142,7 @@ namespace Simpiens.Client
         {
             _graphics = graphics;
             Scene.Bodies = graphics?.Bodies;
-            if (graphics == null) return;
+            if (graphics == null || UsesModularIso) return;
             graphics.Bodies.Update(_session.Frames.Current);
             graphics.WriteBodies();
         }
@@ -226,7 +233,7 @@ namespace Simpiens.Client
                 _pendingGateBreach = false;
             }
             if (viewportWidth > 0 && viewportHeight > 0) View = Rig.ToView(viewportWidth, viewportHeight);
-            _graphics?.WriteBodies(); // the bodies the scene seated, baked into the world texture before the draw
+            if (!UsesModularIso) _graphics?.WriteBodies(); // top-down bodies baked into the Bodies texture before draw
         }
 
         private void OnFrameCaptured(WorldViewFrames frames)

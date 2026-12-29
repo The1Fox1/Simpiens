@@ -113,8 +113,7 @@ namespace Simpiens.Presentation.Art.Baked
             {
                 var id = new ArtId(i);
                 ref readonly var def = ref catalog[id];
-                if (def.Sheet != DrawSheet.World) continue;
-                var sheet = SpriteSheets.World;
+                var sheet = SpriteSheets.Contents(def.Sheet);
                 int firstSprite = catalog.Sprite(id, 0);
                 if (firstSprite < 0 || firstSprite >= sheet.Count) continue;
                 if (!sheet[firstSprite].Name.StartsWith("Baked_", StringComparison.Ordinal)) continue;
@@ -218,7 +217,7 @@ namespace Simpiens.Presentation.Art.Baked
                 return false;
             }
             ref readonly var e = ref _entries[id.Value];
-            if (e.EmissiveSprites == null || (e.HasStateTags && !active))
+            if (e.EmissiveSprites == null || !active)
             {
                 resolved = default;
                 return false;
@@ -276,9 +275,9 @@ namespace Simpiens.Presentation.Art.Baked
 
         private static ResolvedBakedOverlay Make(in Entry e, int frame, bool includeEmissive)
         {
-            int body = e.BodySprites[frame < e.BodySprites.Length ? frame : 0];
-            int shadow = e.ShadowSprites != null && frame < e.ShadowSprites.Length ? e.ShadowSprites[frame] : -1;
-            int emissive = includeEmissive && e.EmissiveSprites != null && frame < e.EmissiveSprites.Length ? e.EmissiveSprites[frame] : -1;
+            int body = e.BodySprites[(uint)frame < (uint)e.BodySprites.Length ? frame : 0];
+            int shadow = e.ShadowSprites != null && (uint)frame < (uint)e.ShadowSprites.Length ? e.ShadowSprites[frame] : -1;
+            int emissive = includeEmissive && e.EmissiveSprites != null && (uint)frame < (uint)e.EmissiveSprites.Length ? e.EmissiveSprites[frame] : -1;
             return new ResolvedBakedOverlay(e.Sheet, shadow, body, emissive, e.Width, e.Height, e.PivotX, e.PivotY);
         }
 

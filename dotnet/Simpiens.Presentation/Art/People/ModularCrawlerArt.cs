@@ -176,7 +176,16 @@ namespace Simpiens.Presentation.Art.People
 
         /// <summary>True when <paramref name="spriteIndex"/> is a native prone collapsed crawler body sprite (SE or NE).</summary>
         public static bool IsCollapsedBodySprite(int spriteIndex)
-            => IsReady && spriteIndex >= 0 && (spriteIndex == _body[_poses[5].From] || spriteIndex == _body[_poses[11].From]);
+        {
+            if (!IsReady || spriteIndex < 0) return false;
+            var se = _poses[5];
+            for (int i = 0; i < se.Count; i++)
+                if (_body[se.From + i] == spriteIndex) return true;
+            var ne = _poses[11];
+            for (int i = 0; i < ne.Count; i++)
+                if (_body[ne.From + i] == spriteIndex) return true;
+            return false;
+        }
 
         /// <summary>True when <paramref name="spriteIndex"/> belongs to the baked 32x48 modular crawler body layer.</summary>
         public static bool IsModularBodySprite(int spriteIndex)
@@ -297,7 +306,12 @@ namespace Simpiens.Presentation.Art.People
             Rgba32 handTint = White;
             if (!collapsed && !sleeping && !seated)
             {
-                if (handItem != ItemType.None && ItemArt.TryGet(ItemCatalog.Get(handItem)?.ArtKey, out var handLook))
+                if (state == AgentVisualState.Harvesting)
+                {
+                    handSprite = _pickaxe[frame];
+                    handTint = White;
+                }
+                else if (handItem != ItemType.None && ItemArt.TryGet(ItemCatalog.Get(handItem)?.ArtKey, out var handLook))
                 {
                     if (handLook.Shape == ItemShapes.Sling || handLook.Shape == ItemShapes.Crossbow)
                     {
@@ -309,11 +323,6 @@ namespace Simpiens.Presentation.Art.People
                         handSprite = _blade[frame];
                         handTint = LiftTint(handLook.Primary, 1.08f);
                     }
-                }
-                else if (state == AgentVisualState.Harvesting)
-                {
-                    handSprite = _pickaxe[frame];
-                    handTint = White;
                 }
             }
 

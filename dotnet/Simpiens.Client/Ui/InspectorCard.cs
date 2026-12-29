@@ -159,6 +159,8 @@ namespace Simpiens.Client.Ui
             bool portrait = (inspector.HasPortrait || inspector.IsCreature) && _portraits != null;
             if (Portrait.Visible != portrait) Portrait.Visible = portrait;
             if (!portrait) return;
+            var texture = inspector.IsCreature ? _portraits.CreatureTexture : _portraits.Texture;
+            if (!ReferenceEquals(Portrait.Texture, texture)) Portrait.Texture = texture;
             var source = inspector.IsCreature ? _portraits.ShowCreature(inspector.CreatureKind) : _portraits.Show(inspector.Portrait);
             if (source != _portraitShown) Portrait.SourceRectangle = _portraitShown = source;
         }

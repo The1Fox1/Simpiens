@@ -37,11 +37,8 @@ namespace Simpiens.Client
         private readonly Rectangle[] _small = new Rectangle[CrawlerPortraits.Slots], _large = new Rectangle[CrawlerPortraits.Slots], _faces = new Rectangle[CrawlerPortraits.Slots];
         private readonly Rectangle[] _scaledFaces = new Rectangle[CrawlerPortraits.Slots];
 
-        /// <summary>Creature kinds with a card of their own (Epic 10 Part 3, K2.5), by their place in the catalogue.</summary>
-        public const int CreatureCards = 8;
-
-        private readonly Rectangle[] _creatures = new Rectangle[CreatureCards];
-        private readonly int[] _creatureScale = new int[CreatureCards]; // the scale each card was baked at; 0 before
+        private readonly Rectangle[] _creatures;
+        private readonly int[] _creatureScale; // the scale each card was baked at; 0 before
         private readonly Rgba32[] _framed = new Rgba32[FramedSize * FramedSize], _magnified = new Rgba32[LargeCell * LargeCell], _face = new Rgba32[FaceSize * FaceSize];
         private readonly Color[] _scratch = new Color[LargeCell * LargeCell];
 
@@ -61,11 +58,17 @@ namespace Simpiens.Client
                 _faces[i] = new Rectangle(i % perFace * (FaceSize + Gutter), faceTop + i / perFace * (FaceSize + Gutter), FaceSize, FaceSize);
                 _scaledFaces[i] = new Rectangle(i % perScaledFace * (FaceCell + Gutter), scaledFaceTop + i / perScaledFace * (FaceCell + Gutter), FaceCell, FaceCell);
             }
-            // The creatures' cards (K2.5) in a row of large cells after the faces
-            int creatureTop = scaledFaceTop + scaledFaceRows * (FaceCell + Gutter);
-            for (int i = 0; i < CreatureCards; i++) _creatures[i] = new Rectangle(i % perLarge * (LargeCell + Gutter), creatureTop + i / perLarge * (LargeCell + Gutter), LargeCell, LargeCell);
-            int creatureRows = (CreatureCards + perLarge - 1) / perLarge;
-            Texture = new Texture2D(device, Width, creatureTop + creatureRows * (LargeCell + Gutter));
+            Texture = new Texture2D(device, Width, scaledFaceTop + scaledFaceRows * (FaceCell + Gutter));
+
+            // Creature cards live on their own dynamic texture so new floors/creatures never push PortraitAtlas past 2048px
+            int creatureCount = Math.Max(1, Simpiens.Simulation.Creatures.CreatureCatalog.All.Count);
+            int creatureCols = Math.Min(perLarge, creatureCount);
+            int creatureRows = (creatureCount + perLarge - 1) / perLarge;
+            _creatures = new Rectangle[creatureCount];
+            _creatureScale = new int[creatureCount];
+            for (int i = 0; i < creatureCount; i++)
+                _creatures[i] = new Rectangle(i % perLarge * (LargeCell + Gutter), i / perLarge * (LargeCell + Gutter), LargeCell, LargeCell);
+            CreatureTexture = new Texture2D(device, Math.Max(LargeCell + Gutter, creatureCols * (LargeCell + Gutter)), creatureRows * (LargeCell + Gutter));
         }
 
         /// <summary>Screen pixels per art pixel in the dossier and the inspector: 2 in a 720-row window, 3 at 1080, 4 at 1440.</summary>
@@ -117,6 +120,12 @@ namespace Simpiens.Client
 
         public Texture2D Texture { get; }
 
+        /// <summary>Dedicated dynamic texture for creature cards, separate from <see cref="Texture"/> so new creatures never breach 2048px.</summary>
+        public Texture2D CreatureTexture { get; }
+
+        /// <summary>Number of creature card slots allocated in <see cref="CreatureTexture"/>.</summary>
+        public int CreatureCardCount => _creatures.Length;
+
         /// <summary>Which portrait is in which slot.</summary>
         public CrawlerPortraits Table { get; } = new CrawlerPortraits();
 
@@ -133,20 +142,20 @@ namespace Simpiens.Client
         public Rectangle ShowScaledFace(in PortraitKey key) => At(_scaledFaces[Seat(key)], ScaledFaceSize);
 
         /// <summary>
-        /// Where <paramref name="kind"/>'s card is in <see cref="Texture"/> at <see cref="Scale"/>x (K2.5: the inspector shows a
-        /// creature in a portrait's place), baked now if it wasn't at this scale; empty for a kind past the cards' room.
+        /// Where <paramref name="kind"/>'s card is in <see cref="CreatureTexture"/> at <see cref="Scale"/>x (K2.5: the inspector shows a
+        /// creature in a portrait's place), baked now if it wasn't at this scale; empty for an unknown kind.
         /// </summary>
         public Rectangle ShowCreature(Simpiens.Simulation.Creatures.CreatureKind kind)
         {
             var all = Simpiens.Simulation.Creatures.CreatureCatalog.All;
             int index = -1;
             for (int i = 0; i < all.Count && index < 0; i++) if (all[i].Id == kind) index = i;
-            if (index < 0 || index >= CreatureCards) return Rectangle.Empty;
+            if (index < 0 || index >= _creatures.Length) return Rectangle.Empty;
             if (_creatureScale[index] != Scale)
             {
                 Simpiens.Presentation.Art.CreatureCards.BakeFramed(kind, _framed);
                 PortraitKit.Magnify(_framed, FramedSize, Scale, _magnified);
-                Write(At(_creatures[index], Size), _magnified);
+                Write(CreatureTexture, At(_creatures[index], Size), _magnified);
                 _creatureScale[index] = Scale;
             }
             return At(_creatures[index], Size);
@@ -165,20 +174,20 @@ namespace Simpiens.Client
         {
             Table.BakeSlot(slot, _framed);
             PortraitKit.Magnify(_framed, FramedSize, SpeakerScale, _magnified);
-            Write(At(_small[slot], SpeakerSize), _magnified);
+            Write(Texture, At(_small[slot], SpeakerSize), _magnified);
             PortraitKit.Magnify(_framed, FramedSize, Scale, _magnified);
-            Write(At(_large[slot], Size), _magnified);
+            Write(Texture, At(_large[slot], Size), _magnified);
             Table.TryKeyIn(slot, out var baked);
             PortraitKit.Face(_framed, baked.Standing, _face);
-            Write(_faces[slot], _face);
+            Write(Texture, _faces[slot], _face);
             PortraitKit.Magnify(_face, FaceSize, FaceScale, _magnified);
-            Write(At(_scaledFaces[slot], ScaledFaceSize), _magnified);
+            Write(Texture, At(_scaledFaces[slot], ScaledFaceSize), _magnified);
         }
 
         // The top left of a cell, size square: where a portrait at a scale smaller than the cell's largest is
         private static Rectangle At(Rectangle cell, int size) => new Rectangle(cell.X, cell.Y, size, size);
 
-        private void Write(Rectangle cell, ReadOnlySpan<Rgba32> pixels)
+        private void Write(Texture2D target, Rectangle cell, ReadOnlySpan<Rgba32> pixels)
         {
             int count = cell.Width * cell.Height;
             for (int i = 0; i < count; i++)
@@ -186,9 +195,13 @@ namespace Simpiens.Client
                 var p = pixels[i];
                 _scratch[i] = new Color(p.R, p.G, p.B, p.A);
             }
-            Texture.SetData(0, cell, _scratch, 0, count);
+            target.SetData(0, cell, _scratch, 0, count);
         }
 
-        public void Dispose() => Texture.Dispose();
+        public void Dispose()
+        {
+            Texture.Dispose();
+            CreatureTexture.Dispose();
+        }
     }
 }

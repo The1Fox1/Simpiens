@@ -156,7 +156,7 @@ def _build_retro_diffusion_group(root: Path, group: Dict[str, Any]) -> List[Path
     for asset in group["assets"]:
         brief = root / asset["brief"]
         out_path = root / asset["output"]
-        cmd = [sys.executable, str(root / "tools" / "studio" / "studio_generate.py"), "--brief", str(brief), "--out", str(out_path)]
+        cmd = [sys.executable, str(root / "tools" / "studio" / "studio_generate.py"), "--brief", str(brief), "--id", str(asset["id"])]
         print(f"  [RD-V2] {asset['id']}: {brief.relative_to(root)}")
         subprocess.run(cmd, check=True)
         built.append(out_path)

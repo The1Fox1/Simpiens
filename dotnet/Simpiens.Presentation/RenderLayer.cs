@@ -11,16 +11,16 @@ namespace Simpiens.Presentation
         Rock = 1,
         /// <summary>The fog's cloud over an uncharted sector.</summary>
         Fog = 2,
+        /// <summary>A mark lying on the floor, under whoever stands on it: rugs, scatter, seats, a station's empty plot (Epic 10 Part 2).</summary>
+        FloorMark = 3,
+        /// <summary>A crawler's or prop's shadow on the floor (isometric).</summary>
+        Shadow = 4,
         /// <summary>The ring under the selected crawler.</summary>
-        Selection = 3,
-        Wall = 4,
+        Selection = 5,
+        Wall = 6,
         /// <summary>Bunks, the hearth, resource nodes.</summary>
-        Prop = 5,
-        Crawler = 6,
-        /// <summary>A crawler's shadow on the floor (isometric).</summary>
-        Shadow = 7,
-        /// <summary>A mark lying on the floor, under whoever stands on it: a station's empty plot (Epic 10 Part 2).</summary>
-        FloorMark = 8,
+        Prop = 7,
+        Crawler = 8,
         /// <summary>The night's shade over the world at dusk and at night (Epic PLACES plan 4, N.1).</summary>
         Night = 9,
         /// <summary>A light's glow over the night's shade (N.2).</summary>
