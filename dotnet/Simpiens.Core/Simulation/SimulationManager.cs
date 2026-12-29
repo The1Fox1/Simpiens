@@ -690,6 +690,19 @@ namespace Simpiens.Simulation
 
         bool Simpiens.Simulation.Guild.IGuildHost.IsSectorCharted(byte sectorId) => _sectors != null && _sectors.IsExplored(sectorId);
 
+        bool Simpiens.Simulation.Guild.IGuildHost.ChartSector(byte sectorId, EntityId by)
+        {
+            if (_sectors == null || !_sectors.TryGetSector(sectorId, out _)) return false;
+            MarkSectorExplored(sectorId);
+            var lairs = Creatures.Lairs;
+            for (int l = 0; l < lairs.Count; l++)
+            {
+                if (GetSectorForPosition(lairs[l].Definition.Position) == sectorId)
+                    Creatures.ChartLair(l, by);
+            }
+            return true;
+        }
+
         bool Simpiens.Simulation.Guild.IGuildHost.TryGetNodePosition(EntityId resourceId, out Vec2 position)
         {
             var node = _worldRegistry?.GetEntity(resourceId);

@@ -77,6 +77,16 @@ namespace Simpiens.Presentation
             _texts[(int)ItemType.GlassCurio] = new ItemText("Glass curio", "Curious glass prism from the caravan", "Glass curio", "Curio", "GLASS CURIO");
             _texts[(int)ItemType.SilverBand] = new ItemText("Silver band", "Finer keepsake; forged from ore and glowstone", "Silver band", "Band", "SILVER BAND");
             _texts[(int)ItemType.PressedBloom] = new ItemText("Pressed bloom", "Wild pressed flower from the caravan", "Pressed bloom", "Bloom", "PRESSED BLOOM");
+            // Floor 2 Tier-2 materials, gear, boss trophy & Scouting primer (Epic 12, D2.1)
+            _texts[(int)ItemType.DarkstoneOre] = new ItemText("Darkstone ore", "Dense ore mined from Floor 2 veins", "Darkstone", "Darkstone", "DARKSTONE");
+            _texts[(int)ItemType.PaleMoss] = new ItemText("Pale moss", "Frost-hardy moss for draughts and cloaks", "Pale moss", "Moss", "PALE MOSS");
+            _texts[(int)ItemType.WarmCloak] = new ItemText("Warm cloak", "Forged from hides and pale moss; resists biting chill", "Warm cloak", "Warm cloak", "WARM CLOAK");
+            _texts[(int)ItemType.DarkstoneBlade] = new ItemText("Darkstone blade", "Forged from darkstone and glowstone; keen heavy edge", "Darkstone blade", "DS blade", "DARKSTONE BLADE");
+            _texts[(int)ItemType.DarkstonePlate] = new ItemText("Darkstone plate", "Forged from darkstone and chitin; heavy armour", "Darkstone plate", "DS plate", "DARKSTONE PLATE");
+            _texts[(int)ItemType.Warbow] = new ItemText("Warbow", "Forged from darkstone and hides; long-range bow", "Warbow", "Warbow", "WARBOW");
+            _texts[(int)ItemType.GreaterDraught] = new ItemText("Greater draught", "Distilled from pale moss and glowstone; heals 120", "Gtr draught", "Gtr draught", "GTR DRAUGHT");
+            _texts[(int)ItemType.ScoutingPrimer] = new ItemText("Primer of Scouting", "From the caravan; teaches scouting to 3", "Scout primer", "Primer", "SCOUT PRIMER");
+            _texts[(int)ItemType.WardenCore] = new ItemText("Warden's core", "The deep heart of the Warden of the Deep", "Warden's core", "Core", "WARDEN'S CORE");
         }
 
         public static ItemText Of(ItemType item)

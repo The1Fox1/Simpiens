@@ -26,7 +26,7 @@ namespace Simpiens.Testing.Skills
         private static void ValidateTheTable()
         {
             var all = TechniqueTable.All;
-            Assert(all.Count == 42, $"42 techniques, two at each band of seven skills (D13): {all.Count}.");
+            Assert(all.Count == 48, $"48 techniques, two at each band of eight skills (D13 + Epic 12 D2.3 Scouting): {all.Count}.");
             var names = new HashSet<string>();
             byte last = 0;
             foreach (var row in all)
@@ -59,7 +59,7 @@ namespace Simpiens.Testing.Skills
                 }
                 Assert(TechniqueTable.Options(skill.Id, SkillBand.Novice).Count == 0, $"{skill.Name}: nothing at Novice.");
             }
-            Assert(skillsWith == 7, $"The seven skills of plan 1 have techniques ({skillsWith}).");
+            Assert(skillsWith == 8, $"The eight skills with techniques have them ({skillsWith}).");
             Assert(TechniqueTable.Options(Skill.None, SkillBand.Apprentice).Count == 0 && TechniqueTable.OtherThan(Technique.None) == Technique.None, "No skill offers nothing.");
             TestLog.Log($"[PASS] Test 1: {all.Count} techniques, two at each band of {skillsWith} skills, leaning different ways, ids and names unique.");
         }

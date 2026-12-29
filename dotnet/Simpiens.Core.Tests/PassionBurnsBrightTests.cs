@@ -116,7 +116,7 @@ namespace Simpiens.Core.Tests
         /// history and nobody of Apprentice band meets a rat any more (F17), so the scenario holds the passion: a passion burned
         /// bright on 11 of 23, the days held on this one, where Wim, burning for foraging, reaches Apprentice at t9857.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(424242);
+        private static readonly ulong Seed = ScenarioSeed.Or(2); // 424242 until Epic 12 D2.3 (Skill.Scouting shifted draws: 11/23 burned; seed 2 Yuki burning for Mining t6485, ahead of 2 peers, days hold)
         private const long Horizon = 14 * DayClock.TicksPerDay;
 
         [Fact]

@@ -18,6 +18,7 @@ namespace Simpiens.Core.Tests
         {
             ["Simpiens.Core/Simulation/Places/BuildingTable.cs"] = "the table: the kinds' rows",
             ["Simpiens.Core/Session/Layouts/Floor1Layout.cs"] = "a layout: the bunkhouse stands on Floor 1 (B.5)",
+            ["Simpiens.Core/Session/Layouts/Floor2Layout.cs"] = "a layout: Floor 2's buildings (Epic 12, D2.4)",
         };
 
         private static readonly string[] Projects = { "Simpiens.Core", "Simpiens.Presentation", "Simpiens.Client", "Simpiens.Hosting" };

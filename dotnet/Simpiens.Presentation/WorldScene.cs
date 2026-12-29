@@ -107,7 +107,7 @@ namespace Simpiens.Presentation
         private readonly ArtId[] _decor = new ArtId[MaxEnumValue(typeof(Simpiens.Simulation.Places.DecorKind)) + 1]; // by DecorKind
         private readonly ArtId[] _landmarks = new ArtId[MaxEnumValue(typeof(LandmarkKind)) + 1]; // by LandmarkKind
         private ArtId _ring, _shadow, _caravan, _bar, _gate, _gateOpen;
-        private readonly ArtId[] _badges = new ArtId[5]; // by PartyRole (Epic 11, S5.8)
+        private readonly ArtId[] _badges = new ArtId[MaxEnumValue(typeof(Simpiens.Simulation.Skills.PartyRole)) + 1]; // by PartyRole (Epic 11, S5.8; Scout in Epic 12, D2.3)
         private ArtId _namedBadge; // a named creature's mark (Epic 11, S7.7)
         private readonly ArtId[] _activities = new ArtId[Simpiens.Simulation.Life.ActivityTable.Capacity]; // what a crawler is doing with its free time, by Activity (Epic LIFE-1 plan 3, V.4)
         private readonly ArtId[] _hazards = new ArtId[MaxEnumValue(typeof(HazardKind)) + 1]; // by HazardKind
@@ -1267,6 +1267,7 @@ namespace Simpiens.Presentation
             HazardKind.FoulAir => "FOUL AIR",
             HazardKind.FallingRock => "FALLING ROCK",
             HazardKind.Flooding => "FLOODED",
+            HazardKind.BitingChill => "BITING CHILL",
             _ => "DANGER",
         };
 

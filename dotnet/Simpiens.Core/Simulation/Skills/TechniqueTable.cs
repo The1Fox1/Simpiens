@@ -53,7 +53,14 @@ namespace Simpiens.Simulation.Skills
         BedsideStudy = 39,
         Triage = 40,
         SurgeonsLessons = 41,
-        MiracleWorker = 42
+        MiracleWorker = 42,
+        // Scouting (Epic 12, D2.3, Q6)
+        KeenEye = 43,
+        Trailblazer = 44,
+        Wayfinder = 45,
+        DangerSense = 46,
+        ScoutMaster = 47,
+        PathfinderStride = 48
     }
 
     /// <summary>
@@ -87,7 +94,9 @@ namespace Simpiens.Simulation.Skills
         /// <summary>Points added to the share of an act a mentor's lesson teaches (half, by D9).</summary>
         Teach = 11,
         /// <summary>A lair's harm, as the crawler judges whether to brave it, in percent more (Epic 11, S6.3: Shaken).</summary>
-        Dread = 12
+        Dread = 12,
+        /// <summary>Creature sight reduction while actively scouting, in percent (Epic 12, D2.3, Q6).</summary>
+        Stealth = 13
     }
 
     /// <summary>One effect of a technique: a stat and how much.</summary>
@@ -206,7 +215,7 @@ namespace Simpiens.Simulation.Skills
 
         private const TechniqueStat Attack = TechniqueStat.Attack, Defense = TechniqueStat.Defense, Hit = TechniqueStat.Hit, Pace = TechniqueStat.Pace,
             Range = TechniqueStat.Range, LastStandStat = TechniqueStat.LastStand, Flag = TechniqueStat.Unyielding, Practice = TechniqueStat.Practice,
-            Grade = TechniqueStat.Grade, Heal = TechniqueStat.Heal, Teach = TechniqueStat.Teach;
+            Grade = TechniqueStat.Grade, Heal = TechniqueStat.Heal, Teach = TechniqueStat.Teach, Stealth = TechniqueStat.Stealth;
 
         /// <summary>
         /// The game's techniques (D13): in a fight, a stance, then a rhythm, then a last resort; at work, producing against
@@ -264,6 +273,13 @@ namespace Simpiens.Simulation.Skills
             new TechniqueDefinition(Technique.Triage, "Triage", Skill.Medicine, SkillBand.Journeyman, SkillLean.Cautious, "The worst first. Always.", E(Heal, 30), E(Practice, -30)),
             new TechniqueDefinition(Technique.SurgeonsLessons, "Surgeon's Lessons", Skill.Medicine, SkillBand.Master, SkillLean.Sociable, "Press here. Harder. Good.", E(Teach, 25), E(Pace, -10)),
             new TechniqueDefinition(Technique.MiracleWorker, "Miracle Worker", Skill.Medicine, SkillBand.Master, SkillLean.Loyal, "Nobody dies on my watch.", E(Heal, 60), E(Pace, -20)),
+            // Scouting (Epic 12, D2.3, Q6)
+            new TechniqueDefinition(Technique.KeenEye, "Keen Eye", Skill.Scouting, SkillBand.Apprentice, SkillLean.Cautious, "Map every crack before you step.", E(Stealth, 15), E(Pace, -5)),
+            new TechniqueDefinition(Technique.Trailblazer, "Trailblazer", Skill.Scouting, SkillBand.Apprentice, SkillLean.Bold, "First boot in, first map home.", E(Pace, 20), E(Practice, -10)),
+            new TechniqueDefinition(Technique.Wayfinder, "Wayfinder", Skill.Scouting, SkillBand.Journeyman, SkillLean.Diligent, "Every hall repeats its bones.", E(Practice, 30), E(Pace, -10)),
+            new TechniqueDefinition(Technique.DangerSense, "Danger Sense", Skill.Scouting, SkillBand.Journeyman, SkillLean.Cautious, "Listen to the draft.", E(Stealth, 20), E(Pace, -10)),
+            new TechniqueDefinition(Technique.ScoutMaster, "Scout's Eye", Skill.Scouting, SkillBand.Master, SkillLean.Sociable, "Walk quiet; leave the torch low.", E(Teach, 25), E(Pace, -10)),
+            new TechniqueDefinition(Technique.PathfinderStride, "Pathfinder Stride", Skill.Scouting, SkillBand.Master, SkillLean.Bold, "Through the dark and back before dusk.", E(Pace, 35), E(Practice, -20)),
         };
 
         /// <summary>Every technique, in id order.</summary>
@@ -319,6 +335,7 @@ namespace Simpiens.Simulation.Skills
             TechniqueStat.Heal => (-50, 100),
             TechniqueStat.Teach => (0, 50),
             TechniqueStat.Dread => (0, 100),
+            TechniqueStat.Stealth => (0, 60),
             _ => (0, 0)
         };
 
@@ -397,6 +414,7 @@ namespace Simpiens.Simulation.Skills
             TechniqueStat.Unyielding => use == SkillUse.MeleeFight,
             TechniqueStat.Grade => use == SkillUse.Make,
             TechniqueStat.Heal => use == SkillUse.Tend,
+            TechniqueStat.Stealth => use == SkillUse.Scout,
             TechniqueStat.Pace or TechniqueStat.Practice or TechniqueStat.Teach => use != SkillUse.None,
             _ => false
         };
@@ -420,6 +438,7 @@ namespace Simpiens.Simulation.Skills
                 TechniqueStat.Heal => Invariant($"medicine heals {a}% {(v < 0 ? "less" : "more")}"),
                 TechniqueStat.Teach => Invariant($"their lessons teach {SkillRules.MentorPercent + a}% of an act, not {SkillRules.MentorPercent}%"),
                 TechniqueStat.Dread => Invariant($"judges a lair {a}% more dangerous"),
+                TechniqueStat.Stealth => Invariant($"{a}% less creature sight while scouting"),
                 _ => string.Empty
             };
         }

@@ -22,6 +22,15 @@ namespace Simpiens.Simulation.Creatures
         Matriarch = 4,
 
         /// <summary>A boss (K10, Q13): holds the sealed descent gate in the Old Stair; its slam strikes all in reach; beaten once, it stays beaten.</summary>
-        Gatekeeper = 5
+        Gatekeeper = 5,
+
+        /// <summary>Fast nocturnal ambush predator of Floor 2 (Epic 12, D2.2, Q5).</summary>
+        CryptStalker = 6,
+
+        /// <summary>Heavily armoured diurnal sentinel of Floor 2 (Epic 12, D2.2, Q5).</summary>
+        ObsidianGolem = 7,
+
+        /// <summary>Floor 2 final boss guarding the Deep Sanctum gate; beating it triggers Run Victory (Epic 12, D2.2, Q5).</summary>
+        WardenOfTheDeep = 8
     }
 }

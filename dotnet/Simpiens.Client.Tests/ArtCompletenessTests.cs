@@ -59,7 +59,7 @@ namespace Simpiens.Client.Tests
         public void EveryStationHasItsArtBuiltAndUnbuilt(string mode)
         {
             var visuals = new EntityVisuals(Catalog(mode));
-            foreach (var map in new[] { Floor1Layout.Definition, DevMapLayout.Definition })
+            foreach (var map in new[] { Floor1Layout.Definition, Floor2Layout.Definition, DevMapLayout.Definition })
             {
                 foreach (var station in map.Stations)
                 {
@@ -84,7 +84,7 @@ namespace Simpiens.Client.Tests
                 Assert.True(!art.IsNone && art != catalog.Missing, $"{mode}: {kind.Name} ('{kind.ArtKey}') has no art of its own.");
             }
             Assert.True(visuals.Creature(Simpiens.Simulation.Creatures.CreatureKind.None).IsNone);
-            foreach (var map in new[] { Floor1Layout.Definition, DevMapLayout.Definition })
+            foreach (var map in new[] { Floor1Layout.Definition, Floor2Layout.Definition, DevMapLayout.Definition })
                 foreach (var lair in map.Lairs) Assert.NotEqual(catalog.Missing, visuals.Creature(lair.Kind));
             Assert.NotEmpty(Floor1Layout.Definition.Lairs);
         }
@@ -95,7 +95,7 @@ namespace Simpiens.Client.Tests
         {
             var catalog = Catalog(mode);
             var fallback = catalog.Missing;
-            foreach (var map in new[] { Floor1Layout.Definition, DevMapLayout.Definition })
+            foreach (var map in new[] { Floor1Layout.Definition, Floor2Layout.Definition, DevMapLayout.Definition })
             {
                 Assert.NotEmpty(map.ResourceNodes);
                 foreach (var node in map.ResourceNodes)

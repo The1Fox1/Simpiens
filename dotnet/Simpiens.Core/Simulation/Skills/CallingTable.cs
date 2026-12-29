@@ -24,7 +24,9 @@ namespace Simpiens.Simulation.Skills
         Brewer = 12,
         FieldSurgeon = 13,
         Bearer = 14,
-        Captain = 15
+        Captain = 15,
+        Scout = 16,
+        Pathfinder = 17
     }
 
     /// <summary>
@@ -41,7 +43,9 @@ namespace Simpiens.Simulation.Skills
         /// <summary>Carries the fallen: the guild sends it to a fallen mate before the healthiest.</summary>
         Carrier = 3,
         /// <summary>Leads: the party's captain, by Leadership (D19), a Captain first.</summary>
-        Leader = 4
+        Leader = 4,
+        /// <summary>Scouts: charts sectors and detects lairs faster and more safely (Epic 12, D2.3, Q6).</summary>
+        Scout = 5
     }
 
     /// <summary>One calling: a row of <see cref="CallingTable"/>.</summary>
@@ -132,6 +136,8 @@ namespace Simpiens.Simulation.Skills
             new CallingDefinition(Calling.FieldSurgeon, "Field Surgeon", Skill.Medicine, Technique.SteadyHands, PartyRole.Carrier, "Master Surgeon", E(TechniqueStat.Heal, 20)),
             new CallingDefinition(Calling.Bearer, "Bearer", Skill.Medicine, Technique.StrongBack, PartyRole.Carrier, "Master Bearer", E(TechniqueStat.Pace, 20)),
             new CallingDefinition(Calling.Captain, "Captain", Skill.Leadership, Technique.None, PartyRole.Leader, "Commander"),
+            new CallingDefinition(Calling.Scout, "Scout", Skill.Scouting, Technique.KeenEye, PartyRole.Scout, "Master Scout", E(TechniqueStat.Pace, 20)),
+            new CallingDefinition(Calling.Pathfinder, "Pathfinder", Skill.Scouting, Technique.Trailblazer, PartyRole.Scout, "Grand Pathfinder", E(TechniqueStat.Stealth, 20)),
         };
 
         /// <summary>Every calling, in id order.</summary>

@@ -220,8 +220,8 @@ namespace Simpiens.Client.Tests
             Step(sim, dashboard);
 
             // The forge's recipes in the order of what they make: the pickaxe (W1), the respirator and the hard hat (W3)
-            Assert.Equal(new[] { ItemType.ToolPickaxe, ItemType.Respirator, ItemType.HardHat, ItemType.IronBlade, ItemType.GlowstoneEdge, ItemType.IronHelm, ItemType.RingCoat, ItemType.LeatherJerkin, ItemType.ChitinPlate, ItemType.Crossbow, ItemType.CarvedCharm, ItemType.SilverBand },
-                station.Recipes.Select(r => r.Item).ToArray()); // arms & armour (K3.1, K3.2), crossbow (K8.1), personal keepsakes (Epic LIFE-2, L5.1)
+            Assert.Equal(new[] { ItemType.ToolPickaxe, ItemType.Respirator, ItemType.HardHat, ItemType.IronBlade, ItemType.GlowstoneEdge, ItemType.IronHelm, ItemType.RingCoat, ItemType.LeatherJerkin, ItemType.ChitinPlate, ItemType.Crossbow, ItemType.CarvedCharm, ItemType.SilverBand, ItemType.WarmCloak, ItemType.DarkstoneBlade, ItemType.DarkstonePlate, ItemType.Warbow },
+                station.Recipes.Select(r => r.Item).ToArray()); // arms & armour (K3.1, K3.2), crossbow (K8.1), keepsakes (LIFE-2), Floor 2 Tier-2 (Epic 12, D2.1)
             Assert.Equal("1 glowstone, 2 herbs · 2 h of work", station.Recipes[1].Recipe);
             var pickaxe = station.Recipes[0];
             Assert.Equal(ItemType.ToolPickaxe, pickaxe.Item);
@@ -244,9 +244,10 @@ namespace Simpiens.Client.Tests
             Assert.False(workshops[forge].HasOrder);
             Assert.Equal("No order.", station.OrderText);
 
-            // The still's tab shows the still's recipe (W2's draught), and no order
+            // The still's tab shows the still's recipes (W2's draught, Epic 12 D2.1's greater draught), and no order
             dashboard.Stations.Show(workshops.IndexOf(StationKind.Still));
-            var draught = Assert.Single(station.Recipes);
+            Assert.Equal(new[] { ItemType.HealingDraught, ItemType.GreaterDraught }, station.Recipes.Select(r => r.Item).ToArray());
+            var draught = station.Recipes[0];
             Assert.Equal(ItemType.HealingDraught, draught.Item);
             Assert.Equal("Healing draught", draught.Name);
             Assert.Equal("2 herbs · 1 h of work", draught.Recipe);
@@ -271,6 +272,7 @@ namespace Simpiens.Client.Tests
             var smith = Willing(sim);
             var skills = default(Simpiens.Simulation.Skills.SkillSet); // by hand: a new hand
             smith.Skills = skills;
+            smith.Traits = default;
             dashboard.Refresh();
             station.Hire(smith.AgentId);
             Step(sim, dashboard);

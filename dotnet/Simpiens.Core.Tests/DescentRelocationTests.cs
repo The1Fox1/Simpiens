@@ -35,24 +35,30 @@ namespace Simpiens.Core.Tests
     [Collection("FloorCatalog")]
     public class DescentRelocationTests
     {
-        private static FloorDefinition MakeTestFloor2(float storyFollowerShare = FloorCatalog.DefaultStoryFollowerShare)
+        private static FloorDefinition RealFloor2()
+        {
+            Assert.True(FloorCatalog.TryGet(FloorCatalog.Floor2Id, out var f2));
+            return f2;
+        }
+
+        private static FloorDefinition MakeTestFloor3()
         {
             var map = Floor1Layout.BuildWith(b =>
-                b.Poi("test.floor2.spawn", PoiKind.SpawnPoint, new Vec2(-2f, 2f)));
+                b.Poi("test.floor3.spawn", PoiKind.SpawnPoint, new Vec2(-2f, 2f)));
             return new FloorDefinition(
-                index: 2,
-                id: FloorCatalog.Floor2Id,
-                displayName: "Floor 2: Test Deep Floor",
+                index: 3,
+                id: "floor-3",
+                displayName: "Floor 3: Test Deep Floor",
                 map: map,
-                economy: EconomyTuning.Default,
+                economy: EconomyTuning.Floor2,
                 stallKey: Floor1Layout.Stall,
                 frontierSectorId: Floor1Layout.DeepSeamSectorId,
                 targetResidentCount: 16,
                 minNewArrivals: 4,
-                residentSkillBonus: 2,
+                residentSkillBonus: 3,
                 nextFloorId: null,
                 isFinalFloor: true,
-                storyFollowerShare: storyFollowerShare);
+                storyFollowerShare: FloorCatalog.DefaultStoryFollowerShare);
         }
 
         private static LocalSimulation Outpost(ulong seed = SimulationSettings.DefaultSeed)
@@ -157,31 +163,32 @@ namespace Simpiens.Core.Tests
             Assert.Same(Floor1Layout.Definition, f1.Map);
             Assert.True(FloorCatalog.TryGetByIndex(1, out var f1ByIdx));
             Assert.Same(f1, f1ByIdx);
-            Assert.False(FloorCatalog.TryGetNext(FloorCatalog.Floor1Id, out _));
 
-            var testFloor2 = MakeTestFloor2();
-            Assert.NotEqual(SaveFingerprint.Of(f1.Map), SaveFingerprint.Of(testFloor2.Map));
+            Assert.True(FloorCatalog.TryGet(FloorCatalog.Floor2Id, out var f2));
+            Assert.Same(Floor2Layout.Definition, f2.Map);
+            Assert.True(FloorCatalog.TryGetByIndex(2, out var f2ByIdx));
+            Assert.Same(f2, f2ByIdx);
+            Assert.True(FloorCatalog.TryGetNext(FloorCatalog.Floor1Id, out var next1));
+            Assert.Same(f2, next1);
+            Assert.False(FloorCatalog.TryGetNext(FloorCatalog.Floor2Id, out _));
+            Assert.NotEqual(SaveFingerprint.Of(f1.Map), SaveFingerprint.Of(f2.Map));
 
-            using (FloorCatalog.ExtendForTest(testFloor2))
+            var testFloor3 = MakeTestFloor3();
+            using (FloorCatalog.ExtendForTest(testFloor3))
             {
-                Assert.True(FloorCatalog.TryGet(FloorCatalog.Floor2Id, out var found));
-                Assert.Same(testFloor2, found);
-                Assert.True(FloorCatalog.TryGetByIndex(2, out var foundByIdx));
-                Assert.Same(testFloor2, foundByIdx);
-                Assert.True(FloorCatalog.TryGetNext(FloorCatalog.Floor1Id, out var next));
-                Assert.Same(testFloor2, next);
-                Assert.False(FloorCatalog.TryGetNext(FloorCatalog.Floor2Id, out _));
+                Assert.True(FloorCatalog.TryGet("floor-3", out var found));
+                Assert.Same(testFloor3, found);
+                Assert.True(FloorCatalog.TryGetByIndex(3, out var foundByIdx));
+                Assert.Same(testFloor3, foundByIdx);
             }
 
-            Assert.False(FloorCatalog.TryGet(FloorCatalog.Floor2Id, out _));
-            Assert.False(FloorCatalog.TryGetNext(FloorCatalog.Floor1Id, out _));
+            Assert.False(FloorCatalog.TryGet("floor-3", out _));
         }
 
         [Fact]
         public void DescentFollowerSelectorPicksGuildArtisansPartnersAndConfigurableStoryFollowersDeterministically()
         {
-            var testFloor2 = MakeTestFloor2();
-            using var _ = FloorCatalog.ExtendForTest(testFloor2);
+            var testFloor2 = RealFloor2();
             using var sim = Outpost();
             EnsureStallTreasury(sim, 2000u);
 
@@ -278,8 +285,7 @@ namespace Simpiens.Core.Tests
         [Fact]
         public void DescentRefusedBeforeGateBreachAndSucceedsAfterViaTypedCommand()
         {
-            var testFloor2 = MakeTestFloor2();
-            using var floorScope = FloorCatalog.ExtendForTest(testFloor2);
+            var testFloor2 = RealFloor2();
             using var sim = Outpost();
             var commands = Commands(sim);
 
@@ -306,8 +312,7 @@ namespace Simpiens.Core.Tests
         [Fact]
         public void LiveDescentToTestFloor2PreservesRosterStockBondsMasterpiecesDepartedAndLedgerConservation()
         {
-            var testFloor2 = MakeTestFloor2();
-            using var _ = FloorCatalog.ExtendForTest(testFloor2);
+            var testFloor2 = RealFloor2();
             using var sim = Outpost();
             EnsureStallTreasury(sim, 3000u);
 
@@ -461,8 +466,6 @@ namespace Simpiens.Core.Tests
         [Fact]
         public void Floor2SaveFormat20RoundTripsByteIdenticalAndRejectsFormat19()
         {
-            var testFloor2 = MakeTestFloor2();
-            using var _ = FloorCatalog.ExtendForTest(testFloor2);
             using var sim = Outpost();
             BreachFloor1Gate(sim);
 

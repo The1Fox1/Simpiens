@@ -76,10 +76,11 @@ namespace Simpiens.Testing.Economy
             {
                 var id = (ItemType)i;
                 bool wasFood = id == ItemType.None || id == ItemType.Ration;
-                // Creatures' materials (Epic 10 Part 3, K4.2) are salvage too: the stall buys them (K4.4)
-                // and so are the bosses' trophies (K10)
+                // Creatures' materials (Epic 10 Part 3, K4.2) are salvage too: the stall buys them (K4.4),
+                // as are the bosses' trophies (K10) and Floor 2's salvage (Epic 12, D2.1)
                 bool wasSalvage = id == ItemType.IronOre || id == ItemType.MedicinalHerb || id == ItemType.Glowstone || id == ItemType.Hide || id == ItemType.Chitin
-                    || id == ItemType.MatriarchPelt || id == ItemType.KeeperStone;
+                    || id == ItemType.MatriarchPelt || id == ItemType.KeeperStone
+                    || id == ItemType.DarkstoneOre || id == ItemType.PaleMoss || id == ItemType.WardenCore;
                 Assert(id.IsFoodYield() == wasFood, $"Item {i}: IsFoodYield {id.IsFoodYield()}, was {wasFood}.");
                 Assert(id.IsSalvage() == wasSalvage, $"Item {i}: IsSalvage {id.IsSalvage()}, was {wasSalvage}.");
                 // The one gear slot of G3 took hazard gear only; I4's slots take every equipment item, in its own slot
@@ -104,7 +105,7 @@ namespace Simpiens.Testing.Economy
                     if (i > 0) Assert(members[i] > members[i - 1], $"{group}: id order.");
                 }
             }
-            Assert(ItemCatalog.InCategory(ItemCategory.Resource).Count == 7, "Seven resources: ore, herbs, glowstone, creatures' hide and chitin, and the bosses' trophies (Epic 10 Part 3, K10).");
+            Assert(ItemCatalog.InCategory(ItemCategory.Resource).Count == 10, "Ten resources: ore, herbs, glowstone, creatures' hide and chitin, bosses' trophies (K10), and Floor 2 salvage (Epic 12, D2.1).");
             // No node yields a creature's material (K4.2), and none is mined or picked
             foreach (var item in ItemCatalog.InCategory(ItemCategory.Creature))
             {
@@ -131,7 +132,7 @@ namespace Simpiens.Testing.Economy
 
         private void ValidateMapsYieldDefinedItems()
         {
-            var maps = new[] { Simpiens.Core.Session.Layouts.Floor1Layout.Definition, Simpiens.Testing.Sessions.DevMapLayout.Definition };
+            var maps = new[] { Simpiens.Core.Session.Layouts.Floor1Layout.Definition, Simpiens.Core.Session.Layouts.Floor2Layout.Definition, Simpiens.Testing.Sessions.DevMapLayout.Definition };
             foreach (var map in maps)
             {
                 for (int i = 0; i < map.ResourceNodes.Count; i++)

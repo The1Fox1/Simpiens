@@ -236,6 +236,14 @@ namespace Simpiens.Simulation.Creatures
             }
         }
 
+        /// <summary>Charts a lair explicitly (e.g. when a guild Scout party surveys its sector; Epic 12, D2.3).</summary>
+        public bool ChartLair(int lairIndex, EntityId by)
+        {
+            if (lairIndex < 0 || lairIndex >= 64 || lairIndex >= _lairs.Count || IsCharted(lairIndex)) return false;
+            Chart(lairIndex, by, struck: false);
+            return true;
+        }
+
         private void Chart(int lairIndex, EntityId by, bool struck)
         {
             if (lairIndex < 0 || lairIndex >= 64 || lairIndex >= _lairs.Count || IsCharted(lairIndex)) return;
@@ -355,7 +363,8 @@ namespace Simpiens.Simulation.Creatures
                 var e = entities[i];
                 if (IsSafeHub(e.Position) || !IsQuarry(e, c, kind, heart, snapshot, hour)) continue;
                 float seen = Vec2.Distance(c.Position, e.Position);
-                if (seen > sight) continue;
+                float effectiveSight = sight * Simpiens.Simulation.Skills.CrawlerSkills.ScoutSightScale(e.Agent);
+                if (seen > effectiveSight) continue;
                 if (snapshot != null && !snapshot.HasLineOfSight(c.Position, e.Position)) continue;
                 float d = DrawnDistance(e.Agent.Expedition, seen); // the front draws the eye (Epic 11, S5.4, D22)
                 if (e.Id == c.Foe && c.Foe != default) d = (float)(d - FoeDraw); // and its foe (S7.3, D33)

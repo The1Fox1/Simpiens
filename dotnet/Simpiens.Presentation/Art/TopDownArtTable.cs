@@ -122,6 +122,7 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.FxFoulAir, Sheet, HazardSprites.Names(HazardSprites.PuffName, HazardSprites.PuffFrames), 1.5f, 1.5f, Art, framesPerSecond: HazardEffects.PuffFramesPerSecond)
                .Add(ArtKeys.FxFallingRock, Sheet, HazardSprites.Names(HazardSprites.RockName, HazardSprites.RockFrames), 1f, 1f, Art, framesPerSecond: HazardEffects.RockFramesPerSecond)
                .Add(ArtKeys.FxFlood, Sheet, HazardSprites.Names(HazardSprites.RippleName, HazardSprites.RippleFrames), 1.5f, 1.5f, Art, framesPerSecond: HazardEffects.RippleFramesPerSecond)
+               .Add(ArtKeys.FxBitingChill, Sheet, HazardSprites.Names(HazardSprites.ChillName, HazardSprites.ChillFrames), 1.5f, 1.5f, Art, framesPerSecond: HazardEffects.PuffFramesPerSecond)
                // Shots in flight (Epic 10 Part 3, K8.4a): eight pixels, at the art's sixteen a unit
                .Add(ArtKeys.FxShot, Sheet, new[] { ShotSprites.ShotName }, 0.5f, 0.5f, Art)
                .Add(ArtKeys.FxSpit, Sheet, new[] { ShotSprites.SpitName }, 0.5f, 0.5f, Art)
@@ -132,6 +133,7 @@ namespace Simpiens.Presentation.Art
                .Add(ArtKeys.BadgeBack, Sheet, new[] { BadgeSprites.Back }, BadgeSprites.Size / 16f, BadgeSprites.Size / 16f, Art)
                .Add(ArtKeys.BadgeCarrier, Sheet, new[] { BadgeSprites.Carrier }, BadgeSprites.Size / 16f, BadgeSprites.Size / 16f, Art)
                .Add(ArtKeys.BadgeLeader, Sheet, new[] { BadgeSprites.Leader }, BadgeSprites.Size / 16f, BadgeSprites.Size / 16f, Art)
+               .Add(ArtKeys.BadgeScout, Sheet, new[] { BadgeSprites.Scout }, BadgeSprites.Size / 16f, BadgeSprites.Size / 16f, Art)
                .Add(ArtKeys.BadgeNamed, Sheet, new[] { BadgeSprites.Named }, BadgeSprites.Size / 16f, BadgeSprites.Size / 16f, Art) // a named creature's mark (Epic 11, S7.7)
                // The descent gate (Epic 10 Part 3, K10.5c): two cells, sealed or breached
                .Add(ArtKeys.PropGate, Sheet, new[] { GateSprites.Sealed }, 2f, 2f, Art)
@@ -177,6 +179,8 @@ namespace Simpiens.Presentation.Art
             (ArtKeys.Node("iron-ore"), "Resource_OreVein"),
             (ArtKeys.Node("medicinal-herb"), "Resource_HerbPatch"),
             (ArtKeys.Node("glowstone"), "Resource_Glowstone"),
+            (ArtKeys.Node("darkstone-ore"), "Resource_DarkstoneVein"),
+            (ArtKeys.Node("pale-moss"), "Resource_PaleMoss"),
         };
 
         /// <summary>
@@ -199,6 +203,9 @@ namespace Simpiens.Presentation.Art
                     "cave-spinner" => 6f,
                     "matriarch" => 8f,
                     "gatekeeper" => 2f,
+                    "crypt-stalker" => 8f,
+                    "obsidian-golem" => 3f,
+                    "warden-of-the-deep" => 2f,
                     _ => 6f,
                 };
                 rows[i] = (key, fps);

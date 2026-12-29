@@ -57,6 +57,20 @@ namespace Simpiens.Simulation.World
                 residentSkillBonus: 0,
                 nextFloorId: Floor2Id,
                 isFinalFloor: false,
+                storyFollowerShare: DefaultStoryFollowerShare),
+            new FloorDefinition(
+                index: 2,
+                id: Floor2Id,
+                displayName: "Floor 2: The Sunken Galleries",
+                map: Floor2Layout.Definition,
+                economy: EconomyTuning.Floor2,
+                stallKey: Floor2Layout.Stall,
+                frontierSectorId: Floor2Layout.ObsidianVeinSectorId,
+                targetResidentCount: 16,
+                minNewArrivals: 4,
+                residentSkillBonus: 2,
+                nextFloorId: null,
+                isFinalFloor: true,
                 storyFollowerShare: DefaultStoryFollowerShare)
         };
 

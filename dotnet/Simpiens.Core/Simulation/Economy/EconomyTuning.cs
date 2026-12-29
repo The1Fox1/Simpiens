@@ -153,6 +153,22 @@ namespace Simpiens.Simulation.Economy
         /// </summary>
         public static readonly EconomyTuning Default = new EconomyTuning();
 
+        /// <summary>Scaled economy for Floor 2: The Sunken Galleries (Epic 12, D2.1, Q5).</summary>
+        public static readonly EconomyTuning Floor2 = CreateFloor2();
+
+        private static EconomyTuning CreateFloor2() => Default
+            .WithStartingGold(25)
+            .WithRationReferencePrice(24f)
+            .WithSupply(SupplyTuning.Floor2)
+            .WithItemTerms(ItemType.DarkstoneOre, new ItemTerms(6, StallRole.Buys, 10, 0))
+            .WithItemTerms(ItemType.PaleMoss, new ItemTerms(7, StallRole.Buys, 11, 0))
+            .WithItemTerms(ItemType.WarmCloak, new ItemTerms(95, StallRole.Sells, 75, 0))
+            .WithItemTerms(ItemType.DarkstoneBlade, new ItemTerms(165, StallRole.Sells, 130, 0))
+            .WithItemTerms(ItemType.DarkstonePlate, new ItemTerms(170, StallRole.Sells, 135, 0))
+            .WithItemTerms(ItemType.Warbow, new ItemTerms(145, StallRole.Sells, 115, 0))
+            .WithItemTerms(ItemType.GreaterDraught, new ItemTerms(50, StallRole.Sells, 40, 0))
+            .WithItemTerms(ItemType.WardenCore, new ItemTerms(220, StallRole.Buys, 220, 0));
+
         // Each item's terms, by id (item system I5): the default economy's are below. Copies clone the table.
         private ItemTerms[] _items = DefaultItemTerms();
 
@@ -213,6 +229,17 @@ namespace Simpiens.Simulation.Economy
             items[(int)ItemType.GlassCurio] = new ItemTerms(26, StallRole.Sells, 18, 0);
             items[(int)ItemType.SilverBand] = new ItemTerms(85, StallRole.Sells, 60, 0);
             items[(int)ItemType.PressedBloom] = new ItemTerms(15, StallRole.Sells, 10, 0);
+            // Scouting primer (Epic 12, D2.3, Q6): available on Floor 1 & 2 alongside the other 7 primers
+            items[(int)ItemType.ScoutingPrimer] = new ItemTerms(30, StallRole.Sells, 25, 0);
+            // Floor 2 items have base values only on Floor 1 (StallRole.None keeps Floor 1 stall clean; enabled in EconomyTuning.Floor2)
+            items[(int)ItemType.DarkstoneOre] = new ItemTerms(6);
+            items[(int)ItemType.PaleMoss] = new ItemTerms(7);
+            items[(int)ItemType.WarmCloak] = new ItemTerms(95);
+            items[(int)ItemType.DarkstoneBlade] = new ItemTerms(165);
+            items[(int)ItemType.DarkstonePlate] = new ItemTerms(170);
+            items[(int)ItemType.Warbow] = new ItemTerms(145);
+            items[(int)ItemType.GreaterDraught] = new ItemTerms(50);
+            items[(int)ItemType.WardenCore] = new ItemTerms(220);
             return items;
         }
 

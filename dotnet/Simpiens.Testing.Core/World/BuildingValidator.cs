@@ -134,7 +134,7 @@ namespace Simpiens.Testing.World
         private void ValidateShippedMaps()
         {
             int doors = 0, buildings = 0;
-            foreach (var map in new[] { Floor1Layout.Definition, DevMapLayout.Definition })
+            foreach (var map in new[] { Floor1Layout.Definition, Floor2Layout.Definition, DevMapLayout.Definition })
             {
                 var grid = MapMeasure.Rasterized(map);
                 for (int i = 0; i < map.Buildings.Count; i++)

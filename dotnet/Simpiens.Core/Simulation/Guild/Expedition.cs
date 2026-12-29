@@ -21,11 +21,12 @@ namespace Simpiens.Simulation.Guild
         Fight = 6
     }
 
-    /// <summary>What an expedition is sent to do (Epic 10 Part 3, K7.1, Q8): gather a sector's yield, or clear a lair. Saved by value.</summary>
+    /// <summary>What an expedition is sent to do (Epic 10 Part 3, K7.1, Q8): gather a sector's yield, clear a lair, or scout a sector (Epic 12, D2.3). Saved by value.</summary>
     public enum ExpeditionKind : byte
     {
         Gather = 0,
-        Clear = 1
+        Clear = 1,
+        Scout = 2
     }
 
     /// <summary>How hurt a member gets before the party turns back (D10): below health 70, 55 or 40.</summary>
@@ -118,6 +119,8 @@ namespace Simpiens.Simulation.Guild
         private byte _pad;
 
         public readonly bool IsClear => Kind == ExpeditionKind.Clear;
+
+        public readonly bool IsScout => Kind == ExpeditionKind.Scout;
 
         public readonly bool IsActive => Stage != ExpeditionStage.None;
     }

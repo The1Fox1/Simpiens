@@ -31,7 +31,7 @@ namespace Simpiens.Testing.Skills
         private static void ValidateTheTable()
         {
             var all = CallingTable.All;
-            Assert(all.Count == 15, $"Fifteen callings (D20): {all.Count}.");
+            Assert(all.Count == 17, $"Seventeen callings (D20 + Epic 12 D2.3 Scout/Pathfinder): {all.Count}.");
             var names = new HashSet<string>();
             byte last = 0;
             foreach (var row in all)
@@ -86,11 +86,13 @@ namespace Simpiens.Testing.Skills
             Assert(CallingTable.RoleOf(Calling.Marksman) == PartyRole.Back && CallingTable.RoleOf(Calling.Skirmisher) == PartyRole.Back, "The ranged callings shoot from behind.");
             Assert(CallingTable.RoleOf(Calling.FieldSurgeon) == PartyRole.Carrier && CallingTable.RoleOf(Calling.Bearer) == PartyRole.Carrier, "The medics carry the fallen.");
             Assert(CallingTable.RoleOf(Calling.Captain) == PartyRole.Leader, "The Captain leads.");
+            Assert(CallingTable.RoleOf(Calling.Scout) == PartyRole.Scout && CallingTable.RoleOf(Calling.Pathfinder) == PartyRole.Scout, "The scouting callings scout.");
             foreach (var row in CallingTable.All)
             {
                 var use = SkillTable.Get(row.Skill).Use;
                 Assert((row.Role == PartyRole.Front) == (use == SkillUse.MeleeFight) && (row.Role == PartyRole.Back) == (use == SkillUse.RangedFight)
-                    && (row.Role == PartyRole.Carrier) == (use == SkillUse.Tend) && (row.Role == PartyRole.Leader) == (use == SkillUse.Lead), $"{row.Name}'s role follows its skill's work.");
+                    && (row.Role == PartyRole.Carrier) == (use == SkillUse.Tend) && (row.Role == PartyRole.Leader) == (use == SkillUse.Lead)
+                    && (row.Role == PartyRole.Scout) == (use == SkillUse.Scout), $"{row.Name}'s role follows its skill's work.");
                 Assert(row.TitleAt(SkillBand.Master) == row.MasterName && row.TitleAt(SkillBand.Journeyman) == row.DisplayName && row.TitleAt(SkillBand.Apprentice) == row.DisplayName, $"{row.Name}: its Master title at Master only.");
                 var cap = row.Capstone;
                 if (cap.Stat == TechniqueStat.None) continue;

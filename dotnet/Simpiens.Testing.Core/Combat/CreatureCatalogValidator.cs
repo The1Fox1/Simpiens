@@ -99,14 +99,23 @@ namespace Simpiens.Testing.Combat
             foreach (var kind in CreatureCatalog.All) Assert(kind == rat || kind.MaxHealth > rat.MaxHealth, $"Rats are the weakest ({rat.MaxHealth} against {kind.Name}'s {kind.MaxHealth}).");
             Assert(rat.PackMin == 3 && rat.PackMax == 4 && rat.Flees, "Rats come in packs of three or four, and flee.");
 
-            // Beetles: armoured and slow, where a weapon matters; a crawler can walk away from one
-            foreach (var kind in vermin) Assert(kind == beetle || kind.Defense < beetle.Defense, $"Beetles are the most armoured ({beetle.Defense}).");
-            foreach (var kind in vermin) Assert(kind == beetle || kind.Speed > beetle.Speed, $"Beetles are the slowest ({beetle.Speed}).");
+            // Beetles: armoured and slow, where a weapon matters; a crawler can walk away from one (Floor 1 vermin)
+            var floor1Vermin = new[] { rat, beetle, spinner };
+            foreach (var kind in floor1Vermin) Assert(kind == beetle || kind.Defense < beetle.Defense, $"Beetles are the most armoured on Floor 1 ({beetle.Defense}).");
+            foreach (var kind in floor1Vermin) Assert(kind == beetle || kind.Speed > beetle.Speed, $"Beetles are the slowest on Floor 1 ({beetle.Speed}).");
             Assert(beetle.Speed < CrawlerSpeed && !beetle.Flees, "A crawler walks away from a beetle, which never flees.");
             Assert(CombatRules.Mitigated(CombatRules.UnarmedAttack, beetle.Defense) < 0.6f * CombatRules.UnarmedAttack, "A bare hand barely scratches a beetle.");
 
             // Spinners: spit from range
             Assert(spinner.IsRanged && !rat.IsRanged && !beetle.IsRanged, "Only spinners strike from range.");
+
+            // Floor 2 vermin (Epic 12, D2.2, Q5): CryptStalker and ObsidianGolem
+            var stalker = CreatureCatalog.Get(CreatureKind.CryptStalker);
+            var golem = CreatureCatalog.Get(CreatureKind.ObsidianGolem);
+            Assert(stalker != null && !stalker.IsBoss && stalker.Speed > rat.Speed && stalker.Flees && stalker.Cycle == ActivityCycle.Nocturnal && stalker.NightHunter,
+                "CryptStalker is a fast, fleeing nocturnal hunter.");
+            Assert(golem != null && !golem.IsBoss && golem.Defense > beetle.Defense && golem.MaxHealth > beetle.MaxHealth && golem.Speed < CrawlerSpeed && !golem.Flees,
+                "ObsidianGolem is tougher and more armoured than a beetle, slow, and never flees.");
 
             // A cleared lair refills after two game days
             foreach (var kind in vermin) Assert(kind.RespawnHours == 2 * DayClock.HoursPerDay, $"{kind.Name} returns after 2 game days.");
@@ -232,13 +241,30 @@ namespace Simpiens.Testing.Combat
             Assert(!matriarch.Slam && !matriarch.HasFury && matriarch.WholeAfterHours == 0, "She has none of the Gatekeeper's traits.");
 
             // The Gatekeeper: a slam, fury under a quarter, whole once left a game hour, beaten once
+            var warden = CreatureCatalog.Get(CreatureKind.WardenOfTheDeep);
+            Assert(warden != null && warden.IsBoss, "The Warden of the Deep is a boss.");
             Assert(keeper.Slam && keeper.Reach >= 2f * CombatRules.UnarmedReach, "The Gatekeeper's slam reaches past a crawler's arm.");
             Assert(keeper.FuryBelow == 0.25f && !keeper.InFury(0.3f * keeper.MaxHealth) && keeper.InFury(0.2f * keeper.MaxHealth) && !keeper.InFury(0f), "It rages under a quarter of its health.");
             Assert(keeper.FuryAttack > 1f && keeper.FuryInterval < 1f, "Fury strikes harder and faster.");
             Assert(keeper.HealHours == 0 && keeper.WholeAfterHours == 1 && keeper.WholeAfterTicks == DayClock.Hours(1), "It heals nothing resting, but stands whole once its lair has been empty a game hour.");
             Assert(!keeper.Respawns, "Beaten once, it stays beaten.");
-            foreach (var kind in CreatureCatalog.All) Assert(kind == keeper || kind.MaxHealth < keeper.MaxHealth, $"It is the strongest ({keeper.MaxHealth} against {kind.Name}'s {kind.MaxHealth}).");
-            TestLog.Log($"[PASS] Test 6: the Matriarch ({matriarch.MaxHealth} health, calls her brood at half, back in a week) and the Gatekeeper ({keeper.MaxHealth} health, a slam, fury under a quarter, whole an hour after its lair is left, never back) are rows with traits; each drops a sure trophy and a rare piece.");
+            foreach (var kind in CreatureCatalog.All) Assert(kind == keeper || kind == warden || kind.MaxHealth < keeper.MaxHealth, $"The Gatekeeper is the strongest on Floor 1 ({keeper.MaxHealth} against {kind.Name}'s {kind.MaxHealth}).");
+
+            // The Warden of the Deep (Epic 12, D2.2, Q5): Floor 2's final boss
+            Assert(!warden.Flees && warden.PackMin == 1 && warden.PackMax == 1, "WardenOfTheDeep: one of its kind, and it never flees.");
+            Assert(warden.Slam && warden.HasFury && warden.WholeAfterHours == 1 && !warden.Respawns && warden.MaxHealth > keeper.MaxHealth,
+                "WardenOfTheDeep: slams, rages, resets after an empty hour, never respawns, and exceeds the Gatekeeper's health.");
+            Assert(CreatureLoot.Tables.TryGet(warden.LootTableId, out var wl) && wl.Every && wl.EntryCount == 3, "WardenOfTheDeep: every entry of its 3-item table drops.");
+            var wDrops = new Simpiens.Simulation.Economy.ItemInstance[CreatureLoot.MaxDrops];
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                int n = Simpiens.Simulation.Items.LootRoller.Roll(CreatureLoot.Tables, warden.LootTableId, (ulong)seed, new EntityId(0, 0, 0, (uint)seed), seed * 7, wDrops);
+                Assert(n == 3 && wDrops[0].Type == Simpiens.Simulation.Economy.ItemType.WardenCore
+                    && wDrops[1].Type == Simpiens.Simulation.Economy.ItemType.DarkstoneBlade
+                    && wDrops[2].Type == Simpiens.Simulation.Economy.ItemType.DarkstonePlate,
+                    $"WardenOfTheDeep: drops WardenCore, DarkstoneBlade, DarkstonePlate on every kill (seed {seed}: {n} drops).");
+            }
+            TestLog.Log($"[PASS] Test 6: the Matriarch ({matriarch.MaxHealth} health, calls her brood at half, back in a week), the Gatekeeper ({keeper.MaxHealth} health, a slam, fury under a quarter, whole an hour after its lair is left, never back), and the Warden of the Deep ({warden.MaxHealth} health) are rows with traits; each drops its sure loot.");
         }
 
         private static void Assert(bool condition, string message)

@@ -39,8 +39,8 @@ Turn breaching the Gatekeeper into the full megadungeon relocation loop promised
 | Milestone | Scope | Complexity | Status |
 | :--- | :--- | :--- | :--- |
 | **D1 (Plan 1)** | Floors as Data (`FloorCatalog`, `FloorDefinition`), `WorldFlags.RunVictory`, atomic save format `20` + `RunStatsSave`/`RunStatsTracker`, Story Director (`DescentFollowerSelector`), `DescendToNextFloor` command & atomic relocation engine (`SessionHost`, `GuildService`, `Market`). | Possibly Complex | `DONE` |
-| **D2 (Plan 2)** | Handcrafted Floor 2 (`Floor2Layout`: "The Sunken Galleries"), `BitingChill` + `WarmCloak`, `DarkstoneOre`/`PaleMoss` + Tier-2 recipes, `CryptStalker`/`ObsidianGolem`/`WardenOfTheDeep`, scaled Floor 2 economy, `Skill.Scouting` + `ScoutingPrimer` + techniques/calling + Guild Scout order. | Possibly Complex | `NEXT` |
-| **D3 (Plan 3)** | Descent Gate & banner UX, Descent Packing / Confirmation modal, Descent & Victory cutscenes, Floor 2 Blender Lane B art & procedural biome palettes, live **Hall of Legends** window, and **Victory / Run Summary** modal. | Possibly Complex | `QUEUED` |
+| **D2 (Plan 2)** | Handcrafted Floor 2 (`Floor2Layout`: "The Sunken Galleries"), `BitingChill` + `WarmCloak`, `DarkstoneOre`/`PaleMoss` + Tier-2 recipes, `CryptStalker`/`ObsidianGolem`/`WardenOfTheDeep`, scaled Floor 2 economy, `Skill.Scouting` + `ScoutingPrimer` + techniques/calling + Guild Scout order. | Possibly Complex | `DONE` |
+| **D3 (Plan 3)** | Descent Gate & banner UX, Descent Packing / Confirmation modal, Descent & Victory cutscenes, Floor 2 Blender Lane B art & procedural biome palettes, live **Hall of Legends** window, and **Victory / Run Summary** modal. | Possibly Complex | `NEXT` |
 | **D4 (Plan 4)** | Full headless Floor 1 → Floor 2 → Boss Victory campaign gate (`EpicTwelveTogether`), multi-floor save/load verification, containerized client gate tests, visual baseline inspection, and epic close-out PR. | Possibly Complex | `QUEUED` |
 
 ---
@@ -55,4 +55,5 @@ Turn breaching the Gatekeeper into the full megadungeon relocation loop promised
 ---
 
 ## 5. Findings
-- *(Recorded during `D1`–`D4`.)*
+- **`D2` — 9-skill RNG shift:** Adding `Skill.Scouting` shifted `SkillSet.Generate` / `PassionTable.Draw` draws across Floor 1 (matching Epic 11 S5.1 `Skill.Leadership` precedent). Golden hashes (`3/3`), 14 Floor 1 scenario seeds (`ManualReadingTests` passes `18/23` gate seeds; default seed `20261009` drifted), `HurtCoatTests` (`t11100` -> `t5400`), and 18 tick-based render baselines were re-pinned. Zero `PicturePinTests`, zero existing `art-pins.txt` hashes, and zero steady-frame alloc checks changed.
+- **`D2` — `HeaderModel` Floor 2 staple cap reminder (`D3`):** `HeaderModel` filters resource icons to items traded by the active floor's stall so Floor 1 doesn't overflow 1280×720 with `DarkstoneOre`/`PaleMoss`. Because `SessionHost.Descent` merges Floor 2 goods alongside carried Floor 1 stock, `stall.Trades(...)` will match both tiers on Floor 2 — `D3` should cap/scope header resource icons to the active floor's staples.

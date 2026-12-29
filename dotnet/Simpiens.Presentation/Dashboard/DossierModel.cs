@@ -618,6 +618,7 @@ namespace Simpiens.Presentation.Dashboard
             Simpiens.Simulation.World.HazardKind.FoulAir => "foul air",
             Simpiens.Simulation.World.HazardKind.FallingRock => "falling rock",
             Simpiens.Simulation.World.HazardKind.Flooding => "the flood",
+            Simpiens.Simulation.World.HazardKind.BitingChill => "biting chill",
             _ => "danger",
         };
 

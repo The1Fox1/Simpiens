@@ -452,6 +452,7 @@ namespace Simpiens.Presentation.Dashboard
                 HazardKind.FoulAir => "Foul Air",
                 HazardKind.FallingRock => "Falling Rock",
                 HazardKind.Flooding => "Flooding",
+                HazardKind.BitingChill => "Biting Chill",
                 _ => "hazard",
             };
             ReadinessText = protectedCount < _party.Count
@@ -531,19 +532,22 @@ namespace Simpiens.Presentation.Dashboard
             tracker.IsClear = expedition.IsClear;
             string foes = expedition.IsClear ? LairWords.Pack(_context.Simulation?.Creatures?.Lairs, expedition.LairIndex) : string.Empty;
             // A clear's title names the pack, not its place, so a boss's fits the tracker (K10.5d: "the Matriarch's brood")
-            tracker.Title = expedition.IsClear ? Invariant($"Clear: {Capitalised(foes)} · {expedition.Rule}") : Invariant($"{sector} · {expedition.Rule}");
+            tracker.Title = expedition.IsClear ? Invariant($"Clear: {Capitalised(foes)} · {expedition.Rule}")
+                : expedition.IsScout ? Invariant($"Scout: {sector} · {expedition.Rule}")
+                : Invariant($"{sector} · {expedition.Rule}");
             tracker.StageText = expedition.Stage switch
             {
                 ExpeditionStage.Muster => "Mustering at the stall",
                 ExpeditionStage.March => expedition.IsClear ? $"Marching on {foes}" : $"Marching to {sector}",
-                ExpeditionStage.Work => $"Working {sector}",
+                ExpeditionStage.Work => expedition.IsScout ? $"Surveying {sector}" : $"Working {sector}",
                 ExpeditionStage.Fight => $"Fighting {foes}",
-                ExpeditionStage.Return => expedition.TurnedBack ? "Turning back" : expedition.Cleared ? "The lair is clear: coming home" : "Coming home",
+                ExpeditionStage.Return => expedition.TurnedBack ? "Turning back" : expedition.IsScout ? "Survey done: coming home" : expedition.Cleared ? "The lair is clear: coming home" : "Coming home",
                 _ => "Delivering",
             };
             tracker.TimeOut = OutpostClock.Span(Tick - expedition.DispatchTick) + " out";
             tracker.HaulText = expedition.IsClear
                 ? Invariant($"Picked up {party.Gathered(host)} {ItemTexts.Of(expedition.HaulItem).MerchantName.ToLowerInvariant()}")
+                : expedition.IsScout ? "Scouting report"
                 : Invariant($"Haul {party.Gathered(host)} of {expedition.Goal}");
             tracker.FightText = expedition.IsClear ? FightLine(host, party, expedition) : string.Empty;
 

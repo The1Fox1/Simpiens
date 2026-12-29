@@ -69,7 +69,7 @@ namespace Simpiens.Core.Tests
             Assert.True(failures.Count == 0, "The day failed:\n  " + string.Join("\n  ", failures));
         }
 
-        private static readonly ulong UnpaidSeed = ScenarioSeed.Or(54); // 45 until re-picked at Milestone 6B stabilization (unpaid first t20160, quit t22680, treasury 23g); 21 until Epic LIFE-3 Plan 2 (L8 living world); 2 until LIFE-3 Plan 1; 16 until LIFE-2 Plan 2; 6 until PLACES plan 4; DefaultSeed until plan 4's M.1
+        private static readonly ulong UnpaidSeed = ScenarioSeed.Or(9); // 54 until Epic 12 D2.3 (Skill.Scouting shifted draws; gate seed 9 passes cleanly)
 
         /// <summary>Recruited at fair prices, then the stall can't pay under generous prices and the most a wage may be: the member goes unpaid and quits within two visits, keeping its settlement; the chronicle tells it; the ledger balances.</summary>
         [Fact]

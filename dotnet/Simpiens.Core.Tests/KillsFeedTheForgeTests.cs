@@ -81,7 +81,7 @@ namespace Simpiens.Core.Tests
         /// Seed 8 since variety, curiosity, wants and mood's pull on leisure (Epic LIFE-1 plan 2, L2.7, W.1-W.4, L2.8) moved the outpost's history, and seed 20261010's moment no longer came.
         /// Seed 424242 since Epic LIFE-1 plan 3's rhythm (nights, routines, weights by the hour and days off, R.2-R.9) moved the outpost's history, and seed 8's moment no longer came.
         /// </summary>
-        private static readonly ulong Seed = ScenarioSeed.Or(1); // 424242 until re-picked at Epic LIFE-2 Plan 3 (L6 bonds)
+        private static readonly ulong Seed = ScenarioSeed.Or(424242); // 1 until Epic 12 D2.3 (Skill.Scouting shifted draws; seed 424242 kills 3, armour made 2, worn t36009 ChitinPlate, 0 deaths, days hold)
 
         [Fact]
         public void AKillsMaterialsBecomeArmourAResidentWears()

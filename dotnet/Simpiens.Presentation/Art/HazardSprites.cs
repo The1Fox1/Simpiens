@@ -16,9 +16,9 @@ namespace Simpiens.Presentation.Art
         /// <summary>The pebble's canvas, a crawler's 16 pixels.</summary>
         public const int RockSize = 16;
         public const int IsoRippleWidth = 32, IsoRippleHeight = 16;
-        public const int PuffFrames = 4, RockFrames = 6, RippleFrames = 4;
+        public const int PuffFrames = 4, RockFrames = 6, RippleFrames = 4, ChillFrames = 4;
 
-        private static readonly List<PixelSprite> _all = new List<PixelSprite>(PuffFrames + RockFrames + 2 * RippleFrames);
+        private static readonly List<PixelSprite> _all = new List<PixelSprite>(PuffFrames + RockFrames + 2 * RippleFrames + ChillFrames);
 
         public static IReadOnlyList<PixelSprite> All => _all;
 
@@ -26,6 +26,7 @@ namespace Simpiens.Presentation.Art
         public static string RockName(int frame) => "Fx_Rockfall_" + frame;
         public static string RippleName(int frame) => "Fx_Ripple_" + frame;
         public static string IsoRippleName(int frame) => "Iso_Fx_Ripple_" + frame;
+        public static string ChillName(int frame) => "Fx_Chill_" + frame;
 
         public static string[] Names(Func<int, string> name, int frames)
         {
@@ -40,6 +41,26 @@ namespace Simpiens.Presentation.Art
             for (int i = 0; i < RockFrames; i++) _all.Add(Rock(i));
             for (int i = 0; i < RippleFrames; i++) _all.Add(Ripple(RippleName(i), Size, Size, i));
             for (int i = 0; i < RippleFrames; i++) _all.Add(Ripple(IsoRippleName(i), IsoRippleWidth, IsoRippleHeight, i));
+            for (int i = 0; i < ChillFrames; i++) _all.Add(Chill(i));
+        }
+
+        // Biting chill (Epic 12, D2.5): drifting pale-cyan frost motes and diamond crystals
+        private static PixelSprite Chill(int frame)
+        {
+            var pixels = new Rgba32[Size * Size];
+            var rim = new Rgba32(118, 198, 236, 175);
+            var core = new Rgba32(226, 246, 255, 225);
+            for (int k = 0; k < 5; k++)
+            {
+                int cx = (4 + k * 4 + frame * 2) % (Size - 4) + 2;
+                int cy = (3 + k * 5 + frame * 3) % (Size - 4) + 2;
+                pixels[cy * Size + cx] = core;
+                if (cx > 0) pixels[cy * Size + cx - 1] = rim;
+                if (cx + 1 < Size) pixels[cy * Size + cx + 1] = rim;
+                if (cy > 0) pixels[(cy - 1) * Size + cx] = rim;
+                if (cy + 1 < Size) pixels[(cy + 1) * Size + cx] = rim;
+            }
+            return new PixelSprite(ChillName(frame), Size, Size, pixels);
         }
 
         // Foul air (ART-1): an organic multi-lobe billowing olive-ochre gas wisp rising and thinning over four frames (replacing flat discs)

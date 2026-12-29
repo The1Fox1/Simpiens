@@ -359,6 +359,30 @@ namespace Simpiens.Presentation
             };
             _cairnSprite = CreateSprite(PatternCairn, cairnPalette, "Prop_Cairn");
 
+            // Floor 2 resource nodes (Epic 12, D2.5): added at the end so earlier sprite indices never move
+            var darkstonePalette = new Dictionary<char, Rgba32>
+            {
+                { '.', Rgba32.Clear },
+                { '#', new Rgba32(20, 20, 30, 255) },
+                { 'S', new Rgba32(58, 60, 82, 255) },
+                { 's', new Rgba32(94, 96, 128, 255) },
+                { 'G', new Rgba32(158, 134, 234, 255) },
+                { 'g', new Rgba32(114, 92, 186, 255) },
+                { 'w', new Rgba32(40, 42, 58, 255) },
+            };
+            CreateSprite(PatternOreVein, darkstonePalette, "Resource_DarkstoneVein");
+            var paleMossPalette = new Dictionary<char, Rgba32>
+            {
+                { '.', Rgba32.Clear },
+                { '#', new Rgba32(26, 36, 44, 255) },
+                { 'G', new Rgba32(156, 218, 212, 255) },
+                { 'g', new Rgba32(98, 168, 164, 255) },
+                { 'F', new Rgba32(226, 240, 248, 255) },
+                { 'f', new Rgba32(174, 204, 224, 255) },
+                { 'b', new Rgba32(72, 118, 124, 255) },
+            };
+            CreateSprite(PatternHerbPatch, paleMossPalette, "Resource_PaleMoss");
+
             // The seated frames (Epic LIFE-1 plan 3, V.3), last, so every earlier sprite keeps its place in the sheet: sitting at a
             // seat, knees forward; the idle outfit's colours
             Agent(AgentVisualState.Seated, 0, PatternSeat0, idlePalette, "Agent_Seat_0");

@@ -22,7 +22,9 @@ namespace Simpiens.Simulation.World
         FoulAir = 1,
         FallingRock = 2,
         /// <summary>The Drowned Gallery's flooded air (Epic 10 G5, D11).</summary>
-        Flooding = 3
+        Flooding = 3,
+        /// <summary>Floor 2's freezing drafts in the Frost Cistern, Glacial Chasm, and Abyssal Vault (Epic 12, D2.1).</summary>
+        BitingChill = 4
     }
 
     /// <summary>A sector's danger: every crawler standing in it loses health at this rate (G3's gear will soften it).</summary>

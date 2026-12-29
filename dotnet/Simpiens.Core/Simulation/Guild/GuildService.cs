@@ -25,6 +25,8 @@ namespace Simpiens.Simulation.Guild
         // The map, for expeditions (Epic 10 G5)
         bool TryGetSector(byte sectorId, out SectorDefinition sector);
         bool IsSectorCharted(byte sectorId);
+        /// <summary>Marks <paramref name="sectorId"/> explored and charts any lairs inside it (Epic 12, D2.3, Q6).</summary>
+        bool ChartSector(byte sectorId, EntityId by) => false;
         /// <summary>The map's resource nodes in a sector, ready or dormant, by id.</summary>
         void NodesIn(byte sectorId, List<EntityId> into);
         bool TryGetResource(EntityId resourceId, out ResourceData resource);

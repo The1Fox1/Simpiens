@@ -43,5 +43,42 @@ namespace Simpiens.Simulation.Skills
 
         /// <inheritdoc cref="BestBand(in SkillSet, IAgentInventory)"/>
         public static SkillBand BestBand(AgentState crawler) => crawler == null ? SkillBand.Novice : BestBand(crawler.Skills, crawler.Inventory);
+
+        /// <summary>True when <paramref name="crawler"/> is actively scouting (solo ScoutIntent or guild Scout expedition).</summary>
+        public static bool IsActivelyScouting(AgentState crawler)
+            => crawler != null && (crawler.CurrentIntent is Simpiens.Cognition.Contracts.ScoutIntent || crawler.Expedition.IsScouting);
+
+        /// <summary>Multiplier on creature sight distance while scouting (Epic 12, D2.3, Q6).</summary>
+        public static float ScoutSightScale(AgentState crawler)
+        {
+            if (!IsActivelyScouting(crawler)) return 1f;
+            var work = SkillWork.Scout();
+            int level = Level(crawler, work);
+            int stealth = CrawlerTechniques.Get(crawler, work, TechniqueStat.Stealth);
+            float reduction = System.Math.Clamp(0.03f * level + stealth * 0.01f, 0f, 0.45f);
+            return 1f - reduction;
+        }
+
+        /// <summary>Multiplier on sector hazard damage while scouting (Epic 12, D2.3, Q6).</summary>
+        public static float ScoutHazardScale(AgentState crawler)
+        {
+            if (!IsActivelyScouting(crawler)) return 1f;
+            var work = SkillWork.Scout();
+            int level = Level(crawler, work);
+            int stealth = CrawlerTechniques.Get(crawler, work, TechniqueStat.Stealth);
+            float reduction = System.Math.Clamp(0.02f * level + stealth * 0.005f, 0f, 0.30f);
+            return 1f - reduction;
+        }
+
+        /// <summary>Survey duration multiplier from Scouting level and Pace technique (clamped &gt;= 0.35).</summary>
+        public static float ScoutSurveyDurationScale(AgentState crawler)
+        {
+            var work = SkillWork.Scout();
+            int level = Level(crawler, work);
+            float pace = CrawlerTechniques.Factor(CrawlerTechniques.Get(crawler, work, TechniqueStat.Pace));
+            if (pace < 0.5f) pace = 0.5f;
+            float scale = 1f / ((1f + 0.08f * level) * pace);
+            return scale < 0.35f ? 0.35f : scale;
+        }
     }
 }

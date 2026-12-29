@@ -196,11 +196,13 @@ namespace Simpiens.Presentation.Dashboard
             var parts = new System.Collections.Generic.List<string>(resources.Count);
             for (int i = 0; i < resources.Count; i++)
             {
-                // The staples only: not a hazard's, and not a creature's (Epic 10 Part 3, K4.2), which the merchant window lists
-                if (Simpiens.Simulation.Items.ItemCatalog.Is(resources[i], Simpiens.Simulation.Items.ItemCategory.Hazardous)
-                    || Simpiens.Simulation.Items.ItemCatalog.Is(resources[i], Simpiens.Simulation.Items.ItemCategory.Creature)) continue;
-                parts.Add(Invariant($"{(open ? stall.StockOf(resources[i]) : 0)} {ItemTexts.Of(resources[i]).HeaderWord}"));
-                _stock.Add(new HeaderStock(resources[i], ItemIcons.Of(resources[i]), open ? stall.StockOf(resources[i]) : 0));
+                var item = resources[i];
+                // The staples only: not a hazard's, not a creature's (Epic 10 Part 3, K4.2), and only what this floor's stall trades (Epic 12, D2)
+                if (Simpiens.Simulation.Items.ItemCatalog.Is(item, Simpiens.Simulation.Items.ItemCategory.Hazardous)
+                    || Simpiens.Simulation.Items.ItemCatalog.Is(item, Simpiens.Simulation.Items.ItemCategory.Creature)) continue;
+                if (open ? !stall.Trades(item) : (_context.Simulation?.Economy?.Terms(item).StallRole ?? StallRole.None) == StallRole.None) continue;
+                parts.Add(Invariant($"{(open ? stall.StockOf(item) : 0)} {ItemTexts.Of(item).HeaderWord}"));
+                _stock.Add(new HeaderStock(item, ItemIcons.Of(item), open ? stall.StockOf(item) : 0));
             }
             Salvage = string.Join(" | ", parts);
 

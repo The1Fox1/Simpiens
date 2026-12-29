@@ -31,7 +31,9 @@ namespace Simpiens.Simulation.Items
         /// <summary>Seconds between two swings (K0.3; base 1.5): a quick weapon multiplies it down.</summary>
         AttackInterval = 24,
         /// <summary>How far a shot carries, in world units (K0.3; 0 for no ranged attack, until ranged weapons, K8).</summary>
-        Range = 25
+        Range = 25,
+        /// <summary>Cuts biting chill on Floor 2 (a warm cloak, Epic 12, D2.1).</summary>
+        ChillResistance = 26
     }
 
     /// <summary>What consuming an item does to one stat: Hunger −40, Health +30.</summary>

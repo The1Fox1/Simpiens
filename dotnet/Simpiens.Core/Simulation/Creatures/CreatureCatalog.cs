@@ -101,6 +101,35 @@ namespace Simpiens.Simulation.Creatures
                 PackMin = 1, PackMax = 1, HealHours = 0, RespawnHours = 0, LootTableId = CreatureLoot.Gatekeeper,
                 IsBoss = true, Slam = true, FuryBelow = 0.25f, FuryAttack = 1.5f, FuryInterval = 0.6f, WholeAfterHours = 1, Challenge = 10,
                 SlayerEpithet = "Gatebreaker"
+            },
+            // Floor 2 Tier-2 creatures & boss (Epic 12, D2.2, Q5)
+            new CreatureDefinition(CreatureKind.CryptStalker, "CryptStalker", "Crypt Stalker")
+            {
+                MaxHealth = 75f, Attack = 11f, Defense = 4f, Reach = 0.45f, SwingIntervalSeconds = 1f,
+                Speed = 2.5f, BodyRadius = 0.35f, Sight = 6.5f, Leash = 7.5f, FleeBelow = 0.25f,
+                PackMin = 2, PackMax = 3, HealHours = 12, RespawnHours = 48, LootTableId = CreatureLoot.CryptStalker,
+                Challenge = 8,
+                SlayerEpithet = "Stalkerbane",
+                Cycle = ActivityCycle.Nocturnal,
+                NightHunter = true
+            },
+            new CreatureDefinition(CreatureKind.ObsidianGolem, "ObsidianGolem", "Obsidian Golem")
+            {
+                MaxHealth = 140f, Attack = 13f, Defense = 12f, Reach = 0.5f, SwingIntervalSeconds = 2.2f,
+                Speed = 1.1f, BodyRadius = 0.5f, Sight = 4.5f, Leash = 6f,
+                PackMin = 1, PackMax = 2, HealHours = 12, RespawnHours = 48, LootTableId = CreatureLoot.ObsidianGolem,
+                Challenge = 9,
+                SlayerEpithet = "Golembreaker",
+                Cycle = ActivityCycle.Diurnal
+            },
+            new CreatureDefinition(CreatureKind.WardenOfTheDeep, "WardenOfTheDeep", "Warden of the Deep")
+            {
+                MaxHealth = 520f, Attack = 17f, Defense = 11f, Reach = 1.1f, SwingIntervalSeconds = 2.3f,
+                Speed = 1.15f, BodyRadius = 0.95f, Sight = 5f, Leash = 5f,
+                PackMin = 1, PackMax = 1, HealHours = 0, RespawnHours = 0, LootTableId = CreatureLoot.WardenOfTheDeep,
+                IsBoss = true, Slam = true, FuryBelow = 0.30f, FuryAttack = 1.55f, FuryInterval = 0.6f, WholeAfterHours = 1, Challenge = 10,
+                SlayerEpithet = "Deepbreaker",
+                Cycle = ActivityCycle.Any
             }
         };
 

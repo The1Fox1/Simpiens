@@ -63,6 +63,9 @@ namespace Simpiens.Simulation.Skills
         /// <summary>A fallen crawler carried out of danger, or stood up with a medicine.</summary>
         public const int RescueExperience = 100;
 
+        /// <summary>A sector surveyed solo or on a guild scout order (Epic 12, D2.3, Q6).</summary>
+        public const int ScoutPractice = 40;
+
         // --- Practice by challenge (Epic 11, S1.3, Q8, D5) ---
 
         /// <summary>

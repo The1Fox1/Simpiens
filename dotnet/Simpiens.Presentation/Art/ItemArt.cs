@@ -104,6 +104,16 @@ namespace Simpiens.Presentation.Art
             ["glass-curio"] = new ItemLook(ItemShapes.Curio, new Rgba32(84, 208, 224), new Rgba32(198, 158, 76)),
             ["silver-band"] = new ItemLook(ItemShapes.Ring, new Rgba32(210, 218, 230), new Rgba32(251, 191, 36)),
             ["pressed-bloom"] = new ItemLook(ItemShapes.Bloom, new Rgba32(216, 124, 172), new Rgba32(94, 174, 114)),
+            // Floor 2 Tier-2 items, boss trophy & Scouting primer (Epic 12, D2.5)
+            ["darkstone-ore"] = new ItemLook(ItemShapes.Chunk, new Rgba32(52, 56, 74), new Rgba32(138, 120, 210)),
+            ["pale-moss"] = new ItemLook(ItemShapes.Sprig, new Rgba32(162, 224, 218), new Rgba32(226, 238, 244)),
+            ["warm-cloak"] = new ItemLook(ItemShapes.Vest, new Rgba32(134, 88, 62), new Rgba32(216, 226, 234), Worn.Torso),
+            ["darkstone-blade"] = new ItemLook(ItemShapes.Blade, new Rgba32(92, 86, 128), new Rgba32(190, 174, 238), Worn.Hand),
+            ["darkstone-plate"] = new ItemLook(ItemShapes.Mail, new Rgba32(58, 56, 82), new Rgba32(146, 134, 206), Worn.Torso),
+            ["warbow"] = new ItemLook(ItemShapes.Crossbow, new Rgba32(98, 92, 132), new Rgba32(180, 196, 220), Worn.Hand),
+            ["greater-draught"] = new ItemLook(ItemShapes.Flask, new Rgba32(110, 224, 242), new Rgba32(214, 178, 96)),
+            ["scouting-primer"] = new ItemLook(ItemShapes.Book, new Rgba32(44, 118, 150), new Rgba32(214, 178, 96)),
+            ["warden-core"] = new ItemLook(ItemShapes.Chunk, new Rgba32(44, 48, 72), new Rgba32(106, 222, 246)),
         };
 
         public static bool TryGet(string artKey, out ItemLook look) => _looks.TryGetValue(artKey ?? string.Empty, out look);

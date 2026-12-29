@@ -233,6 +233,15 @@ namespace Simpiens.Core.Session
                 var good = oldStall.GoodAt(g);
                 if (good.Item != ItemType.None) nextStall = nextStall.WithGood(good);
             }
+            // Merge new floor's tradeable goods (0 opening stock — no items or gold fabricated)
+            var floorGoods = new List<StallGood>(TradeStallData.GoodsCapacity);
+            nextFloor.Economy.StallGoods(floorGoods);
+            for (int g = 0; g < floorGoods.Count; g++)
+            {
+                var fg = floorGoods[g];
+                if (fg.Item != ItemType.None && !nextStall.Trades(fg.Item))
+                    nextStall = nextStall.WithGood(new StallGood(fg.Item, fg.Role, fg.Price, 0));
+            }
             sim.RestoreMarketForDescent(nextStall, ledgerSave, loanBalance, loanTakenCount);
             sim.Workshops.Masterpieces.Restore(masterpieces);
             sim.RunStats.Restore(runStatsSave);
