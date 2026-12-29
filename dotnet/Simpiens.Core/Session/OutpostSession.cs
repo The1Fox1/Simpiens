@@ -60,10 +60,12 @@ namespace Simpiens.Core.Session
         public string Id => SessionId;
         public string DisplayName => "Main Map";
         public MapDefinition Map => _map ?? Floor1Layout.Definition;
+        public string StallKey => Floor1Layout.Stall;
+        public byte FrontierSectorId => SeedBountySectorId;
 
         public void Populate(SessionBuilder session)
         {
-            var spawns = new List<Vec2>(Floor1Layout.SpawnPointCount);
+            var spawns = new List<Vec2>();
             for (int i = 0; i < session.Map.Pois.Count; i++)
             {
                 var poi = session.Map.Pois[i];
@@ -80,14 +82,14 @@ namespace Simpiens.Core.Session
             var economy = Economy;
             var goods = new List<StallGood>(TradeStallData.GoodsCapacity);
             economy.StallGoods(goods);
-            var stallId = session.OpenStall(Floor1Layout.Stall, economy.StallTreasury, goods);
+            var stallId = session.OpenStall(StallKey, economy.StallTreasury, goods);
 
             // Both seeded bounties go through the same escrow path as player-posted ones.
             // TargetLocation is left default so the simulation derives it from the target sector.
             session.SeedBounty(new BountyContract(
                 bountyId: SeedGatherBountyId,
                 type: BountyType.GatherResource,
-                targetSectorId: SeedBountySectorId,
+                targetSectorId: FrontierSectorId,
                 targetItemType: ItemType.IronOre,
                 targetQuantity: 1,
                 rewardGold: economy.SeedGatherBountyReward,

@@ -51,7 +51,7 @@ namespace Simpiens.Cognition.Planning.Actions
                 return new GiveGiftIntent(context.AgentId, recipientId, item, path);
 
             path?.ReturnToPool();
-            return new GiveGiftIntent(context.AgentId, recipientId, item, null);
+            return new IdleIntent(context.AgentId, 0.5f);
         }
     }
 }

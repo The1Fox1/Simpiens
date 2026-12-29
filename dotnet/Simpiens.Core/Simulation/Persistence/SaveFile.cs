@@ -106,7 +106,7 @@ namespace Simpiens.Simulation.Persistence
                 return false;
             }
             int previewLength = BinaryPrimitives.ReadInt32LittleEndian(file.Slice(HeaderSize, PreviewLengthSize));
-            if (previewLength <= 0 || previewLength > MaxPreviewBytes || (payloadLength > 0 && PreviewLengthSize + previewLength >= payloadLength))
+            if (payloadLength <= PreviewLengthSize || previewLength <= 0 || previewLength > MaxPreviewBytes || PreviewLengthSize + previewLength >= payloadLength)
             {
                 refusal = "The save is damaged: its preview block is invalid.";
                 return false;
@@ -128,15 +128,21 @@ namespace Simpiens.Simulation.Persistence
                 refusal = "The save could not be read.";
                 return false;
             }
-            Span<byte> prefix = stackalloc byte[HeaderSize + PreviewLengthSize];
-            if (!TryReadExact(stream, prefix))
+            Span<byte> header = stackalloc byte[HeaderSize];
+            if (!TryReadExact(stream, header))
             {
                 refusal = "The file is not a Simpiens save.";
                 return false;
             }
-            if (!TryValidateHeader(prefix, out int payloadLength, out refusal)) return false;
-            int previewLength = BinaryPrimitives.ReadInt32LittleEndian(prefix.Slice(HeaderSize, PreviewLengthSize));
-            if (previewLength <= 0 || previewLength > MaxPreviewBytes || (payloadLength > 0 && PreviewLengthSize + previewLength >= payloadLength))
+            if (!TryValidateHeader(header, out int payloadLength, out refusal)) return false;
+            Span<byte> lengthBytes = stackalloc byte[PreviewLengthSize];
+            if (!TryReadExact(stream, lengthBytes))
+            {
+                refusal = "The save is incomplete: its preview length is missing.";
+                return false;
+            }
+            int previewLength = BinaryPrimitives.ReadInt32LittleEndian(lengthBytes);
+            if (payloadLength <= PreviewLengthSize || previewLength <= 0 || previewLength > MaxPreviewBytes || PreviewLengthSize + previewLength >= payloadLength)
             {
                 refusal = "The save is damaged: its preview block is invalid.";
                 return false;

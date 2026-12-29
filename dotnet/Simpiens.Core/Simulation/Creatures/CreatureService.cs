@@ -281,6 +281,9 @@ namespace Simpiens.Simulation.Creatures
             _idCounter = 0;
             _charted = 0UL;
             _asked.Clear();
+            _shots.Clear();
+            _swings.Clear();
+            _blows.Clear();
             Kills = 0;
         }
 

@@ -30,6 +30,12 @@ namespace Simpiens.Simulation
 
         // Contention Tracking
         public EntityId ContestedCompetitorId;
+
+        // Transient anti-reversal tracking for crowded FlowTurns steps (Epic PLACES F10; not saved)
+        public Vec2 LastStepHeading;
+        public bool HasLastStep;
+        public int RecentReversals;
+        public int IdleSteps;
     }
 
     public readonly struct AnchorData
@@ -396,9 +402,18 @@ namespace Simpiens.Simulation
         {
             if (Vitality.HazardAt(Map, position).IsHazardous) return true;
             var lairs = Creatures.Lairs;
+            int hour = DayClock.HourOfDay(_clock != null ? _clock.CurrentTick : 0);
             for (int i = 0; i < lairs.Count; i++)
             {
-                if (lairs[i].Alive > 0 && Simpiens.Simulation.Creatures.LairReach.Holds(lairs[i].Definition, position)) return true;
+                if (lairs[i].Alive <= 0) continue;
+                var def = lairs[i].Definition;
+                if (Simpiens.Simulation.Creatures.LairReach.Holds(def, position)) return true;
+                var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(def.Kind);
+                if (kind != null)
+                {
+                    float effective = Simpiens.Simulation.Creatures.CreatureCycleRules.EffectiveLeash(kind, Creatures.LeaderRank(i) > 0, hour);
+                    if (effective > kind.Leash && !Creatures.IsSafeHub(position) && (position - def.Position).SqrMagnitude <= effective * effective) return true;
+                }
             }
             return false;
         }
@@ -1236,6 +1251,43 @@ namespace Simpiens.Simulation
             else if (intent is SeekPeerIntent spi)
             {
                 spi.Path?.ReturnToPool();
+            }
+            else if (intent is GiveGiftIntent ggi)
+            {
+                ggi.Path?.ReturnToPool();
+            }
+            else if (intent is CarryIntent ci)
+            {
+                ci.PathToFallen?.ReturnToPool();
+                ci.PathOut?.ReturnToPool();
+            }
+            else if (intent is GiveMedicineIntent gmi)
+            {
+                gmi.Path?.ReturnToPool();
+            }
+            else if (intent is DrillIntent di)
+            {
+                di.Path?.ReturnToPool();
+            }
+            else if (intent is HuntIntent hi)
+            {
+                hi.Path?.ReturnToPool();
+            }
+            else if (intent is PickUpIntent pui)
+            {
+                pui.Path?.ReturnToPool();
+            }
+            else if (intent is WorkStationIntent wsi)
+            {
+                wsi.Path?.ReturnToPool();
+            }
+            else if (intent is RecreateIntent rci)
+            {
+                rci.Path?.ReturnToPool();
+            }
+            else if (intent is ServeIntent svi)
+            {
+                svi.Path?.ReturnToPool();
             }
 
             if (_consequenceService != null && _agentRegistry != null && _agentRegistry.TryGetAgent(intent.AgentId, out var agentState))

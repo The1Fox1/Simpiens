@@ -207,7 +207,7 @@ namespace Simpiens.Simulation.Life
     public static class ThoughtTable
     {
         /// <summary>The highest id there can be, plus one: a ushort leaves room, and the table is sized to what it holds.</summary>
-        public const int Capacity = 64;
+        public const int Capacity = 128;
 
         /// <summary>The bounds every row keeps (<c>ThoughtsValidator</c>).</summary>
         public const int MaxValue = 30, MaxHours = 240, MaxStacks = 5;

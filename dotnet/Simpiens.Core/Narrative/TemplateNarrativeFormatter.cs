@@ -96,7 +96,7 @@ namespace Simpiens.Narrative
                     return $"An unfulfilled bounty contract expired in {sector}.";
 
                 case ChronicleEventType.UpkeepUnpaid:
-                    return "The outpost couldn't pay its upkeep; the stall stops buying salvage until it can.";
+                    return "The outpost couldn't pay its upkeep; the stall buys only export salvage until it can.";
 
                 case ChronicleEventType.SupplyCaravanArrived:
                     if (evt.ActorBId == Simpiens.Simulation.Economy.CaravanPersona.SyntheticId)
@@ -365,10 +365,16 @@ namespace Simpiens.Narrative
                         : $"The patron declined {actorA}'s request.";
 
                 case ChronicleEventType.LoanTaken:
-                    return $"The outpost borrowed {(int)evt.ExtraData}g from {actorB} to keep the stall afloat.";
+                {
+                    string lender = string.IsNullOrEmpty(actorB) || actorB == "a peer" || actorB.StartsWith("Entity_", StringComparison.Ordinal) ? "the caravan" : actorB;
+                    return $"The outpost borrowed {(int)evt.ExtraData}g from {lender} to keep the stall afloat.";
+                }
 
                 case ChronicleEventType.LoanRepaid:
-                    return $"The outpost repaid {(int)evt.ExtraData}g toward {actorB}'s caravan loan.";
+                {
+                    string lender = string.IsNullOrEmpty(actorB) || actorB == "a peer" || actorB.StartsWith("Entity_", StringComparison.Ordinal) ? "the caravan" : actorB;
+                    return $"The outpost repaid {(int)evt.ExtraData}g toward {lender}'s caravan loan.";
+                }
 
                 default:
                     return $"{actorA} interacted with {actorB} in {sector}.";
