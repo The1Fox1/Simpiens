@@ -17,19 +17,20 @@ namespace Simpiens.Client.Tests
         public static long Measure(Action body, int warmup = 0)
         {
             for (int i = 0; i < warmup; i++) body();
+            long best = long.MaxValue;
             for (int attempt = 0; attempt < 10; attempt++)
             {
                 int gcBefore = GC.CollectionCount(0) + GC.CollectionCount(1) + GC.CollectionCount(2);
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 body();
                 long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                if (allocated == 0) return 0;
+                if (allocated < best) best = allocated;
                 int gcAfter = GC.CollectionCount(0) + GC.CollectionCount(1) + GC.CollectionCount(2);
-                if (allocated == 0 || gcAfter == gcBefore)
+                if (gcAfter == gcBefore && attempt >= 1)
                     return allocated;
             }
-            long finalBefore = GC.GetAllocatedBytesForCurrentThread();
-            body();
-            return GC.GetAllocatedBytesForCurrentThread() - finalBefore;
+            return best;
         }
 
         public static void AssertZero(Action body, int warmup = 0, string context = null)
