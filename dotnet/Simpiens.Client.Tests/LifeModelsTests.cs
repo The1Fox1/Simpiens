@@ -233,7 +233,7 @@ namespace Simpiens.Client.Tests
                     Simpiens.Cognition.Social.KnownFact.ChemistryFelt | Simpiens.Cognition.Social.KnownFact.Want,
                     talkFlags),
                 "clicks", hasPeerAgent: true);
-            Assert.Contains("Chemistry: clicks — easy rapport", clicksTip);
+            Assert.Contains("Chemistry: clicks - easy rapport", clicksTip);
             Assert.Contains("Knows their: wants", clicksTip);
             Assert.Contains("Last talk: talked craft warmly with Bram.", clicksTip);
 
@@ -242,7 +242,7 @@ namespace Simpiens.Client.Tests
                     Simpiens.Cognition.Social.BondStage.None,
                     Simpiens.Cognition.Social.KnownFact.ChemistryFelt, 0),
                 "prickly", hasPeerAgent: true);
-            Assert.Contains("Chemistry: prickly — rubs the wrong way", pricklyTip);
+            Assert.Contains("Chemistry: prickly - rubs the wrong way", pricklyTip);
 
             // 3. Steady-state cached refresh: formatting cache reuses identical Line/Tip string references (0 new strings).
             string cachedLine = after.Line;

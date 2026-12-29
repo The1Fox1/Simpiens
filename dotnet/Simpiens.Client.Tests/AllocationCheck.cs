@@ -17,13 +17,14 @@ namespace Simpiens.Client.Tests
         public static long Measure(Action body, int warmup = 0)
         {
             for (int i = 0; i < warmup; i++) body();
-            for (int attempt = 0; attempt < 5; attempt++)
+            for (int attempt = 0; attempt < 10; attempt++)
             {
-                int gc0 = GC.CollectionCount(0);
+                int gcBefore = GC.CollectionCount(0) + GC.CollectionCount(1) + GC.CollectionCount(2);
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 body();
                 long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-                if (allocated == 0 || GC.CollectionCount(0) == gc0)
+                int gcAfter = GC.CollectionCount(0) + GC.CollectionCount(1) + GC.CollectionCount(2);
+                if (allocated == 0 || gcAfter == gcBefore)
                     return allocated;
             }
             long finalBefore = GC.GetAllocatedBytesForCurrentThread();

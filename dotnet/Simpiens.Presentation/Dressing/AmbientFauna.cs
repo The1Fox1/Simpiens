@@ -173,17 +173,32 @@ namespace Simpiens.Presentation.Dressing
                 }
             }
 
-            // 2. Lamp moths track every decor slot so lamps placed or removed live update moths without rebuilding
+            // 2. Lamp moths track every decor slot so lamps placed or removed live update moths without rebuilding.
+            // Initially-lit slots draw from `dice` and unlit slots from a separate stream so outskirt mice keep their RNG order.
             var moths = new List<LampMoth>(8);
+            var unlitMothDice = new DressingKit.Dice(salt ^ 0xFA04B22u);
             var slots = map.DecorSlots;
             for (int i = 0; i < slots.Count; i++)
             {
+                var row = DecorTable.Get(slots[i].Piece);
+                bool startsLit = row != null && row.Lights;
                 for (int m = 0; m < MothsPerLamp; m++)
                 {
-                    float period = MothPeriodMin + MothPeriodSpread * dice.Below(1001) / 1000f;
-                    float phase = period * dice.Below(1000) / 1000f;
-                    float radius = 0.32f + 0.28f * dice.Below(1001) / 1000f;
-                    float height = 0.90f + 0.45f * dice.Below(1001) / 1000f;
+                    float period, phase, radius, height;
+                    if (startsLit)
+                    {
+                        period = MothPeriodMin + MothPeriodSpread * dice.Below(1001) / 1000f;
+                        phase = period * dice.Below(1000) / 1000f;
+                        radius = 0.32f + 0.28f * dice.Below(1001) / 1000f;
+                        height = 0.90f + 0.45f * dice.Below(1001) / 1000f;
+                    }
+                    else
+                    {
+                        period = MothPeriodMin + MothPeriodSpread * unlitMothDice.Below(1001) / 1000f;
+                        phase = period * unlitMothDice.Below(1000) / 1000f;
+                        radius = 0.32f + 0.28f * unlitMothDice.Below(1001) / 1000f;
+                        height = 0.90f + 0.45f * unlitMothDice.Below(1001) / 1000f;
+                    }
                     moths.Add(new LampMoth(slots[i].Position, i, phase, period, radius, height, (m & 1) == 0));
                 }
             }

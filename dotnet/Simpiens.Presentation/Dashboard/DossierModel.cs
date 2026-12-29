@@ -386,7 +386,7 @@ namespace Simpiens.Presentation.Dashboard
                 var peer = _context.Registry.GetEntity(pair.Key);
                 string peerName = pair.Key == WorldRegistry.PlayerEntityId ? PlayerName
                     : peer != null ? _context.FriendlyName(peer.Id, peer.Name)
-                    : TeacherName(pair.Key);
+                    : DepartedName(pair.Key);
                 var rel = pair.Value;
                 var peerAgent = peer?.Agent;
                 bool hasPeerAgent = peerAgent != null;
@@ -537,6 +537,14 @@ namespace Simpiens.Presentation.Dashboard
                 parts.Add($"{skill.DisplayName} taught by {TeacherName(record.Teacher)}");
             }
             return string.Join(" · ", parts);
+        }
+
+        private string DepartedName(EntityId id)
+        {
+            var departed = _context.Departed?.Departed;
+            for (int i = departed != null ? departed.Count - 1 : -1; i >= 0; i--)
+                if (departed[i].Id == id && !string.IsNullOrEmpty(departed[i].GivenName)) return departed[i].GivenName;
+            return UnknownName;
         }
 
         private string TeacherName(EntityId teacher)

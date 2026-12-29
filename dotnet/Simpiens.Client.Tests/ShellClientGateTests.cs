@@ -95,7 +95,8 @@ namespace Simpiens.Client.Tests
                 Assert.False(game.Options.PauseOnCrisis);
                 Assert.False(game.Session.DashboardModel.EnableMorningCard);
 
-                // Verify persistence round-trip
+                // Verify persistence round-trip (flush debounced pan speed write)
+                game.FlushAudioSettingsSave();
                 var loaded = ClientSettings.Load(settingsPath);
                 Assert.True(loaded.HasShellSettings);
                 Assert.Equal(150, loaded.UiScalePercent);

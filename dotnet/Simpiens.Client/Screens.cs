@@ -232,7 +232,7 @@ namespace Simpiens.Client
                     if (keys.QuickLoadPressed && Dashboard.Model.Saves.Available)
                     {
                         if (_game.Session.SaveGame.HasQuickSave) _game.RequestLoadSaveFile(_game.Session.SaveGame.QuickSavePath);
-                        else Dashboard.Model.Saves.Report("No quick save yet.");
+                        else Dashboard.Model.Saves.Report("There is no quick save yet.");
                         Dashboard.Refresh();
                         _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
                     }
