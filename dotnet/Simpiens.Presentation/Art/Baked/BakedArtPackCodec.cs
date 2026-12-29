@@ -16,19 +16,14 @@ namespace Simpiens.Presentation.Art.Baked
         public const ushort CurrentVersion = 1;
         private static readonly byte[] Magic = { (byte)'S', (byte)'A', (byte)'R', (byte)'T' };
 
-        public static byte[] Encode(BakedAsset[] assets)
+        public const int MaxAssetDimension = 4096;
+
+        /// <summary>Serializes the canonical uncompressed little-endian payload whose FNV-1a hash defines <see cref="BakedArtPack.PackHash"/>.</summary>
+        public static byte[] SerializePayload(BakedAsset[] assets)
         {
             if (assets == null) throw new ArgumentNullException(nameof(assets));
-            using var output = new MemoryStream();
-            output.Write(Magic, 0, Magic.Length);
-            using (var header = new BinaryWriter(output, Encoding.UTF8, leaveOpen: true))
-            {
-                header.Write(CurrentVersion);
-                header.Write((ushort)0);
-            }
-
-            using (var zlib = new ZLibStream(output, CompressionLevel.Optimal, leaveOpen: true))
-            using (var w = new BinaryWriter(zlib, Encoding.UTF8, leaveOpen: true))
+            using var payload = new MemoryStream();
+            using (var w = new BinaryWriter(payload, Encoding.UTF8, leaveOpen: true))
             {
                 w.Write(assets.Length);
                 for (int i = 0; i < assets.Length; i++)
@@ -74,6 +69,23 @@ namespace Simpiens.Presentation.Art.Baked
                     }
                 }
             }
+            return payload.ToArray();
+        }
+
+        public static byte[] Encode(BakedAsset[] assets)
+        {
+            byte[] payload = SerializePayload(assets);
+            using var output = new MemoryStream();
+            output.Write(Magic, 0, Magic.Length);
+            using (var header = new BinaryWriter(output, Encoding.UTF8, leaveOpen: true))
+            {
+                header.Write(CurrentVersion);
+                header.Write((ushort)0);
+            }
+            using (var zlib = new ZLibStream(output, CompressionLevel.Optimal, leaveOpen: true))
+            {
+                zlib.Write(payload, 0, payload.Length);
+            }
             return output.ToArray();
         }
 
@@ -94,10 +106,19 @@ namespace Simpiens.Presentation.Art.Baked
             if (version != CurrentVersion)
                 throw new InvalidDataException($"Unsupported BakedArtPack version {version} (expected {CurrentVersion}).");
 
-            using var zlib = new ZLibStream(input, CompressionMode.Decompress, leaveOpen: true);
-            using var r = new BinaryReader(zlib, Encoding.UTF8, leaveOpen: true);
+            byte[] payloadBytes;
+            using (var zlib = new ZLibStream(input, CompressionMode.Decompress, leaveOpen: true))
+            using (var ms = new MemoryStream())
+            {
+                zlib.CopyTo(ms);
+                payloadBytes = ms.ToArray();
+            }
+
+            using var payloadStream = new MemoryStream(payloadBytes, writable: false);
+            using var r = new BinaryReader(payloadStream, Encoding.UTF8, leaveOpen: true);
 
             int assetCount = r.ReadInt32();
+            if (assetCount < 0) throw new InvalidDataException($"Invalid BakedArtPack assetCount {assetCount}.");
             var assets = new BakedAsset[assetCount];
             for (int i = 0; i < assetCount; i++)
             {
@@ -106,10 +127,13 @@ namespace Simpiens.Presentation.Art.Baked
                 string category = r.ReadString();
                 int width = r.ReadInt32();
                 int height = r.ReadInt32();
+                if (width <= 0 || height <= 0 || width > MaxAssetDimension || height > MaxAssetDimension)
+                    throw new InvalidDataException($"Invalid BakedArtPack dimensions {width}x{height} for asset '{id}'.");
                 float pivotX = r.ReadSingle();
                 float pivotY = r.ReadSingle();
 
                 int layerCount = r.ReadInt32();
+                if (layerCount < 0) throw new InvalidDataException($"Invalid BakedArtPack layerCount {layerCount} for asset '{id}'.");
                 var layers = new BakedLayer[layerCount];
                 int byteLen = width * height * 4;
                 var raw = new byte[byteLen];
@@ -117,6 +141,7 @@ namespace Simpiens.Presentation.Art.Baked
                 {
                     string layerName = r.ReadString();
                     int frameCount = r.ReadInt32();
+                    if (frameCount < 0) throw new InvalidDataException($"Invalid BakedArtPack frameCount {frameCount} for asset '{id}/{layerName}'.");
                     var frames = new PixelSprite[frameCount];
                     var durations = new int[frameCount];
                     for (int f = 0; f < frameCount; f++)
@@ -135,6 +160,7 @@ namespace Simpiens.Presentation.Art.Baked
                 }
 
                 int tagCount = r.ReadInt32();
+                if (tagCount < 0) throw new InvalidDataException($"Invalid BakedArtPack tagCount {tagCount} for asset '{id}'.");
                 var tags = new BakedTag[tagCount];
                 for (int t = 0; t < tagCount; t++)
                 {
@@ -148,10 +174,10 @@ namespace Simpiens.Presentation.Art.Baked
                 assets[i] = new BakedAsset(id, artKey, category, width, height, pivotX, pivotY, layers, tags);
             }
 
-            return new BakedArtPack(version, ComputeHash(bytes), assets);
+            return new BakedArtPack(version, ComputeHash(payloadBytes), assets);
         }
 
-        /// <summary>FNV-1a 64-bit hash of the encoded pack bytes for deterministic CI checks.</summary>
+        /// <summary>FNV-1a 64-bit hash of the canonical uncompressed payload bytes for platform-independent CI checks.</summary>
         public static ulong ComputeHash(byte[] bytes)
         {
             ulong hash = 14695981039346656037UL;

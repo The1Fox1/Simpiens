@@ -123,10 +123,11 @@ namespace Simpiens.Core.Session
             QuickSavePath = Path.Combine(Directory, QuickSaveName + SaveFile.Extension);
         }
 
+        private volatile bool _isSaving;
         public string Directory { get; }
         public string QuickSavePath { get; }
         public bool HasQuickSave => File.Exists(QuickSavePath);
-        public bool IsSaving { get; private set; }
+        public bool IsSaving => _isSaving;
 
         public Task<SaveOutcome> QuickSaveAsync()
             => SaveToPathAsync(QuickSavePath, QuickSaveDisplayName, SaveSlotKind.Quick, isQuick: true);
@@ -229,6 +230,11 @@ namespace Simpiens.Core.Session
         public bool DeleteSave(string path, out string error)
         {
             error = null;
+            if (IsSaving)
+            {
+                error = "Wait for the save to finish.";
+                return false;
+            }
             if (string.IsNullOrWhiteSpace(path))
             {
                 error = "No save file selected.";
@@ -261,7 +267,7 @@ namespace Simpiens.Core.Session
             if (IsSaving) return new SaveOutcome(false, -1, "A save is already being written.");
             if (!TryEncode(slotName, kind, out byte[] file, out long tick, out var failed)) return failed;
 
-            IsSaving = true;
+            _isSaving = true;
             try
             {
                 await Task.Run(() => WriteThroughTemporaryFile(path, file));
@@ -273,7 +279,7 @@ namespace Simpiens.Core.Session
             }
             finally
             {
-                IsSaving = false;
+                _isSaving = false;
             }
         }
 
@@ -377,14 +383,20 @@ namespace Simpiens.Core.Session
             return oldestIndex;
         }
 
-        private string ResolveSlotPath(string displayName, SaveSlotKind kind)
+        public static string ResolveManualSlug(string displayName)
         {
-            if (kind == SaveSlotKind.Quick) return QuickSavePath;
             string slug = SanitizeSlug(displayName);
-            if (kind == SaveSlotKind.Manual && IsReservedName(slug))
+            if (IsReservedName(slug))
             {
                 slug = "save-" + slug;
             }
+            return slug;
+        }
+
+        private string ResolveSlotPath(string displayName, SaveSlotKind kind)
+        {
+            if (kind == SaveSlotKind.Quick) return QuickSavePath;
+            string slug = kind == SaveSlotKind.Manual ? ResolveManualSlug(displayName) : SanitizeSlug(displayName);
             return Path.Combine(Directory, slug + SaveFile.Extension);
         }
 
@@ -429,7 +441,15 @@ namespace Simpiens.Core.Session
             {
                 if (string.Equals(slug, AutoSavePrefix + i, StringComparison.OrdinalIgnoreCase)) return true;
             }
-            return false;
+            switch (slug.ToLowerInvariant())
+            {
+                case "con": case "prn": case "aux": case "nul":
+                case "com1": case "com2": case "com3": case "com4": case "com5": case "com6": case "com7": case "com8": case "com9":
+                case "lpt1": case "lpt2": case "lpt3": case "lpt4": case "lpt5": case "lpt6": case "lpt7": case "lpt8": case "lpt9":
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private bool IsDirectChildSave(string path)
@@ -469,9 +489,16 @@ namespace Simpiens.Core.Session
             if (!string.IsNullOrEmpty(directory)) System.IO.Directory.CreateDirectory(directory);
 
             string temporary = path + ".tmp";
-            File.WriteAllBytes(temporary, bytes);
-            if (File.Exists(path)) File.Replace(temporary, path, null);
-            else File.Move(temporary, path);
+            try
+            {
+                File.WriteAllBytes(temporary, bytes);
+                File.Move(temporary, path, overwrite: true);
+            }
+            catch
+            {
+                try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
+                throw;
+            }
         }
     }
 }

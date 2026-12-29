@@ -51,15 +51,17 @@ namespace Simpiens.Presentation.Dressing
         public readonly struct LampMoth
         {
             public readonly Vec2 Lamp;
+            public readonly int SlotIndex;
             public readonly float Phase;
             public readonly float Period;
             public readonly float Radius;
             public readonly float Height;
             public readonly bool Clockwise;
 
-            public LampMoth(Vec2 lamp, float phase, float period, float radius, float height, bool clockwise)
+            public LampMoth(Vec2 lamp, int slotIndex, float phase, float period, float radius, float height, bool clockwise)
             {
                 Lamp = lamp;
+                SlotIndex = slotIndex;
                 Phase = phase;
                 Period = period;
                 Radius = radius;
@@ -84,6 +86,7 @@ namespace Simpiens.Presentation.Dressing
             }
         }
 
+        private readonly MapDefinition _map;
         private readonly Firefly[] _fireflies;
         private readonly LampMoth[] _moths;
         private readonly OutskirtMouse[] _mice;
@@ -93,8 +96,9 @@ namespace Simpiens.Presentation.Dressing
         private ArtId _mothArt;
         private ArtId _mouseArt;
 
-        private AmbientFauna(Firefly[] fireflies, LampMoth[] moths, OutskirtMouse[] mice)
+        private AmbientFauna(MapDefinition map, Firefly[] fireflies, LampMoth[] moths, OutskirtMouse[] mice)
         {
+            _map = map;
             _fireflies = fireflies;
             _moths = moths;
             _mice = mice;
@@ -169,20 +173,33 @@ namespace Simpiens.Presentation.Dressing
                 }
             }
 
-            // 2. Lamp moths orbiting lit building decor lanterns
+            // 2. Lamp moths track every decor slot so lamps placed or removed live update moths without rebuilding.
+            // Initially-lit slots draw from `dice` and unlit slots from a separate stream so outskirt mice keep their RNG order.
             var moths = new List<LampMoth>(8);
+            var unlitMothDice = new DressingKit.Dice(salt ^ 0xFA04B22u);
             var slots = map.DecorSlots;
             for (int i = 0; i < slots.Count; i++)
             {
                 var row = DecorTable.Get(slots[i].Piece);
-                if (row == null || !row.Lights) continue;
+                bool startsLit = row != null && row.Lights;
                 for (int m = 0; m < MothsPerLamp; m++)
                 {
-                    float period = MothPeriodMin + MothPeriodSpread * dice.Below(1001) / 1000f;
-                    float phase = period * dice.Below(1000) / 1000f;
-                    float radius = 0.32f + 0.28f * dice.Below(1001) / 1000f;
-                    float height = 0.90f + 0.45f * dice.Below(1001) / 1000f;
-                    moths.Add(new LampMoth(slots[i].Position, phase, period, radius, height, (m & 1) == 0));
+                    float period, phase, radius, height;
+                    if (startsLit)
+                    {
+                        period = MothPeriodMin + MothPeriodSpread * dice.Below(1001) / 1000f;
+                        phase = period * dice.Below(1000) / 1000f;
+                        radius = 0.32f + 0.28f * dice.Below(1001) / 1000f;
+                        height = 0.90f + 0.45f * dice.Below(1001) / 1000f;
+                    }
+                    else
+                    {
+                        period = MothPeriodMin + MothPeriodSpread * unlitMothDice.Below(1001) / 1000f;
+                        phase = period * unlitMothDice.Below(1000) / 1000f;
+                        radius = 0.32f + 0.28f * unlitMothDice.Below(1001) / 1000f;
+                        height = 0.90f + 0.45f * unlitMothDice.Below(1001) / 1000f;
+                    }
+                    moths.Add(new LampMoth(slots[i].Position, i, phase, period, radius, height, (m & 1) == 0));
                 }
             }
 
@@ -207,7 +224,7 @@ namespace Simpiens.Presentation.Dressing
                 }
             }
 
-            return new AmbientFauna(fireflies.ToArray(), moths.ToArray(), mice.ToArray());
+            return new AmbientFauna(map, fireflies.ToArray(), moths.ToArray(), mice.ToArray());
         }
 
         public void Resolve(ArtCatalog catalog)
@@ -238,14 +255,14 @@ namespace Simpiens.Presentation.Dressing
         }
 
         /// <summary>Emits active, fog-visible fauna items through <paramref name="pen"/> with zero allocations.</summary>
-        public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds, long tick)
+        public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds, long tick, MapDefinition map = null, WorldViewFrame frame = null)
         {
             int before = pen.Items.Count;
             if (_catalog != null)
             {
                 int hour = DayClock.HourOfDay(tick);
                 DrawFireflies(pen, fog, viewSeconds, hour);
-                DrawMoths(pen, fog, viewSeconds, hour);
+                DrawMoths(pen, fog, viewSeconds, hour, map ?? _map, frame);
                 DrawMice(pen, fog, viewSeconds);
             }
             LastDrawn = pen.Items.Count - before;
@@ -265,12 +282,17 @@ namespace Simpiens.Presentation.Dressing
             }
         }
 
-        private void DrawMoths(ScenePen pen, FogOfWar fog, float viewSeconds, int hour)
+        private void DrawMoths(ScenePen pen, FogOfWar fog, float viewSeconds, int hour, MapDefinition map, WorldViewFrame frame)
         {
             if (_mothArt.IsNone || !AreMothsActive(hour)) return;
             for (int i = 0; i < _moths.Length; i++)
             {
                 ref readonly var m = ref _moths[i];
+                var piece = frame != null && frame.KnowsDecor
+                    ? frame.DecorIn(m.SlotIndex)
+                    : (map != null && (uint)m.SlotIndex < (uint)map.DecorSlots.Count ? map.DecorSlots[m.SlotIndex].Piece : DecorKind.None);
+                var row = DecorTable.Get(piece);
+                if (row == null || !row.Lights) continue;
                 float u = Positive(viewSeconds + m.Phase, m.Period) / m.Period;
                 float angle = (m.Clockwise ? 1f : -1f) * u * 6.2831855f;
                 float r = m.Radius * (0.78f + 0.22f * MathF.Sin(angle * 3f));

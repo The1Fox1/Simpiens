@@ -43,7 +43,10 @@ namespace Simpiens.Simulation.Life
             long tick = 0,
             AspirationKind exclude = AspirationKind.None,
             bool isArtisan = false,
-            bool isGuildMember = false)
+            bool isGuildMember = false,
+            uint gold = 0u,
+            bool hasKeepsake = false,
+            int bestBondStageScore = 0)
         {
             var all = AspirationTable.All;
             Span<float> weights = stackalloc float[AspirationTable.Capacity];
@@ -71,6 +74,7 @@ namespace Simpiens.Simulation.Life
             uint artisanTarget = AspirationTable.TargetOf(AspirationKind.BecomeAnArtisan);
             uint masterTarget = AspirationTable.TargetOf(AspirationKind.MasterACraft);
             uint nameTarget = AspirationTable.TargetOf(AspirationKind.EarnAName);
+            uint fortuneTarget = AspirationTable.TargetOf(AspirationKind.BuildAFortune);
 
             for (int i = 0; i < all.Count; i++)
             {
@@ -81,6 +85,8 @@ namespace Simpiens.Simulation.Life
                     AspirationKind.MasterACraft => bestSkill >= (int)masterTarget,
                     AspirationKind.JoinTheGuild => isGuildMember,
                     AspirationKind.EarnAName => traits.Epithet != Epithet.None || traits.Count(Deed.CreatureSlain) >= (int)nameTarget,
+                    AspirationKind.BuildAFortune => gold >= fortuneTarget || (gold >= 100u && hasKeepsake),
+                    AspirationKind.FindACompanion => bestBondStageScore >= 2,
                     _ => false,
                 };
                 if (kind == exclude || alreadySatisfied)
@@ -144,18 +150,11 @@ namespace Simpiens.Simulation.Life
                 case AspirationKind.MasterACraft:
                 {
                     int best = 0;
-                    foreach (var s in SkillTable.All)
+                    var allSkills = SkillTable.All;
+                    for (int i = 0; i < allSkills.Count; i++)
                     {
-                        int lv = agent.Skills.Level(s.Id);
-                        if (agent.Traits.PassionFor(s.Id) >= Passion.Keen && lv > best) best = lv;
-                    }
-                    if (best == 0)
-                    {
-                        foreach (var s in SkillTable.All)
-                        {
-                            int lv = agent.Skills.Level(s.Id);
-                            if (lv > best) best = lv;
-                        }
+                        int lv = agent.Skills.Level(allSkills[i].Id);
+                        if (lv > best) best = lv;
                     }
                     if (best >= (int)target)
                     {
@@ -300,14 +299,12 @@ namespace Simpiens.Simulation.Life
 
             int openCount = 0;
             uint latestPetitionAt = 0u;
-            // First pass: expire stale petitions quietly so new slots are accurate
+            // First pass: expire stale petitions quietly so new slots and outpost gap are accurate
             for (int i = 0; i < entities.Count; i++)
             {
                 var agent = entities[i]?.Agent;
                 if (agent == null || agent.HasLeft || agent.IsDrifter) continue;
                 var life = agent.Life;
-                if (life.PetitionAt > latestPetitionAt && (life.HasOpenPetition || life.PetitionState == PetitionState.Granted || life.PetitionState == PetitionState.Declined || life.PetitionState == PetitionState.Expired))
-                    latestPetitionAt = life.PetitionAt;
                 if (life.HasOpenPetition)
                 {
                     if (IsPetitionExpired(in life, tick))
@@ -319,6 +316,9 @@ namespace Simpiens.Simulation.Life
                         openCount++;
                     }
                 }
+                life = agent.Life;
+                if (life.PetitionAt > latestPetitionAt && (life.HasOpenPetition || life.PetitionState == PetitionState.Granted || life.PetitionState == PetitionState.Declined || life.PetitionState == PetitionState.Expired))
+                    latestPetitionAt = life.PetitionAt;
             }
             bool gapClear = latestPetitionAt == 0u || (tick >= latestPetitionAt && tick - latestPetitionAt >= OutpostPetitionGapTicks);
 
@@ -331,12 +331,14 @@ namespace Simpiens.Simulation.Life
 
                 bool isArtisan = sim.Workshops != null && sim.Workshops.IsArtisan(agent.AgentId);
                 bool isGuildMember = sim.Guild != null && sim.Guild.IsMember(agent.AgentId);
+                int bestBond = BestCompanionScore(sim, agent);
+                uint currentGold = agent.Inventory != null && agent.Inventory.Gold > 0 ? (uint)agent.Inventory.Gold : 0u;
 
                 var life = agent.Life;
                 if (!life.HasAspiration)
                 {
                     var drawn = Draw(sim.Seed, agent.AgentId, agent.Personality, agent.Traits, agent.Skills, tick,
-                        isArtisan: isArtisan, isGuildMember: isGuildMember);
+                        isArtisan: isArtisan, isGuildMember: isGuildMember, gold: currentGold, hasKeepsake: life.KeepsakeCount > 0, bestBondStageScore: bestBond);
                     agent.SetAspiration(drawn, tick);
                     life = agent.Life;
                 }
@@ -347,13 +349,12 @@ namespace Simpiens.Simulation.Life
                         && tick >= life.AspirationSince && tick - life.AspirationSince >= FollowOnCooldownTicks)
                     {
                         var next = Draw(sim.Seed, agent.AgentId, agent.Personality, agent.Traits, agent.Skills, tick,
-                            exclude: life.AspirationKind, isArtisan: isArtisan, isGuildMember: isGuildMember);
+                            exclude: life.AspirationKind, isArtisan: isArtisan, isGuildMember: isGuildMember,
+                            gold: currentGold, hasKeepsake: life.KeepsakeCount > 0, bestBondStageScore: bestBond);
                         agent.SetAspiration(next, tick, keepFollowOnFlag: true);
                     }
                     continue;
                 }
-
-                int bestBond = BestCompanionScore(agent, tick);
 
                 uint progress = ComputeProgress(life.AspirationKind, agent, isArtisan, isGuildMember, bestBond, out bool fulfilled);
                 agent.SetAspirationProgress(progress);
@@ -470,16 +471,26 @@ namespace Simpiens.Simulation.Life
             return best;
         }
 
-        private static int BestCompanionScore(AgentState agent, uint tick)
+        private static int BestCompanionScore(SimulationManager sim, AgentState agent)
         {
             if (agent?.Memory == null) return 0;
-            if (agent.Life.HasPartner) return 4;
-            if (agent.Life.IsCourting) return 3;
+            if (agent.Life.HasPartner)
+            {
+                var partner = sim?.WorldRegistry?.GetEntity(agent.Life.PartnerId)?.Agent;
+                if (partner != null && !partner.HasLeft) return 4;
+            }
+            if (agent.Life.IsCourting)
+            {
+                var partner = sim?.WorldRegistry?.GetEntity(agent.Life.PartnerId)?.Agent;
+                if (partner != null && !partner.HasLeft) return 3;
+            }
             int best = 0;
             var playerId = SimulationManager.PlayerEntityId;
             foreach (var pair in agent.Memory.AffinityMap)
             {
                 if (pair.Key == playerId || pair.Key == agent.AgentId) continue;
+                var peer = sim?.WorldRegistry?.GetEntity(pair.Key)?.Agent;
+                if (peer == null || peer.HasLeft) continue;
                 int score = BondStageTable.CompanionScoreOf(pair.Value.Stage);
                 if (score > best) best = score;
             }
@@ -670,6 +681,9 @@ namespace Simpiens.Simulation.Life
         {
             if (agent?.Memory == null) return ItemType.None;
             var playerId = SimulationManager.PlayerEntityId;
+            int bestWarmth = int.MinValue;
+            EntityId bestPeer = default;
+            ItemType bestGood = ItemType.None;
             foreach (var pair in agent.Memory.AffinityMap)
             {
                 if (pair.Key == playerId || pair.Key == agent.AgentId) continue;
@@ -677,9 +691,15 @@ namespace Simpiens.Simulation.Life
                 var peer = sim.WorldRegistry?.GetEntity(pair.Key)?.Agent;
                 if (peer == null || peer.HasLeft || peer.IsDrifter) continue;
                 var good = FindPersonalGoodForTaste(peer.Life.TasteLike);
-                if (good != ItemType.None && IsPersonalGoodOutOfStock(sim, good)) return good;
+                if (good == ItemType.None || !IsPersonalGoodOutOfStock(sim, good)) continue;
+                if (pair.Value.Warmth > bestWarmth || (pair.Value.Warmth == bestWarmth && pair.Key.CompareTo(bestPeer) < 0))
+                {
+                    bestWarmth = pair.Value.Warmth;
+                    bestPeer = pair.Key;
+                    bestGood = good;
+                }
             }
-            return ItemType.None;
+            return bestGood;
         }
 
         private static bool TryExecuteGrant(SimulationManager sim, AgentState agent, PetitionKind kind, uint target, uint tick)
@@ -702,7 +722,8 @@ namespace Simpiens.Simulation.Life
                 case PetitionKind.RecruitToGuild:
                 {
                     if (sim.Guild == null) return false;
-                    ushort wage = target > 0u ? (ushort)Math.Min(target, ushort.MaxValue) : GuildRules.AskingWage(agent, sim.Economy.Guild);
+                    ushort currentAsking = GuildRules.AskingWage(agent, sim.Economy.Guild);
+                    ushort wage = target > 0u ? Math.Max((ushort)Math.Min(target, ushort.MaxValue), currentAsking) : currentAsking;
                     sim.Guild.Recruit(sim, agent.AgentId, wage, tick);
                     return sim.Guild.IsMember(agent.AgentId);
                 }
@@ -710,6 +731,9 @@ namespace Simpiens.Simulation.Life
                 case PetitionKind.PostHunt:
                 {
                     int lairIndex = target > 0u ? (int)target - 1 : -1;
+                    var creatures = sim.Creatures;
+                    if (creatures == null || lairIndex < 0 || lairIndex >= creatures.Lairs.Count || creatures.Lairs[lairIndex].Alive <= 0)
+                        lairIndex = FindOpenHuntLair(sim);
                     if (lairIndex < 0 || sim.ActiveStalls.Count == 0) return false;
                     int beforeCount = sim.Hunts.Count;
                     var stallId = sim.ActiveStalls[0].StallEntityId;
@@ -730,9 +754,15 @@ namespace Simpiens.Simulation.Life
                 {
                     var item = (ItemType)(byte)target;
                     var def = ItemCatalog.Get(item);
-                    if (def == null || !def.Is(ItemCategory.Personal) || sim.ActiveStalls.Count == 0) return false;
-                    var stall = sim.ActiveStalls[0];
-                    if (!stall.Trades(item)) return false;
+                    var stalls = sim.ActiveStalls;
+                    if (def == null || !def.Is(ItemCategory.Personal) || stalls.Count == 0) return false;
+                    int stallIndex = -1;
+                    for (int i = 0; i < stalls.Count; i++)
+                    {
+                        if (stalls[i].Trades(item)) { stallIndex = i; break; }
+                    }
+                    if (stallIndex < 0) return false;
+                    var stall = stalls[stallIndex];
                     uint wholesale = sim.Supply != null ? sim.Supply.Tuning.Terms(item).Price : 0u;
                     if (wholesale == 0u) wholesale = (uint)Math.Max(1, sim.Economy.Terms(item).StallPrice / 2);
                     if (stall.TreasuryGold < wholesale) return false;

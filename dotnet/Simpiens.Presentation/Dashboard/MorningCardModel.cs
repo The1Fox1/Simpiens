@@ -58,7 +58,8 @@ namespace Simpiens.Presentation.Dashboard
             {
                 _epochSeen = true;
                 _lastEpoch = epoch;
-                _lastShownDay = day;
+                int hour = DayClock.HourOfDay(tick);
+                _lastShownDay = hour >= DayClock.HourOfDay(DayClock.StartMinute * DayClock.TicksPerMinute) ? day : day - 1;
                 IsOpen = false;
                 return;
             }
@@ -121,6 +122,14 @@ namespace Simpiens.Presentation.Dashboard
 
         public void Dismiss() => IsOpen = false;
 
+        public void Reset()
+        {
+            _entries.Clear();
+            IsOpen = false;
+            ShownDay = 0;
+            _epochSeen = false;
+        }
+
         private EntityId LocateActor(in ChronicleEvent evt)
         {
             var registry = _context?.Registry;
@@ -140,6 +149,7 @@ namespace Simpiens.Presentation.Dashboard
             ChronicleEventType.MasterpieceMade => 80,
             ChronicleEventType.PartnerEnded => 75,
             ChronicleEventType.EpithetEarned => 70,
+            ChronicleEventType.AspirationFulfilled => 68,
             ChronicleEventType.GiftGiven when evt.Intensity >= ChronicleIntensity.Dramatic => 65,
             ChronicleEventType.SupplyCaravanArrived => 50,
             _ => 0,

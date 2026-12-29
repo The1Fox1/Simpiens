@@ -303,7 +303,7 @@ namespace Simpiens.Presentation.Dashboard
 
             if (_type == BountyType.GatherResource && _context.Sectors != null && !_context.Sectors.IsExplored(sectorId))
             {
-                FormHint = "Note: sector is uncharted — post a Scout bounty first before crawlers can claim this.";
+                FormHint = "Note: sector is uncharted - post a Scout bounty first before crawlers can claim this.";
                 return;
             }
 
@@ -318,7 +318,7 @@ namespace Simpiens.Presentation.Dashboard
                 && _context.Sectors.TryGetSector(sectorId, out var sector) && sector.Hazard.IsHazardous)
             {
                 if (!AnyCrawlerCanWorkHazard(sector.Hazard))
-                    FormHint = "Note: hazardous sector — forge hazard gear or send a guild expedition.";
+                    FormHint = "Note: hazardous sector - forge hazard gear or send a guild expedition.";
             }
         }
 
@@ -419,7 +419,7 @@ namespace Simpiens.Presentation.Dashboard
             if (boldArmed == 0)
                 return draftForm ? "Note: no bold resident holds a weapon yet." : "No hunters: no bold resident is armed";
             if (checkBraves && braves == 0)
-                return draftForm ? "Note: lair looks too tough for solo hunters — consider a guild clear." : "No hunters: lair too tough for solo hunters (send a guild clear)";
+                return draftForm ? "Note: lair looks too tough for solo hunters - consider a guild clear." : "No hunters: lair too tough for solo hunters (send a guild clear)";
             return string.Empty;
         }
 

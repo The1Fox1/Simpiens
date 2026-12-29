@@ -65,8 +65,8 @@ namespace Simpiens.Client
         /// <summary>True while the Title Screen diorama is active (suppresses autosaves).</summary>
         public bool IsOnTitleScreen { get; set; }
 
-        /// <summary>True when the simulation clock has advanced past the last saved/loaded tick (Epic SHELL, SHL-2, D6).</summary>
-        public bool HasUnsavedProgress => Simulation.Clock.CurrentTick > _lastSavedTick;
+        /// <summary>True when the simulation clock has advanced past the last saved/loaded tick or a save is still writing (Epic SHELL, SHL-2, D6).</summary>
+        public bool HasUnsavedProgress => Simulation.Clock.CurrentTick > _lastSavedTick || DashboardModel.Saves.IsSaving;
 
         /// <summary>Marks the current (or specified) tick as saved so Quit warnings clear.</summary>
         public void MarkSaved(long? tick = null) => _lastSavedTick = tick ?? Simulation.Clock.CurrentTick;
@@ -132,15 +132,14 @@ namespace Simpiens.Client
                     if (Autosave.ShouldAutosave(Options.Autosave, Simulation.Host.Current?.Id, tick, CaravanIntervalTicks(), IsOnTitleScreen))
                     {
                         var task = SaveGame.AutoSaveAsync();
-                        DashboardModel.Saves.Track(task);
-                        if (!task.IsCompleted || (task.IsCompletedSuccessfully && task.Result.Succeeded)) MarkSaved(tick);
+                        DashboardModel.Saves.Track(task, outcome => { if (outcome.Succeeded) MarkSaved(outcome.Tick); });
                     }
                 }
             }
             Frames.Alpha = ViewAlpha;
         }
 
-        private uint CaravanIntervalTicks() => Simulation.Simulation?.Economy != null ? Simulation.Simulation.Economy.Supply.RestockIntervalTicks : 0u;
+        internal uint CaravanIntervalTicks() => Simulation.Simulation?.Economy != null ? Simulation.Simulation.Economy.Supply.RestockIntervalTicks : 0u;
 
         /// <summary>Applies the queued host commands in the order they came, between ticks.</summary>
         public void ApplyHostCommands()
@@ -172,27 +171,21 @@ namespace Simpiens.Client
                     break;
                 case HostCommandType.QuickSave:
                     if (DashboardModel.Saves.IsSaving) break;
-                    long quickTick = clock.CurrentTick;
                     var quickTask = SaveGame.QuickSaveAsync();
-                    DashboardModel.Saves.Track(quickTask); // captured here, between ticks; written on the thread pool
-                    if (!quickTask.IsCompleted || (quickTask.IsCompletedSuccessfully && quickTask.Result.Succeeded)) MarkSaved(quickTick);
+                    DashboardModel.Saves.Track(quickTask, outcome => { if (outcome.Succeeded) MarkSaved(outcome.Tick); }); // captured here, between ticks; written on the thread pool
                     break;
                 case HostCommandType.QuickLoad:
                     DashboardModel.Saves.Report(SaveGame.QuickLoad().Message);
                     break;
                 case HostCommandType.SaveSlot:
                     if (DashboardModel.Saves.IsSaving) break;
-                    long slotTick = clock.CurrentTick;
                     var slotTask = SaveGame.SaveSlotAsync(command.SlotName, command.SlotKind);
-                    DashboardModel.Saves.Track(slotTask);
-                    if (!slotTask.IsCompleted || (slotTask.IsCompletedSuccessfully && slotTask.Result.Succeeded)) MarkSaved(slotTick);
+                    DashboardModel.Saves.Track(slotTask, outcome => { if (outcome.Succeeded) MarkSaved(outcome.Tick); });
                     break;
                 case HostCommandType.AutoSave:
                     if (DashboardModel.Saves.IsSaving) break;
-                    long autoTick = clock.CurrentTick;
                     var autoTask = SaveGame.AutoSaveAsync();
-                    DashboardModel.Saves.Track(autoTask);
-                    if (!autoTask.IsCompleted || (autoTask.IsCompletedSuccessfully && autoTask.Result.Succeeded)) MarkSaved(autoTick);
+                    DashboardModel.Saves.Track(autoTask, outcome => { if (outcome.Succeeded) MarkSaved(outcome.Tick); });
                     break;
                 case HostCommandType.LoadFile:
                     DashboardModel.Saves.Report(SaveGame.LoadFile(command.FilePath).Message);

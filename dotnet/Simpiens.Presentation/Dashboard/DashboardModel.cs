@@ -85,6 +85,16 @@ namespace Simpiens.Presentation.Dashboard
             Refresh();
         }
 
+        /// <summary>Selects and centres the camera on the trade caravan on the map (used by right-click Follow caravan).</summary>
+        public void SelectCaravanFollow()
+        {
+            CloseAllBut(null);
+            ContextMenu.Close();
+            PanelsVisible = false;
+            _selection?.SelectCaravan(follow: true);
+            Refresh();
+        }
+
         /// <summary>Closes any open context menu, stops following and pans the camera to <paramref name="world"/> (used by minimap click-to-pan).</summary>
         public void FocusPoint(Vec2 world)
         {
@@ -206,6 +216,11 @@ namespace Simpiens.Presentation.Dashboard
 
         /// <summary>True while the trade caravan merchant is selected on the map (Epic LIFE-3, L8.3, A2).</summary>
         public bool CaravanSelected => _selection != null && _selection.CaravanSelected;
+
+        /// <summary>Raised when an alert or action asks the dossier to switch to a specific tab (0 = Crawler, 1 = Mind, 2 = Today).</summary>
+        public event System.Action<int> DossierTabRequested;
+
+        public void RequestDossierTab(int tab) => DossierTabRequested?.Invoke(tab);
 
         public void TogglePanels()
         {
@@ -355,7 +370,7 @@ namespace Simpiens.Presentation.Dashboard
                 !PanelsVisible && CaravanSelected);
             if (EnableMorningCard) MorningCard.Refresh();
             Objectives.Refresh();
-            if (!PanelsVisible) Alerts.Refresh();
+            Alerts.Refresh();
             if (!PanelsVisible) return;
             Sectors.Refresh(SelectedCrawler);
             Dossier.Refresh(DossierCrawler, _selection != null && _selection.Following);
@@ -367,6 +382,8 @@ namespace Simpiens.Presentation.Dashboard
             _selectedCrawler = default;
             _lastCrawler = _shownDead = default;
             CloseAllBut(null);
+            Header.CrisisPauseReason = string.Empty;
+            MorningCard.Reset();
             Alerts.Reset();
             Cashflow.Reset();
             Minimap.Reset();

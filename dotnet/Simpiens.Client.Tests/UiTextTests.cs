@@ -133,6 +133,12 @@ namespace Simpiens.Client.Tests
                 var face = new FontFace(text.Font, (int)text.FontSize, text.IsBold);
                 Assert.True(faces.Contains(face) && text.FontSize == face.Size, $"{what} is not a baked face.");
                 Assert.Equal(LineHeight(face), text.Typeface?.LineHeightInPixels);
+                foreach (char c in text.Text)
+                {
+                    if (char.IsWhiteSpace(c)) continue;
+                    bool baked = (c >= 32 && c <= 126) || (c >= 160 && c <= 255);
+                    Assert.True(baked, $"Character U+{(int)c:X4} ('{c}') in {what} is outside baked font ranges (32-126, 160-255).");
+                }
             }
         }
 

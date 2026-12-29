@@ -68,6 +68,15 @@ namespace Simpiens.Client.Ui
             _worldTip = text;
         }
 
+        /// <summary>Hides any visible tooltip immediately (e.g., when transitioning to Title or a cutscene).</summary>
+        public void Hide()
+        {
+            _over = null;
+            _since = 0;
+            _worldSince = 0;
+            Panel.Visible = false;
+        }
+
         /// <summary>After the UI's update: what the cursor is over, how long, and the tip if it is due.</summary>
         public void Update(double seconds, int screenWidth, int screenHeight)
         {

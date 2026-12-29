@@ -54,10 +54,13 @@ namespace Simpiens.Presentation
                 _catalog = value ?? throw new ArgumentNullException(nameof(value));
                 _sign = value.Id(ArtKeys.DecorSign);
                 foreach (var row in Simpiens.Simulation.Places.FurnitureTable.All) // furniture by kind (Epic PLACES plan 1, F.5); a bunk is drawn by its bed's entity
-                    _furniture[(int)row.Kind] = row.Beds.Count > 0 ? ArtId.None : value.Id(ArtKeys.Furniture(row.ArtKey));
-                foreach (var row in Simpiens.Simulation.Places.DecorTable.All) _decor[(int)row.Kind] = value.Id(ArtKeys.Decor(row.ArtKey)); // decor by kind (Epic PLACES plan 4, E.2)
+                    if ((uint)row.Kind < (uint)_furniture.Length)
+                        _furniture[(int)row.Kind] = row.Beds.Count > 0 ? ArtId.None : value.Id(ArtKeys.Furniture(row.ArtKey));
+                foreach (var row in Simpiens.Simulation.Places.DecorTable.All)
+                    if ((uint)row.Kind < (uint)_decor.Length)
+                        _decor[(int)row.Kind] = value.Id(ArtKeys.Decor(row.ArtKey)); // decor by kind (Epic PLACES plan 4, E.2)
                 foreach (var row in LandmarkTable.All)
-                    if ((int)row.Kind < _landmarks.Length)
+                    if ((uint)row.Kind < (uint)_landmarks.Length)
                         _landmarks[(int)row.Kind] = value.TryId(ArtKeys.Landmark(row.ArtKey), out var lm) ? lm : ArtId.None;
                 _bakedOverlays = BakedArtOverlays.Build(value);
                 _ring = value.Id(ArtKeys.SelectionRing);
@@ -100,14 +103,25 @@ namespace Simpiens.Presentation
         private ArtCatalog _catalog;
         private BakedArtOverlays _bakedOverlays;
         private ArtId _sign;
-        private readonly ArtId[] _furniture = new ArtId[16]; // by FurnitureKind
-        private readonly ArtId[] _decor = new ArtId[16]; // by DecorKind
-        private readonly ArtId[] _landmarks = new ArtId[16]; // by LandmarkKind
+        private readonly ArtId[] _furniture = new ArtId[MaxEnumValue(typeof(Simpiens.Simulation.Places.FurnitureKind)) + 1]; // by FurnitureKind
+        private readonly ArtId[] _decor = new ArtId[MaxEnumValue(typeof(Simpiens.Simulation.Places.DecorKind)) + 1]; // by DecorKind
+        private readonly ArtId[] _landmarks = new ArtId[MaxEnumValue(typeof(LandmarkKind)) + 1]; // by LandmarkKind
         private ArtId _ring, _shadow, _caravan, _bar, _gate, _gateOpen;
         private readonly ArtId[] _badges = new ArtId[5]; // by PartyRole (Epic 11, S5.8)
         private ArtId _namedBadge; // a named creature's mark (Epic 11, S7.7)
         private readonly ArtId[] _activities = new ArtId[Simpiens.Simulation.Life.ActivityTable.Capacity]; // what a crawler is doing with its free time, by Activity (Epic LIFE-1 plan 3, V.4)
-        private readonly ArtId[] _hazards = new ArtId[4]; // by HazardKind
+        private readonly ArtId[] _hazards = new ArtId[MaxEnumValue(typeof(HazardKind)) + 1]; // by HazardKind
+
+        private static int MaxEnumValue(Type enumType)
+        {
+            int max = 0;
+            foreach (var v in Enum.GetValues(enumType))
+            {
+                int n = Convert.ToInt32(v);
+                if (n > max) max = n;
+            }
+            return max;
+        }
 
         /// <summary>Where and when the hazards' animations play (Epic 10 Part 2, the stretch, D69).</summary>
         public HazardEffects Hazards { get; } = new HazardEffects();
@@ -262,7 +276,8 @@ namespace Simpiens.Presentation
             AdvanceShots(frame, viewSeconds);
             Fog.Update(frame, viewSeconds);
             if (frame == null) return;
-            Bodies?.Update(frame); // new bodies are seated and queued for the client to bake
+            if (!(Projection is IsometricProjection && ModularCrawlerArt.IsReady))
+                Bodies?.Update(frame); // top-down dynamic bodies only; modular isometric uses baked layers
             int crawlers = 0;
             for (int i = 0; i < frame.Count; i++)
             {
@@ -291,6 +306,7 @@ namespace Simpiens.Presentation
             HasNightLighting = false;
             NightAmbient = NightTint.DayAmbient;
             var frame = frames?.Current;
+            long lightTick = LightingTickOverride ?? frame?.Tick ?? 0;
             _pen.Begin(Projection);
             if (map != null)
             {
@@ -305,7 +321,7 @@ namespace Simpiens.Presentation
                 AddBuildings(map, viewSeconds);
                 AddFurniture(map, viewSeconds);
                 AddDecor(map, frame, viewSeconds);
-                _dressing.Draw(_pen, Fog, viewSeconds, frame?.Tick ?? 0, _bakedOverlays); // the layers laid over the floor (phase L + L8.4 fauna)
+                _dressing.Draw(_pen, Fog, viewSeconds, lightTick, _bakedOverlays, frame); // the layers laid over the floor (phase L + L8.4 fauna)
             }
 
             if (frame != null)
@@ -329,7 +345,6 @@ namespace Simpiens.Presentation
             if (hovered != default) AddHover(map, frames, selection, hovered, viewSeconds);
             if (map != null && frame != null)
             {
-                long lightTick = LightingTickOverride ?? frame.Tick;
                 AddNight(map, lightTick); // the night over it all (Epic PLACES plan 4, N.1)
                 if (HasNightLighting)
                 {
@@ -356,8 +371,23 @@ namespace Simpiens.Presentation
             float shown = Fog.Visibility(at, viewSeconds);
             if (shown <= 0f) return;
             Add(DrawRole.Selection, 0f, _catalog.Piece(_ring, viewSeconds), at, Shown(White, shown));
-            Labels.Add(new WorldLabel(selection.SelectedName(), at + _catalog.NameOffset, LabelKind.Name, Shown(NameColor, shown), _catalog.NameHeight));
+            float nameHeight = _catalog.NameHeight;
+            if (selection.SelectedCreature != default && frames?.Current != null && frames.Current.TryGetIndex(selection.SelectedCreature, out int idx))
+                nameHeight = CreatureNameHeight(frames.Current[idx].Creature);
+            Labels.Add(new WorldLabel(selection.SelectedName(), at + _catalog.NameOffset, LabelKind.Name, Shown(NameColor, shown), nameHeight));
             AddBondArcs(selection.SelectedCrawler, at, shown, frames, viewSeconds);
+        }
+
+        private float CreatureNameHeight(Simpiens.Simulation.Creatures.CreatureKind kind)
+        {
+            if (!(Projection is IsometricProjection iso)) return _catalog.NameHeight;
+            var art = Visuals.Creature(kind);
+            if (art.IsNone) return _catalog.NameHeight;
+            var piece = _catalog.Piece(art, 0f);
+            var def = Simpiens.Simulation.Creatures.CreatureCatalog.Get(kind);
+            float height = (piece.Height * piece.PivotY + 6f) / iso.HeightPixelsPerUnit;
+            if (def != null && def.IsBoss) height += 0.35f;
+            return MathF.Max(_catalog.NameHeight, height);
         }
 
         private static readonly Rgba32 BondPartnerColor = new Rgba32(238, 138, 160, 215);
@@ -504,7 +534,7 @@ namespace Simpiens.Presentation
                     ? new Rgba32(HurtCoat.Colour.R, HurtCoat.Colour.G, HurtCoat.Colour.B, (byte)(HurtCoat.Colour.A * coat))
                     : default;
 
-                void EmitLayer(int spriteIndex, Rgba32 layerTint, bool flashOnHurt)
+                void EmitNormal(int spriteIndex, Rgba32 layerTint)
                 {
                     if (spriteIndex < 0) return;
                     ref var layer = ref _pen.AddSprite(DrawRole.Crawler, depth, spriteIndex, drawnAt.X, drawnAt.Y, mod.Width, mod.Height, Shown(layerTint, shown), DrawSheet.World);
@@ -514,29 +544,44 @@ namespace Simpiens.Presentation
                     layer.SnapToPixel = true;
                     layer.Pick = pick;
                     layer.Z = z;
-                    if (flashOnHurt && coat > 0f)
-                    {
-                        ref var sil = ref _pen.AddSprite(DrawRole.Crawler, depth, spriteIndex, drawnAt.X, drawnAt.Y, mod.Width, mod.Height, coatColour, DrawSheet.World);
-                        sil.PivotX = mod.PivotX;
-                        sil.PivotY = mod.PivotY;
-                        sil.FlipX = mod.FlipX;
-                        sil.SnapToPixel = true;
-                        sil.Silhouette = true;
-                        sil.Pick = pick;
-                        sil.Z = z;
-                    }
                 }
 
-                EmitLayer(mod.BodySprite, mod.SkinTint, flashOnHurt: true);
-                EmitLayer(mod.FaceSprite, White, flashOnHurt: false);
-                EmitLayer(mod.TrousersSprite, mod.TrousersTint, flashOnHurt: true);
-                EmitLayer(mod.TunicSprite, mod.TunicTint, flashOnHurt: true);
-                EmitLayer(mod.ArmourSprite, mod.ArmourTint, flashOnHurt: true);
-                EmitLayer(mod.TabardSprite, White, flashOnHurt: true);
-                EmitLayer(mod.BeardSprite, mod.HairTint, flashOnHurt: true);
-                EmitLayer(mod.HairSprite, mod.HairTint, flashOnHurt: true);
-                EmitLayer(mod.HelmSprite, mod.HelmTint, flashOnHurt: true);
-                EmitLayer(mod.HandSprite, mod.HandTint, flashOnHurt: false);
+                void EmitSilhouette(int spriteIndex)
+                {
+                    if (spriteIndex < 0) return;
+                    ref var sil = ref _pen.AddSprite(DrawRole.Crawler, depth, spriteIndex, drawnAt.X, drawnAt.Y, mod.Width, mod.Height, coatColour, DrawSheet.World);
+                    sil.PivotX = mod.PivotX;
+                    sil.PivotY = mod.PivotY;
+                    sil.FlipX = mod.FlipX;
+                    sil.SnapToPixel = true;
+                    sil.Silhouette = true;
+                    sil.Pick = pick;
+                    sil.Z = z;
+                }
+
+                // Emit all normal layers contiguously, then all HurtCoat silhouettes in one batch (2 flushes instead of 14-16)
+                EmitNormal(mod.BodySprite, mod.SkinTint);
+                EmitNormal(mod.FaceSprite, White);
+                EmitNormal(mod.TrousersSprite, mod.TrousersTint);
+                EmitNormal(mod.TunicSprite, mod.TunicTint);
+                EmitNormal(mod.ArmourSprite, mod.ArmourTint);
+                EmitNormal(mod.TabardSprite, White);
+                EmitNormal(mod.BeardSprite, mod.HairTint);
+                EmitNormal(mod.HairSprite, mod.HairTint);
+                EmitNormal(mod.HelmSprite, mod.HelmTint);
+                EmitNormal(mod.HandSprite, mod.HandTint);
+
+                if (coat > 0f)
+                {
+                    EmitSilhouette(mod.BodySprite);
+                    EmitSilhouette(mod.TrousersSprite);
+                    EmitSilhouette(mod.TunicSprite);
+                    EmitSilhouette(mod.ArmourSprite);
+                    EmitSilhouette(mod.TabardSprite);
+                    EmitSilhouette(mod.BeardSprite);
+                    EmitSilhouette(mod.HairSprite);
+                    EmitSilhouette(mod.HelmSprite);
+                }
             }
             else
             {
@@ -594,17 +639,22 @@ namespace Simpiens.Presentation
         /// sector, as it hides a crawler (D1 = C). Striking, it lunges at its quarry, facing it (<see cref="LungeDistance"/>,
         /// the strike pose); its shadow stays where it stands. A click on it selects it, and the inspector shows it.
         /// </summary>
-        private void AddCreature(in EntityView entity, Vec2 position, float viewSeconds, WorldViewFrames frames, WorldSelection selection)
+        private void ResolveCreaturePose(
+            in EntityView entity,
+            Vec2 position,
+            float viewSeconds,
+            WorldViewFrames frames,
+            long tick,
+            out Vec2 drawnAt,
+            out bool facesLeft,
+            out bool dormant,
+            out float animSeconds,
+            out Simpiens.Simulation.Creatures.CreatureDefinition kind)
         {
-            var art = Visuals.Creature(entity.Creature);
-            if (art.IsNone) return;
-            float shown = Fog.Visibility(position, viewSeconds);
-            if (shown <= 0f) return;
-            var tint = Shown(White, shown);
-            bool facesLeft = Creatures.FacesLeft(entity.Id);
-            var drawnAt = position;
+            facesLeft = Creatures.FacesLeft(entity.Id);
+            drawnAt = position;
             float lunge = Creatures.Lunge(entity.Id, viewSeconds);
-            if (lunge > 0f && frames.TryGetDrawnPosition(entity.CreatureTarget, out var quarry))
+            if (lunge > 0f && frames != null && frames.TryGetDrawnPosition(entity.CreatureTarget, out var quarry))
             {
                 var toward = quarry - position;
                 float distance = toward.Magnitude;
@@ -615,13 +665,24 @@ namespace Simpiens.Presentation
                     if (across != 0f) facesLeft = across < 0f;
                 }
             }
-            var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
-            bool dormant = entity.CreatureMode == Simpiens.Simulation.Creatures.CreatureMode.Rest
+            kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
+            dormant = entity.CreatureMode == Simpiens.Simulation.Creatures.CreatureMode.Rest
                 && kind != null
                 && frames?.Current != null
-                && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, DayClock.HourOfDay(frames.Current.Tick));
+                && Simpiens.Simulation.Creatures.CreatureCycleRules.IsOffCycle(kind.Cycle, DayClock.HourOfDay(tick));
+            animSeconds = !dormant && Creatures.Moving(entity.Id) ? viewSeconds : 0f;
+        }
+
+        private void AddCreature(in EntityView entity, Vec2 position, float viewSeconds, WorldViewFrames frames, WorldSelection selection)
+        {
+            var art = Visuals.Creature(entity.Creature);
+            if (art.IsNone) return;
+            float shown = Fog.Visibility(position, viewSeconds);
+            if (shown <= 0f) return;
+            var tint = Shown(White, shown);
+            long tick = frames?.Current?.Tick ?? 0;
+            ResolveCreaturePose(entity, position, viewSeconds, frames, tick, out var drawnAt, out bool facesLeft, out bool dormant, out float animSeconds, out var kind);
             var bodyTint = dormant ? Shown(new Rgba32(210, 210, 224, 255), shown) : tint;
-            float animSeconds = !dormant && Creatures.Moving(entity.Id) ? viewSeconds : 0f;
             int pick = Items.Pickable(entity.Id);
             if (!TryAddBaked(DrawRole.Crawler, Projection.Depth(position), art, drawnAt, bodyTint, active: !dormant, animSeconds, pick: pick, flipX: facesLeft, drawShadow: true, shadowAt: position, shadowTint: tint))
             {
@@ -630,7 +691,7 @@ namespace Simpiens.Presentation
                 item.FlipX = facesLeft;
                 item.Pick = pick; // a click selects it, and the inspector shows it
             }
-            if (kind != null && kind.IsBoss) AddBossBar(kind, entity.CreatureHealth, position, shown, viewSeconds);
+            if (kind != null && kind.IsBoss) AddBossBar(kind, art, entity.CreatureHealth, position, shown, viewSeconds);
             else if (entity.CreatureHealth > 0f && entity.CreatureHealth < 0.995f) AddHealthPip(entity.CreatureHealth, drawnAt, shown, viewSeconds);
             if (entity.CreatureRank > 0) AddNamed(entity, position, shown, viewSeconds, selection);
         }
@@ -649,7 +710,7 @@ namespace Simpiens.Presentation
             }
             if (selection == null || selection.SelectedCreature == entity.Id) return;
             string name = selection.NameOf(entity.Id);
-            if (name.Length > 0) Labels.Add(new WorldLabel(name, position + _catalog.NameOffset, LabelKind.Name, Shown(NamedColor, shown), _catalog.NameHeight));
+            if (name.Length > 0) Labels.Add(new WorldLabel(name, position + _catalog.NameOffset, LabelKind.Name, Shown(NamedColor, shown), CreatureNameHeight(entity.Creature)));
         }
 
         /// <summary>A named creature's name (Epic 11, S7.7, D37): the interface's amber.</summary>
@@ -712,7 +773,7 @@ namespace Simpiens.Presentation
             for (int i = 0; i < furniture.Count; i++)
             {
                 var piece = furniture[i];
-                var art = (int)piece.Kind < _furniture.Length ? _furniture[(int)piece.Kind] : ArtId.None;
+                var art = (uint)piece.Kind < (uint)_furniture.Length ? _furniture[(int)piece.Kind] : ArtId.None;
                 if (art.IsNone) continue;
                 float shown = Fog.Visibility(piece.Position, viewSeconds);
                 if (shown <= 0f) continue;
@@ -738,7 +799,7 @@ namespace Simpiens.Presentation
                 var slot = slots[i];
                 var piece = captured ? frame.DecorIn(i) : slot.Piece; // what the frame saw in place, else the map's first piece (E.5)
                 var row = Simpiens.Simulation.Places.DecorTable.Get(piece);
-                if (row == null) continue;
+                if (row == null || (uint)piece >= (uint)_decor.Length) continue;
                 var art = _decor[(int)piece];
                 if (art.IsNone) continue;
                 float shown = Fog.Visibility(slot.Position, viewSeconds);
@@ -854,7 +915,7 @@ namespace Simpiens.Presentation
                 var piece = frame.KnowsDecor ? frame.DecorIn(i) : slots[i].Piece;
                 var row = Simpiens.Simulation.Places.DecorTable.Get(piece);
                 if (row == null) continue;
-                if (TryAddBakedEmissive(_decor[(int)piece], slots[i].Position, active: true, darkness, viewSeconds))
+                if ((uint)piece < (uint)_decor.Length && TryAddBakedEmissive(_decor[(int)piece], slots[i].Position, active: true, darkness, viewSeconds))
                     continue;
                 if (row.Lights) AddEmissiveCore(slots[i].Position, 0.45f, 9f, Rgba32.From(row.LightColour), darkness, 0.65f, viewSeconds);
             }
@@ -869,12 +930,12 @@ namespace Simpiens.Presentation
                 }
                 else if (entity.IsCreature)
                 {
-                    var bossAt = frames != null ? frames.DrawnPosition(i) : entity.Position;
-                    if (TryAddBakedEmissive(Visuals.Creature(entity.Creature), bossAt, active: true, darkness, viewSeconds, flipX: Creatures.FacesLeft(entity.Id)))
+                    var crPos = frames != null ? frames.DrawnPosition(i) : entity.Position;
+                    ResolveCreaturePose(entity, crPos, viewSeconds, frames, frame.Tick, out var drawnAt, out bool facesLeft, out bool dormant, out float animSeconds, out var kind);
+                    if (TryAddBakedEmissive(Visuals.Creature(entity.Creature), drawnAt, active: !dormant, darkness, animSeconds, flipX: facesLeft))
                         continue;
-                    var kind = Simpiens.Simulation.Creatures.CreatureCatalog.Get(entity.Creature);
-                    if (kind != null && kind.IsBoss)
-                        AddEmissiveCore(bossAt, 0.55f, 8f, NightLights.Ember, darkness, 0.7f, viewSeconds);
+                    if (kind != null && kind.IsBoss && !dormant)
+                        AddEmissiveCore(drawnAt, 0.55f, 8f, NightLights.Ember, darkness, 0.7f, viewSeconds);
                 }
                 else if (entity.Type == EntityType.Resource && Visuals.TryProp(entity, out var nodeArt))
                 {
@@ -904,7 +965,7 @@ namespace Simpiens.Presentation
             for (int i = 0; i < landmarks.Count; i++)
             {
                 int lmKind = (int)landmarks[i].Kind;
-                if (lmKind >= 0 && lmKind < _landmarks.Length && TryAddBakedEmissive(_landmarks[lmKind], landmarks[i].Position, active: true, darkness, viewSeconds))
+                if ((uint)lmKind < (uint)_landmarks.Length && TryAddBakedEmissive(_landmarks[lmKind], landmarks[i].Position, active: true, darkness, viewSeconds, flipX: landmarks[i].Flip))
                     continue;
                 if (landmarks[i].Row is { Lights: true } row)
                     AddEmissiveCore(landmarks[i].Position, 0.45f, 10f, Rgba32.From(row.LightColour), darkness, 0.75f, viewSeconds);
@@ -912,18 +973,19 @@ namespace Simpiens.Presentation
             if (frame.Caravan.IsOnTheMap && !_caravan.IsNone)
             {
                 var caravanAt = frames != null ? frames.DrawnCaravanPosition() : frame.Caravan.Position;
+                float fade = MathF.Min(1f, frame.Caravan.Progress / CaravanFade);
                 float walking = frame.Caravan.Stage == CaravanStage.Trading ? 0f : viewSeconds;
-                TryAddBakedEmissive(_caravan, caravanAt, active: true, darkness, walking);
+                if (fade > 0f) TryAddBakedEmissive(_caravan, caravanAt, active: true, darkness * fade, walking);
             }
             if (_dressing != null)
             {
                 var fauna = _dressing.Fauna;
-                int hour = DayClock.HourOfDay(frame.Tick);
+                int hour = DayClock.HourOfDay(tick);
                 var fireflyColour = new Rgba32(204, 240, 112, 255);
                 for (int i = 0; i < fauna.Fireflies.Count; i++)
                 {
-                    if (fauna.TryFireflyState(i, viewSeconds, hour, out var pos, out _, out float pulse))
-                        AddEmissiveCore(pos, 0.35f, 7f * pulse, fireflyColour, darkness, 0.72f * pulse, viewSeconds);
+                    if (fauna.TryFireflyState(i, viewSeconds, hour, out var pos, out float height, out float pulse))
+                        AddEmissiveCore(pos, height, 7f * pulse, fireflyColour, darkness, 0.72f * pulse, viewSeconds);
                 }
             }
         }
@@ -984,14 +1046,19 @@ namespace Simpiens.Presentation
         /// A boss's health bar (Epic 10 Part 3, K10.5b), over its head where a name hangs, scaled with its canvas: a dark bar,
         /// and over it the share of health left from its left edge, red, ember in its fury. Faded with the fog, as the boss is.
         /// </summary>
-        private void AddBossBar(Simpiens.Simulation.Creatures.CreatureDefinition kind, float health, Vec2 position, float shown, float viewSeconds)
+        private void AddBossBar(Simpiens.Simulation.Creatures.CreatureDefinition kind, ArtId art, float health, Vec2 position, float shown, float viewSeconds)
         {
             if (_bar.IsNone) return;
-            float scale = Art.CreatureSprites.SizeOf(kind.ArtKey) / (float)Art.CreatureSprites.Size;
+            var spritePiece = _catalog.Piece(art, 0f);
+            float scale = Projection is IsometricProjection
+                ? MathF.Max(1f, spritePiece.Height / 32f)
+                : spritePiece.Height / (TopDownArtTable.CrawlerSize * TopDownProjection.BasePixelsPerUnit);
             var piece = _catalog.Piece(_bar, viewSeconds);
             var at = position + _catalog.NameOffset * scale;
             float depth = Projection.Depth(position);
             float barZ = MathF.Min(_catalog.NameHeight, 1.15f) * scale;
+            if (Projection is IsometricProjection iso)
+                barZ = MathF.Max(barZ, (spritePiece.Height * spritePiece.PivotY + 4f) / iso.HeightPixelsPerUnit);
             ref var back = ref Add(DrawRole.Crawler, depth, piece, at, Shown(BarBack, shown));
             back.Width = piece.Width * scale;
             back.Height = piece.Height * scale;
@@ -1218,7 +1285,7 @@ namespace Simpiens.Presentation
             for (int i = 0; i < spots.Count; i++)
             {
                 var spot = spots[i];
-                var art = (int)spot.Kind < _hazards.Length ? _hazards[(int)spot.Kind] : ArtId.None;
+                var art = (uint)spot.Kind < (uint)_hazards.Length ? _hazards[(int)spot.Kind] : ArtId.None;
                 float local = HazardEffects.LocalSeconds(spot, viewSeconds);
                 if (art.IsNone || local < 0f) continue;
                 float shown = Fog.Visibility(spot.Position, viewSeconds);

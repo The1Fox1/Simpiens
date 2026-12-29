@@ -65,12 +65,33 @@ namespace Simpiens.Client.Tests
                     var coat = items[i];
                     if (!coat.Silhouette) continue;
                     coats++;
-                    var under = items[i - 1]; // drawn right after its crawler
                     Assert.Equal(DrawRole.Crawler, DrawSortKey.Role(coat.SortKey));
-                    Assert.False(under.Silhouette);
-                    Assert.True(under.Sheet == coat.Sheet && under.SpriteIndex == coat.SpriteIndex && under.X == coat.X && under.Y == coat.Y && under.Z == coat.Z
-                        && under.Width == coat.Width && under.Height == coat.Height && under.PivotX == coat.PivotX && under.PivotY == coat.PivotY
-                        && under.Rotation == coat.Rotation && under.SnapToPixel == coat.SnapToPixel && under.Pick == coat.Pick, $"{mode.Name}: the coat is its crawler's sprite, where it stands.");
+                    if (mode == ViewMode.TopDown)
+                    {
+                        var under = items[i - 1]; // drawn right after its crawler
+                        Assert.False(under.Silhouette);
+                        Assert.True(under.Sheet == coat.Sheet && under.SpriteIndex == coat.SpriteIndex && under.X == coat.X && under.Y == coat.Y && under.Z == coat.Z
+                            && under.Width == coat.Width && under.Height == coat.Height && under.PivotX == coat.PivotX && under.PivotY == coat.PivotY
+                            && under.Rotation == coat.Rotation && under.SnapToPixel == coat.SnapToPixel && under.Pick == coat.Pick, $"{mode.Name}: the coat is its crawler's sprite, where it stands.");
+                    }
+                    else
+                    {
+                        // Modular isometric groups normal layers first, then silhouettes in one batch
+                        bool matched = false;
+                        for (int j = 0; j < i; j++)
+                        {
+                            var under = items[j];
+                            if (under.Silhouette) continue;
+                            if (under.Sheet == coat.Sheet && under.SpriteIndex == coat.SpriteIndex && under.X == coat.X && under.Y == coat.Y && under.Z == coat.Z
+                                && under.Width == coat.Width && under.Height == coat.Height && under.PivotX == coat.PivotX && under.PivotY == coat.PivotY
+                                && under.Rotation == coat.Rotation && under.SnapToPixel == coat.SnapToPixel && under.Pick == coat.Pick)
+                            {
+                                matched = true;
+                                break;
+                            }
+                        }
+                        Assert.True(matched, $"{mode.Name}: the coat matches an earlier non-silhouette layer of its crawler.");
+                    }
                     var wearer = items.PickedEntity(coat.Pick);
                     Assert.True(sim.Host.CrawlerStates.First(c => c.AgentId == wearer).HurtThisTick > 0f, $"{mode.Name}: only a hurt crawler wears a coat.");
                     Assert.Equal(HurtCoat.Colour.R, coat.Tint.R);

@@ -72,11 +72,12 @@ namespace Simpiens.Client
             var view = ScreenProjection.Fit(viewport.Width, viewport.Height);
             var box = CutsceneStage.TextBox;
             var topLeft = view.WorldToScreen(new Vec2(box.XMin, box.YMin));
+            float uiScale = MathF.Max(1f, _game.Ui.Scale);
             if (Player.Line == null) TextBox.Hide();
             else
             {
                 Player.Script.TryGetCharacter(Player.Speaker, out var speaker);
-                TextBox.Show(topLeft.X, topLeft.Y, box.Width * view.PixelsPerUnit, box.Height * view.PixelsPerUnit, speaker.Name, Player.Line, Player.LettersShown);
+                TextBox.Show(topLeft.X / uiScale, topLeft.Y / uiScale, box.Width * view.PixelsPerUnit / uiScale, box.Height * view.PixelsPerUnit / uiScale, speaker.Name, Player.Line, Player.LettersShown);
             }
         }
 
@@ -84,7 +85,15 @@ namespace Simpiens.Client
         {
             _game.GraphicsDevice.Clear(Color.Black);
             Stage.Build(Player);
-            _game.Graphics.Renderer.Draw(Stage.Items, ScreenProjection.Fit(width, height));
+            var view = ScreenProjection.Fit(width, height);
+            var tl = view.WorldToScreen(Vec2.Zero);
+            var br = view.WorldToScreen(new Vec2(ScreenProjection.VirtualWidth, ScreenProjection.VirtualHeight));
+            int sx = Math.Clamp((int)MathF.Floor(tl.X), 0, Math.Max(0, width));
+            int sy = Math.Clamp((int)MathF.Floor(tl.Y), 0, Math.Max(0, height));
+            int ex = Math.Clamp((int)MathF.Ceiling(br.X), sx, Math.Max(sx, width));
+            int ey = Math.Clamp((int)MathF.Ceiling(br.Y), sy, Math.Max(sy, height));
+            var scissor = new Rectangle(sx, sy, Math.Max(0, ex - sx), Math.Max(0, ey - sy));
+            _game.Graphics.Renderer.Draw(Stage.Items, view, scissor: scissor);
         }
     }
 }

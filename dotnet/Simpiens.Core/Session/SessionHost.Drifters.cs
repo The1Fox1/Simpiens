@@ -203,7 +203,7 @@ namespace Simpiens.Core.Session
             var state = SpawnCrawler(gate, NextEntityId(), $"Newcomer_{number}", $"Newcomer{number}").State;
             ulong seed = _settings != null ? _settings.Seed : SimulationSettings.DefaultSeed;
             state.Personality = AgentPersonality.Generate(seed, state.AgentId);
-            GiveIdentity(state);
+            GiveIdentity(state, isDrifter: false, tick: (uint)tick);
             state.Hunger = NewcomerArrivalHunger;
             uint purse = _simulationManager != null ? (uint)_simulationManager.Economy.StartingGold : 0u;
             if (state.Inventory != null) state.Inventory.Gold = (int)purse;

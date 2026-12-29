@@ -490,7 +490,7 @@ namespace Simpiens.Core.Session
         /// decision, path or price changes. The name fits the body frame and is not one anyone this session has seen holds
         /// (plan D5); the identity service shows it.
         /// </summary>
-        private void GiveIdentity(AgentState state, bool isDrifter = false)
+        private void GiveIdentity(AgentState state, bool isDrifter = false, uint tick = 0u)
         {
             ulong seed = _settings != null ? _settings.Seed : SimulationSettings.DefaultSeed;
             state.Look = CrawlerLook.Generate(seed, state.AgentId);
@@ -513,8 +513,8 @@ namespace Simpiens.Core.Session
             // Its initial aspiration (Epic LIFE-3, L7.1, Q2): residents and newcomers only; drifters stay AspirationKind.None
             if (!isDrifter)
             {
-                var aspiration = Simpiens.Simulation.Life.AspirationRules.Draw(seed, state.AgentId, state.Personality, state.Traits, state.Skills);
-                life.SetAspiration(aspiration, 0u);
+                var aspiration = Simpiens.Simulation.Life.AspirationRules.Draw(seed, state.AgentId, state.Personality, state.Traits, state.Skills, tick);
+                life.SetAspiration(aspiration, tick);
             }
             state.Life = life;
             // Its calling, from its best skill and the technique it took there (Epic 11, S5.3, D21); not told

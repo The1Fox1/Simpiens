@@ -181,16 +181,30 @@ namespace Simpiens.Presentation.Art
 
         /// <summary>
         /// Each creature kind's row, by its art key (Epic 10 Part 3, K2.5): how fast its frames run while it moves (a rat
-        /// scuttles, a beetle plods); still, it holds its first. Shared with isometric.
+        /// scuttles, a beetle plods); still, it holds its first. Derived from <see cref="Simpiens.Simulation.Creatures.CreatureCatalog.All"/>.
         /// </summary>
-        public static IReadOnlyList<(string Key, float FramesPerSecond)> Creatures { get; } = new[]
+        public static IReadOnlyList<(string Key, float FramesPerSecond)> Creatures { get; } = BuildCreatures();
+
+        private static (string Key, float FramesPerSecond)[] BuildCreatures()
         {
-            ("burrow-rat", 8f),
-            ("stone-beetle", 4f),
-            ("cave-spinner", 6f),
-            ("matriarch", 8f), // the bosses (Epic 10 Part 3, K10)
-            ("gatekeeper", 2f),
-        };
+            var all = Simpiens.Simulation.Creatures.CreatureCatalog.All;
+            var rows = new (string Key, float FramesPerSecond)[all.Count];
+            for (int i = 0; i < all.Count; i++)
+            {
+                string key = all[i].ArtKey;
+                float fps = key switch
+                {
+                    "burrow-rat" => 8f,
+                    "stone-beetle" => 4f,
+                    "cave-spinner" => 6f,
+                    "matriarch" => 8f,
+                    "gatekeeper" => 2f,
+                    _ => 6f,
+                };
+                rows[i] = (key, fps);
+            }
+            return rows;
+        }
 
         /// <summary>Each crawler state's two frames (<see cref="CrawlerFrames"/>). Shared with isometric.</summary>
         public static IReadOnlyList<(AgentVisualState State, string[] Sprites)> Crawlers => CrawlerFrames.All;

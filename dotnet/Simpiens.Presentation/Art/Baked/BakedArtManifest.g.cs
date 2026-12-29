@@ -7,7 +7,7 @@ namespace Simpiens.Presentation.Art.Baked
 {
     public static class BakedArtManifest
     {
-        public const ulong PackHash = 3998800216060859027UL;
+        public const ulong PackHash = 16736359335951582744UL;
         public const int AssetCount = 81;
 
         public const string BackdropDeepSeam = "backdrop_deep_seam";

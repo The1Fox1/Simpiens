@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Simpiens.Client.Ui;
 using Simpiens.Presentation;
@@ -117,20 +118,25 @@ namespace Simpiens.Client
             Bubble.ShowFace(face ? _game.Graphics.Portraits.Texture : null, source);
             Box.ShowFace(face ? _game.Graphics.Portraits.Texture : null, source);
             var viewport = _game.GraphicsDevice.Viewport;
+            float scale = MathF.Max(1f, _game.Ui.Scale);
+            float logicalW = viewport.Width / scale;
+            float logicalH = viewport.Height / scale;
             float bubbleWidth = BubbleWidth, bubbleHeight = BubbleHeight, boxHeight = BoxHeight;
             if (TryGetHead(_speaker, viewport.Width, viewport.Height, out var head))
             {
+                float headX = head.X / scale;
+                float headY = head.Y / scale;
                 float fitted = Bubble.FitHeight(bubbleWidth, bubbleHeight, name, player.Line);
-                float x = MathHelper.Clamp(head.X - bubbleWidth * 0.5f, Margin, viewport.Width - Margin - bubbleWidth);
-                float y = MathHelper.Clamp(head.Y - fitted, Margin, viewport.Height - Margin - fitted);
+                float x = MathHelper.Clamp(headX - bubbleWidth * 0.5f, Margin, logicalW - Margin - bubbleWidth);
+                float y = MathHelper.Clamp(headY - fitted, Margin, logicalH - Margin - fitted);
                 Bubble.Show(x, y, bubbleWidth, fitted, name, player.Line, player.LettersShown);
                 Box.Hide();
             }
             else
             {
-                float boxWidth = viewport.Width - 2f * Margin;
+                float boxWidth = logicalW - 2f * Margin;
                 float fitted = Box.FitHeight(boxWidth, boxHeight, name, player.Line);
-                Box.Show(Margin, viewport.Height - Margin - fitted, boxWidth, fitted, name, player.Line, player.LettersShown);
+                Box.Show(Margin, logicalH - Margin - fitted, boxWidth, fitted, name, player.Line, player.LettersShown);
                 Bubble.Hide();
             }
         }

@@ -33,6 +33,7 @@ namespace Simpiens.Client
         private bool _dioramaFramed;
         private bool _warmedUp;
         private int _framedW, _framedH;
+        private float _framedScale;
 
         public TitleScreen(SimpiensGame game)
         {
@@ -192,6 +193,9 @@ namespace Simpiens.Client
             _game.Session.IsOnTitleScreen = true;
             _game.Play?.Dashboard?.Hide();
             _game.Play?.MorningCard?.Close();
+            if (_game.Play?.WelcomeCard != null) _game.Play.WelcomeCard.Root.Visible = false;
+            _game.Play?.Scenes?.Bubble?.Hide();
+            _game.Play?.Scenes?.Box?.Hide();
             _game.Play?.Help?.Close();
             _game.Play?.ResetCursor();
 
@@ -237,18 +241,29 @@ namespace Simpiens.Client
             }
         }
 
+        public void SetLoadError(string message)
+        {
+            if (_continueMeta == null || string.IsNullOrWhiteSpace(message)) return;
+            UiParts.SetText(_continueMeta, message);
+            _continueMeta.Color = UiStyle.Danger;
+        }
+
         public void Update(float seconds, float cameraSeconds, bool active)
         {
             var viewport = _game.GraphicsDevice.Viewport;
-            if (!_dioramaFramed || _framedW != viewport.Width || _framedH != viewport.Height)
+            float scale = MathF.Max(1f, _game.Ui.Scale);
+            if (!_dioramaFramed || _framedW != viewport.Width || _framedH != viewport.Height || MathF.Abs(_framedScale - scale) > 0.001f)
             {
-                FrameDiorama(viewport.Width, viewport.Height);
+                FrameDiorama(viewport.Width, viewport.Height, scale);
             }
 
             if (active && _game.CurrentInput.Keys.EscapePressed)
             {
                 if (_game.CloseTopModal())
+                {
+                    RefreshContinue();
                     _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                }
             }
 
             _game.World.Update(cameraSeconds, viewport.Width, viewport.Height, default, default, hasInput: false);
@@ -256,11 +271,12 @@ namespace Simpiens.Client
 
         public void Draw(int width, int height) => _game.World.Draw(width, height, _game.RenderDestination);
 
-        private void FrameDiorama(int width, int height)
+        private void FrameDiorama(int width, int height, float scale)
         {
             if (width <= 0 || height <= 0) return;
             _framedW = width;
             _framedH = height;
+            _framedScale = scale;
             _dioramaFramed = true;
 
             var rig = _game.World.Rig;
@@ -283,7 +299,7 @@ namespace Simpiens.Client
             float targetSize = Math.Clamp(rig.FitSize * 0.55f, CameraRig.MinSize, rig.MaxSize);
             rig.ZoomAt(rig.Position, targetSize / MathF.Max(0.01f, rig.Size));
             // Shift camera slightly left in screen units so the hearth glows comfortably right of the sidebar
-            float shiftViewX = -(SidebarWidth * 0.5f) / width * (2f * rig.Size * rig.Aspect);
+            float shiftViewX = -(SidebarWidth * scale * 0.5f) / width * (2f * rig.Size * rig.Aspect);
             Vec2 targetFloor = focus + rig.Projection.ToFloor(new Vec2(shiftViewX, 0f));
             rig.Pan(targetFloor - rig.Position);
         }

@@ -204,6 +204,7 @@ namespace Simpiens.Presentation.Dashboard
                 ChronicleEventType.BondChanged or
                 ChronicleEventType.PartnerFormed or
                 ChronicleEventType.PartnerEnded or
+                ChronicleEventType.AspirationFulfilled or
                 ChronicleEventType.PetitionRaised or
                 ChronicleEventType.PetitionAnswered,
 

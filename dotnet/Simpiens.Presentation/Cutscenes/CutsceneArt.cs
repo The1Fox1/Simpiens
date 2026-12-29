@@ -318,9 +318,10 @@ namespace Simpiens.Presentation.Cutscenes
                 float t = player.SlideIn(staged);
                 t = 1f - (1f - t) * (1f - t); // eases to a stop
                 float x = OffstageX(staged.Slot) + (SlotX(staged.Slot) - OffstageX(staged.Slot)) * t;
-                bool speaking = player.Speaker == null || player.Speaker == staged.Character.Id;
+                bool hasLine = player.Line != null;
+                bool speaking = hasLine && (player.Speaker == null || player.Speaker == staged.Character.Id);
                 var tint = speaking ? White : Dimmed;
-                float y = speaking ? BustBaseY : BustBaseY + InactiveDropY;
+                float y = !hasLine ? ScreenProjection.VirtualHeight : (speaking ? BustBaseY : BustBaseY + InactiveDropY);
                 var bust = CutsceneArt.BustFor(staged.Character.Id);
                 int index = Art.SpriteSheets.Backdrop.IndexOf(bust);
                 ref var item = ref Items.Add(projection.LayerOf(DrawRole.Crawler), DrawRole.Crawler, speaking ? 1f : 0f, index,

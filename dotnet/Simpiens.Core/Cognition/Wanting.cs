@@ -104,6 +104,7 @@ namespace Simpiens.Cognition
             foreach (var pair in memory.AffinityMap)
             {
                 if (pair.Key == WorldRegistry.PlayerEntityId) continue;
+                if (snapshot != null && !IsPeerPresent(snapshot, pair.Key)) continue;
                 var rec = memory.GetAffinity(pair.Key, tick);
                 if (rec.Warmth < Planning.GiftTargeting.FriendWarmthFloor || rec.Trust < Planning.GiftTargeting.FriendTrustFloor) continue;
                 if (Simulation.Social.ConversationTable.LastOutcomeOf(rec.TalkFlags) == Simulation.Social.ConversationOutcome.Awkward) continue;
@@ -115,6 +116,22 @@ namespace Simpiens.Cognition
                 }
             }
             return friend != default;
+        }
+
+        private static bool IsPeerPresent(SharedWorldSnapshot snapshot, EntityId id)
+        {
+            int cells = snapshot.Width * snapshot.Height;
+            for (int c = 0; c < cells; c++)
+            {
+                int count = snapshot.CellCounts[c];
+                if (count == 0) continue;
+                var bucket = snapshot.Grid[c];
+                for (int i = 0; i < count; i++)
+                {
+                    if (bucket[i].Id == id && bucket[i].Type == EntityType.Pawn) return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>The first venue (of the first eight) the crawler hasn't tried that offers a recreation, its station standing.</summary>

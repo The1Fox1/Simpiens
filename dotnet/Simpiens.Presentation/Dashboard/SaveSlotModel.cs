@@ -14,6 +14,7 @@ namespace Simpiens.Presentation.Dashboard
         private readonly ISaveGameService _slot;
         private readonly IHostCommands _commands;
         private Task<SaveOutcome> _pending;
+        private System.Action<SaveOutcome> _onCompleted;
 
         public SaveSlotModel(ISaveGameService slot, IHostCommands commands = null)
         {
@@ -31,6 +32,9 @@ namespace Simpiens.Presentation.Dashboard
         public string Status { get; private set; } = string.Empty;
 
         public bool IsSaving => _pending != null;
+
+        /// <summary>True when the most recent tracked save finished successfully.</summary>
+        public bool LastSaveSucceeded { get; private set; }
 
         /// <summary>Asks the host for a quick save.</summary>
         public void Save()
@@ -80,9 +84,11 @@ namespace Simpiens.Presentation.Dashboard
         }
 
         /// <summary>The host started writing a save (captured and encoded before the task began).</summary>
-        public void Track(Task<SaveOutcome> save)
+        public void Track(Task<SaveOutcome> save, System.Action<SaveOutcome> onCompleted = null)
         {
             _pending = save;
+            _onCompleted = onCompleted;
+            LastSaveSucceeded = false;
             Poll();
         }
 
@@ -93,8 +99,15 @@ namespace Simpiens.Presentation.Dashboard
         public void Poll()
         {
             if (_pending == null || !_pending.IsCompleted) return;
-            Status = _pending.IsCompletedSuccessfully ? _pending.Result.Message : "The save could not be written.";
+            SaveOutcome outcome = _pending.IsCompletedSuccessfully
+                ? _pending.Result
+                : new SaveOutcome(false, -1, "The save could not be written.");
+            LastSaveSucceeded = outcome.Succeeded;
+            Status = outcome.Message;
+            var callback = _onCompleted;
             _pending = null;
+            _onCompleted = null;
+            callback?.Invoke(outcome);
         }
     }
 }

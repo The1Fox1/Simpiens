@@ -236,7 +236,8 @@ namespace Simpiens.Client
         {
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                string dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
                 var sb = new StringBuilder(256);
                 if (HasWindowSize) sb.Append(Invariant($"window={WindowWidth}x{WindowHeight}\n"));
                 sb.Append(FullScreen ? "fullscreen=true\n" : "fullscreen=false\n");
@@ -248,9 +249,12 @@ namespace Simpiens.Client
                     sb.Append(Invariant($"audio.ui={Math.Clamp(AudioUi, 0, 100)}\n"));
                     sb.Append(AudioMuted ? "audio.muted=true\n" : "audio.muted=false\n");
                 }
-                if (HasShellSettings)
+                if (HasAudioSettings || HasShellSettings)
                 {
                     sb.Append(AudioMuteWhenUnfocused ? "audio.mute_unfocused=true\n" : "audio.mute_unfocused=false\n");
+                }
+                if (HasShellSettings)
+                {
                     sb.Append(Invariant($"ui.scale={NormalizeUiScale(UiScalePercent)}\n"));
                     sb.Append(SnapZoom ? "display.snap_zoom=true\n" : "display.snap_zoom=false\n");
                     sb.Append(UiMotion ? "display.ui_motion=true\n" : "display.ui_motion=false\n");

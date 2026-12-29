@@ -80,21 +80,28 @@ namespace Simpiens.Presentation.Art
             int width = Math.Max(widest, (int)Math.Ceiling(Math.Sqrt(area)));
             width = (width + WidthStep - 1) / WidthStep * WidthStep;
             var cells = new AtlasCell[sprites.Count];
-            int x = 0, y = 0, shelf = 0;
-            foreach (int i in sequence)
+            int height;
+            while (true)
             {
-                var sprite = sprites[i];
-                if (x > 0 && x + sprite.Width + gutter > width)
+                int x = 0, y = 0, shelf = 0;
+                foreach (int i in sequence)
                 {
-                    y += shelf;
-                    x = 0;
-                    shelf = 0;
+                    var sprite = sprites[i];
+                    if (x > 0 && x + sprite.Width + gutter > width)
+                    {
+                        y += shelf;
+                        x = 0;
+                        shelf = 0;
+                    }
+                    cells[i] = new AtlasCell(x, y, sprite.Width, sprite.Height);
+                    x += sprite.Width + gutter;
+                    shelf = Math.Max(shelf, sprite.Height + gutter);
                 }
-                cells[i] = new AtlasCell(x, y, sprite.Width, sprite.Height);
-                x += sprite.Width + gutter;
-                shelf = Math.Max(shelf, sprite.Height + gutter);
+                height = y + shelf;
+                if (height <= MaxTextureSize || width >= MaxTextureSize) break;
+                width = Math.Min(MaxTextureSize, width + WidthStep);
             }
-            return Checked(new AtlasLayout(width, y + shelf, cells));
+            return Checked(new AtlasLayout(width, height, cells));
         }
 
         private static AtlasLayout Checked(AtlasLayout layout)

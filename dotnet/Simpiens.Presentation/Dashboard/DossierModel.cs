@@ -385,7 +385,8 @@ namespace Simpiens.Presentation.Dashboard
             {
                 var peer = _context.Registry.GetEntity(pair.Key);
                 string peerName = pair.Key == WorldRegistry.PlayerEntityId ? PlayerName
-                    : peer != null ? _context.FriendlyName(peer.Id, peer.Name) : UnknownName;
+                    : peer != null ? _context.FriendlyName(peer.Id, peer.Name)
+                    : DepartedName(pair.Key);
                 var rel = pair.Value;
                 var peerAgent = peer?.Agent;
                 bool hasPeerAgent = peerAgent != null;
@@ -536,6 +537,14 @@ namespace Simpiens.Presentation.Dashboard
                 parts.Add($"{skill.DisplayName} taught by {TeacherName(record.Teacher)}");
             }
             return string.Join(" · ", parts);
+        }
+
+        private string DepartedName(EntityId id)
+        {
+            var departed = _context.Departed?.Departed;
+            for (int i = departed != null ? departed.Count - 1 : -1; i >= 0; i--)
+                if (departed[i].Id == id && !string.IsNullOrEmpty(departed[i].GivenName)) return departed[i].GivenName;
+            return UnknownName;
         }
 
         private string TeacherName(EntityId teacher)
@@ -716,9 +725,9 @@ namespace Simpiens.Presentation.Dashboard
             {
                 string chemLine = chemLabel switch
                 {
-                    "clicks" => "Chemistry: clicks — easy rapport",
+                    "clicks" => "Chemistry: clicks - easy rapport",
                     "easy" => "Chemistry: easy company",
-                    "prickly" => "Chemistry: prickly — rubs the wrong way",
+                    "prickly" => "Chemistry: prickly - rubs the wrong way",
                     _ => "Chemistry: neutral"
                 };
                 sb.Append(chemLine);

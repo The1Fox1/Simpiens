@@ -443,14 +443,14 @@ namespace Simpiens.Presentation.Dressing
         /// Adds the layers laid over the floor through <paramref name="pen"/>, each faded with the fog over its sector, from the scene's
         /// time <paramref name="viewSeconds"/>.
         /// </summary>
-        public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds, long tick = 0, BakedArtOverlays overlays = null)
+        public void Draw(ScenePen pen, FogOfWar fog, float viewSeconds, long tick = 0, BakedArtOverlays overlays = null, WorldViewFrame frame = null)
         {
             int before = pen.Items.Count;
             AddEdges(pen);
             AddScatter(pen, fog, viewSeconds);
             AddLandmarks(pen, fog, viewSeconds, overlays);
             Ambient.Draw(pen, fog, viewSeconds);
-            Fauna.Draw(pen, fog, viewSeconds, tick);
+            Fauna.Draw(pen, fog, viewSeconds, tick, Map, frame);
             LastDrawn = pen.Items.Count - before;
         }
 

@@ -112,7 +112,16 @@ namespace Simpiens.Client.Ui
             body.Children.Add(Ui.Window.Gap(6f));
             _pageRow = new ContainerRuntime { WidthUnits = DimensionUnitType.Absolute, Width = Inner, Height = 26f, Visible = false };
             PrevPageButton = UiParts.Button("Prev", 72f, 24f, UiText.SmallBold);
-            PrevPageButton.Click += (_, _) => { if (_page > 0) { _page--; BindRows(); } };
+            PrevPageButton.Click += (_, _) =>
+            {
+                if (_page > 0)
+                {
+                    ClearPending();
+                    _page--;
+                    BindRows();
+                    if (Window.IsShown) { Window.Veil.UpdateLayout(); Window.SnapToPixels(); }
+                }
+            };
             _pageRow.Children.Add(PrevPageButton.Visual);
             _pageText = UiParts.Text("Page 1 / 1", UiStyle.TextSecondary, UiText.Small);
             _pageText.XUnits = GeneralUnitType.PixelsFromMiddle;
@@ -122,7 +131,13 @@ namespace Simpiens.Client.Ui
             NextPageButton = UiParts.Button("Next", 72f, 24f, UiText.SmallBold);
             NextPageButton.Visual.XUnits = GeneralUnitType.PixelsFromLarge;
             NextPageButton.Visual.XOrigin = HorizontalAlignment.Right;
-            NextPageButton.Click += (_, _) => { _page++; BindRows(); };
+            NextPageButton.Click += (_, _) =>
+            {
+                ClearPending();
+                _page++;
+                BindRows();
+                if (Window.IsShown) { Window.Veil.UpdateLayout(); Window.SnapToPixels(); }
+            };
             _pageRow.Children.Add(NextPageButton.Visual);
             body.Children.Add(_pageRow);
 
@@ -190,10 +205,13 @@ namespace Simpiens.Client.Ui
         public string RowPills(int index) => _rows[index].Pills.Text;
         public SaveSlotInfo RowInfo(int index) => _rows[index].Info;
 
-        public void Open(SaveLoadMode mode, ISaveGameService service, string suggestedName = null)
+        private bool _warnUnsaved = true;
+
+        public void Open(SaveLoadMode mode, ISaveGameService service, string suggestedName = null, bool warnUnsaved = true)
         {
             Mode = mode;
             _service = service;
+            _warnUnsaved = warnUnsaved;
             _page = 0;
             ClearPending();
             SetStatus(string.Empty);
@@ -351,7 +369,7 @@ namespace Simpiens.Client.Ui
                     UiParts.SetText(row.Pills, pillStr);
                     row.Pills.Color = preview.InArrears ? UiStyle.Danger : UiStyle.Warning;
 
-                    string when = preview.SavedUtcTicks > 0
+                    string when = preview.SavedUtcTicks >= DateTime.MinValue.Ticks + TimeSpan.TicksPerDay && preview.SavedUtcTicks <= DateTime.MaxValue.Ticks - TimeSpan.TicksPerDay
                         ? new DateTime(preview.SavedUtcTicks, DateTimeKind.Utc).ToLocalTime().ToString("MMM d HH:mm", CultureInfo.InvariantCulture)
                         : Invariant($"t{preview.Tick}");
                     UiParts.SetText(row.Timestamp, when);
@@ -399,7 +417,7 @@ namespace Simpiens.Client.Ui
                 SetStatus("Enter a save name first.", isError: true);
                 return;
             }
-            string slug = SaveGameService.SanitizeSlug(name);
+            string slug = SaveGameService.ResolveManualSlug(name);
             for (int i = 0; i < _saves.Count; i++)
             {
                 var info = _saves[i];
@@ -426,7 +444,7 @@ namespace Simpiens.Client.Ui
             }
             else
             {
-                Ask(PendingKind.Load, info.Path, display, $"Load '{display}'? Unsaved progress is lost.");
+                Ask(PendingKind.Load, info.Path, display, _warnUnsaved ? $"Load '{display}'? Unsaved progress is lost." : $"Load '{display}'?");
             }
         }
 

@@ -199,12 +199,14 @@ namespace Simpiens.Client.Tests
 
             var first = ArtBakeEngine.Bake(Repo.Root);
             var second = ArtBakeEngine.Bake(Repo.Root);
-            Assert.Equal(first.PackBytes, second.PackBytes);
+            Assert.Equal(first.Pack.PackHash, second.Pack.PackHash);
             Assert.Equal(first.ManifestCode, second.ManifestCode);
 
             string committedPackPath = ArtBakeEngine.OutputPackPath(Repo.Root);
             Assert.True(File.Exists(committedPackPath), $"Committed pack missing at {committedPackPath}");
-            Assert.Equal(File.ReadAllBytes(committedPackPath), first.PackBytes);
+            var committed = BakedArtPackCodec.Decode(File.ReadAllBytes(committedPackPath));
+            Assert.Equal(first.Pack.PackHash, committed.PackHash);
+            Assert.Equal(first.Pack.Assets.Length, committed.Assets.Length);
             Assert.Equal(BakedArtManifest.PackHash, first.Pack.PackHash);
         }
 

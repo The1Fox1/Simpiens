@@ -195,6 +195,11 @@ namespace Simpiens.Testing.Environment
                     Mix(ref economy, m.Kills);
                     Mix(ref economy, m.NamedSlain);
                 }
+                if (sim.CaravanLoanBalance > 0 || sim.CaravanLoanTakenCount > 0)
+                {
+                    Mix(ref economy, sim.CaravanLoanBalance);
+                    Mix(ref economy, sim.CaravanLoanTakenCount);
+                }
             }
 
             // Bounties (the manager keeps them sorted by id)

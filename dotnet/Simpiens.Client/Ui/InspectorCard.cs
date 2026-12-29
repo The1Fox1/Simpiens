@@ -76,6 +76,8 @@ namespace Simpiens.Client.Ui
             top.Children.Add(badge);
             column.Children.Add(top);
             _mood = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
+            _mood.WidthUnits = DimensionUnitType.RelativeToParent;
+            _mood.Width = 0f;
             column.Children.Add(_mood);
             _health = new DashboardPanels.DriveBar(column, "Health:", UiStyle.DriveHealth);
             _hunger = new DashboardPanels.DriveBar(column, "Hunger:", UiStyle.DriveHunger);
@@ -83,6 +85,8 @@ namespace Simpiens.Client.Ui
             _social = new DashboardPanels.DriveBar(column, "Social:", UiStyle.DriveSocial);
             _frustration = new DashboardPanels.DriveBar(column, "Frustration:", UiStyle.Danger);
             _action = UiParts.Text(string.Empty, UiStyle.Accent, UiText.Small);
+            _action.WidthUnits = DimensionUnitType.RelativeToParent;
+            _action.Width = 0f;
             column.Children.Add(_action);
             _why = UiParts.Text(string.Empty, UiStyle.TextSecondary, UiText.Small);
             _why.WidthUnits = DimensionUnitType.RelativeToParent;
@@ -155,6 +159,8 @@ namespace Simpiens.Client.Ui
             bool portrait = (inspector.HasPortrait || inspector.IsCreature) && _portraits != null;
             if (Portrait.Visible != portrait) Portrait.Visible = portrait;
             if (!portrait) return;
+            var texture = inspector.IsCreature ? _portraits.CreatureTexture : _portraits.Texture;
+            if (!ReferenceEquals(Portrait.Texture, texture)) Portrait.Texture = texture;
             var source = inspector.IsCreature ? _portraits.ShowCreature(inspector.CreatureKind) : _portraits.Show(inspector.Portrait);
             if (source != _portraitShown) Portrait.SourceRectangle = _portraitShown = source;
         }

@@ -116,11 +116,9 @@ namespace Simpiens.Cognition.Planning.Handlers
                     break;
             }
 
-            bool isPartner = false;
             if (recipient.Memory != null)
             {
                 var affRec = recipient.Memory.GetAffinity(giver.AgentId, tick);
-                isPartner = Simpiens.Simulation.Social.BondStageTable.IsPartner(affRec.Stage);
                 affRec = affRec.WithInteraction(recW, recT, 0, recR, tick);
                 affRec = affRec.WithKnownFact(KnownFact.Gifted);
                 recipient.Memory.SetAffinity(giver.AgentId, affRec);
@@ -137,6 +135,21 @@ namespace Simpiens.Cognition.Planning.Handlers
                 giver.Memory.SetAffinity(recipient.AgentId, affGiv);
             }
 
+            var bondTrigger = reaction == GiftReaction.Loved
+                ? Simpiens.Simulation.Social.BondTrigger.LovedGift
+                : reaction == GiftReaction.Awkward
+                    ? Simpiens.Simulation.Social.BondTrigger.Contention
+                    : Simpiens.Simulation.Social.BondTrigger.Gift;
+            Simpiens.Simulation.Social.BondRules.EvaluatePair(
+                giver, recipient, bondTrigger, reaction != GiftReaction.Awkward,
+                seed, tick, context.ChronicleService, context.GetSectorForPosition(giverNode.Position));
+
+            bool isPartner = false;
+            if (recipient.Memory != null)
+            {
+                var updatedAff = recipient.Memory.GetAffinity(giver.AgentId, tick);
+                isPartner = Simpiens.Simulation.Social.BondStageTable.IsPartnerOrCourting(updatedAff.Stage);
+            }
             bool kept = recipient.RecordKeepsake(giver.AgentId, item, grade, tick, reaction == GiftReaction.Loved, isPartner);
 
             if (reaction == GiftReaction.Loved) recipient.Think(Thought.LovedGift, tick, giver.AgentId);
@@ -167,15 +180,6 @@ namespace Simpiens.Cognition.Planning.Handlers
                 tick,
                 intensity,
                 GiftTargeting.PackGiftExtra(item, reaction)));
-
-            var bondTrigger = reaction == GiftReaction.Loved
-                ? Simpiens.Simulation.Social.BondTrigger.LovedGift
-                : reaction == GiftReaction.Awkward
-                    ? Simpiens.Simulation.Social.BondTrigger.Contention
-                    : Simpiens.Simulation.Social.BondTrigger.Gift;
-            Simpiens.Simulation.Social.BondRules.EvaluatePair(
-                giver, recipient, bondTrigger, reaction != GiftReaction.Awkward,
-                seed, tick, context.ChronicleService, context.GetSectorForPosition(giverNode.Position));
 
             SimLog.Social.ZLogInformation($"{SimLog.Agent(giverNode.Id)} gave {ItemCatalog.NameOf(item)} to {SimLog.Agent(recipientNode.Id)} ({reaction}, keepsake={kept})");
             return IntentResult.Success;

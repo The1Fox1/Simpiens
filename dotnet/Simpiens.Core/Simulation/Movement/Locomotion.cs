@@ -87,7 +87,7 @@ namespace Simpiens.Simulation.Movement
         /// uses <see cref="SidestepTurns"/>: without it, in a crowd it skipped every waypoint and panicked again on the
         /// spot, starving there (Epic 10 G0, finding F2). A walker uses <see cref="FlowTurns"/>.
         /// </summary>
-        private bool TryStep(WorldEntity node, Vec2 targetPos, float step, Vec2[] turns)
+        private bool TryStep(WorldEntity node, Vec2 targetPos, float step, Vec2[] turns, ActiveIntentState state = null)
         {
             Vec2 toTarget = targetPos - (Vec2)node.Position;
             float dist = toTarget.Magnitude;
@@ -99,6 +99,7 @@ namespace Simpiens.Simulation.Movement
                 // Vec2 operators, not a scalar chain: each rounds when it stores, so Unity's Mono (which keeps a chain's
                 // intermediates at double precision) and CoreCLR turn the same way (Epic CORE F1)
                 Vec2 turned = dir * turn.X + new Vec2(-dir.Y, dir.X) * turn.Y;
+                if (state != null && state.HasLastStep && state.RecentReversals >= 2 && Vec2.Dot(turned, state.LastStepHeading) < -0.5f) continue;
                 if (TryDisplacePawn(node, (Vec2)node.Position + turned * step)) return true;
             }
             return false;
@@ -172,18 +173,50 @@ namespace Simpiens.Simulation.Movement
             if (node?.Agent != null && node.Agent.IsDowned) speed = (float)(speed * Vitality.DownedSpeedFactor);
             if (node?.Agent != null && node.Agent.Carrying != default) speed = (float)(speed * Vitality.CarrySpeed(node.Agent)); // with the fallen on its back (K5.2), faster by its medicine (K9.3d)
             float step = (float)(speed * SimulationManager.FixedTickDeltaTime);
-            Vec2 candidate = Vec2.MoveTowards(node.Position, targetPos, step);
+            Vec2 prevPos = node.Position;
+            Vec2 candidate = Vec2.MoveTowards(prevPos, targetPos, step);
             if (IsCrowdedMove(node, candidate))
             {
                 if (nearFinal) return IntentResult.Success;
                 // Flow around: a step 45 degrees to the right, else to the left, still gains on the waypoint. Two crawlers
                 // meeting head-on in a doorway both keep right and pass instead of standing nose to nose (Epic 10 G1:
                 // a jam in the Garden door starved a crawler); the watchdog resolves what this can't
-                if (!TryStep(node, targetPos, step, FlowTurns)) return IntentResult.InProgress;
+                if (!TryStep(node, targetPos, step, FlowTurns, state))
+                {
+                    if (++state.IdleSteps > 5)
+                    {
+                        state.HasLastStep = false;
+                        state.RecentReversals = 0;
+                    }
+                    return IntentResult.InProgress;
+                }
             }
             else if (!TryDisplacePawn(node, candidate, respectPawns: false))
             {
+                if (++state.IdleSteps > 5)
+                {
+                    state.HasLastStep = false;
+                    state.RecentReversals = 0;
+                }
                 return IntentResult.InProgress; // static wall ahead; watchdog takes over
+            }
+
+            Vec2 moved = (Vec2)node.Position - prevPos;
+            if (moved.SqrMagnitude > 0.0001f)
+            {
+                Vec2 heading = moved.Normalized;
+                if (state.HasLastStep && Vec2.Dot(heading, state.LastStepHeading) < -0.5f)
+                    state.RecentReversals++;
+                else
+                    state.RecentReversals = 0;
+                state.LastStepHeading = heading;
+                state.HasLastStep = true;
+                state.IdleSteps = 0;
+            }
+            else if (++state.IdleSteps > 5)
+            {
+                state.HasLastStep = false;
+                state.RecentReversals = 0;
             }
 
             // Check if reached the current waypoint
@@ -194,6 +227,8 @@ namespace Simpiens.Simulation.Movement
                 state.TimeSinceLastProgress = 0f;
                 state.StallCount = 0;
                 state.UseRelaxedClearance = false;
+                state.RecentReversals = 0;
+                state.IdleSteps = 0;
 
                 // If this was the last waypoint, return true indicating completion
                 if (state.CurrentWaypointIndex >= path.Length)
@@ -241,6 +276,9 @@ namespace Simpiens.Simulation.Movement
                     TryDisplacePawn(node, (Vec2)node.Position - perpendicular);
                 }
                 state.LastSampledPosition = node.Position;
+                state.HasLastStep = false;
+                state.RecentReversals = 0;
+                state.IdleSteps = 0;
                 return IntentResult.InProgress;
             }
             else if (state.StallCount == 3)

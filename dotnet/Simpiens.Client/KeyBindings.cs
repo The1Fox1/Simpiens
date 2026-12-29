@@ -89,7 +89,7 @@ namespace Simpiens.Client
         /// <summary>
         /// Sets slot <paramref name="slot"/> (0 = primary, 1 = secondary) for <paramref name="action"/> to <paramref name="key"/>.
         /// Removes <paramref name="key"/> from any other action and reports that displaced action.
-        /// Pass <see cref="Keys.None"/> to clear the slot.
+        /// Pass <see cref="Keys.None"/> to clear the slot in-place without shifting the other slot.
         /// </summary>
         public void BindSlot(InputAction action, int slot, Keys key, out InputAction? displaced)
         {
@@ -108,10 +108,14 @@ namespace Simpiens.Client
                     }
                 }
                 Unbind(key);
-                current.Remove(key);
+                // Remove duplicate of the same key from another slot on this action
+                for (int i = 0; i < current.Count; i++)
+                {
+                    if (i != slot && current[i] == key) current[i] = Keys.None;
+                }
             }
 
-            // Replace existing keys for this action while preserving slot order
+            // Replace only the matching slot while preserving the other slot
             _bindings.RemoveAll(b => b.Action == action);
             while (current.Count <= slot) current.Add(Keys.None);
             current[slot] = key;
@@ -143,7 +147,14 @@ namespace Simpiens.Client
                 _bindings.RemoveAll(b => b.Action == kvp.Key);
                 for (int i = 0; i < keys.Length && i < SlotsPerAction; i++)
                 {
-                    if (keys[i] != Keys.None) _bindings.Add(new KeyBinding(keys[i], kvp.Key));
+                    var key = keys[i];
+                    if (key == Keys.None) continue;
+                    bool duplicate = false;
+                    for (int j = 0; j < i; j++)
+                    {
+                        if (keys[j] == key) { duplicate = true; break; }
+                    }
+                    if (!duplicate) _bindings.Add(new KeyBinding(key, kvp.Key));
                 }
             }
         }

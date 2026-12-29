@@ -236,7 +236,16 @@ namespace Simpiens.Client.Ui
 
             var pageRow = new ContainerRuntime { WidthUnits = DimensionUnitType.Absolute, Width = Inner, Height = 26f };
             ControlsPrevButton = UiParts.Button("Prev", 70f, 24f, UiText.SmallBold);
-            ControlsPrevButton.Click += (_, _) => { if (_controlsPageIndex > 0) { CancelKeyCapture(); _controlsPageIndex--; RefreshControls(); } };
+            ControlsPrevButton.Click += (_, _) =>
+            {
+                if (_controlsPageIndex > 0)
+                {
+                    CancelKeyCapture();
+                    _controlsPageIndex--;
+                    RefreshControls();
+                    if (Window.IsShown) { Window.Veil.UpdateLayout(); Window.SnapToPixels(); }
+                }
+            };
             pageRow.Children.Add(ControlsPrevButton.Visual);
             _controlsPageText = UiParts.Text("Page 1 / 1", UiStyle.TextSecondary, UiText.Small);
             _controlsPageText.XUnits = GeneralUnitType.PixelsFromMiddle;
@@ -246,7 +255,13 @@ namespace Simpiens.Client.Ui
             ControlsNextButton = UiParts.Button("Next", 70f, 24f, UiText.SmallBold);
             ControlsNextButton.Visual.XUnits = GeneralUnitType.PixelsFromLarge;
             ControlsNextButton.Visual.XOrigin = HorizontalAlignment.Right;
-            ControlsNextButton.Click += (_, _) => { CancelKeyCapture(); _controlsPageIndex++; RefreshControls(); };
+            ControlsNextButton.Click += (_, _) =>
+            {
+                CancelKeyCapture();
+                _controlsPageIndex++;
+                RefreshControls();
+                if (Window.IsShown) { Window.Veil.UpdateLayout(); Window.SnapToPixels(); }
+            };
             pageRow.Children.Add(ControlsNextButton.Visual);
             _controlsPage.Children.Add(pageRow);
 
@@ -496,6 +511,7 @@ namespace Simpiens.Client.Ui
                 CancelKeyCapture();
                 return;
             }
+            if (IsIgnoredCaptureKey(key)) return;
             var action = _capturingAction.Value;
             int slot = _capturingSlot;
             _capturingAction = null;
@@ -507,6 +523,14 @@ namespace Simpiens.Client.Ui
             RefreshControls();
             KeyBindingsChanged?.Invoke(_bindings);
         }
+
+        private static bool IsIgnoredCaptureKey(Keys key) => key switch
+        {
+            Keys.None or Keys.LeftShift or Keys.RightShift or Keys.LeftControl or Keys.RightControl
+                or Keys.LeftAlt or Keys.RightAlt or Keys.LeftWindows or Keys.RightWindows
+                or Keys.CapsLock or Keys.NumLock or Keys.Scroll or Keys.Pause or Keys.PrintScreen => true,
+            _ => false,
+        };
 
         private void PopulateRebindActions(bool includeDebugActions)
         {
@@ -559,6 +583,7 @@ namespace Simpiens.Client.Ui
             secondary.Click += (_, _) => BeginKeyCapture(_bindRows[rowIndex].Action, 1);
             clear.Click += (_, _) =>
             {
+                CancelKeyCapture();
                 if (_bindings == null) return;
                 var act = _bindRows[rowIndex].Action;
                 var keys = _bindings.GetKeysFor(act);
