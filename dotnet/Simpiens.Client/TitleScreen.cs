@@ -280,7 +280,7 @@ namespace Simpiens.Client
             _dioramaFramed = true;
 
             var rig = _game.World.Rig;
-            var map = _game.Session.Simulation.Host.Current?.Map;
+            var map = _game.Session.Simulation.Host.ActiveMap;
             Vec2 focus = new Vec2(1.5f, -2.5f); // Floor1Layout.Hearth fallback
             if (map != null)
             {

@@ -8,7 +8,7 @@ using Simpiens.Simulation.Persistence;
 namespace Simpiens.Testing.Persistence
 {
     /// <summary>
-    /// Epic SHELL Plan 1 (`SHL-1.4`–`SHL-1.7`, `D5`–`D6`): validates format-19 self-contained <c>.simsave</c> preview
+    /// Epic SHELL Plan 1 (`SHL-1.4`–`SHL-1.7`, `D5`–`D6`): validates format-20 self-contained <c>.simsave</c> preview
     /// container, fast header-only preview scanning, byte-identical round-trips, multi-slot manual/quick/rolling-3 autosaves,
     /// slug sanitization, delete confinement, and corrupt/incompatible file listing resilience.
     /// </summary>
@@ -16,25 +16,25 @@ namespace Simpiens.Testing.Persistence
     {
         public void RunAllValidationTests()
         {
-            TestLog.Log("[ShellSaveValidator] Beginning format-19 & multi-slot save validation...");
+            TestLog.Log("[ShellSaveValidator] Beginning format-20 & multi-slot save validation...");
 
-            ValidateFormat19AndPreview();
+            ValidateFormat20AndPreview();
             ValidateMultiSlotAndAutosaveRotation();
             ValidateListingInspectionAndSafety();
 
             TestLog.Log("<color=green>[ShellSaveValidator] ALL 3 TESTS PASSED SUCCESSFULLY!</color>");
         }
 
-        private static void ValidateFormat19AndPreview()
+        private static void ValidateFormat20AndPreview()
         {
-            Assert(SessionSaveHeader.CurrentFormatVersion == 19, $"Save format is pinned at 19 ({SessionSaveHeader.CurrentFormatVersion}).");
+            Assert(SessionSaveHeader.CurrentFormatVersion == 20, $"Save format is pinned at 20 ({SessionSaveHeader.CurrentFormatVersion}).");
             Assert(SaveFile.HeaderSize == 24, $"SaveFile fixed header stays 24 bytes ({SaveFile.HeaderSize}).");
 
             var save = SampleSave(tick: 2520, outpostName: "Ironhearth", seed: 123456UL, loanBalance: 180u);
             byte[] bytes = SaveFile.Encode(save);
 
             Assert(SaveFile.TryReadPreview(bytes, out var previewSpan, out string err1), $"Span preview read ({err1}).");
-            Assert(previewSpan.FormatVersion == 19 && previewSpan.OutpostName == "Ironhearth" && previewSpan.Seed == 123456UL,
+            Assert(previewSpan.FormatVersion == 20 && previewSpan.FloorIndex == 1 && previewSpan.OutpostName == "Ironhearth" && previewSpan.Seed == 123456UL,
                 "Preview header fields match.");
             Assert(previewSpan.LoanBalance == 180u && previewSpan.TreasuryGold == 450u && previewSpan.InArrears,
                 "Preview economy fields match.");
@@ -50,7 +50,7 @@ namespace Simpiens.Testing.Persistence
             Assert(bytes.Length == reencoded.Length, "Re-encoded length identical.");
             for (int i = 0; i < bytes.Length; i++) Assert(bytes[i] == reencoded[i], $"Byte mismatch at offset {i}.");
 
-            TestLog.Log($"[PASS] Test 1: format-19 container ({bytes.Length}B, preview read {stream.BytesRead}B) and byte-identical round-trip.");
+            TestLog.Log($"[PASS] Test 1: format-20 container ({bytes.Length}B, preview read {stream.BytesRead}B) and byte-identical round-trip.");
         }
 
         private static void ValidateMultiSlotAndAutosaveRotation()

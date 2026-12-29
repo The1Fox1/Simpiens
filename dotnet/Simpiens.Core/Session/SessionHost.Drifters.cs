@@ -127,7 +127,7 @@ namespace Simpiens.Core.Session
                 _nextDrifterTick = tick + tuning.ArrivalIntervalTicks + Jitter(tuning, _driftersArrived + 1);
                 return;
             }
-            if (!TryPickArrivalPoint(_current?.Map, _driftersArrived, out var gate))
+            if (!TryPickArrivalPoint(ActiveMap, _driftersArrived, out var gate))
             {
                 _nextDrifterTick = tick + CrowdedGateRetryTicks;
                 return;
@@ -189,7 +189,7 @@ namespace Simpiens.Core.Session
             for (int i = 0; i < _newcomersDue.Count; i++)
             {
                 if (tick < _newcomersDue[i]) continue;
-                if (!TryPickArrivalPoint(_current?.Map, _driftersArrived + _newcomersArrived, out var gate)) return;
+                if (!TryPickArrivalPoint(ActiveMap, _driftersArrived + _newcomersArrived, out var gate)) return;
                 _newcomersDue.RemoveAt(i);
                 AdmitNewcomer(tick, gate);
                 return; // one a tick

@@ -12,5 +12,8 @@ namespace Simpiens.Simulation.World
 
         /// <summary>The descent gate is breached (Q13): its keeper was slain, and stays beaten (the Old Stair's stairs go down into the dark, for the descent).</summary>
         GateBreached = 1UL << 0,
+
+        /// <summary>The final floor's boss was slain and its gate breached: campaign victory achieved (Epic 12, D1.1, Q1).</summary>
+        RunVictory = 1UL << 1,
     }
 }

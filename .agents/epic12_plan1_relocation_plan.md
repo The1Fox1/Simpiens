@@ -1,8 +1,9 @@
 # Epic 12 Plan 1 (D1) — Floors as Data, Format 20 & Relocation Engine
 
 - **Complexity:** Possibly Complex (multi-floor save format `20` cutover, deterministic Story Director follower selection, atomic between-tick relocation preserving ledger conservation and monotonic entity IDs; zero Floor 1 behaviour change)
-- **Status:** IN PROGRESS (2026-12-29) on branch `feat/epic12-descent` (cut from `main` `70e457ba`, 1 PR at close of Epic 12).
+- **Status:** DONE (2026-12-29) on branch `feat/epic12-descent` (cut from `main` `70e457ba`, 1 PR at close of Epic 12; local commit only — no push/PR yet).
 - **Rules:** Follow `.agents/rules/no-legacy-shims.md` (reject pre-format-20 saves cleanly, zero shims/facades) and preserve Floor 1 golden hashes (`3/3`), soak (`21/21`), and existing Mesa baselines (`0` changes).
+- **Verification:** KNI & MonoGame builds `0` warnings / `0` errors; `ArtBaker --check` OK (`187684 B`, `81` assets, hash `16736359335951582744UL`); `golden check` `3/3` exact; `soak` `21/21`; `Simpiens.Core.Tests` **`453/453`** (incl. `DescentRelocationTests` `6/6`); `./scripts/test-client-in-container.sh` **`773/773`** (`0` steady-frame alloc bytes, `0` baseline diffs).
 
 ---
 

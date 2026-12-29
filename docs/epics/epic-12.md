@@ -38,8 +38,8 @@ Turn breaching the Gatekeeper into the full megadungeon relocation loop promised
 
 | Milestone | Scope | Complexity | Status |
 | :--- | :--- | :--- | :--- |
-| **D1 (Plan 1)** | Floors as Data (`FloorCatalog`, `FloorDefinition`), `WorldFlags.RunVictory`, atomic save format `20` + `RunStatsSave`/`RunStatsTracker`, Story Director (`DescentFollowerSelector`), `DescendToNextFloor` command & atomic relocation engine (`SessionHost`, `GuildService`, `Market`). | Possibly Complex | `IN PROGRESS` |
-| **D2 (Plan 2)** | Handcrafted Floor 2 (`Floor2Layout`: "The Sunken Galleries"), `BitingChill` + `WarmCloak`, `DarkstoneOre`/`PaleMoss` + Tier-2 recipes, `CryptStalker`/`ObsidianGolem`/`WardenOfTheDeep`, scaled Floor 2 economy, `Skill.Scouting` + `ScoutingPrimer` + techniques/calling + Guild Scout order. | Possibly Complex | `QUEUED` |
+| **D1 (Plan 1)** | Floors as Data (`FloorCatalog`, `FloorDefinition`), `WorldFlags.RunVictory`, atomic save format `20` + `RunStatsSave`/`RunStatsTracker`, Story Director (`DescentFollowerSelector`), `DescendToNextFloor` command & atomic relocation engine (`SessionHost`, `GuildService`, `Market`). | Possibly Complex | `DONE` |
+| **D2 (Plan 2)** | Handcrafted Floor 2 (`Floor2Layout`: "The Sunken Galleries"), `BitingChill` + `WarmCloak`, `DarkstoneOre`/`PaleMoss` + Tier-2 recipes, `CryptStalker`/`ObsidianGolem`/`WardenOfTheDeep`, scaled Floor 2 economy, `Skill.Scouting` + `ScoutingPrimer` + techniques/calling + Guild Scout order. | Possibly Complex | `NEXT` |
 | **D3 (Plan 3)** | Descent Gate & banner UX, Descent Packing / Confirmation modal, Descent & Victory cutscenes, Floor 2 Blender Lane B art & procedural biome palettes, live **Hall of Legends** window, and **Victory / Run Summary** modal. | Possibly Complex | `QUEUED` |
 | **D4 (Plan 4)** | Full headless Floor 1 → Floor 2 → Boss Victory campaign gate (`EpicTwelveTogether`), multi-floor save/load verification, containerized client gate tests, visual baseline inspection, and epic close-out PR. | Possibly Complex | `QUEUED` |
 

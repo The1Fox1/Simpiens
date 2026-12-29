@@ -37,6 +37,9 @@ namespace Simpiens.Simulation.Persistence
 
         /// <summary>The decor in place, the player's buys and take-outs since the map's first pieces (Epic PLACES plan 4, E.5; format 17).</summary>
         public DecorSave Decor { get; set; }
+
+        /// <summary>Lifetime run statistics, slain legends, and floor milestones (Epic 12, D1.2; format 20).</summary>
+        public RunStatsSave RunStats { get; set; }
     }
 
     /// <summary>

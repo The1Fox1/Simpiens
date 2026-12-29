@@ -51,7 +51,7 @@ namespace Simpiens.Hosting
 
         private void Act(long tick)
         {
-            var map = _sim.Host.Current?.Map;
+            var map = _sim.Host.ActiveMap;
             if (map == null || _commands == null) return;
             int building = -1;
             for (int i = 0; i < map.Buildings.Count; i++)

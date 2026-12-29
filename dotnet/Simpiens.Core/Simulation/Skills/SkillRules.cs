@@ -248,6 +248,24 @@ namespace Simpiens.Simulation.Skills
             if (skills.Level(skill) < minLevel) skills.Set(skill, minLevel);
         }
 
+        /// <summary>Raises a crawler's strongest learned skill by <paramref name="bonus"/> levels, clamped to <see cref="MaxLevel"/> (Epic 12, D1.4).</summary>
+        public static void BoostPrimarySkill(ref SkillSet skills, int bonus)
+        {
+            if (bonus <= 0) return;
+            Skill first = CallingRules.BestSkill(skills);
+            if (first != Skill.None)
+            {
+                RaiseAtLeast(ref skills, first, (byte)System.Math.Min(MaxLevel, skills.Level(first) + bonus));
+            }
+        }
+
+        /// <summary>Returns a crawler's strongest learned skill level and outputs which skill it is (Epic 12, D1.3).</summary>
+        public static int BestLearnedLevel(in SkillSet skills, out Skill bestSkill)
+        {
+            bestSkill = CallingRules.BestSkill(skills);
+            return bestSkill != Skill.None ? skills.Level(bestSkill) : 0;
+        }
+
         private static int Clamp(int level) => level < 0 ? 0 : level > MaxLevel ? MaxLevel : level;
     }
 }

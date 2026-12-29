@@ -61,6 +61,8 @@ namespace Simpiens.Presentation.Dashboard
             ChronicleEventType.ArtisanUnpaid or
             ChronicleEventType.GroupSchism or
             ChronicleEventType.GateBreached or
+            ChronicleEventType.OutpostDescended or
+            ChronicleEventType.FloorVictory or
             ChronicleEventType.CreatureNamed or
             ChronicleEventType.CreatureRankRose => ChronicleTier.Crisis,
 
@@ -86,6 +88,8 @@ namespace Simpiens.Presentation.Dashboard
                 (evt.EventType == ChronicleEventType.GiftGiven && evt.Intensity >= ChronicleIntensity.Dramatic) ||
                 (evt.EventType == ChronicleEventType.BondChanged && evt.Intensity >= ChronicleIntensity.Notable) ||
                 evt.EventType is ChronicleEventType.GateBreached
+                    or ChronicleEventType.OutpostDescended
+                    or ChronicleEventType.FloorVictory
                     or ChronicleEventType.PartnerFormed
                     or ChronicleEventType.PartnerEnded
                     or ChronicleEventType.AspirationFulfilled

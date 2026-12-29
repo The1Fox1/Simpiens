@@ -196,7 +196,12 @@ namespace Simpiens.Core.Session
 
             // 3. Session content: the economy first (stall terms, starting gold), then agents, relationships, groups,
             // stalls, staged bounties
-            _simulationManager?.SetEconomy(session.Economy);
+            if (_simulationManager != null)
+            {
+                _simulationManager.FloorIndex = 1;
+                _simulationManager.IsFinalFloor = FloorCatalog.TryGetByIndex(1, out var f1) && f1.IsFinalFloor;
+                _simulationManager.SetEconomy(session.Economy);
+            }
             var builder = new SessionBuilder(this, map, _world, _simulationManager, _settings);
             session.Populate(builder);
 
@@ -247,9 +252,12 @@ namespace Simpiens.Core.Session
         /// the simulation and the clock, loads the map and spawns its resource nodes, bunks and hearths in definition
         /// order, so they get the same ids every time (same seed + same spawn order).
         /// </summary>
-        private MapDefinition BuildStaticWorld(ISessionDefinition session)
+        private MapDefinition BuildStaticWorld(ISessionDefinition session, MapDefinition mapOverride = null, long baseEntityIdCounter = 0, bool resetClock = true)
         {
             _current = session;
+            _currentFloorIndex = 1;
+            _currentFloorId = FloorCatalog.Floor1Id;
+            _mapBaseEntityIdCounter = baseEntityIdCounter < 0 ? 0 : baseEntityIdCounter;
 
             WorldTearingDown?.Invoke();
             for (int i = 0; i < _crawlers.Count; i++) _crawlers[i].Runtime.Dispose();
@@ -261,19 +269,23 @@ namespace Simpiens.Core.Session
             _identity?.ClearCustomNames(); // ids repeat per seed: a name belongs to this session's crawlers only
             _creatureNames.Clear();
             _registry?.Clear();
-            _idAllocator?.Reset(); // same seed + same spawn order => same entity ids on every respawn
+            if (_mapBaseEntityIdCounter == 0) _idAllocator?.Reset(); // same seed + same spawn order => same entity ids on every respawn
+            else _idAllocator?.ResumeAt(_mapBaseEntityIdCounter); // monotonic entity ids across deeper floors (Epic 12, D1.2)
             SimLog.ClearAgentNames();
             _simulationManager?.ResetState();
 
-            // A session starts at tick 0 with no history: seeded expiries (bounties, directives) are session-relative,
-            // seeded randomness (keyed on the tick) does not depend on uptime, and chronicle events never point at
-            // ids the reset allocator hands out again
-            _clock?.Reset();
-            SimLog.CurrentTick = 0;
-            _simulationManager?.Chronicle?.Clear();
+            if (resetClock)
+            {
+                // A session starts at tick 0 with no history: seeded expiries (bounties, directives) are session-relative,
+                // seeded randomness (keyed on the tick) does not depend on uptime, and chronicle events never point at
+                // ids the reset allocator hands out again
+                _clock?.Reset();
+                SimLog.CurrentTick = 0;
+                _simulationManager?.Chronicle?.Clear();
+            }
 
             // 1. Static geography: partition, walls, sectors
-            var map = session.Map;
+            var map = mapOverride ?? session.Map;
             _residentsBeds.Clear();
             _world = _worldMap.Load(map);
             MapLoaded?.Invoke(map);
@@ -329,12 +341,28 @@ namespace Simpiens.Core.Session
                 return false;
             }
 
-            BuildStaticWorld(session);
-            _simulationManager?.SetEconomy(session.Economy);
+            var header = save.Header;
+            var targetMap = ResolveMapForSave(session, header, out var floor, out string mapRefusal);
+            if (mapRefusal != null)
+            {
+                refusal = mapRefusal;
+                SimLog.Bootstrap.ZLogWarning($"Load refused: {refusal}");
+                return false;
+            }
+
+            BuildStaticWorld(session, mapOverride: targetMap, baseEntityIdCounter: header.MapBaseEntityIdCounter, resetClock: true);
+            _currentFloorIndex = header.FloorIndex > 0 ? header.FloorIndex : 1;
+            _currentFloorId = string.IsNullOrEmpty(header.FloorId) ? FloorCatalog.Floor1Id : header.FloorId;
+            if (_simulationManager != null)
+            {
+                _simulationManager.FloorIndex = _currentFloorIndex;
+                _simulationManager.IsFinalFloor = floor != null && floor.IsFinalFloor;
+                _simulationManager.SetEconomy(floor != null && floor.Index > 1 ? floor.Economy : session.Economy);
+            }
 
             for (int i = 0; i < save.Crawlers.Length; i++) SpawnRestoredCrawler(save.Crawlers[i]);
             _simulationManager?.RestoreFrom(save); // the creatures with it (Epic 10 Part 3, K2.4)
-            RestoreDriftersFrom(save, session.Map);
+            RestoreDriftersFrom(save, targetMap);
 
             var world = save.World;
             if (world.EntityKeys != null && world.EntityIds != null)
@@ -342,14 +370,13 @@ namespace Simpiens.Core.Session
                 for (int i = 0; i < world.EntityKeys.Length && i < world.EntityIds.Length; i++) _world.RegisterEntity(world.EntityKeys[i], world.EntityIds[i]);
             }
 
-            var header = save.Header;
             OutpostName = string.IsNullOrWhiteSpace(header.OutpostName) ? DefaultOutpostName : header.OutpostName;
             _clock?.ResumeAt(header.Tick);
             SimLog.CurrentTick = header.Tick;
             _idAllocator?.ResumeAt(header.EntityIdCounter);
 
             NameCreatures(); // after the departed, whose names a named creature may carry
-            SimLog.Bootstrap.ZLogInformation($"Session '{session.Id}' loaded at t{header.Tick}: {_crawlers.Count} agents, map '{session.Map.Name}', saved by build {header.BuildVersion}");
+            SimLog.Bootstrap.ZLogInformation($"Session '{session.Id}' (floor {_currentFloorIndex}) loaded at t{header.Tick}: {_crawlers.Count} agents, map '{targetMap.Name}', saved by build {header.BuildVersion}");
             SessionChanged?.Invoke(session);
             return true;
         }
@@ -400,11 +427,16 @@ namespace Simpiens.Core.Session
                 session = null;
                 return $"The save was made with world seed {header.Seed}; this game runs seed {seed}.";
             }
-            if (header.MapFingerprint != SaveFingerprint.Of(session.Map))
+            var targetMap = ResolveMapForSave(session, header, out _, out string mapRefusal);
+            if (mapRefusal != null)
             {
-                var map = session.Map;
                 session = null;
-                return $"The save was made on a different version of the map '{map.Name}'.";
+                return mapRefusal;
+            }
+            if (header.MapFingerprint != SaveFingerprint.Of(targetMap))
+            {
+                session = null;
+                return $"The save was made on a different version of the map '{targetMap.Name}'.";
             }
             string unknownItem = SaveItems.FirstUnknown(save);
             if (unknownItem != null)
@@ -430,13 +462,13 @@ namespace Simpiens.Core.Session
                 session = null;
                 return $"The save's piles don't fit this game ({piles}).";
             }
-            string decor = Simpiens.Simulation.Places.DecorService.Check(save.Decor, session.Map);
+            string decor = Simpiens.Simulation.Places.DecorService.Check(save.Decor, targetMap);
             if (decor != null)
             {
                 session = null;
                 return $"The save's decor doesn't fit this game ({decor}).";
             }
-            string creatures = Simpiens.Simulation.Creatures.CreatureService.Check(save.World.Creatures, session.Map);
+            string creatures = Simpiens.Simulation.Creatures.CreatureService.Check(save.World.Creatures, targetMap);
             if (creatures != null)
             {
                 session = null;
@@ -466,9 +498,10 @@ namespace Simpiens.Core.Session
         }
 
         /// <summary>Spawns one crawler (called by <see cref="SessionBuilder.SpawnAgent"/>).</summary>
-        internal AgentState SpawnAgent(Vec2 position, string label, bool seededPersonality)
+        internal AgentState SpawnAgent(Vec2 position, string label, bool seededPersonality, string nameOverride = null)
         {
-            var state = SpawnCrawler(position, NextEntityId(), $"SwarmAgent_{_crawlers.Count}", label).State;
+            string name = string.IsNullOrEmpty(nameOverride) ? $"SwarmAgent_{_crawlers.Count}" : nameOverride;
+            var state = SpawnCrawler(position, NextEntityId(), name, label).State;
 
             if (state.Inventory != null && _simulationManager != null)
             {
@@ -578,7 +611,7 @@ namespace Simpiens.Core.Session
                 {
                     BuildVersion = BuildVersion,
                     SessionId = session.Id,
-                    MapFingerprint = SaveFingerprint.Of(session.Map),
+                    MapFingerprint = SaveFingerprint.Of(ActiveMap ?? session.Map),
                     Seed = _settings != null ? _settings.Seed : SimulationSettings.DefaultSeed,
                     Tick = _clock != null ? _clock.CurrentTick : 0,
                     EntityIdCounter = _idAllocator != null ? _idAllocator.Counter : 0,
@@ -586,6 +619,9 @@ namespace Simpiens.Core.Session
                     SlotName = null,
                     SlotKind = SaveSlotKind.Manual,
                     SavedUtcTicks = 0, // Deterministic in-memory capture; SaveGameService stamps wall-clock time on write.
+                    FloorIndex = _currentFloorIndex,
+                    FloorId = _currentFloorId,
+                    MapBaseEntityIdCounter = _mapBaseEntityIdCounter,
                 }
             };
 
@@ -679,6 +715,13 @@ namespace Simpiens.Core.Session
             _simulationManager?.TickCreatures((uint)currentTick); // their own phase, after the crawlers' (seam A4)
             TickPopulation(currentTick);
             NameCreatures(); // a creature named this tick (Epic 11, S7.1)
+            if (_simulationManager is Simpiens.Simulation.SimulationManager simMgr && simMgr.ConsumeDescentRequest(out float? descentShare))
+            {
+                if (!TryDescendToNextFloor(out string descentRefusal, descentShare))
+                {
+                    SimLog.Intervention.ZLogWarning($"DescendToNextFloor rejected: {descentRefusal}");
+                }
+            }
             TickCompleted?.Invoke(currentTick);
         }
 

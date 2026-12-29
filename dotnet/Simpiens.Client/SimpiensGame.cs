@@ -716,9 +716,15 @@ namespace Simpiens.Client
                 ReportLoadRefusal($"The save is of a session this game doesn't have ('{targetSession}').");
                 return;
             }
-            if (decoded.Header.MapFingerprint != Simpiens.Simulation.Persistence.SaveFingerprint.Of(foundSession.Map))
+            var targetMap = Simpiens.Core.Session.SessionHost.ResolveMapForSave(foundSession, decoded.Header, out _, out string mapRefusal);
+            if (mapRefusal != null)
             {
-                ReportLoadRefusal($"The save was made on a different version of the map '{foundSession.Map.Name}'.");
+                ReportLoadRefusal(mapRefusal);
+                return;
+            }
+            if (decoded.Header.MapFingerprint != Simpiens.Simulation.Persistence.SaveFingerprint.Of(targetMap))
+            {
+                ReportLoadRefusal($"The save was made on a different version of the map '{targetMap.Name}'.");
                 return;
             }
 

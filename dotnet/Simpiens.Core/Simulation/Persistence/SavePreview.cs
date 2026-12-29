@@ -27,6 +27,9 @@ namespace Simpiens.Simulation.Persistence
         public int GuildMembers { get; set; }
         public bool GateBreached { get; set; }
         public bool InArrears { get; set; }
+        public int FloorIndex { get; set; } = 1;
+        public string FloorId { get; set; }
+        public bool RunVictory { get; set; }
 
         public static SavePreview From(SessionSave save)
         {
@@ -40,6 +43,7 @@ namespace Simpiens.Simulation.Persistence
                 treasury = stalls[0].TreasuryGold;
                 inArrears = stalls[0].InArrears;
             }
+            var flags = (WorldFlags)(save?.World?.Flags ?? 0UL);
             return new SavePreview
             {
                 FormatVersion = header?.FormatVersion ?? SessionSaveHeader.CurrentFormatVersion,
@@ -56,8 +60,11 @@ namespace Simpiens.Simulation.Persistence
                 LoanBalance = save?.Economy?.CaravanLoanBalance ?? 0u,
                 LivingCrawlers = save?.Crawlers?.Length ?? 0,
                 GuildMembers = save?.Guild?.Members?.Length ?? 0,
-                GateBreached = ((WorldFlags)(save?.World?.Flags ?? 0UL) & WorldFlags.GateBreached) != 0,
+                GateBreached = (flags & WorldFlags.GateBreached) != 0,
                 InArrears = inArrears,
+                FloorIndex = header != null && header.FloorIndex > 0 ? header.FloorIndex : 1,
+                FloorId = header?.FloorId ?? string.Empty,
+                RunVictory = (flags & WorldFlags.RunVictory) != 0,
             };
         }
     }

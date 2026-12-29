@@ -76,7 +76,9 @@ namespace Simpiens.Narrative
         PetitionRaised = 66, // Epic LIFE-3, L7.1: ActorA petitioned the patron (ExtraData = (byte)PetitionKind)
         PetitionAnswered = 67, // Epic LIFE-3, L7.1: patron answered ActorA's petition (ExtraData: 1=granted, 0=declined)
         LoanTaken = 68, // Epic SHELL, SHL-1, D2: ActorA (stall) borrowed emergency gold from ActorB (caravan merchant); ExtraData = principal
-        LoanRepaid = 69 // Epic SHELL, SHL-1, D2: ActorA (stall) repaid ActorB (caravan merchant); ExtraData = amount paid
+        LoanRepaid = 69, // Epic SHELL, SHL-1, D2: ActorA (stall) repaid ActorB (caravan merchant); ExtraData = amount paid
+        OutpostDescended = 70, // Epic 12, D1.4: outpost relocated to a deeper floor; ExtraData = target floor index
+        FloorVictory = 71 // Epic 12, D1.2: final floor boss slain & gate breached; ExtraData = floor index
     }
 
     /// <summary>

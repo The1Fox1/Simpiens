@@ -43,6 +43,19 @@ namespace Simpiens.Intervention
         /// <summary>Emergency caravan loan (Epic SHELL, SHL-1, D2): borrow rescue gold or repay early.</summary>
         RequestLoan = 21,
         RepayLoan = 22,
+        /// <summary>Relocate the outpost one-way down to the next floor after breaching the descent gate (Epic 12, D1.4, Q4).</summary>
+        DescendToNextFloor = 23,
+    }
+
+    /// <summary>The patron initiates a one-way descent to the next floor (Epic 12, D1.4, Q3–Q4). Negative story share uses the floor's default (15%).</summary>
+    public readonly struct DescendCommand
+    {
+        public readonly float StoryFollowerShare;
+
+        public DescendCommand(float storyFollowerShare = -1f)
+        {
+            StoryFollowerShare = storyFollowerShare;
+        }
     }
 
     /// <summary>The patron requests an emergency loan from the Caravan Merchant (Epic SHELL, SHL-1, D2).</summary>
@@ -501,6 +514,7 @@ namespace Simpiens.Intervention
         public readonly AnswerPetitionCommand AnswerPetition;
         public readonly RequestLoanCommand RequestLoan;
         public readonly RepayLoanCommand RepayLoan;
+        public readonly DescendCommand Descend;
 
         public string LegacyCommandName => CommandType switch
         {
@@ -526,6 +540,7 @@ namespace Simpiens.Intervention
             InfluenceCommandType.AnswerPetition => "AnswerPetition",
             InfluenceCommandType.RequestLoan => "RequestLoan",
             InfluenceCommandType.RepayLoan => "RepayLoan",
+            InfluenceCommandType.DescendToNextFloor => "DescendToNextFloor",
             _ => string.Empty
         };
 
@@ -553,8 +568,10 @@ namespace Simpiens.Intervention
             in TakeOutDecorCommand takeOutDecor = default,
             in AnswerPetitionCommand answerPetition = default,
             in RequestLoanCommand requestLoan = default,
-            in RepayLoanCommand repayLoan = default)
+            in RepayLoanCommand repayLoan = default,
+            in DescendCommand descend = default)
         {
+            Descend = descend;
             RequestLoan = requestLoan;
             RepayLoan = repayLoan;
             AnswerPetition = answerPetition;
@@ -670,6 +687,12 @@ namespace Simpiens.Intervention
         public static InfluenceEvent CreateRepayLoan(string sourceId, uint amount = 0, EntityId stallId = default)
         {
             return new InfluenceEvent(sourceId, InfluenceCommandType.RepayLoan, repayLoan: new RepayLoanCommand(stallId, amount));
+        }
+
+        /// <summary>The player descends one-way to the next floor after breaching its gate (Epic 12, D1.4, Q3–Q4).</summary>
+        public static InfluenceEvent CreateDescend(string sourceId, float storyFollowerShare = -1f)
+        {
+            return new InfluenceEvent(sourceId, InfluenceCommandType.DescendToNextFloor, descend: new DescendCommand(storyFollowerShare));
         }
 
         public static InfluenceEvent CreateSponsorTechnique(string sourceId, EntityId crawlerId, Simpiens.Simulation.Skills.Technique technique)

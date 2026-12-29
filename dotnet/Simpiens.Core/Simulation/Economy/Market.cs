@@ -642,6 +642,44 @@ namespace Simpiens.Simulation.Economy
             CaravanLoanTakenCount = 0u;
         }
 
+        /// <summary>Refunds every active bounty escrow back into the primary stall treasury before a descent relocation (Epic 12, D1.4).</summary>
+        public uint RefundAllOpenBounties()
+        {
+            if (_activeStallsBuffer.Count == 0 || _economyLedger == null) return 0u;
+            var stall = _activeStallsBuffer[0];
+            uint totalRefunded = 0u;
+            var ids = new List<ushort>(_bounties.Keys);
+            ids.Sort();
+            for (int i = 0; i < ids.Count; i++)
+            {
+                ushort id = ids[i];
+                if (_economyLedger.GetEscrowAmount(id) == 0) continue;
+                if (_economyLedger.TryRefundEscrow(id, stall.StallEntityId, ref stall, out uint refunded))
+                {
+                    totalRefunded += refunded;
+                    if (_bounties.TryGetValue(id, out var b) && (b.Status == BountyStatus.Open || b.Status == BountyStatus.Claimed))
+                    {
+                        _bounties[id] = b.WithStatus(BountyStatus.Cancelled);
+                    }
+                }
+            }
+            UpdateStall(stall);
+            UpdateActiveBountiesBuffer();
+            return totalRefunded;
+        }
+
+        /// <summary>Restores carried ledger, loan state, and stall stock/treasury onto a deeper floor's stall (Epic 12, D1.4).</summary>
+        public void RestoreForDescent(TradeStallData nextStall, LedgerSave ledger, uint loanBalance, uint loanTakenCount)
+        {
+            Reset();
+            if (ledger != null) _economyLedger?.RestoreFrom(ledger);
+            _economyLedger?.RestoreGroundGold(0u);
+            CaravanLoanBalance = loanBalance;
+            CaravanLoanTakenCount = loanTakenCount;
+            _stalls[nextStall.StallEntityId] = nextStall;
+            UpdateActiveStallsBuffer();
+        }
+
         // Hunts (Epic 10 Part 3, K6.1)
 
         /// <summary>The open hunt with <paramref name="bountyId"/>'s party.</summary>

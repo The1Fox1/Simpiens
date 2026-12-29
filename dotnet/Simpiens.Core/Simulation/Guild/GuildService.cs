@@ -348,6 +348,70 @@ namespace Simpiens.Simulation.Guild
             }
         }
 
+        /// <summary>
+        /// Re-establishes the player's guild, descending member contracts (assigned fresh barracks bunks on the new floor),
+        /// cooldowns, and formed parties (with active expeditions cleared) after relocating floors (Epic 12, D1.4).
+        /// </summary>
+        public void RestoreForDescent(IGuildHost host, GuildSave save, Vec2 stallPosition)
+        {
+            ClearState();
+            if (save == null) return;
+            var tuning = Tuning(host);
+            var groups = host?.Groups;
+
+            if (save.Members != null && save.Members.Length > 0)
+            {
+                if (groups != null)
+                {
+                    _groupId = groups.CreateGroup(GroupType.FactionGuild, WorldRegistry.PlayerEntityId, stallPosition, initialCohesion: 100);
+                }
+                for (int i = 0; i < save.Members.Length; i++)
+                {
+                    var old = save.Members[i];
+                    if (host == null || !host.TryGetCrawler(old.CrawlerId, out var crawler) || crawler == null) continue;
+                    if (groups != null && _groupId != 0)
+                    {
+                        groups.AddMember(_groupId, old.CrawlerId, RoleRank.Follower, tuning.InitialAllegiance);
+                        crawler.Memberships = groups.GetMemberships(old.CrawlerId);
+                    }
+                    _members.Add(new GuildContract(old.CrawlerId, old.Wage, old.JoinTick, old.UnpaidVisits, bunk: FreeBunk()));
+                }
+            }
+
+            if (save.Cooldowns != null)
+            {
+                for (int i = 0; i < save.Cooldowns.Length; i++) _cooldowns[save.Cooldowns[i].Id] = save.Cooldowns[i].Tick;
+            }
+
+            if (save.Parties == null) return;
+            for (int i = 0; i < save.Parties.Length; i++)
+            {
+                var savedParty = save.Parties[i];
+                if (savedParty == null || savedParty.Slot < 1 || savedParty.Slot > _parties.Length) continue;
+                var party = _parties[savedParty.Slot - 1];
+                var members = savedParty.Members;
+                if (members == null || members.Length == 0) continue;
+
+                byte partyGroupId = 0;
+                for (int m = 0; m < members.Length; m++)
+                {
+                    var id = members[m].CrawlerId;
+                    if (!IsMember(id) || host == null || !host.TryGetCrawler(id, out var crawler) || crawler == null) continue;
+                    if (partyGroupId == 0 && groups != null)
+                    {
+                        partyGroupId = groups.CreateGroup(GroupType.TemporaryParty, WorldRegistry.PlayerEntityId, stallPosition, initialCohesion: 100, parentGroupId: _groupId);
+                        party.GroupId = partyGroupId;
+                    }
+                    if (groups != null && partyGroupId != 0)
+                    {
+                        groups.AddMember(partyGroupId, id, RoleRank.Follower, tuning.InitialAllegiance);
+                        crawler.Memberships = groups.GetMemberships(id);
+                    }
+                    party.Roster.Add(new ExpeditionMember(id, 0));
+                }
+            }
+        }
+
         private int IndexOf(EntityId crawlerId)
         {
             for (int i = 0; i < _members.Count; i++)

@@ -800,6 +800,7 @@ namespace Simpiens.Simulation.Workshops
             ushort id = Masterpieces.Add(record);
             if (id == 0) return;
             maker.AddDeed(Simpiens.Simulation.Skills.Deed.MasterpieceMade);
+            if (host is SimulationManager mgr) mgr.RunStats.RecordMasterpieceCrafted();
             maker.Think(Simpiens.Simulation.Life.Thought.MadeAMasterpiece, tick); // Epic LIFE-1, L1.2
             SimLog.Economy.ZLogInformation($"{SimLog.Agent(maker.AgentId)}, inspired{(grieving ? " in grief" : "")}, made masterpiece {id} at the {kind}: {ItemCatalog.NameOf(item)}");
             host.ChronicleService?.RecordEvent(new ChronicleEvent(ChronicleEventType.MasterpieceMade, maker.AgentId, record.NamedFor,
