@@ -19,6 +19,7 @@ namespace Simpiens.Presentation.Dashboard
         Stations = 2,
         Merchant = 3,
         Bounties = 4,
+        DossierMind = 5,
     }
 
     public readonly struct AlertItem
@@ -116,6 +117,15 @@ namespace Simpiens.Presentation.Dashboard
                 case AlertTargetWindow.Bounties:
                     _dashboard.OpenBounties();
                     return;
+                case AlertTargetWindow.DossierMind:
+                    if (item.FocusEntity != default)
+                    {
+                        _dashboard.SelectCrawler(item.FocusEntity);
+                        _dashboard.PanelsVisible = true;
+                        _dashboard.RequestDossierTab(1);
+                        _dashboard.Refresh();
+                    }
+                    return;
             }
             if (item.FocusEntity != default && _context.Registry?.GetEntity(item.FocusEntity) is var entity && entity != null)
             {
@@ -156,27 +166,30 @@ namespace Simpiens.Presentation.Dashboard
                 _items.Add(new AlertItem(evt.EventId, severity, title, detail, ago, focus, evt.SectorId, window));
             }
 
-            // Detect newly triggered Crisis alerts without auto-pausing on existing save history
+            // Detect newly triggered Crisis alerts across ALL recent chronicle events (not just top MaxVisible or non-dismissed)
+            // so crises behind 5+ non-crisis events are never missed and dismissing an alert never re-fires an old crisis.
             if (!_seededCrisis)
             {
-                for (int i = 0; i < _items.Count; i++)
+                for (int i = 0; i < _buffer.Count; i++)
                 {
-                    if (_items[i].Severity == AlertSeverity.Crisis && _items[i].EventId > _lastSeenCrisisId)
-                        _lastSeenCrisisId = _items[i].EventId;
+                    var evt = _buffer[i];
+                    if (TryClassify(evt, now, out var sev, out _, out _, out _) && sev == AlertSeverity.Crisis && evt.EventId > _lastSeenCrisisId)
+                        _lastSeenCrisisId = evt.EventId;
                 }
                 _seededCrisis = true;
             }
             else
             {
                 ulong maxCrisis = _lastSeenCrisisId;
-                for (int i = 0; i < _items.Count; i++)
+                for (int i = 0; i < _buffer.Count; i++)
                 {
-                    var item = _items[i];
-                    if (item.Severity == AlertSeverity.Crisis && item.EventId > maxCrisis)
-                    {
-                        maxCrisis = item.EventId;
-                        NewlyTriggeredCrisis = item;
-                    }
+                    var evt = _buffer[i];
+                    if (evt.EventId <= maxCrisis) continue;
+                    if (!TryClassify(evt, now, out var sev, out var title, out var window, out var focus) || sev != AlertSeverity.Crisis) continue;
+                    maxCrisis = evt.EventId;
+                    string detail = _context.Formatter != null ? _context.Formatter.FormatEvent(evt) : evt.EventType.ToString();
+                    string ago = ShortAge(evt.SimulationTick, now);
+                    NewlyTriggeredCrisis = new AlertItem(evt.EventId, sev, title, detail, ago, focus, evt.SectorId, window);
                 }
                 _lastSeenCrisisId = maxCrisis;
             }
@@ -275,7 +288,8 @@ namespace Simpiens.Presentation.Dashboard
                     if (petitioner == null || petitioner.HasLeft || !petitioner.Life.HasOpenPetition) return false;
                     severity = AlertSeverity.Milestone;
                     title = "Petition";
-                    break;
+                    window = AlertTargetWindow.DossierMind;
+                    return true; // keep open as long as the petition remains open
                 }
                 default:
                     return false;

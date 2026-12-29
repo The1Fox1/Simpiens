@@ -46,6 +46,7 @@ namespace Simpiens.Client.Ui
             Panels.FindBuildingOnMap = b => { Model.FindBuildingOnMap(b); Refresh(); };
             Panels.OpenBuilding = b => { Model.OpenBuilding(b); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.DoorWood); };
             Panels.OpenTechniques = OpenTechniques;
+            Model.DossierTabRequested += tab => Panels.ShowTab(tab);
             Merchant = new MerchantWindow(model.Merchant, icons);
             Merchant.Window.CloseButton.Click += (_, _) => { Model.Merchant.Close(); Refresh(); PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiWindowClose); };
             Merchant.PriceSliderAdjusted = () => PlaySound?.Invoke(Simpiens.Presentation.Audio.SoundId.UiSliderTick);

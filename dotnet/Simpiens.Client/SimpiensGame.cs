@@ -22,6 +22,8 @@ namespace Simpiens.Client
         private Point _windowedSize;
         private bool _audioSettingsDirty;
         private float _audioSaveDelay;
+        private bool _shellSettingsDirty;
+        private float _shellSaveDelay;
         // Deferred shell transitions (never applied inside a Gum click handler; Epic SHELL, SHL-2)
         private ClientOptions _pendingNewGame;
         private string _pendingLoadFile;
@@ -75,8 +77,12 @@ namespace Simpiens.Client
             }
 
             Session = new ClientSession(Options);
-            if (Options.KeyBindingOverrides != null && Options.KeyBindingOverrides.Count > 0 && Input is IRawKeySource rawKeys)
-                rawKeys.Bindings.ApplyOverrides(Options.KeyBindingOverrides);
+            if (Input is IRawKeySource rawKeys)
+            {
+                rawKeys.Bindings.ResetToDefaults();
+                if (Options.KeyBindingOverrides != null && Options.KeyBindingOverrides.Count > 0)
+                    rawKeys.Bindings.ApplyOverrides(Options.KeyBindingOverrides);
+            }
             World = new WorldView(Session);
             Session.Frames.Captured += OnSessionFrameCaptured;
             Play = new PlayScreen(this);
@@ -143,14 +149,28 @@ namespace Simpiens.Client
             SaveAudioSettingsNow(clamped);
         }
 
-        /// <summary>Flushes any pending debounced audio settings write to disk immediately.</summary>
+        /// <summary>Flushes any pending debounced audio/shell settings writes to disk immediately.</summary>
         public void FlushAudioSettingsSave()
         {
-            if (!_audioSettingsDirty) return;
-            _audioSettingsDirty = false;
-            _audioSaveDelay = 0f;
-            if (string.IsNullOrEmpty(Options?.SettingsFile)) return;
-            SaveAudioSettingsNow(Options.AudioSettings);
+            if (_audioSettingsDirty)
+            {
+                _audioSettingsDirty = false;
+                _audioSaveDelay = 0f;
+                if (!string.IsNullOrEmpty(Options?.SettingsFile)) SaveAudioSettingsNow(Options.AudioSettings);
+            }
+            if (_shellSettingsDirty)
+            {
+                _shellSettingsDirty = false;
+                _shellSaveDelay = 0f;
+                if (!string.IsNullOrEmpty(Options?.SettingsFile)) PersistShellSettings(s => s.CameraPanSpeedPercent = Options.CameraPanSpeedPercent);
+            }
+        }
+
+        internal void HandleWelcomeHideGuide()
+        {
+            Options.ObjectivesGuide = false;
+            SyncGameplaySettings();
+            PersistShellSettings(s => s.ObjectivesGuide = false);
         }
 
         private void SaveAudioSettingsNow(in Simpiens.Presentation.Audio.AudioSettings settings)
@@ -223,7 +243,8 @@ namespace Simpiens.Client
             NewGameModal?.Close();
             SettingsModal?.Close();
             string suggested = string.IsNullOrWhiteSpace(Session?.OutpostName) ? Simpiens.Core.Session.SessionHost.DefaultOutpostName : Session.OutpostName;
-            SaveLoadModal.Open(mode, Session?.SaveGame, suggested);
+            bool warnUnsaved = !(Screens.Top is TitleScreen) && (Session?.HasUnsavedProgress ?? false);
+            SaveLoadModal.Open(mode, Session?.SaveGame, suggested, warnUnsaved);
         }
 
         public void OpenSettingsModal(int tab = 0)
@@ -322,11 +343,15 @@ namespace Simpiens.Client
             var bounds = Window.ClientBounds;
             if (bounds.Width <= 0 || bounds.Height <= 0) return;
             if (!_graphics.IsFullScreen) _windowedSize = new Point(bounds.Width, bounds.Height); // a dragged window: full screen returns to it
+            Options.Width = _windowedSize.X;
+            Options.Height = _windowedSize.Y;
+            Options.FullScreen = _graphics.IsFullScreen;
             if (bounds.Width == _graphics.PreferredBackBufferWidth && bounds.Height == _graphics.PreferredBackBufferHeight) return;
             _graphics.PreferredBackBufferWidth = bounds.Width;
             _graphics.PreferredBackBufferHeight = bounds.Height;
             _graphics.ApplyChanges();
             Ui.ApplyScale(Options.UiScalePercent, bounds.Width, bounds.Height);
+            SettingsModal?.BindDisplayOptions(Options.UiScalePercent, Ui.AppliedScalePercent, Options.SnapZoom, Options.UiMotion);
         }
 
         /// <summary>True while the game fills the screen it is on (borderless, at the screen's own size).</summary>
@@ -368,8 +393,12 @@ namespace Simpiens.Client
             else return;
             _requestedFullScreen = false;
             _requestedWindowSize = null;
+            Options.Width = _windowedSize.X;
+            Options.Height = _windowedSize.Y;
+            Options.FullScreen = _graphics.IsFullScreen;
             var vp = GraphicsDevice?.Viewport ?? default;
             Ui.ApplyScale(Options.UiScalePercent, vp.Width, vp.Height);
+            SettingsModal?.BindDisplayOptions(Options.UiScalePercent, Ui.AppliedScalePercent, Options.SnapZoom, Options.UiMotion);
             if (!_keepRequest || Options.SettingsFile == null) return;
             _keepRequest = false;
             var settings = ClientSettings.Load(Options.SettingsFile);
@@ -442,6 +471,7 @@ namespace Simpiens.Client
                 if (Session.SaveGame.DeleteSave(path, out string error))
                 {
                     SaveLoadModal.SetStatus("Deleted save.");
+                    Title?.RefreshContinue();
                     Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
                 }
                 else
@@ -449,6 +479,10 @@ namespace Simpiens.Client
                     SaveLoadModal.SetStatus(error, isError: true);
                 }
                 SaveLoadModal.Refresh();
+            };
+            SaveLoadModal.Closed += () =>
+            {
+                if (Screens.Top is TitleScreen) Title?.RefreshContinue();
             };
 
             SettingsModal = new SettingsModal(Ui, includeDebugActions: Options.DemoScenes);
@@ -492,7 +526,11 @@ namespace Simpiens.Client
             {
                 Options.CameraPanSpeedPercent = System.Math.Clamp(pct, 50, 200);
                 World.Controls.PanSpeedScale = Options.CameraPanSpeedPercent / 100f;
-                PersistShellSettings(s => s.CameraPanSpeedPercent = Options.CameraPanSpeedPercent);
+                if (!string.IsNullOrEmpty(Options.SettingsFile))
+                {
+                    _shellSettingsDirty = true;
+                    _shellSaveDelay = 0.35f;
+                }
             };
             SettingsModal.EdgeScrollToggled += on =>
             {
@@ -512,6 +550,7 @@ namespace Simpiens.Client
             SettingsModal.AutosaveChanged += cadence =>
             {
                 Options.Autosave = cadence;
+                Session.Autosave.Reset(Session.Simulation.Clock.CurrentTick, Session.CaravanIntervalTicks());
                 SyncGameplaySettings();
                 PersistShellSettings(s => s.Autosave = cadence);
                 Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
@@ -616,6 +655,11 @@ namespace Simpiens.Client
             CloseTopModal();
             while (Screens.Top is CutsceneScreen cutscene) EndCutscene(cutscene);
             if (Screens.Remove(PauseMenu)) PauseMenu.Close();
+            if (Session != null)
+            {
+                if (Session.Paused) Session.HostCommands.Enqueue(HostCommand.Resume);
+                Session.DashboardModel.Header.CrisisPauseReason = string.Empty;
+            }
             if (!Screens.Contains(Title)) Screens.Push(Title);
             Title.Open();
         }
@@ -623,25 +667,68 @@ namespace Simpiens.Client
         private void LoadSaveFileNow(string path)
         {
             if (Session?.SaveGame == null) return;
-            if (!Session.SaveGame.TryInspectFile(path, out var preview, out string refusal))
+            if (Session.SaveGame.IsSaving)
+            {
+                ReportLoadRefusal("Wait for the save to finish.");
+                return;
+            }
+
+            byte[] bytes;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
+                {
+                    ReportLoadRefusal("The save file was not found.");
+                    return;
+                }
+                bytes = System.IO.File.ReadAllBytes(path);
+            }
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException)
+            {
+                ReportLoadRefusal($"The save could not be read ({e.GetType().Name}).");
+                return;
+            }
+
+            if (!Simpiens.Simulation.Persistence.SaveFile.TryDecode(bytes, out var decoded, out string refusal))
             {
                 ReportLoadRefusal(refusal);
                 return;
             }
-            if (preview.FormatVersion != Simpiens.Simulation.Persistence.SessionSaveHeader.CurrentFormatVersion)
+            if (decoded.Header.FormatVersion != Simpiens.Simulation.Persistence.SessionSaveHeader.CurrentFormatVersion)
             {
-                ReportLoadRefusal($"Incompatible save format {preview.FormatVersion} (expected {Simpiens.Simulation.Persistence.SessionSaveHeader.CurrentFormatVersion}).");
+                ReportLoadRefusal($"Incompatible save format {decoded.Header.FormatVersion} (expected {Simpiens.Simulation.Persistence.SessionSaveHeader.CurrentFormatVersion}).");
                 return;
             }
 
-            string targetSession = string.IsNullOrEmpty(preview.SessionId) ? Simpiens.Core.Session.OutpostSession.SessionId : preview.SessionId;
-            if (preview.Seed != Session.Options.Seed || !string.Equals(targetSession, Session.Simulation.Host.Current?.Id, System.StringComparison.Ordinal))
+            string targetSession = string.IsNullOrEmpty(decoded.Header.SessionId) ? Simpiens.Core.Session.OutpostSession.SessionId : decoded.Header.SessionId;
+            Simpiens.Core.Session.ISessionDefinition foundSession = null;
+            var registered = Session.Simulation.Host.Sessions;
+            for (int i = 0; registered != null && i < registered.Count; i++)
+            {
+                if (string.Equals(registered[i].Id, targetSession, System.StringComparison.Ordinal))
+                {
+                    foundSession = registered[i];
+                    break;
+                }
+            }
+            if (foundSession == null)
+            {
+                ReportLoadRefusal($"The save is of a session this game doesn't have ('{targetSession}').");
+                return;
+            }
+            if (decoded.Header.MapFingerprint != Simpiens.Simulation.Persistence.SaveFingerprint.Of(foundSession.Map))
+            {
+                ReportLoadRefusal($"The save was made on a different version of the map '{foundSession.Map.Name}'.");
+                return;
+            }
+
+            if (decoded.Header.Seed != Session.Options.Seed || !string.Equals(targetSession, Session.Simulation.Host.Current?.Id, System.StringComparison.Ordinal))
             {
                 var next = Options.Clone();
                 next.StartAtTitle = false;
-                next.Seed = preview.Seed;
+                next.Seed = decoded.Header.Seed;
                 next.SessionId = targetSession;
-                next.OutpostName = string.IsNullOrWhiteSpace(preview.OutpostName) ? Simpiens.Core.Session.SessionHost.DefaultOutpostName : preview.OutpostName;
+                next.OutpostName = string.IsNullOrWhiteSpace(decoded.Header.OutpostName) ? Simpiens.Core.Session.SessionHost.DefaultOutpostName : decoded.Header.OutpostName;
                 Restart(next);
             }
 
@@ -664,6 +751,7 @@ namespace Simpiens.Client
         {
             Session?.DashboardModel?.Saves?.Report(message);
             if (SaveLoadModal?.IsOpen == true) SaveLoadModal.SetStatus(message, isError: true);
+            else if (Title?.IsOpen == true) Title.SetLoadError(message);
         }
 
         protected override void Update(GameTime gameTime)
@@ -702,14 +790,14 @@ namespace Simpiens.Client
             start = FrameTimings.Start();
             Screens.Update(seconds, cameraSeconds, IsActive);
             Timings.Add(FramePhase.ScreenUpdate, start);
+            Session.DashboardModel.Saves.Poll();
             if (SaveLoadModal != null && SaveLoadModal.IsOpen)
             {
-                Session.DashboardModel.Saves.Poll();
                 if (_refreshSaveLoadWhenIdle && Session.HostCommands.Count == 0 && !Session.DashboardModel.Saves.IsSaving)
                 {
                     _refreshSaveLoadWhenIdle = false;
                     SaveLoadModal.Refresh();
-                    SaveLoadModal.SetStatus(Session.DashboardModel.Saves.Status);
+                    SaveLoadModal.SetStatus(Session.DashboardModel.Saves.Status, isError: !Session.DashboardModel.Saves.LastSaveSucceeded && Session.DashboardModel.Saves.Status.Length > 0);
                 }
             }
             else if (!Session.DashboardModel.Saves.IsSaving)
@@ -729,7 +817,22 @@ namespace Simpiens.Client
             if (_audioSettingsDirty)
             {
                 _audioSaveDelay -= seconds;
-                if (_audioSaveDelay <= 0f) FlushAudioSettingsSave();
+                if (_audioSaveDelay <= 0f)
+                {
+                    _audioSettingsDirty = false;
+                    _audioSaveDelay = 0f;
+                    if (!string.IsNullOrEmpty(Options?.SettingsFile)) SaveAudioSettingsNow(Options.AudioSettings);
+                }
+            }
+            if (_shellSettingsDirty)
+            {
+                _shellSaveDelay -= seconds;
+                if (_shellSaveDelay <= 0f)
+                {
+                    _shellSettingsDirty = false;
+                    _shellSaveDelay = 0f;
+                    if (!string.IsNullOrEmpty(Options?.SettingsFile)) PersistShellSettings(s => s.CameraPanSpeedPercent = Options.CameraPanSpeedPercent);
+                }
             }
             TimingsOverlay?.Update(seconds);
             base.Update(gameTime);

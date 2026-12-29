@@ -154,8 +154,8 @@ namespace Simpiens.Client.Ui
                 if (_ui == null) return;
                 float cw = _canvas.AbsoluteWidth > 0f ? _canvas.AbsoluteWidth : CanvasWidth;
                 float ch = _canvas.AbsoluteHeight > 0f ? _canvas.AbsoluteHeight : CanvasHeight;
-                float nx = Math.Clamp((_ui.Cursor.X - _canvas.AbsoluteLeft) / cw, 0f, 1f);
-                float ny = Math.Clamp((_ui.Cursor.Y - _canvas.AbsoluteTop) / ch, 0f, 1f);
+                float nx = Math.Clamp((_ui.Cursor.XRespectingGumZoomAndBounds() - _canvas.AbsoluteLeft) / cw, 0f, 1f);
+                float ny = Math.Clamp((_ui.Cursor.YRespectingGumZoomAndBounds() - _canvas.AbsoluteTop) / ch, 0f, 1f);
                 _model.Minimap.PanToNormalized(nx, ny);
                 _onChanged?.Invoke();
             };

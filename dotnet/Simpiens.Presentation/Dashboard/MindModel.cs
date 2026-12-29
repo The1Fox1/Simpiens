@@ -227,7 +227,7 @@ namespace Simpiens.Presentation.Dashboard
                     string title = PetitionTable.TitleOf(petKind);
                     string verb = PetitionTable.VerbOf(petKind);
                     _cachedPetTitle = "Petition: " + title;
-                    _cachedPetLine = verb.Length > 0 ? "Petition: " + title + " — " + verb : _cachedPetTitle;
+                    _cachedPetLine = verb.Length > 0 ? "Petition: " + title + " - " + verb : _cachedPetTitle;
                 }
             }
             HasOpenPetition = petKind != PetitionKind.None && petState == PetitionState.Open;

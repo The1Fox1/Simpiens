@@ -416,7 +416,7 @@ namespace Simpiens.Presentation.Dashboard
                     : Invariant($"{foes} {(foes == 1 ? "foe" : "foes")}");
                 string rangedText = ranged > 0 ? Invariant($" ({ranged} ranged)") : string.Empty;
                 ReadinessText = armed < _party.Count
-                    ? Invariant($"Readiness: {armed}/{_party.Count} armed{rangedText}, avg health {avgHealth:F0}% vs {foeText} — {_party.Count - armed} unarmed!")
+                    ? Invariant($"Readiness: {armed}/{_party.Count} armed{rangedText}, avg health {avgHealth:F0}% vs {foeText} - {_party.Count - armed} unarmed!")
                     : Invariant($"Readiness: {armed}/{_party.Count} armed{rangedText}, avg health {avgHealth:F0}% vs {foeText}.");
                 ReadinessTone = armed == 0 ? FeedbackTone.Error : armed < _party.Count || avgHealth < 70f ? FeedbackTone.Notice : FeedbackTone.Ok;
                 return;
@@ -455,7 +455,7 @@ namespace Simpiens.Presentation.Dashboard
                 _ => "hazard",
             };
             ReadinessText = protectedCount < _party.Count
-                ? Invariant($"Readiness: {protectedCount}/{_party.Count} protected vs {hazardLabel}, avg health {avgHealth:F0}% — {_party.Count - protectedCount} unprotected!")
+                ? Invariant($"Readiness: {protectedCount}/{_party.Count} protected vs {hazardLabel}, avg health {avgHealth:F0}% - {_party.Count - protectedCount} unprotected!")
                 : Invariant($"Readiness: {protectedCount}/{_party.Count} protected vs {hazardLabel}, avg health {avgHealth:F0}%.");
             ReadinessTone = protectedCount == 0 ? FeedbackTone.Error : protectedCount < _party.Count || avgHealth < 70f ? FeedbackTone.Notice : FeedbackTone.Ok;
         }

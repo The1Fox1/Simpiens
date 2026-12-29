@@ -19,11 +19,13 @@ namespace Simpiens.Client.Ui
 
         private readonly DashboardModel _model;
         private readonly Action _onChanged;
+        private readonly Action _onHideGuide;
 
-        public WelcomeCardView(UiLayer ui, DashboardModel model, Action onChanged = null)
+        public WelcomeCardView(UiLayer ui, DashboardModel model, Action onChanged = null, Action onHideGuide = null)
         {
             _model = model ?? throw new ArgumentNullException(nameof(model));
             _onChanged = onChanged;
+            _onHideGuide = onHideGuide;
 
             Root = new ContainerRuntime
             {
@@ -72,6 +74,7 @@ namespace Simpiens.Client.Ui
             {
                 _model.Objectives.HideGuide();
                 Bind();
+                _onHideGuide?.Invoke();
                 _onChanged?.Invoke();
             };
             buttons.Children.Add(BeginButton.Visual);
@@ -104,7 +107,7 @@ namespace Simpiens.Client.Ui
 
         private static void AddBullet(ContainerRuntime parent, string line)
         {
-            var text = UiParts.Text("• " + line, UiStyle.TextLight, UiText.Small);
+            var text = UiParts.Text("- " + line, UiStyle.TextLight, UiText.Small);
             text.WidthUnits = DimensionUnitType.Absolute;
             text.Width = Inner;
             parent.Children.Add(text);

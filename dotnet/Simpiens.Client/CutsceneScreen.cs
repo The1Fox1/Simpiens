@@ -72,11 +72,12 @@ namespace Simpiens.Client
             var view = ScreenProjection.Fit(viewport.Width, viewport.Height);
             var box = CutsceneStage.TextBox;
             var topLeft = view.WorldToScreen(new Vec2(box.XMin, box.YMin));
+            float uiScale = MathF.Max(1f, _game.Ui.Scale);
             if (Player.Line == null) TextBox.Hide();
             else
             {
                 Player.Script.TryGetCharacter(Player.Speaker, out var speaker);
-                TextBox.Show(topLeft.X, topLeft.Y, box.Width * view.PixelsPerUnit, box.Height * view.PixelsPerUnit, speaker.Name, Player.Line, Player.LettersShown);
+                TextBox.Show(topLeft.X / uiScale, topLeft.Y / uiScale, box.Width * view.PixelsPerUnit / uiScale, box.Height * view.PixelsPerUnit / uiScale, speaker.Name, Player.Line, Player.LettersShown);
             }
         }
 

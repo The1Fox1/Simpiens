@@ -76,6 +76,8 @@ namespace Simpiens.Client.Ui
             top.Children.Add(badge);
             column.Children.Add(top);
             _mood = UiParts.Text(string.Empty, UiStyle.TextLight, UiText.Small);
+            _mood.WidthUnits = DimensionUnitType.RelativeToParent;
+            _mood.Width = 0f;
             column.Children.Add(_mood);
             _health = new DashboardPanels.DriveBar(column, "Health:", UiStyle.DriveHealth);
             _hunger = new DashboardPanels.DriveBar(column, "Hunger:", UiStyle.DriveHunger);
@@ -83,6 +85,8 @@ namespace Simpiens.Client.Ui
             _social = new DashboardPanels.DriveBar(column, "Social:", UiStyle.DriveSocial);
             _frustration = new DashboardPanels.DriveBar(column, "Frustration:", UiStyle.Danger);
             _action = UiParts.Text(string.Empty, UiStyle.Accent, UiText.Small);
+            _action.WidthUnits = DimensionUnitType.RelativeToParent;
+            _action.Width = 0f;
             column.Children.Add(_action);
             _why = UiParts.Text(string.Empty, UiStyle.TextSecondary, UiText.Small);
             _why.WidthUnits = DimensionUnitType.RelativeToParent;

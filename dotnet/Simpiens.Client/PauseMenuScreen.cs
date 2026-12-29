@@ -131,7 +131,7 @@ namespace Simpiens.Client
             KeyHelpButton = UiParts.Button("Key Help (F1)", Inner, ButtonHeight, UiText.StatusBold);
             KeyHelpButton.Click += (_, _) =>
             {
-                _help.Toggle((_game.Input as ClientInput)?.Bindings);
+                _help.Toggle((_game.Input as IRawKeySource)?.Bindings);
                 _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
             };
             column.Children.Add(KeyHelpButton.Visual);
@@ -220,8 +220,19 @@ namespace Simpiens.Client
                 {
                     var target = _pendingQuit;
                     _waitingForSaveAndQuit = false;
-                    CancelQuit();
-                    ExecuteQuit(target);
+                    if (_game.Session.DashboardModel.Saves.LastSaveSucceeded)
+                    {
+                        CancelQuit();
+                        ExecuteQuit(target);
+                    }
+                    else
+                    {
+                        string msg = string.IsNullOrWhiteSpace(_game.Session.DashboardModel.Saves.Status)
+                            ? "Save failed; quit cancelled."
+                            : _game.Session.DashboardModel.Saves.Status;
+                        UiParts.SetText(_statusText, msg);
+                        _statusText.Color = UiStyle.Danger;
+                    }
                 }
                 return;
             }
@@ -233,7 +244,7 @@ namespace Simpiens.Client
                 {
                     if (keys.HelpPressed)
                     {
-                        _help.Toggle((_game.Input as ClientInput)?.Bindings);
+                        _help.Toggle((_game.Input as IRawKeySource)?.Bindings);
                         _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
                     }
                     if (keys.EscapePressed)

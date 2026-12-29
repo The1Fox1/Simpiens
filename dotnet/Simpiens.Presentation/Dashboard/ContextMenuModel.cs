@@ -127,6 +127,17 @@ namespace Simpiens.Presentation.Dashboard
                 return true;
             }
 
+            // 3b. Trade caravan
+            if (CaravanPick.IsCaravan(picked))
+            {
+                var sim = _context.Simulation;
+                Title = sim != null ? Simpiens.Simulation.Economy.CaravanPersona.For(sim.Seed).Name : "Trade Caravan";
+                bool isFollowing = following && _dashboard.CaravanSelected;
+                _actions.Add(new ContextMenuAction(ContextActionKind.ToggleFollow, isFollowing ? "Stop following" : "Follow caravan", true, entity: picked));
+                _actions.Add(new ContextMenuAction(ContextActionKind.OpenMerchant, "Open merchant stall", true));
+                return true;
+            }
+
             // 4. Crawler or creature
             var node = _context.Registry?.GetEntity(picked);
             if (node?.Agent != null)
@@ -242,7 +253,12 @@ namespace Simpiens.Presentation.Dashboard
                     _dashboard.OpenDossier();
                     return true;
                 case ContextActionKind.ToggleFollow:
-                    if (_context.Registry?.GetEntity(action.Entity)?.Creature != null)
+                    if (CaravanPick.IsCaravan(action.Entity))
+                    {
+                        if (_dashboard.CaravanSelected) _dashboard.ToggleFollow();
+                        else _dashboard.SelectCaravanFollow();
+                    }
+                    else if (_context.Registry?.GetEntity(action.Entity)?.Creature != null)
                     {
                         if (_dashboard.SelectedCreature == action.Entity) _dashboard.ToggleFollow();
                         else _dashboard.SelectCreatureFollow(action.Entity);

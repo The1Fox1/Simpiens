@@ -108,9 +108,13 @@ namespace Simpiens.Client
             Scenes = new DynamicSceneView(_game);
             Scenes.LoadContent();
             MorningCard = new MorningCardView(_game.Ui, _game.Session.DashboardModel, () => Dashboard.Refresh());
-            WelcomeCard = new WelcomeCardView(_game.Ui, _game.Session.DashboardModel, () => Dashboard.Refresh());
+            WelcomeCard = new WelcomeCardView(_game.Ui, _game.Session.DashboardModel, () => Dashboard.Refresh(), () => _game.HandleWelcomeHideGuide());
             Help = new KeyHelpOverlay(_game.Ui);
-            Help.EditRequested += () => _game.OpenSettingsModal(tab: 3);
+            Help.EditRequested += () =>
+            {
+                _game.OpenPauseMenu();
+                _game.OpenSettingsModal(tab: 3);
+            };
             // Tooltips (Epic UI-Beta B5): over everything, on the header's and the inspector's buttons
             Tooltips = new Tooltips(_game.Ui);
             Dashboard.Panels.Tips = Tooltips; // the dossier's techniques line (Epic 11, S4.9)
@@ -178,10 +182,17 @@ namespace Simpiens.Client
                 keys = _game.CurrentInput.Keys;
                 pointer.OverUi |= ui.PointerOverUi;
                 if (ui.HasKeyboardFocus) keys = default;
+                if (_game.AnySharedModalOpen)
+                {
+                    if (keys.EscapePressed && _game.CloseTopModal())
+                        _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiWindowClose);
+                    keys = default;
+                    pointer = new PointerInput { Position = pointer.Position, OverUi = true };
+                }
                 if (keys.WallStylePressed) { _game.World.CycleWallStyle(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
                 if (keys.ViewTogglePressed) { _game.World.ToggleView(); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
                 if (keys.TimingsPressed) _game.TimingsOverlay?.Toggle();
-                if (keys.HelpPressed) { Help?.Toggle((_game.Input as ClientInput)?.Bindings); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
+                if (keys.HelpPressed) { Help?.Toggle((_game.Input as IRawKeySource)?.Bindings); _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick); }
                 if (keys.DemoCutscenePressed && _game.Options.DemoScenes)
                 {
                     _game.PlayCutscene(DemoScenes.Arrival);
@@ -204,7 +215,7 @@ namespace Simpiens.Client
                     }
                     if (keys.FollowSelectedPressed)
                     {
-                        if (Dashboard.Model.SelectedCrawler != default || Dashboard.Model.SelectedCreature != default)
+                        if (Dashboard.Model.SelectedCrawler != default || Dashboard.Model.SelectedCreature != default || Dashboard.Model.CaravanSelected)
                         {
                             Dashboard.Model.ToggleFollow();
                             Dashboard.Refresh();
@@ -220,7 +231,8 @@ namespace Simpiens.Client
                     }
                     if (keys.QuickLoadPressed && Dashboard.Model.Saves.Available)
                     {
-                        Dashboard.Model.Saves.Load();
+                        if (_game.Session.SaveGame.HasQuickSave) _game.RequestLoadSaveFile(_game.Session.SaveGame.QuickSavePath);
+                        else Dashboard.Model.Saves.Report("No quick save yet.");
                         Dashboard.Refresh();
                         _game.Audio?.PlayUi(Simpiens.Presentation.Audio.SoundId.UiClick);
                     }
@@ -276,7 +288,7 @@ namespace Simpiens.Client
             }
 
             var viewport = _game.GraphicsDevice.Viewport;
-            FitPortraits(viewport.Height);
+            FitPortraits((int)MathF.Round(viewport.Height / MathF.Max(1f, ui.Scale)));
             _game.World.Update(cameraSeconds, viewport.Width, viewport.Height, pointer, keys, active);
             if (ui.IsOwner)
             {
@@ -339,6 +351,7 @@ namespace Simpiens.Client
                 _hoverRefresh = 0f;
                 Tooltips?.SetWorldTip(default, null);
             }
+            Tooltips?.Hide();
         }
 
         private void UpdateWorldHover(float seconds, bool active)

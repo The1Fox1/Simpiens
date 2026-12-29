@@ -110,17 +110,17 @@ namespace Simpiens.Presentation.Dashboard
             bool stale = isOverride && ranked.Tick < live.Tick;
             string staleTag = stale ? "Last ranked · " : string.Empty;
             string first = Math.Abs(ranked.Weight1 - 1f) >= 0.05f && ranked.Base1 > 0f
-                ? Invariant($"{staleTag}#1 {PlanText.GoalName(ranked.Goal1)} — {ranked.Priority1:0.#} (base {ranked.Base1:0.#} x{ranked.Weight1:0.##})")
-                : Invariant($"{staleTag}#1 {PlanText.GoalName(ranked.Goal1)} — {ranked.Priority1:0.#}");
+                ? Invariant($"{staleTag}#1 {PlanText.GoalName(ranked.Goal1)} - {ranked.Priority1:0.#} (base {ranked.Base1:0.#} x{ranked.Weight1:0.##})")
+                : Invariant($"{staleTag}#1 {PlanText.GoalName(ranked.Goal1)} - {ranked.Priority1:0.#}");
             rows.Add(new DecisionRow(first, isTop: !isOverride));
 
             if (!string.IsNullOrEmpty(ranked.Goal2))
             {
-                rows.Add(new DecisionRow(Invariant($"#2 {PlanText.GoalName(ranked.Goal2)} — {ranked.Priority2:0.#}"), isTop: false));
+                rows.Add(new DecisionRow(Invariant($"#2 {PlanText.GoalName(ranked.Goal2)} - {ranked.Priority2:0.#}"), isTop: false));
             }
             if (!string.IsNullOrEmpty(ranked.Goal3))
             {
-                rows.Add(new DecisionRow(Invariant($"#3 {PlanText.GoalName(ranked.Goal3)} — {ranked.Priority3:0.#}"), isTop: false));
+                rows.Add(new DecisionRow(Invariant($"#3 {PlanText.GoalName(ranked.Goal3)} - {ranked.Priority3:0.#}"), isTop: false));
             }
         }
     }

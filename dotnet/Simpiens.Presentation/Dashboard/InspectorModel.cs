@@ -64,6 +64,7 @@ namespace Simpiens.Presentation.Dashboard
         public bool IsCaravan { get; private set; }
 
         private ulong _caravanSeed;
+        private uint _caravanEpoch;
         private bool _hasCaravanCache;
         private Simpiens.Simulation.Economy.CaravanPersona _caravanPersona;
         private Simpiens.Simulation.People.CrawlerLook _caravanLook;
@@ -139,9 +140,11 @@ namespace Simpiens.Presentation.Dashboard
                 return;
             }
             ulong seed = sim.Seed;
-            if (!_hasCaravanCache || _caravanSeed != seed)
+            uint epoch = sim.SessionEpoch;
+            if (!_hasCaravanCache || _caravanSeed != seed || _caravanEpoch != epoch)
             {
                 _caravanSeed = seed;
+                _caravanEpoch = epoch;
                 _caravanPersona = Simpiens.Simulation.Economy.CaravanPersona.For(seed);
                 _caravanLook = Simpiens.Simulation.People.CrawlerLook.Generate(_caravanPersona.LookSeed, Simpiens.Simulation.Economy.CaravanPersona.SyntheticId);
                 Simpiens.Simulation.Economy.CaravanPersona.SummarizeTrade(sim.Economy.Supply, out string brings, out string buys);

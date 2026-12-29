@@ -116,7 +116,7 @@ namespace Simpiens.Client.Ui
             InputAction.PanUp => "Pan up",
             InputAction.PanDown => "Pan down",
             InputAction.Reframe => "Frame the floor",
-            InputAction.Close => "Close a window, stop following",
+            InputAction.Close => "Close a window, stop following, pause menu",
             InputAction.TogglePanels => "Dashboard or map",
             InputAction.WallStyle => "Wall style",
             InputAction.ToggleView => "Isometric or top-down",
@@ -142,10 +142,16 @@ namespace Simpiens.Client.Ui
         public static string KeyName(Keys key) => key switch
         {
             Keys.None => "-",
+            Keys.D0 => "0",
             Keys.D1 => "1",
             Keys.D2 => "2",
             Keys.D3 => "3",
             Keys.D4 => "4",
+            Keys.D5 => "5",
+            Keys.D6 => "6",
+            Keys.D7 => "7",
+            Keys.D8 => "8",
+            Keys.D9 => "9",
             Keys.Escape => "Esc",
             _ => key.ToString(),
         };
