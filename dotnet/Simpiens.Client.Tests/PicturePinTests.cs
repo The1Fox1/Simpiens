@@ -224,7 +224,10 @@ namespace Simpiens.Client.Tests
         // Epic ART Plan 4 (ART-4B Wave 1 & Wave 2, 2026-12-26): 32 baked Tactics Ogre hero assets — creatures, bosses, descent gate, outpost props, resource nodes, crafting stations, caravan & furnishings — move isometric item hashes; labels and all TopDown pins unchanged.
         // Epic ART Plan 4 (ART-4B Wave 3, 2026-12-27): 12 Retro Diffusion landmarks, 5 creature cards, 3 320x180 cutscene backdrops & 8 auto-tiled wall/pillar tiles move isometric item hashes; labels and all TopDown pins unchanged.
         // Epic ART Plan 4 Polish (2026-12-27): Rounded modular 32x48 crawler rig, pixel-sharp SE faces, beard & 5 sculpted hairstyles move isometric item hashes; labels and all TopDown pins unchanged.
-        private static readonly (ulong, ulong) PinnedIsometricTick300 = (4901395389537532015UL, 2852460292728958305UL);
-        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (13442278439439798586UL, 7858813879130063189UL);
+        // Milestone 6B Stabilization (2026-12-28): Gatekeeper bar/name height from sprite, contiguous HurtCoat silhouettes,
+        // bar lantern emissive + live moths/fireflies, harvesting pickaxe priority, and FloorMark < Shadow < Selection z-order
+        // move isometric item hashes; all labels and TopDown pins unchanged.
+        private static readonly (ulong, ulong) PinnedIsometricTick300 = (11899680653248235671UL, 2852460292728958305UL);
+        private static readonly (ulong, ulong) PinnedIsometricSelectedZoomed = (1294679609761714298UL, 7858813879130063189UL);
     }
 }
